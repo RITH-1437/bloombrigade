@@ -13,10 +13,10 @@
 
   var app = (BB.app = BB.app || {});
   var game = null, hud = null, renderer = null;
-  var stage, canvas, overlay, mobileDock, ctx;
-  var view = { scale: 1, dpr: 1, cssW: W, cssH: H, offsetX: 0, offsetY: 0, portraitTouch: false, needsVertical: false };
+  var stage, canvas, overlay, ctx;
+  var view = { scale: 1, dpr: 1, cssW: W, cssH: H, offsetX: 0, offsetY: 0, needsLandscape: false };
   var autoPausedForRotate = false;
-  var dockSyncT = 0;
+  var safeProbe = null;
   var speed = 1, acc = 0, last = 0, running = false, ready = false;
   var pointer = null;           // last pointer position in logical coords (or null when outside)
   var audioInited = false;
@@ -53,7 +53,6 @@
       overlay.id = 'overlay';
       stage.appendChild(overlay);
     }
-    mobileDock = document.getElementById('mobile-dock');
     // Screen-reader support: keyboard instructions for the lawn, and a polite live region for game news.
     if (!document.getElementById('sr-help')) {
       var help = document.createElement('p');
@@ -82,75 +81,38 @@
     return coarse || touch;
   }
 
+  // Phones and tablets play in landscape, like desktop. Held upright, a touch device shows the
+  // "Rotate to Landscape" card (#rotate-guard) and a running match pauses until it is turned back.
   function updateOrientationGate(vw, vh) {
-    var touch = isTouchDevice();
-    var needsVert = touch && vw > vh;
-    var portraitTouch = touch && vh >= vw;
-    view.needsVertical = needsVert;
-    view.portraitTouch = portraitTouch;
-    document.body.classList.toggle('needs-vertical', needsVert);
-    document.body.classList.toggle('is-portrait-touch', portraitTouch);
+    var needsLand = isTouchDevice() && vh > vw;
+    view.needsLandscape = needsLand;
+    document.body.classList.toggle('needs-landscape', needsLand);
 
     if (game) {
-      if (needsVert && game.state === 'PLAYING') {
+      if (needsLand && game.state === 'PLAYING') {
         game.pause();
         autoPausedForRotate = true;
-      } else if (!needsVert && autoPausedForRotate && game.state === 'PAUSED') {
+      } else if (!needsLand && autoPausedForRotate && game.state === 'PAUSED') {
         autoPausedForRotate = false;
         game.resume();
       }
     }
   }
 
-  function syncMobileDock() {
-    if (!mobileDock || !game) return;
-    var show = view.portraitTouch && !view.needsVertical && game.state === 'PLAYING';
-    mobileDock.classList.toggle('is-hidden', !show);
-    if (!show) return;
-
-    var order = (game.rules && game.rules.cardOrder) ? game.rules.cardOrder : CFG.CARD_ORDER;
-    var defs = (game.rules && game.rules.defenders) ? game.rules.defenders : CFG.DEFENDERS;
-    var dew = Math.floor(game.dew || 0);
-    var sel = game.selected;
-    var stageLabel = (game.rules && game.rules.stageName) ? game.rules.stageName : 'Bloom Brigade';
-    var waveLabel = game.wave && game.wave.endless
-      ? ('Wave ' + (game.wave.index || 1))
-      : ('Wave ' + Math.max(1, (game.wave && game.wave.index) || 1) + '/' + ((game.wave && game.wave.total) || 1));
-    var muted = !!(BB.Audio && BB.Audio.isMuted && BB.Audio.isMuted());
-
-    var cardsHtml = '';
-    for (var i = 0; i < order.length; i++) {
-      var id = order[i];
-      var card = game.cards && game.cards[id];
-      var def = defs[id] || CFG.DEFENDERS[id] || { cost: 0, cooldown: 1, name: id };
-      var cost = card ? card.cost : def.cost;
-      var cdLeft = card ? Math.max(0, card.cooldownLeft || 0) : 0;
-      var cdTot = card ? Math.max(0.01, card.cooldownTotal || def.cooldown || 1) : 1;
-      var pct = Math.min(100, Math.round((cdLeft / cdTot) * 100));
-      var afford = dew >= cost;
-      var ready = afford && cdLeft <= 0;
-      var isSel = !!(sel && sel.type === 'card' && sel.id === id);
-      var isFirst = id === 'dewbloom' && ready && !(game.stats && game.stats.planted > 0);
-      var cls = 'md-card' + (!ready ? ' is-dim' : '') + (isSel ? ' is-selected' : '') + (isFirst ? ' is-first' : '');
-      cardsHtml += '<button type="button" class="' + cls + '" data-md-card="' + id + '" aria-label="' + def.name + ' (' + cost + ' dew)">' +
-        '<img src="assets/def-' + id + '.svg" alt="">' +
-        '<span class="md-cost">' + cost + '</span>' +
-        (pct > 0 ? '<span class="md-cd" style="height:' + pct + '%"></span>' : '') +
-        '</button>';
-    }
-
-    var shovelSel = !!(sel && sel.type === 'shovel');
-    mobileDock.innerHTML =
-      '<div class="md-bar">' +
-        '<span class="md-dew">&#128167; ' + dew + '</span>' +
-        '<span class="md-stage">' + stageLabel + ' &middot; ' + waveLabel + '</span>' +
-        '<div class="md-actions">' +
-          '<button type="button" class="md-btn' + (shovelSel ? ' is-active' : '') + '" data-md-act="shovel" aria-label="Shovel">Dig</button>' +
-          '<button type="button" class="md-btn" data-md-act="mute" aria-label="Sound">' + (muted ? 'Off' : 'SFX') + '</button>' +
-          '<button type="button" class="md-btn" data-md-act="pause" aria-label="Pause">||</button>' +
-        '</div>' +
-      '</div>' +
-      '<div class="md-cards">' + cardsHtml + '</div>';
+  // Notches and rounded corners (viewport-fit=cover): the stage is fitted inside the safe area.
+  function safeInsets() {
+    try {
+      if (!safeProbe) {
+        safeProbe = document.createElement('div');
+        safeProbe.setAttribute('aria-hidden', 'true');
+        safeProbe.style.cssText = 'position:fixed;left:0;top:0;width:0;height:0;visibility:hidden;pointer-events:none;' +
+          'padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);';
+        document.body.appendChild(safeProbe);
+      }
+      var cs = window.getComputedStyle(safeProbe);
+      return { t: parseFloat(cs.paddingTop) || 0, r: parseFloat(cs.paddingRight) || 0,
+               b: parseFloat(cs.paddingBottom) || 0, l: parseFloat(cs.paddingLeft) || 0 };
+    } catch (err) { return { t: 0, r: 0, b: 0, l: 0 }; }
   }
 
   function resize() {
@@ -159,12 +121,12 @@
     var vh = Math.max(1, (vv && vv.height) || window.innerHeight || document.documentElement.clientHeight || H);
     updateOrientationGate(vw, vh);
 
-    var dockReserve = (view.portraitTouch && game && game.state === 'PLAYING') ? (vw >= 640 ? 170 : 148) : 0;
-    var availH = Math.max(120, vh - dockReserve);
-    var scale = Math.min(vw / W, availH / H);
+    var ins = safeInsets();
+    var availW = Math.max(120, vw - ins.l - ins.r), availH = Math.max(120, vh - ins.t - ins.b);
+    var scale = Math.min(availW / W, availH / H);
     var stageW = W * scale, stageH = H * scale;
-    var offsetX = (vw - stageW) / 2;
-    var offsetY = dockReserve > 0 ? Math.max(8, (availH - stageH) / 2) : (vh - stageH) / 2;
+    var offsetX = ins.l + (availW - stageW) / 2;
+    var offsetY = ins.t + (availH - stageH) / 2;
     var dpr = Math.min(window.devicePixelRatio || 1, 3);
 
     var st = stage.style;
@@ -359,10 +321,6 @@
 
     refreshHover();
     draw(acc / STEP);
-    if (view.portraitTouch) {
-      dockSyncT += frameDt;
-      if (dockSyncT >= 0.12) { dockSyncT = 0; syncMobileDock(); }
-    }
   }
 
   /* ------------------------------------------------------------------ input */
@@ -444,7 +402,7 @@
 
   function onPointerDown(ev) {
     initAudio();
-    if (!ready || view.needsVertical || isUiTarget(ev)) return;
+    if (!ready || view.needsLandscape || isUiTarget(ev)) return;
     var pt = toLogical(ev);
     if (!pt) return;
     pointer = pt;
@@ -588,22 +546,6 @@
     stage.addEventListener('pointerdown', onPointerDown);
     stage.addEventListener('pointermove', onPointerMove);
     stage.addEventListener('pointerleave', onPointerLeave);
-    if (mobileDock) {
-      mobileDock.addEventListener('pointerdown', function (ev) {
-        initAudio();
-        var btn = ev.target && ev.target.closest ? ev.target.closest('button') : null;
-        if (!btn || !ready || view.needsVertical) return;
-        ev.preventDefault();
-        ev.stopPropagation();
-        var cid = btn.getAttribute('data-md-card');
-        var act = btn.getAttribute('data-md-act');
-        if (cid) pickCard(cid);
-        else if (act === 'shovel') pickShovel();
-        else if (act === 'mute') toggleMute();
-        else if (act === 'pause') game.togglePause();
-        syncMobileDock();
-      });
-    }
     stage.addEventListener('contextmenu', function (ev) { ev.preventDefault(); });
     window.addEventListener('keydown', onKeyDown);
     document.addEventListener('visibilitychange', onVisibility);
@@ -671,12 +613,9 @@
     app.view = view;
 
     if (game && typeof game.on === 'function') {
-      game.on('start', function () { kbCell = null; resize(); syncMobileDock(); });
-      game.on('pause', function () { syncMobileDock(); });
-      game.on('resume', function () { resize(); syncMobileDock(); });
-      game.on('win', function () { syncMobileDock(); });
-      game.on('lose', function () { syncMobileDock(); });
-      game.on('menu', function () { resize(); syncMobileDock(); });
+      game.on('start', function () { kbCell = null; resize(); });
+      game.on('resume', function () { resize(); });
+      game.on('menu', function () { resize(); });
     }
     resize();
     bindInput();
