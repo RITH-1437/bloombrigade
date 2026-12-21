@@ -149,7 +149,28 @@
 
     view.scale = scale; view.dpr = dpr; view.cssW = vw; view.cssH = vh;
     view.offsetX = offsetX; view.offsetY = offsetY;
+
+    // The DOM overlay (menu hub, pause, results, dialogs) is NOT locked to the lawn's 16:9 box: it fills the whole
+    // safe area at its own scale, so it never letterboxes and text stays legible on small screens. Big screens use
+    // the lawn's fit scale (1080p: 1.5 -> a 1280x720 layout box); small ones get a larger scale than the lawn (the box
+    // is then at least about 900x500 layout px, and the Stages tab scrolls inside its frame).
+    var uiScale = Math.max(scale, Math.min(availW / UI_MIN_W, availH / UI_MIN_H, UI_SMALL_MAX));
+    view.uiScale = uiScale;
+    st.setProperty('--ui-scale', String(uiScale));
+    st.setProperty('--ui-ox', ins.l + 'px');
+    st.setProperty('--ui-oy', ins.t + 'px');
+    st.setProperty('--ui-w', (availW / uiScale) + 'px');
+    st.setProperty('--ui-h', (availH / uiScale) + 'px');
     applyTransform();
+  }
+  var UI_MIN_W = 900, UI_MIN_H = 500, UI_SMALL_MAX = 0.85;
+
+  // Orientation and fullscreen changes report the new size late on some browsers (iOS Safari, in-app browsers):
+  // resize now and again once things settle, so the DPR backing store and pointer mapping always match the screen.
+  function resizeSoon() {
+    resize();
+    setTimeout(resize, 120);
+    setTimeout(resize, 400);
   }
 
   function applyTransform() {
@@ -227,6 +248,47 @@
       }
     }
   }
+  /* Menu: the hub fills the screen, so behind it the garden tiles seamlessly across the whole viewport (lawn
+   * stripes at the UI scale, with tufts and flowers) instead of the letterboxed 16:9 lawn. Cached per size. */
+  var menuBackdrop = { key: '', canvas: null };
+  function paintMenuBackdrop(b, w, h, k) {
+    var g = b.getContext('2d');
+    var tw = Math.max(24, Math.round(100 * k)), th = Math.max(28, Math.round(114 * k));
+    for (var y = 0, r = 0; y < h; y += th, r++) {
+      for (var x = 0, c = 0; x < w; x += tw, c++) {
+        g.fillStyle = (r + c) % 2 ? '#5fae45' : '#6cbf4e';
+        g.fillRect(x, y, tw, th);
+      }
+    }
+    var rnd = (function (seed) { return function () { seed = (seed * 16807) % 2147483647; return seed / 2147483647; }; })(11);
+    var n = Math.round(w * h / (2600 * k * k));
+    g.strokeStyle = 'rgba(40,110,30,0.55)'; g.lineWidth = Math.max(1, 1.6 * k); g.lineCap = 'round';
+    for (var i = 0; i < n; i++) {
+      var tx = rnd() * w, ty = rnd() * h, s = (4 + rnd() * 4) * k;
+      g.beginPath(); g.moveTo(tx, ty); g.lineTo(tx - s * 0.5, ty - s); g.moveTo(tx, ty); g.lineTo(tx + s * 0.4, ty - s * 1.1); g.stroke();
+    }
+    var cols = ['#ffd85a', '#fff4d6', '#f6a0c0', '#9fd3f3'];
+    for (i = 0; i < n / 6; i++) {
+      g.fillStyle = cols[i % cols.length];
+      g.beginPath(); g.arc(rnd() * w, rnd() * h, (1.6 + rnd() * 1.4) * k, 0, Math.PI * 2); g.fill();
+    }
+    var v = g.createRadialGradient(w / 2, h / 2, Math.min(w, h) * 0.3, w / 2, h / 2, Math.max(w, h) * 0.75);
+    v.addColorStop(0, 'rgba(0,0,0,0)'); v.addColorStop(1, 'rgba(10,30,10,0.35)');
+    g.fillStyle = v; g.fillRect(0, 0, w, h);
+  }
+  function fillMenuBackdrop() {
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    var w = canvas.width, h = canvas.height, k = (view.uiScale || 1) * (view.dpr || 1);
+    var key = w + 'x' + h + 'x' + k.toFixed(3);
+    if (menuBackdrop.key !== key) {
+      if (!menuBackdrop.canvas) menuBackdrop.canvas = document.createElement('canvas');
+      menuBackdrop.canvas.width = w; menuBackdrop.canvas.height = h;
+      try { paintMenuBackdrop(menuBackdrop.canvas, w, h, k); } catch (err) { logOnce('menuBackdrop', err); }
+      menuBackdrop.key = key;
+    }
+    ctx.drawImage(menuBackdrop.canvas, 0, 0);
+  }
+
   function fillViewportBackdrop() {
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     var d = view.dpr || 1, w = canvas.width, h = canvas.height;
@@ -245,6 +307,15 @@
   function isFullscreen() {
     return !!(document.fullscreenElement || document.webkitFullscreenElement);
   }
+  // iPhone Safari has no element fullscreen; the menu hides its Fullscreen button there.
+  function canFullscreen() {
+    return !!(document.fullscreenEnabled || document.webkitFullscreenEnabled);
+  }
+
+  function onFullscreenChange() {
+    resizeSoon();
+    if (hud && typeof hud.refreshFullscreen === 'function') safe('hud.refreshFullscreen', function () { hud.refreshFullscreen(); });
+  }
 
   function toggleFullscreen() {
     try {
@@ -252,9 +323,16 @@
         var exit = document.exitFullscreen || document.webkitExitFullscreen;
         if (exit) Promise.resolve(exit.call(document)).catch(function () {});
       } else {
-        var el = document.documentElement;
+        var el = stage || document.documentElement;
         var req = el.requestFullscreen || el.webkitRequestFullscreen;
-        if (req) Promise.resolve(req.call(el)).catch(function () {});
+        if (req) {
+          Promise.resolve(req.call(el, { navigationUI: 'hide' })).then(function () {
+            // Phones and tablets play in landscape: hold that orientation while fullscreen, where supported.
+            if (isTouchDevice() && screen.orientation && screen.orientation.lock) {
+              return screen.orientation.lock('landscape').catch(function () {});
+            }
+          }).catch(function () {});
+        }
       }
     } catch (err) {
       logOnce('fullscreen', err);
@@ -270,6 +348,7 @@
   }
 
   function draw(alpha) {
+    if (game && game.state === 'MENU' && BB.Meta) { fillMenuBackdrop(); return; }
     fillViewportBackdrop();
     applyTransform();
     if (renderer && typeof renderer.render === 'function') {
@@ -561,9 +640,9 @@
       catch (err) { logOnce('serviceWorker', err); }
     }
     window.addEventListener('resize', resize);
-    window.addEventListener('orientationchange', resize);
-    document.addEventListener('fullscreenchange', resize);
-    document.addEventListener('webkitfullscreenchange', resize);
+    window.addEventListener('orientationchange', resizeSoon);
+    document.addEventListener('fullscreenchange', onFullscreenChange);
+    document.addEventListener('webkitfullscreenchange', onFullscreenChange);
     if (window.visualViewport) window.visualViewport.addEventListener('resize', resize);
     // Re-fit when the DPR changes (browser zoom, moving between monitors).
     if (window.matchMedia) {
@@ -610,6 +689,7 @@
     app.resize = resize;
     app.toggleFullscreen = toggleFullscreen;
     app.isFullscreen = isFullscreen;
+    app.canFullscreen = canFullscreen;
     app.view = view;
 
     if (game && typeof game.on === 'function') {

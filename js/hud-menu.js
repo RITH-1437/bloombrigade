@@ -59,7 +59,8 @@
     gear: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10.3 2.5h3.4l.5 2.6 1.9.8 2.2-1.5 2.4 2.4-1.5 2.2.8 1.9 2.6.5v3.4l-2.6.5-.8 1.9 1.5 2.2-2.4 2.4-2.2-1.5-1.9.8-.5 2.6h-3.4l-.5-2.6-1.9-.8-2.2 1.5-2.4-2.4 1.5-2.2-.8-1.9-2.6-.5v-3.4l2.6-.5.8-1.9-1.5-2.2 2.4-2.4 2.2 1.5 1.9-.8z" fill="currentColor"/><circle cx="12" cy="12" r="3.6" fill="#fff4d6"/></svg>',
     book: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5.5C6 4 9 4 12 6c3-2 6-2 9-.5V19c-3-1.5-6-1.5-9 .5-3-2-6-2-9-.5z" fill="currentColor"/><path d="M12 6v13.5" stroke="#fff4d6" stroke-width="1.8"/></svg>',
     sun: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="5" fill="currentColor"/><g stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/></g></svg>',
-    share: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="18" cy="5.5" r="3" fill="currentColor"/><circle cx="6" cy="12" r="3" fill="currentColor"/><circle cx="18" cy="18.5" r="3" fill="currentColor"/><path d="M8.6 10.7l6.8-3.9M8.6 13.3l6.8 3.9" stroke="currentColor" stroke-width="2.2"/></svg>'
+    share: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="18" cy="5.5" r="3" fill="currentColor"/><circle cx="6" cy="12" r="3" fill="currentColor"/><circle cx="18" cy="18.5" r="3" fill="currentColor"/><path d="M8.6 10.7l6.8-3.9M8.6 13.3l6.8 3.9" stroke="currentColor" stroke-width="2.2"/></svg>',
+    expand: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>'
   };
   function ico(name, cls) { return '<span class="i' + (cls ? ' ' + cls : '') + '">' + (SVG[name] || '') + '</span>'; }
   function imgTag(key, cls, fb, title) {
@@ -218,9 +219,10 @@
               coinIco('lg') + '<b data-part="coinNum">0</b><span class="k">coins</span></div>' +
             '<div class="hub-chip chip-prog" data-part="prog"></div>' +
             '<div class="hub-spacer"></div>' +
-            '<button class="btn btn-wood btn-small" data-act="howto">' + ico('help', 'ico') + 'How to play</button>' +
-            '<button class="btn btn-wood btn-small" data-act="almanac">' + ico('book', 'ico') + 'Almanac</button>' +
-            '<button class="btn btn-wood btn-small" data-act="settings" aria-label="Settings">' + ico('gear', 'ico') + 'Settings</button>' +
+            '<button class="btn btn-wood btn-small" data-act="howto" title="How to play">' + ico('help', 'ico') + '<span class="bl">How to play</span></button>' +
+            '<button class="btn btn-wood btn-small" data-act="almanac" title="Almanac">' + ico('book', 'ico') + '<span class="bl">Almanac</span></button>' +
+            '<button class="btn btn-wood btn-small" data-act="settings" title="Settings">' + ico('gear', 'ico') + '<span class="bl">Settings</span></button>' +
+            '<button class="btn btn-wood btn-small" data-act="fullscreen" data-fs-label="1" title="Fullscreen" hidden>' + ico('expand', 'ico') + '<span class="bl fs-l">Fullscreen</span></button>' +
             '<button class="btn btn-dew btn-small" data-act="mute" data-mute-label="1">Sound: On</button>' +
           '</header>' +
           '<div class="panel hub-panel">' +
@@ -295,6 +297,7 @@
             '<button class="btn btn-wood" data-act="restart">&#8635;&nbsp; Restart</button>' +
             '<button class="btn btn-wood" data-act="quit" data-part="quit">' + ico('home', 'ico') + 'Quit to menu</button>' +
             '<button class="btn btn-wood" data-act="settings">' + ico('gear', 'ico') + 'Settings</button>' +
+            '<button class="btn btn-wood" data-act="fullscreen" data-fs-label="1" hidden>' + ico('expand', 'ico') + '<span class="fs-l">Fullscreen</span></button>' +
             '<button class="btn btn-dew" data-act="mute" data-mute-label="1">Sound: On</button>' +
           '</div>' +
           '<div class="menu-hint">Press <kbd>Esc</kbd> or <kbd>P</kbd> to resume</div>' +
@@ -321,6 +324,14 @@
     var screens = ov.querySelectorAll('.ov-screen');
     for (var i = 0; i < screens.length; i++) this.screens[screens[i].getAttribute('data-screen')] = screens[i];
     this.scaleEl = ov.querySelector('.ov-scale');
+    // Pause / victory / defeat cards shrink to fit the overlay box when the screen is short (landscape phones).
+    if (window.ResizeObserver) {
+      var self0 = this;
+      this._fitObs = new window.ResizeObserver(function () { self0.fitCards(); });
+      this._fitObs.observe(this.scaleEl);
+      var cards = ov.querySelectorAll('.ov-center > .panel');
+      for (var ci = 0; ci < cards.length; ci++) this._fitObs.observe(cards[ci]);
+    }
 
     // Broken art: hide the image and show a friendly blob instead.
     var imgs = ov.querySelectorAll('img');
@@ -452,6 +463,7 @@
       else if (act === 'claim') this._claim(id, el);
       else if (act === 'plot') this._plot(parseInt(id, 10), el);
       else if (act === 'settings' || act === 'almanac') this._openModal(act);
+      else if (act === 'fullscreen') { if (BB.app && BB.app.toggleFullscreen) BB.app.toggleFullscreen(); }
       else if (act === 'closeModal') this.closeModal();
       else if (act === 'toggleSet') this._toggleSetting(id);
       else if (act === 'copyCode') this._copyCode();
@@ -485,7 +497,7 @@
     var layer = m && m.querySelector('[data-part="fx"]');
     if (!layer || !rect || !this.scaleEl) return;
     var r0 = this.scaleEl.getBoundingClientRect();
-    var k = r0.width / 1280 || 1;
+    var k = r0.width / (this.scaleEl.offsetWidth || 1280) || 1; // the overlay box is fluid, not always 1280 wide
     var el = window.document.createElement('div');
     el.className = 'fx-float' + (kind ? ' fx-' + kind : '');
     el.innerHTML = html;
@@ -603,7 +615,35 @@
     if (hubEl) hubEl.hidden = this.howtoOpen || !hub;
   };
 
+  /** Scale each centred card (pause, results) down so it fits inside the overlay box with a small margin. */
+  Hud.prototype.fitCards = function () {
+    if (!this.scaleEl) return;
+    var boxW = this.scaleEl.offsetWidth, boxH = this.scaleEl.offsetHeight;
+    var cards = this.scaleEl.querySelectorAll('.ov-center > .panel');
+    for (var i = 0; i < cards.length; i++) {
+      var c = cards[i], w = c.offsetWidth, h = c.offsetHeight;
+      if (!w || !h) continue;
+      var k = Math.min(1, (boxW - 24) / w, (boxH - 24) / h);
+      c.style.transform = k < 0.999 ? 'scale(' + k.toFixed(4) + ')' : '';
+    }
+  };
+
+  /** Fullscreen buttons: shown only where the browser supports it (not iPhone Safari); label follows the state. */
+  Hud.prototype.refreshFullscreen = function () {
+    if (!this.overlay) return;
+    var can = !!(BB.app && BB.app.canFullscreen && BB.app.canFullscreen());
+    var on = !!(BB.app && BB.app.isFullscreen && BB.app.isFullscreen());
+    var els = this.overlay.querySelectorAll('[data-fs-label]');
+    for (var i = 0; i < els.length; i++) {
+      els[i].hidden = !can;
+      var l = els[i].querySelector('.fs-l');
+      if (l) l.textContent = on ? 'Exit fullscreen' : 'Fullscreen';
+      els[i].setAttribute('aria-pressed', on ? 'true' : 'false');
+    }
+  };
+
   Hud.prototype._refreshMuteLabels = function () {
+    this.refreshFullscreen();
     if (!this.overlay) return;
     var muted = false;
     try {
@@ -612,7 +652,8 @@
     } catch (e) { muted = false; }
     var els = this.overlay.querySelectorAll('[data-mute-label]');
     for (var i = 0; i < els.length; i++) {
-      els[i].innerHTML = (muted ? ICON_MUTED : ICON_SOUND) + (muted ? 'Sound: Off' : 'Sound: On');
+      els[i].innerHTML = (muted ? ICON_MUTED : ICON_SOUND) + '<span class="bl">' + (muted ? 'Sound: Off' : 'Sound: On') + '</span>';
+      els[i].title = muted ? 'Sound: Off' : 'Sound: On';
       els[i].setAttribute('aria-pressed', muted ? 'true' : 'false');
     }
   };
@@ -641,6 +682,7 @@
     if (want === 'WON') this._fillWon();
     if (want === 'LOST') this._fillLost();
     if (want === 'PAUSED') this._fillPaused();
+    this.fitCards();
     if (want === 'MENU' && !wasMenu) { this.refundConfirm = false; this.coinShown = null; this._setHowto(false, false); this._refreshMenu(); }
     this._gardenTimerSync();
     this._refreshMuteLabels();

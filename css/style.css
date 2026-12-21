@@ -1,6 +1,8 @@
 /* Bloom Brigade: page shell and DOM overlays (Lane D).
- * main.js positions #stage (left/top/width/height in CSS px) and sets --stage-scale / --stage-w / --stage-h on it.
- * Overlay content is authored at the 1280x720 logical size and scaled from the top-left with --stage-scale.
+ * main.js sizes #stage to the visual viewport and sets on it: --stage-scale / --stage-ox / --stage-oy (the lawn's
+ * 16:9 box, canvas only) and --ui-scale / --ui-ox / --ui-oy / --ui-w / --ui-h (the DOM overlay box). The overlay is
+ * authored in layout px (about 1280x720 on desktop) and fills the whole safe area at --ui-scale: it is not locked to
+ * the lawn's aspect ratio, so menus never letterbox.
  */
 
 :root {
@@ -64,10 +66,12 @@ body {
   --stage-oy: 0px;
   --stage-w: 100vw;
   --stage-h: 100vh;
+  --stage-h: 100dvh;
   position: fixed;
   inset: 0;
   width: 100vw;
-  height: 100vh;
+  height: 100vh;   /* fallback for browsers without dynamic viewport units */
+  height: 100dvh;  /* follows mobile / in-app browser bars as they show and hide */
   overflow: hidden;
   border-radius: 0;
   background: #23471f;
@@ -107,11 +111,12 @@ body {
 
 .ov-scale {
   position: absolute;
-  left: var(--stage-ox, 0px);
-  top: var(--stage-oy, 0px);
-  width: 1280px;
-  height: 720px;
-  transform: scale(var(--stage-scale, 1));
+  /* Fills the safe area (notches, rounded corners, browser bars) at its own scale; see the header comment. */
+  left: var(--ui-ox, env(safe-area-inset-left, 0px));
+  top: var(--ui-oy, env(safe-area-inset-top, 0px));
+  width: var(--ui-w, 1280px);
+  height: var(--ui-h, 720px);
+  transform: scale(var(--ui-scale, var(--stage-scale, 1)));
   transform-origin: 0 0;
   font-family: var(--font);
 }
@@ -842,7 +847,7 @@ button:disabled { cursor: default; }
 .s-lock { color: #fff4d6; background: #8a6a48; box-shadow: 0 2px 0 #5a3a1e; }
 
 /* campaign stage cards */
-.stage-row { display: grid; grid-template-columns: repeat(6, 1fr); gap: 10px; }
+.stage-row { display: grid; grid-template-columns: repeat(auto-fill, minmax(168px, 1fr)); gap: 10px; }
 .stage-card {
   display: flex;
   flex-direction: column;
@@ -995,7 +1000,7 @@ button:disabled { cursor: default; }
   transform: none;
 }
 .btn:disabled:hover { transform: none; filter: grayscale(0.7) brightness(0.95); }
-.upg-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.upg-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 10px; }
 .upg-card { display: flex; gap: 10px; height: 175px; padding: 10px 12px 10px 10px; min-width: 0; }
 .upg-art {
   display: flex;
@@ -1050,7 +1055,7 @@ button:disabled { cursor: default; }
 .upg-card.is-max { border-color: #e0a822; background: linear-gradient(180deg, #fffbe6, #fbe7a8); }
 
 /* tasks */
-.task-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.task-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 10px; }
 .task { display: flex; flex-direction: column; gap: 4px; min-width: 0; padding: 8px 11px 9px; }
 .task-top { display: flex; align-items: center; gap: 7px; min-width: 0; }
 .task-i { width: 20px; height: 20px; color: #a5662f; }
@@ -1448,7 +1453,7 @@ body.needs-landscape #rotate-guard { display: flex; }
 }
 
 /* Special stages: 4 specials + Daily + Endless in two rows of three. */
-.special-row { grid-template-columns: repeat(3, 1fr); }
+.special-row { grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); }
 .sp-badge.b-daily { background: linear-gradient(180deg, #ffd85a, #e39a2a); box-shadow: 0 2px 0 #8a5212; color: #3b2412; }
 .sp-card.daily { background: linear-gradient(180deg, #fffbe6, #fbe7a8); border-color: #d9a23a; }
 .sp-card.daily .sp-top .reward { margin-left: auto; }
@@ -1473,7 +1478,7 @@ body.needs-landscape #rotate-guard { display: flex; }
 @keyframes star-pop { from { transform: scale(0.2) rotate(-40deg); opacity: 0; } to { transform: none; opacity: 1; } }
 
 /* Achievements (Tasks tab) */
-.ach-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+.ach-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(380px, 1fr)); gap: 8px; }
 .ach {
   display: flex;
   align-items: center;
@@ -1589,3 +1594,55 @@ body.needs-landscape #rotate-guard { display: flex; }
 .stage-card .sc-sprouts .def-ico img { width: 100%; height: 100%; object-fit: contain; }
 .stage-card .sc-new { overflow: hidden; }
 .stage-card .sc-new .foe-ico { flex: 0 0 auto; }
+
+/* Fullscreen button (menu top bar + pause card): hidden where the browser has no element fullscreen. */
+.btn[hidden] { display: none !important; }
+.hub-top { overflow: hidden; }
+
+/* Fluid menu box: parts of the hub adapt to the width they actually get (container queries, in layout px). */
+.hub-top { container: topbar / inline-size; }
+.hub-panel { container: hub / inline-size; }
+.tab-body { container: tabbody / inline-size; }
+.hub-top .btn-small .bl { white-space: nowrap; }
+@container topbar (max-width: 1290px) {
+  /* icon-only buttons; the label stays for screen readers and as a tooltip (title) */
+  .hub-top .btn-small { width: 46px; padding: 8px 0 9px; justify-content: center; }
+  .hub-top .btn-small .ico { margin-right: 0; }
+  .hub-top .btn-small .bl {
+    position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden;
+    clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0;
+  }
+}
+@container hub (max-width: 1150px) {
+  .hub-team { display: none; }
+  .hub-head .title { font-size: 48px; }
+  .btn-play { min-width: 300px; }
+}
+@container hub (max-width: 900px) {
+  .hub-head .title { font-size: 40px; }
+  .btn-play { min-width: 250px; }
+}
+/* Stage cards: six across when they fit, otherwise three (never a lone 6th card on its own row). */
+.stage-row { grid-template-columns: repeat(3, 1fr); }
+@container tabbody (min-width: 1060px) {
+  .stage-row { grid-template-columns: repeat(6, 1fr); }
+}
+@container topbar (max-width: 1000px) {
+  /* narrow screens: the progress chip keeps "Stage 3/12" and drops the bar and the "cleared" note (both in its tooltip) */
+  .chip-prog .mini-bar, .chip-prog .k2 { display: none; }
+}
+
+/* Dialogs (Settings, Almanac) fit the fluid overlay box: the card never exceeds it and its body scrolls. */
+.modal-card { width: min(1080px, calc(100% - 24px)); max-height: min(660px, calc(100% - 20px)); }
+.modal-card h2 { flex: 0 0 auto; }
+.set-grid { flex: 1 1 auto; overflow-y: auto; overscroll-behavior: contain; }
+.al-grid { flex: 1 1 auto; }
+.al-list { max-height: none; flex: 1 1 auto; min-height: 0; overscroll-behavior: contain; }
+.modal-card .btn-row { flex: 0 0 auto; }
+@container ui (max-height: 560px) {
+  .modal-card { padding: 14px 22px 14px; }
+  .modal-card h2 { font-size: 30px; margin-bottom: 6px; }
+  .modal-card .sub { display: none; }
+  .modal-card .btn-row { margin-top: 10px; }
+}
+.ov-scale { container: ui / size; }
