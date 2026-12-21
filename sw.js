@@ -1,0 +1,86 @@
+/* Bloom Brigade service worker: makes the game installable and playable offline.
+ * - Code and pages (html/js/css/manifest): network first, so a deploy shows up on the next load; the cache is the offline fallback.
+ * - Art (assets/*.svg): cache first; bump VERSION when art changes so the old cache is dropped.
+ * tests/features.test.js checks that SHELL lists every script in index.html and every sprite in js/assets.js.
+ */
+var VERSION = 'bb-v1';
+var SHELL = [
+  './',
+  'index.html',
+  'manifest.webmanifest',
+  'css/style.css',
+  'js/config.js',
+  'js/progression.js',
+  'js/util.js',
+  'js/save.js',
+  'js/stages.js',
+  'js/meta.js',
+  'js/assets.js',
+  'js/audio.js',
+  'js/entities/projectiles.js',
+  'js/entities/defenders.js',
+  'js/entities/enemies.js',
+  'js/game.js',
+  'js/render.js',
+  'js/render-lawn.js',
+  'js/render-actors.js',
+  'js/hud-menu.js',
+  'js/hud.js',
+  'js/main.js',
+  'assets/app-icon.svg',
+  'assets/def-dewbloom.svg', 'assets/def-pipPod.svg', 'assets/def-stonecap.svg', 'assets/def-stonecap-1.svg',
+  'assets/def-stonecap-2.svg', 'assets/def-emberGourd.svg', 'assets/def-frostThistle.svg', 'assets/def-twinPod.svg',
+  'assets/def-lumenBulb.svg', 'assets/def-brambleMat.svg',
+  'assets/en-gloomling.svg', 'assets/en-hopper.svg', 'assets/en-banner.svg', 'assets/en-monarch.svg',
+  'assets/en-splitter.svg', 'assets/en-dropling.svg',
+  'assets/armor-cap.svg', 'assets/armor-pot.svg', 'assets/armor-crown.svg', 'assets/armor-shield.svg',
+  'assets/proj-seed.svg', 'assets/proj-frost.svg', 'assets/pickup-dew.svg', 'assets/sweeper.svg', 'assets/icon-shovel.svg',
+  'assets/favicon.svg', 'assets/coin.svg', 'assets/tile-blocked.svg', 'assets/lane-closed.svg',
+  'assets/plot-empty.svg', 'assets/plot-sprout.svg', 'assets/plot-ready.svg',
+  'assets/icon-lock.svg', 'assets/icon-task.svg', 'assets/icon-upgrade.svg', 'assets/icon-endless.svg', 'assets/icon-boss.svg'
+];
+
+self.addEventListener('install', function (ev) {
+  ev.waitUntil(
+    caches.open(VERSION)
+      // one missing file must not block the install: cache what we can
+      .then(function (c) { return Promise.all(SHELL.map(function (u) { return c.add(u).catch(function () { /* skip */ }); })); })
+      .then(function () { return self.skipWaiting(); })
+  );
+});
+
+self.addEventListener('activate', function (ev) {
+  ev.waitUntil(
+    caches.keys()
+      .then(function (keys) { return Promise.all(keys.filter(function (k) { return k !== VERSION; }).map(function (k) { return caches.delete(k); })); })
+      .then(function () { return self.clients.claim(); })
+  );
+});
+
+function isArt(url) { return /\/assets\/[^/]+\.svg$/.test(url.pathname); }
+
+self.addEventListener('fetch', function (ev) {
+  var req = ev.request;
+  if (req.method !== 'GET') return;
+  var url = new URL(req.url);
+  if (url.origin !== self.location.origin) return;
+
+  if (isArt(url)) {
+    ev.respondWith(caches.match(req).then(function (hit) {
+      return hit || fetch(req).then(function (res) {
+        if (res && res.ok) { var copy = res.clone(); caches.open(VERSION).then(function (c) { c.put(req, copy); }); }
+        return res;
+      });
+    }));
+    return;
+  }
+
+  ev.respondWith(fetch(req).then(function (res) {
+    if (res && res.ok) { var copy = res.clone(); caches.open(VERSION).then(function (c) { c.put(req, copy); }); }
+    return res;
+  }).catch(function () {
+    return caches.match(req, { ignoreSearch: true }).then(function (hit) {
+      return hit || (req.mode === 'navigate' ? caches.match('index.html') : undefined);
+    });
+  }));
+});

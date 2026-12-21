@@ -20,9 +20,37 @@ jobs:
 
       - name: Syntax check all JS modules
         run: |
-          for f in js/*.js js/entities/*.js; do
+          for f in js/*.js js/entities/*.js sw.js; do
             node --check "$f"
           done
 
       - name: Run headless simulation & meta test suite
         run: node --test tests/
+
+  browser:
+    runs-on: ubuntu-latest
+    needs: test
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Install Playwright + Chromium
+        run: |
+          npm install --no-audit --no-fund
+          npx playwright install --with-deps chromium
+
+      - name: Browser smoke (3 viewports, Stage 1 bot, dialogs, Misty Marsh, Daily)
+        run: npm run test:browser
+
+      - name: Upload screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: browser-smoke-screenshots
+          path: tests/browser/out/
+          if-no-files-found: ignore

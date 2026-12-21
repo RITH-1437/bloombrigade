@@ -432,3 +432,28 @@ test('reset save wipes progress but keeps a backup', () => {
 test('special-forces milestone counts every special stage', () => {
   assert.equal(P.MILESTONES.find((m) => m.id === 'm-specials').goal, P.SPECIALS.length);
 });
+
+test('PWA: sw.js precaches every script in index.html and every sprite in js/assets.js; manifest is valid JSON', () => {
+  const sw = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8');
+  const shell = new Set(Array.from(sw.matchAll(/'([^']+\.(?:js|css|svg|html|webmanifest))'/g), (m) => m[1]));
+  const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
+  const scripts = Array.from(html.matchAll(/<script src="([^"]+)"/g), (m) => m[1]);
+  assert.ok(scripts.length >= 15, 'index.html scripts found');
+  for (const s of scripts) assert.ok(shell.has(s), 'sw.js precaches ' + s);
+  for (const f of shell) assert.ok(fs.existsSync(path.join(ROOT, f)), 'precached file exists: ' + f);
+  const keysSrc = fs.readFileSync(path.join(ROOT, 'js/assets.js'), 'utf8').match(/var KEYS = \[([\s\S]*?)\]/)[1];
+  for (const m of keysSrc.matchAll(/'([\w-]+)'/g)) assert.ok(shell.has('assets/' + m[1] + '.svg'), 'sw.js precaches sprite ' + m[1]);
+  const man = JSON.parse(fs.readFileSync(path.join(ROOT, 'manifest.webmanifest'), 'utf8'));
+  assert.equal(man.name, 'Bloom Brigade');
+  assert.ok(man.icons.every((i) => fs.existsSync(path.join(ROOT, i.src))), 'manifest icons exist');
+  assert.match(html, /<link rel="manifest" href="manifest.webmanifest">/);
+});
+
+test('split scripts: hud-menu.js loads after hud.js, render layers after render.js', () => {
+  const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
+  const order = Array.from(html.matchAll(/<script src="js\/([^"]+)"/g), (m) => m[1]);
+  const at = (f) => order.indexOf(f);
+  assert.ok(at('hud.js') >= 0 && at('hud-menu.js') === at('hud.js') + 1);
+  assert.ok(at('render.js') < at('render-lawn.js') && at('render.js') < at('render-actors.js'));
+  assert.ok(at('render-actors.js') < at('main.js') && at('hud-menu.js') < at('main.js'));
+});

@@ -540,6 +540,12 @@
       if (game && game.state === 'PLAYING') game.pause();
       last = 0; acc = 0;
     });
+    // Installable + offline (sw.js). Service workers need http(s): skip on file:// and in old browsers.
+    if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
+      // boot() itself runs on window load, so register straight away
+      try { navigator.serviceWorker.register('sw.js').catch(function (err) { logOnce('serviceWorker', err); }); }
+      catch (err) { logOnce('serviceWorker', err); }
+    }
     window.addEventListener('resize', resize);
     window.addEventListener('orientationchange', resize);
     document.addEventListener('fullscreenchange', resize);

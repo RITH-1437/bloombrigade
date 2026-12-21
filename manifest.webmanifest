@@ -1,0 +1,16 @@
+{
+  "name": "Bloom Brigade",
+  "short_name": "Bloom Brigade",
+  "description": "An original lane-defense garden game: plant sprouts, gather dew and hold back the Gloomlings.",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "fullscreen",
+  "orientation": "landscape",
+  "background_color": "#16261a",
+  "theme_color": "#16261a",
+  "categories": ["games"],
+  "icons": [
+    { "src": "assets/app-icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" },
+    { "src": "assets/app-icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "maskable" }
+  ]
+}

@@ -1,0 +1,699 @@
+/* Bloom Brigade: renderer, lawn layer.
+ * Background and rule tiles, ambient motes, decals, hover preview, dusk, house guards and fog.
+ * Adds methods to BB.Renderer (js/render.js must load first); shared helpers come from BB._renderKit.
+ */
+(function () {
+  'use strict';
+  var BB = window.BB;
+  var K = BB._renderKit;
+  if (!BB.Renderer || !K) { if (window.console) console.error('[render] load js/render.js first'); return; }
+  var C = K.C;
+  var Renderer = K.Renderer;
+  var SPRITE_SCALE = K.SPRITE_SCALE;
+  var asset = K.asset;
+  var clamp = K.clamp;
+  var colX = K.colX;
+  var hash = K.hash;
+  var imgOk = K.imgOk;
+  var laneOpen = K.laneOpen;
+  var makeCanvas = K.makeCanvas;
+  var makeRng = K.makeRng;
+  var num = K.num;
+  var pal = K.pal;
+  var roundRect = K.roundRect;
+  var rowY = K.rowY;
+  var rulesOf = K.rulesOf;
+  var setting = K.setting;
+  var shadow = K.shadow;
+  var shovelTarget = K.shovelTarget;
+  var star4 = K.star4;
+  var tileDenied = K.tileDenied;
+
+  // ---------------------------------------------------------------- background
+  /** Cache key for the static backdrop: anything in rules that changes the lawn, plus which tile sprites are ready. */
+  function backgroundSig(rules) {
+    if (!rules) return 'classic';
+    var parts = [String(rules.stageId == null ? '' : rules.stageId), rules.dusk ? 'D' : 'd'];
+    var lo = Array.isArray(rules.lanesOpen) ? rules.lanesOpen : [];
+    var l = '';
+    for (var i = 0; i < (C().ROWS || 5); i++) l += lo[i] === false ? '0' : '1';
+    parts.push(l);
+    var bl = Array.isArray(rules.blocked) ? rules.blocked : [];
+    var bs = [];
+    for (i = 0; i < bl.length; i++) if (bl[i]) bs.push((bl[i][0] | 0) + ':' + (bl[i][1] | 0));
+    parts.push(bs.sort().join(','));
+    parts.push(imgOk(asset('tile-blocked')) ? 'T' : 't', imgOk(asset('lane-closed')) ? 'L' : 'l');
+    return parts.join('|');
+  }
+
+  Renderer.prototype._getBackground = function (ctx, rules) {
+    var sig = 'classic';
+    try { sig = backgroundSig(rules); } catch (e) { sig = 'classic'; rules = null; }
+    var k = 1;
+    try {
+      if (ctx.getTransform) { var m = ctx.getTransform(); k = Math.sqrt(m.a * m.a + m.b * m.b); }
+    } catch (e) { k = 1; }
+    k = clamp(Math.ceil(num(k, 1) * 2) / 2, 1, 3);
+    if (this.bg && this.bgK === k && this.bgSig === sig && this.bg.width > 1) return this.bg;
+    var cv = makeCanvas(C().STAGE_W * k, C().STAGE_H * k);
+    if (!cv) return null;
+    var g = cv.getContext('2d');
+    g.scale(k, k);
+    try { this._paintBackground(g, rules); } catch (err) { this.lastError = err; }
+    this.bg = cv; this.bgK = k; this.bgSig = sig;
+    return cv;
+  };
+
+  Renderer.prototype._paintBackground = function (g, rules) {
+    var c = C(), W = c.STAGE_W, H = c.STAGE_H;
+    var LX = c.LAWN_X, LY = c.LAWN_Y, TW = c.TILE_W, TH = c.TILE_H;
+    var LX2 = LX + c.COLS * TW, LY2 = LY + c.ROWS * TH;
+    var rng = makeRng(20271437);
+    var i, r, col, x, y;
+
+    // --- sky + distant garden (calm: the HUD sits on top of y < 118)
+    var sky = g.createLinearGradient(0, 0, 0, LY);
+    sky.addColorStop(0, '#8fcdea'); sky.addColorStop(0.7, '#c4e8ea'); sky.addColorStop(1, '#d8efd8');
+    g.fillStyle = sky; g.fillRect(0, 0, W, LY + 4);
+    g.fillStyle = 'rgba(255,255,255,0.55)';
+    [[180, 34, 60], [520, 22, 80], [880, 40, 70], [1160, 26, 55]].forEach(function (cl) {
+      g.beginPath();
+      g.ellipse(cl[0], cl[1], cl[2], cl[2] * 0.28, 0, 0, Math.PI * 2);
+      g.ellipse(cl[0] + cl[2] * 0.4, cl[1] - 8, cl[2] * 0.5, cl[2] * 0.25, 0, 0, Math.PI * 2);
+      g.fill();
+    });
+    // rolling hills / far hedgerow
+    g.fillStyle = '#9fcf8a';
+    g.beginPath(); g.moveTo(0, LY);
+    for (x = 0; x <= W; x += 40) g.lineTo(x, 84 + Math.sin(x * 0.011) * 10 + Math.sin(x * 0.031) * 4);
+    g.lineTo(W, LY); g.closePath(); g.fill();
+    g.fillStyle = '#82bb72';
+    g.beginPath(); g.moveTo(0, LY);
+    for (x = 0; x <= W; x += 24) g.lineTo(x, 98 + Math.sin(x * 0.02 + 1) * 6 + Math.sin(x * 0.053) * 3);
+    g.lineTo(W, LY); g.closePath(); g.fill();
+    // picket fence
+    var fy = 92;
+    g.fillStyle = '#e9dcc0'; g.strokeStyle = 'rgba(120,95,60,0.55)'; g.lineWidth = 1.5;
+    g.fillRect(0, fy + 8, W, 6); g.fillRect(0, fy + 24, W, 6);
+    for (x = 4; x < W; x += 22) {
+      g.beginPath();
+      g.moveTo(x, LY); g.lineTo(x, fy + 4); g.lineTo(x + 7, fy - 3); g.lineTo(x + 14, fy + 4); g.lineTo(x + 14, LY);
+      g.closePath(); g.fill(); g.stroke();
+    }
+    g.fillStyle = 'rgba(120,95,60,0.18)'; g.fillRect(0, fy + 14, W, 3);
+
+    // --- ground base
+    g.fillStyle = '#4d8a3a'; g.fillRect(0, LY - 6, W, H - LY + 6);
+
+    // --- lawn checkerboard with mowed stripes
+    for (r = 0; r < c.ROWS; r++) {
+      for (col = 0; col < c.COLS; col++) {
+        x = LX + col * TW; y = LY + r * TH;
+        var even = (r + col) % 2 === 0;
+        g.fillStyle = even ? '#79c257' : '#6ab44b';
+        g.fillRect(x, y, TW, TH);
+        // mowing stripes (vertical, alternating sheen)
+        for (i = 0; i < 4; i++) {
+          g.fillStyle = (i % 2 === 0) ? 'rgba(255,255,230,0.06)' : 'rgba(0,40,0,0.04)';
+          g.fillRect(x + i * TW / 4, y, TW / 4, TH);
+        }
+        // mottling
+        for (i = 0; i < 7; i++) {
+          g.fillStyle = rng() < 0.5 ? 'rgba(255,255,200,0.05)' : 'rgba(20,60,10,0.06)';
+          g.beginPath();
+          g.ellipse(x + 8 + rng() * (TW - 16), y + 8 + rng() * (TH - 16), 6 + rng() * 14, 3 + rng() * 6, 0, 0, Math.PI * 2);
+          g.fill();
+        }
+        // grass tufts
+        g.strokeStyle = even ? 'rgba(40,110,30,0.45)' : 'rgba(150,215,110,0.5)';
+        g.lineWidth = 1.6; g.lineCap = 'round';
+        for (i = 0; i < 5; i++) {
+          var tx = x + 10 + rng() * (TW - 20), ty = y + 12 + rng() * (TH - 18);
+          g.beginPath();
+          g.moveTo(tx - 3, ty); g.lineTo(tx - 5, ty - 6);
+          g.moveTo(tx, ty); g.lineTo(tx + 0.5, ty - 8);
+          g.moveTo(tx + 3, ty); g.lineTo(tx + 6, ty - 5);
+          g.stroke();
+        }
+      }
+    }
+    // subtle lane separators
+    g.fillStyle = 'rgba(20,60,15,0.10)';
+    for (r = 1; r < c.ROWS; r++) g.fillRect(LX, LY + r * TH - 1, LX2 - LX, 2);
+    // tiny clover/daisy accents on tile corners
+    for (i = 0; i < 26; i++) {
+      x = LX + 6 + rng() * (LX2 - LX - 12); y = LY + 10 + rng() * (LY2 - LY - 20);
+      g.fillStyle = rng() < 0.6 ? 'rgba(255,255,255,0.75)' : 'rgba(255,230,120,0.8)';
+      for (var p = 0; p < 5; p++) {
+        var a = p / 5 * Math.PI * 2;
+        g.beginPath(); g.arc(x + Math.cos(a) * 2.6, y + Math.sin(a) * 2.6, 1.8, 0, Math.PI * 2); g.fill();
+      }
+      g.fillStyle = '#f2b632'; g.beginPath(); g.arc(x, y, 1.4, 0, Math.PI * 2); g.fill();
+    }
+    // stage rules: closed lanes (overgrown strips) and blocked tiles
+    try { this._paintRuleTiles(g, rules); } catch (err) { this.lastError = err; }
+    // fence shadow on the top of the lawn
+    var sg = g.createLinearGradient(0, LY - 6, 0, LY + 22);
+    sg.addColorStop(0, 'rgba(20,50,20,0.45)'); sg.addColorStop(1, 'rgba(20,50,20,0)');
+    g.fillStyle = sg; g.fillRect(0, LY - 6, W, 28);
+
+    // --- bottom soil edge
+    g.fillStyle = '#6e4b2e'; g.fillRect(0, LY2, W, H - LY2);
+    g.fillStyle = '#5a3c23';
+    for (i = 0; i < 60; i++) {
+      g.beginPath(); g.ellipse(rng() * W, LY2 + 5 + rng() * (H - LY2 - 5), 2 + rng() * 4, 1.5 + rng() * 2, 0, 0, Math.PI * 2); g.fill();
+    }
+    g.fillStyle = '#5ea044';
+    g.beginPath(); g.moveTo(0, LY2);
+    for (x = 0; x <= W; x += 8) g.lineTo(x, LY2 + 3 + (Math.floor(x / 8) % 2) * 4);
+    g.lineTo(W, LY2); g.closePath(); g.fill();
+
+    // --- left: cozy patio + shed edge
+    var PX = LX - 12;
+    g.save();
+    g.beginPath(); g.rect(0, LY - 6, PX, LY2 - LY + 6); g.clip();
+    g.fillStyle = '#9c8a6e'; g.fillRect(0, LY - 6, PX, LY2 - LY + 6);
+    for (r = 0; r < 12; r++) {
+      for (col = 0; col < 4; col++) {
+        var sw = 46, shh = 50;
+        x = 62 + col * sw + ((r % 2) ? sw / 2 : 0) - sw / 2; y = LY - 4 + r * shh;
+        var sx0 = Math.max(60, x + 2), sx1 = Math.min(PX - 2, x + sw - 2);
+        if (sx1 - sx0 < 8) continue;
+        var tone = 200 + Math.floor(rng() * 22);
+        g.fillStyle = 'rgb(' + tone + ',' + (tone - 14) + ',' + (tone - 40) + ')';
+        roundRect(g, sx0, y + 2, sx1 - sx0, shh - 4, 7); g.fill();
+        g.fillStyle = 'rgba(255,255,255,0.18)';
+        roundRect(g, sx0 + 2, y + 3, sx1 - sx0 - 4, 6, 3); g.fill();
+      }
+    }
+    // moss in the grout
+    g.fillStyle = 'rgba(90,150,60,0.5)';
+    for (i = 0; i < 40; i++) {
+      g.beginPath(); g.ellipse(62 + rng() * (PX - 64), LY + rng() * (LY2 - LY), 3 + rng() * 5, 1.5 + rng() * 2, 0, 0, Math.PI * 2); g.fill();
+    }
+    g.restore();
+    // shed wall (vertical planks)
+    g.fillStyle = '#8d5f3b'; g.fillRect(0, LY - 34, 58, LY2 - LY + 34);
+    for (x = 0; x < 58; x += 14) {
+      g.fillStyle = (x / 14) % 2 ? '#94663f' : '#87593a';
+      g.fillRect(x, LY - 34, 13, LY2 - LY + 34);
+      g.fillStyle = 'rgba(40,20,10,0.35)'; g.fillRect(x + 13, LY - 34, 1.5, LY2 - LY + 34);
+    }
+    g.fillStyle = '#6b4329'; g.fillRect(0, LY - 40, 64, 10); // roof trim
+    // window
+    g.fillStyle = '#5d3a22'; roundRect(g, 8, 220, 42, 50, 4); g.fill();
+    g.fillStyle = '#bfe6f2'; g.fillRect(13, 225, 32, 40);
+    g.fillStyle = '#5d3a22'; g.fillRect(28, 225, 3, 40); g.fillRect(13, 243, 32, 3);
+    g.fillStyle = 'rgba(255,255,255,0.5)'; g.fillRect(15, 227, 6, 14);
+    // hanging tools silhouettes
+    g.strokeStyle = '#4a2e1b'; g.lineWidth = 3; g.lineCap = 'round';
+    g.beginPath(); g.moveTo(20, 330); g.lineTo(20, 420); g.stroke();
+    g.fillStyle = '#8d969e'; g.beginPath(); g.moveTo(12, 420); g.lineTo(28, 420); g.lineTo(26, 440); g.lineTo(14, 440); g.closePath(); g.fill();
+    g.beginPath(); g.moveTo(40, 480); g.lineTo(40, 570); g.stroke();
+    g.strokeStyle = '#8d969e'; g.beginPath(); g.moveTo(30, 570); g.lineTo(50, 570); g.moveTo(32, 570); g.lineTo(32, 584); g.moveTo(40, 570); g.lineTo(40, 586); g.moveTo(48, 570); g.lineTo(48, 584); g.stroke();
+    // shed shadow on patio
+    var shg = g.createLinearGradient(58, 0, 92, 0);
+    shg.addColorStop(0, 'rgba(30,20,10,0.35)'); shg.addColorStop(1, 'rgba(30,20,10,0)');
+    g.fillStyle = shg; g.fillRect(58, LY - 6, 34, LY2 - LY + 6);
+    // potted flowers between lanes on the patio
+    for (r = 0; r <= c.ROWS; r++) {
+      if (r % 2 === 1) continue;
+      y = LY + r * TH - (r === c.ROWS ? 22 : 0) + (r === 0 ? 22 : 0);
+      x = 96;
+      g.fillStyle = '#c0643a'; g.beginPath(); g.moveTo(x - 12, y - 10); g.lineTo(x + 12, y - 10); g.lineTo(x + 9, y + 8); g.lineTo(x - 9, y + 8); g.closePath(); g.fill();
+      g.fillStyle = '#a24f2b'; g.fillRect(x - 13, y - 13, 26, 5);
+      g.fillStyle = '#4f9a3c'; g.beginPath(); g.ellipse(x, y - 16, 12, 6, 0, 0, Math.PI * 2); g.fill();
+      var fc = ['#ff8fb1', '#ffd24a', '#b58cff'][r % 3];
+      g.fillStyle = fc;
+      [[-6, -20], [5, -22], [0, -15]].forEach(function (o) { g.beginPath(); g.arc(x + o[0], y + o[1], 3.5, 0, Math.PI * 2); g.fill(); });
+    }
+    // beetle rest mats (one per lane, at the sweeper x)
+    for (r = 0; r < c.ROWS; r++) {
+      y = rowY(r) + 2; x = c.SWEEPER_X || 175;
+      if (!laneOpen(rules, r)) { paintBarricade(g, x, y); continue; }
+      g.fillStyle = '#3f7f34';
+      g.beginPath(); g.ellipse(x, y, 40, 13, -0.05, 0, Math.PI * 2); g.fill();
+      g.fillStyle = '#5aa548';
+      g.beginPath(); g.ellipse(x, y - 2, 36, 10, -0.05, 0, Math.PI * 2); g.fill();
+      g.strokeStyle = 'rgba(30,80,25,0.7)'; g.lineWidth = 1.5;
+      g.beginPath(); g.moveTo(x - 32, y - 1); g.lineTo(x + 32, y - 3);
+      for (i = -2; i <= 2; i++) { g.moveTo(x + i * 12, y - 2); g.lineTo(x + i * 12 + 8, y - 8); g.moveTo(x + i * 12, y - 2); g.lineTo(x + i * 12 + 8, y + 4); }
+      g.stroke();
+    }
+    // stone edging between patio and lawn
+    for (y = LY - 4; y < LY2; y += 18) {
+      g.fillStyle = '#7d7466'; roundRect(g, PX - 2, y, 15, 16, 4); g.fill();
+      g.fillStyle = '#a59b8a'; roundRect(g, PX, y + 1, 11, 6, 3); g.fill();
+    }
+
+    // --- right: dark overgrown hedge where Gloomlings emerge
+    var HX = LX2;
+    var hg = g.createLinearGradient(HX, 0, W, 0);
+    hg.addColorStop(0, '#24452a'); hg.addColorStop(1, '#0f1f14');
+    g.fillStyle = hg; g.fillRect(HX, LY - 30, W - HX, LY2 - LY + 30);
+    // trampled lane paths through the hedge
+    for (r = 0; r < c.ROWS; r++) {
+      if (!laneOpen(rules, r)) continue; // closed lane: the hedge stays solid
+      y = rowY(r);
+      var pg = g.createLinearGradient(HX, 0, W, 0);
+      pg.addColorStop(0, 'rgba(70,52,40,0.85)'); pg.addColorStop(1, 'rgba(40,28,34,0.6)');
+      g.fillStyle = pg;
+      g.beginPath(); g.ellipse(HX + 90, y - 4, 110, 26, 0, 0, Math.PI * 2); g.fill();
+    }
+    // leaf clusters (avoid the lane paths a little)
+    var leafCols = ['#1d3a22', '#264d2b', '#2f5d33', '#1a3320', '#356a3a'];
+    for (i = 0; i < 420; i++) {
+      x = HX - 8 + Math.pow(rng(), 0.8) * (W - HX + 16);
+      y = LY - 30 + rng() * (LY2 - LY + 30);
+      var nearLane = false;
+      for (r = 0; r < c.ROWS; r++) if (laneOpen(rules, r) && Math.abs(y - (rowY(r) - 4)) < 18 && x > HX + 10) nearLane = true;
+      if (nearLane && rng() < 0.8) continue;
+      g.fillStyle = leafCols[Math.floor(rng() * leafCols.length)];
+      g.beginPath(); g.ellipse(x, y, 6 + rng() * 10, 4 + rng() * 6, rng() * 3, 0, Math.PI * 2); g.fill();
+    }
+    // bumpy hedge front edge spilling onto the lawn
+    for (y = LY - 20; y < LY2 + 4; y += 16) {
+      g.fillStyle = '#2b5530';
+      g.beginPath(); g.arc(HX + 4 + Math.sin(y * 0.3) * 5, y, 13 + Math.sin(y * 0.17) * 3, 0, Math.PI * 2); g.fill();
+      g.fillStyle = 'rgba(120,180,100,0.25)';
+      g.beginPath(); g.arc(HX + 1 + Math.sin(y * 0.3) * 5, y - 4, 6, 0, Math.PI * 2); g.fill();
+    }
+    // purple bramble vines with thorns
+    g.lineCap = 'round';
+    for (i = 0; i < 9; i++) {
+      var vx = HX + 20 + rng() * (W - HX - 30), vy = LY - 20 + rng() * (LY2 - LY);
+      g.strokeStyle = 'rgba(120,70,150,0.75)'; g.lineWidth = 3;
+      g.beginPath(); g.moveTo(vx, vy);
+      var ex = vx + (rng() - 0.5) * 80, ey = vy + 30 + rng() * 60;
+      g.quadraticCurveTo(vx + (rng() - 0.5) * 90, (vy + ey) / 2, ex, ey); g.stroke();
+      g.fillStyle = 'rgba(160,110,190,0.9)';
+      for (var tt = 0.2; tt < 1; tt += 0.25) {
+        var px = vx + (ex - vx) * tt, py = vy + (ey - vy) * tt;
+        g.beginPath(); g.moveTo(px, py); g.lineTo(px + 6, py - 3); g.lineTo(px + 1, py + 2); g.closePath(); g.fill();
+      }
+    }
+    // glowing toadstools
+    for (i = 0; i < 10; i++) {
+      x = HX + 24 + rng() * (W - HX - 40); y = LY + rng() * (LY2 - LY);
+      g.fillStyle = 'rgba(190,140,255,0.18)'; g.beginPath(); g.arc(x, y - 6, 12, 0, Math.PI * 2); g.fill();
+      g.fillStyle = '#d9cbb0'; g.fillRect(x - 1.5, y - 6, 3, 7);
+      g.fillStyle = '#9b6bd6'; g.beginPath(); g.ellipse(x, y - 6, 6, 3.5, 0, Math.PI, 0); g.fill();
+      g.fillStyle = 'rgba(255,255,255,0.7)'; g.beginPath(); g.arc(x - 2, y - 8, 1, 0, Math.PI * 2); g.fill();
+    }
+    // soft vignette at the hedge edge onto the lawn
+    var vg = g.createLinearGradient(HX - 40, 0, HX + 10, 0);
+    vg.addColorStop(0, 'rgba(20,30,25,0)'); vg.addColorStop(1, 'rgba(20,30,25,0.25)');
+    g.fillStyle = vg; g.fillRect(HX - 40, LY, 50, LY2 - LY);
+
+    // --- dusk grade (static part; fireflies and the vignette are drawn live by _duskTop)
+    if (rules && rules.dusk) {
+      g.save();
+      g.globalCompositeOperation = 'multiply';
+      g.fillStyle = '#77739f'; g.fillRect(0, 0, W, H);
+      g.globalCompositeOperation = 'source-over';
+      g.fillStyle = 'rgba(40,24,90,0.16)'; g.fillRect(0, 0, W, H);
+      var hz = g.createLinearGradient(0, 30, 0, LY);
+      hz.addColorStop(0, 'rgba(255,150,120,0)'); hz.addColorStop(1, 'rgba(255,150,120,0.28)');
+      g.fillStyle = hz; g.fillRect(0, 30, W, LY - 30);
+      var mx = 1090, my = 52;
+      var mg = g.createRadialGradient(mx, my, 10, mx, my, 60);
+      mg.addColorStop(0, 'rgba(255,248,210,0.45)'); mg.addColorStop(1, 'rgba(255,248,210,0)');
+      g.fillStyle = mg; g.beginPath(); g.arc(mx, my, 60, 0, Math.PI * 2); g.fill();
+      g.fillStyle = '#fff6d6'; g.beginPath(); g.arc(mx, my, 15, 0, Math.PI * 2); g.fill();
+      g.fillStyle = 'rgba(200,190,160,0.45)'; g.beginPath(); g.arc(mx - 4, my - 3, 3.5, 0, Math.PI * 2); g.arc(mx + 5, my + 4, 2.5, 0, Math.PI * 2); g.fill();
+      g.fillStyle = 'rgba(255,255,240,0.8)';
+      for (i = 0; i < 24; i++) { g.beginPath(); g.arc(rng() * W, 6 + rng() * 70, 0.7 + rng() * 1.1, 0, Math.PI * 2); g.fill(); }
+      g.restore();
+    }
+  };
+
+  /** Wooden "lane closed" barricade with brambles, drawn where the beetle mat would be. */
+  function paintBarricade(g, x, y) {
+    g.save();
+    g.lineJoin = 'round'; g.lineCap = 'round';
+    g.fillStyle = 'rgba(30,20,10,0.3)'; g.beginPath(); g.ellipse(x, y + 2, 42, 10, 0, 0, Math.PI * 2); g.fill();
+    g.strokeStyle = '#2a1a0e'; g.lineWidth = 3;
+    [-28, 28].forEach(function (dx) {
+      g.fillStyle = '#8c5a2e';
+      roundRect(g, x + dx - 5, y - 52, 10, 54, 3); g.fill(); g.stroke();
+      g.fillStyle = '#b07a43'; g.fillRect(x + dx - 3, y - 49, 3, 46);
+    });
+    function plank(a, yy) {
+      g.save(); g.translate(x, yy); g.rotate(a);
+      g.fillStyle = '#c08a4f'; roundRect(g, -44, -7, 88, 14, 4); g.fill(); g.stroke();
+      g.strokeStyle = '#8c5a2e'; g.lineWidth = 2; g.beginPath(); g.moveTo(-38, 0); g.lineTo(-14, 0); g.moveTo(4, 2); g.lineTo(30, 2); g.stroke();
+      g.fillStyle = '#2a1a0e'; g.beginPath(); g.arc(-32, 0, 1.8, 0, Math.PI * 2); g.arc(32, 0, 1.8, 0, Math.PI * 2); g.fill();
+      g.restore();
+    }
+    plank(0.32, y - 26); plank(-0.32, y - 26);
+    g.strokeStyle = '#2a1a0e'; g.lineWidth = 6;
+    g.beginPath(); g.moveTo(x - 40, y - 4); g.bezierCurveTo(x - 16, y - 24, x + 8, y + 4, x + 40, y - 14); g.stroke();
+    g.strokeStyle = '#6e3f78'; g.lineWidth = 2.6; g.stroke();
+    g.fillStyle = '#b48ad0';
+    [[-26, -13], [0, -8], [24, -8]].forEach(function (o) {
+      g.beginPath(); g.moveTo(x + o[0], y + o[1]); g.lineTo(x + o[0] + 4, y + o[1] - 7); g.lineTo(x + o[0] + 6, y + o[1]); g.closePath(); g.fill();
+    });
+    g.restore();
+  }
+
+  Renderer.prototype._paintRuleTiles = function (g, rules) {
+    if (!rules) return;
+    var c = C(), LX = c.LAWN_X, LY = c.LAWN_Y, TW = c.TILE_W, TH = c.TILE_H;
+    var closedImg = asset('lane-closed'), blockImg = asset('tile-blocked');
+    var r, col, i;
+    for (r = 0; r < c.ROWS; r++) {
+      if (laneOpen(rules, r)) continue;
+      var y0 = LY + r * TH;
+      for (col = 0; col < c.COLS; col++) {
+        var x0 = LX + col * TW;
+        if (imgOk(closedImg)) g.drawImage(closedImg, x0, y0, TW, TH);
+        else {
+          g.fillStyle = '#3d5630'; g.fillRect(x0, y0, TW, TH);
+          g.strokeStyle = '#6e3f78'; g.lineWidth = 4;
+          g.beginPath(); g.moveTo(x0, y0 + 40); g.quadraticCurveTo(x0 + 50, y0 + 70, x0 + TW, y0 + 40); g.stroke();
+        }
+      }
+      // break up the tile repeat with a few extra leaf clumps and toadstools
+      for (i = 0; i < c.COLS * 2; i++) {
+        var vx = LX + hash(r * 97 + i) * c.COLS * TW, vy = y0 + 18 + hash(r * 131 + i) * (TH - 30);
+        g.fillStyle = 'rgba(28,44,24,0.55)';
+        g.beginPath(); g.ellipse(vx, vy, 10 + hash(i + r * 3) * 12, 5 + hash(i * 3 + r) * 5, hash(i) * 3, 0, Math.PI * 2); g.fill();
+        if (hash(i * 5 + r * 11) < 0.25) {
+          g.fillStyle = '#e6dcc4'; g.fillRect(vx - 1.5, vy - 8, 3, 8);
+          g.fillStyle = hash(i + 9) < 0.5 ? '#9b6bd6' : '#d0773a';
+          g.beginPath(); g.ellipse(vx, vy - 8, 6, 3.5, 0, Math.PI, 0); g.fill();
+        }
+      }
+      // blend the strip edges into the neighbouring grass
+      var tg = g.createLinearGradient(0, y0, 0, y0 + 14);
+      tg.addColorStop(0, 'rgba(10,25,10,0.45)'); tg.addColorStop(1, 'rgba(10,25,10,0)');
+      g.fillStyle = tg; g.fillRect(LX, y0, c.COLS * TW, 14);
+      var bg2 = g.createLinearGradient(0, y0 + TH - 10, 0, y0 + TH);
+      bg2.addColorStop(0, 'rgba(10,20,5,0)'); bg2.addColorStop(1, 'rgba(10,20,5,0.4)');
+      g.fillStyle = bg2; g.fillRect(LX, y0 + TH - 10, c.COLS * TW, 10);
+      g.fillStyle = '#2c4224';
+      for (i = 0; i <= c.COLS * 4; i++) {
+        var bx = LX + i * TW / 4;
+        g.beginPath(); g.arc(bx, y0 + 1, 5 + hash(r * 50 + i) * 4, Math.PI, 0); g.fill();
+        g.beginPath(); g.arc(bx + 12, y0 + TH - 1, 4 + hash(r * 70 + i) * 4, 0, Math.PI); g.fill();
+      }
+    }
+    var bl = Array.isArray(rules.blocked) ? rules.blocked : [];
+    for (i = 0; i < bl.length; i++) {
+      var b = bl[i];
+      if (!b) continue;
+      r = Number(b[0]); col = Number(b[1]);
+      if (!(r >= 0 && r < c.ROWS && col >= 0 && col < c.COLS) || !laneOpen(rules, r)) continue;
+      var bx0 = LX + col * TW, by0 = LY + r * TH;
+      g.fillStyle = 'rgba(40,60,20,0.18)'; g.fillRect(bx0, by0, TW, TH);
+      if (imgOk(blockImg)) g.drawImage(blockImg, bx0, by0, TW, TH);
+      else {
+        g.fillStyle = '#8f949b'; g.strokeStyle = '#1e1a16'; g.lineWidth = 3;
+        g.beginPath(); g.ellipse(bx0 + TW / 2, by0 + TH * 0.72, 30, 22, 0, 0, Math.PI * 2); g.fill(); g.stroke();
+      }
+    }
+  };
+
+  Renderer.prototype._ambient = function (ctx, game, time) {
+    var c = C(), HX = c.LAWN_X + c.COLS * c.TILE_W;
+    // breathing gloom mist at the hedge
+    var a = 0.16 + 0.06 * Math.sin(time * 0.9);
+    var mg = ctx.createLinearGradient(HX - 60, 0, c.STAGE_W, 0);
+    mg.addColorStop(0, 'rgba(110,60,150,0)');
+    mg.addColorStop(0.5, 'rgba(110,60,150,' + a.toFixed(3) + ')');
+    mg.addColorStop(1, 'rgba(60,30,90,' + (a + 0.08).toFixed(3) + ')');
+    ctx.fillStyle = mg;
+    ctx.fillRect(HX - 60, c.LAWN_Y - 20, c.STAGE_W - HX + 60, c.ROWS * c.TILE_H + 20);
+    // drifting spores
+    ctx.fillStyle = 'rgba(210,240,150,0.55)';
+    for (var i = 0; i < 10; i++) {
+      var ph = hash(i + 1);
+      var x = HX + 10 + ((ph * 140 + time * (8 + ph * 6)) % 150);
+      var y = c.LAWN_Y + (hash(i + 7) * c.ROWS * c.TILE_H) + Math.sin(time * 1.3 + i) * 8;
+      ctx.globalAlpha = 0.35 + 0.35 * Math.sin(time * 2 + i * 1.7);
+      ctx.beginPath(); ctx.arc(x, y, 1.8, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+  };
+
+  // ---------------------------------------------------------------- decals
+  Renderer.prototype._decal = function (ctx, d) {
+    if (d.type !== 'scorch') return;
+    var life = num(d.life, 10), t = num(d.t, 0);
+    var a = clamp((life - t) / Math.max(0.01, life * 0.4), 0, 1);
+    if (a <= 0) return;
+    var x = num(d.x, 0), y = num(d.y, 0), r = num(d.r, 70);
+    ctx.globalAlpha = a;
+    ctx.translate(x, y);
+    ctx.scale(1, 0.62);
+    var g = ctx.createRadialGradient(0, 0, r * 0.1, 0, 0, r);
+    g.addColorStop(0, 'rgba(25,15,10,0.85)');
+    g.addColorStop(0.55, 'rgba(45,30,18,0.6)');
+    g.addColorStop(1, 'rgba(45,30,18,0)');
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    var seed = Math.floor(x * 7 + y * 13);
+    for (var i = 0; i <= 18; i++) {
+      var ang = i / 18 * Math.PI * 2;
+      var rr = r * (0.78 + hash(seed + i) * 0.28);
+      if (i === 0) ctx.moveTo(Math.cos(ang) * rr, Math.sin(ang) * rr); else ctx.lineTo(Math.cos(ang) * rr, Math.sin(ang) * rr);
+    }
+    ctx.closePath(); ctx.fill();
+    // cracks + embers
+    ctx.strokeStyle = 'rgba(15,8,5,0.6)'; ctx.lineWidth = 2.5;
+    for (i = 0; i < 6; i++) {
+      var an = hash(seed + 40 + i) * Math.PI * 2;
+      ctx.beginPath(); ctx.moveTo(Math.cos(an) * r * 0.15, Math.sin(an) * r * 0.15);
+      ctx.lineTo(Math.cos(an + 0.2) * r * 0.45, Math.sin(an + 0.2) * r * 0.45);
+      ctx.lineTo(Math.cos(an - 0.1) * r * 0.7, Math.sin(an - 0.1) * r * 0.7);
+      ctx.stroke();
+    }
+    var ember = clamp(1 - t / 3, 0, 1);
+    if (ember > 0) {
+      ctx.fillStyle = 'rgba(255,140,40,' + (0.7 * ember).toFixed(3) + ')';
+      for (i = 0; i < 8; i++) {
+        var ea = hash(seed + 80 + i) * Math.PI * 2, er = hash(seed + 90 + i) * r * 0.6;
+        ctx.beginPath(); ctx.arc(Math.cos(ea) * er, Math.sin(ea) * er, 2 + hash(seed + i) * 2, 0, Math.PI * 2); ctx.fill();
+      }
+    }
+  };
+
+  // ---------------------------------------------------------------- hover / placement preview
+  Renderer.prototype._hover = function (ctx, game, time) {
+    var h = game.hover, sel = game.selected;
+    if (!h || h.row == null || h.col == null) return;
+    var c = C(), row = h.row | 0, col = h.col | 0;
+    if (row < 0 || row >= c.ROWS || col < 0 || col >= c.COLS) return;
+    var x0 = c.LAWN_X + col * c.TILE_W, y0 = c.LAWN_Y + row * c.TILE_H;
+    var occupant = null;
+    if (game.grid && game.grid[row]) occupant = game.grid[row][col] || null;
+    if (!occupant && typeof game.defenderAt === 'function') { try { occupant = game.defenderAt(row, col); } catch (e) { occupant = null; } }
+    var pulse = 0.5 + 0.5 * Math.sin(time * 6);
+    var denied = tileDenied(rulesOf(game), row, col);
+
+    if (sel && sel.type === 'shovel') {
+      if (occupant) {
+        ctx.fillStyle = 'rgba(' + pal().bad + ',' + (0.22 + 0.1 * pulse).toFixed(3) + ')';
+        roundRect(ctx, x0 + 3, y0 + 3, c.TILE_W - 6, c.TILE_H - 6, 10); ctx.fill();
+        ctx.strokeStyle = 'rgba(' + pal().badLine + ',0.95)'; ctx.lineWidth = 3; ctx.stroke();
+        // the red X itself is drawn above the entities by _hoverTop so it stays readable
+      } else {
+        ctx.strokeStyle = 'rgba(255,255,255,0.45)'; ctx.lineWidth = 2;
+        roundRect(ctx, x0 + 4, y0 + 4, c.TILE_W - 8, c.TILE_H - 8, 10); ctx.stroke();
+      }
+      return;
+    }
+    if (sel && sel.type === 'card' && sel.id) {
+      var valid = h.valid !== false && !occupant && !denied;
+      // lane guide
+      var P0 = pal();
+      ctx.fillStyle = valid ? 'rgba(255,255,220,0.07)' : 'rgba(' + P0.bad + ',0.05)';
+      ctx.fillRect(c.LAWN_X, y0, c.COLS * c.TILE_W, c.TILE_H);
+      ctx.fillStyle = valid ? 'rgba(' + P0.good + ',' + (0.18 + 0.08 * pulse).toFixed(3) + ')' : 'rgba(' + P0.bad + ',0.25)';
+      roundRect(ctx, x0 + 3, y0 + 3, c.TILE_W - 6, c.TILE_H - 6, 10); ctx.fill();
+      ctx.strokeStyle = valid ? 'rgba(' + P0.goodLine + ',0.95)' : 'rgba(' + P0.badLine + ',0.95)';
+      ctx.lineWidth = 3; ctx.stroke();
+      if (!occupant) {
+        var img = asset('def-' + sel.id);
+        ctx.save();
+        ctx.globalAlpha = 0.5;
+        ctx.translate(colX(col), rowY(row));
+        var s = SPRITE_SCALE.defender;
+        ctx.scale(s, s);
+        if (imgOk(img)) this._sprite(ctx, img, 'def-' + sel.id, valid ? null : [{ color: pal().badHex, a: 0.45 }]);
+        else this._fallbackDefender(ctx, sel.id);
+        ctx.restore();
+      }
+      return;
+    }
+    // no selection: faint cell outline (none on blocked tiles or closed lanes)
+    if (denied) return;
+    ctx.strokeStyle = 'rgba(255,255,255,0.22)'; ctx.lineWidth = 2;
+    roundRect(ctx, x0 + 4, y0 + 4, c.TILE_W - 8, c.TILE_H - 8, 10); ctx.stroke();
+  };
+
+  /** Dusk: soft blue-purple vignette over the world plus drifting fireflies (kept light so the board stays readable). */
+  Renderer.prototype._duskTop = function (ctx, game, time) {
+    var c = C(), W = c.STAGE_W, H = c.STAGE_H;
+    var cx = c.LAWN_X + c.COLS * c.TILE_W / 2, cy = c.LAWN_Y + c.ROWS * c.TILE_H / 2;
+    var vg = ctx.createRadialGradient(cx, cy, 260, cx, cy, 820);
+    vg.addColorStop(0, 'rgba(18,10,48,0)');
+    vg.addColorStop(1, 'rgba(18,10,48,0.5)');
+    ctx.fillStyle = vg; ctx.fillRect(0, 0, W, H);
+    var LX = c.LAWN_X, LY = c.LAWN_Y, LW = c.COLS * c.TILE_W + 120, LH = c.ROWS * c.TILE_H;
+    for (var i = 0; i < 18; i++) {
+      var h1 = hash(i * 3 + 101), h2 = hash(i * 7 + 211), h3 = hash(i * 11 + 307);
+      var x = LX - 60 + ((h1 * LW + time * (6 + h3 * 10)) % LW) + Math.sin(time * (0.6 + h2) + i) * 18;
+      var y = LY + h2 * LH + Math.sin(time * (0.8 + h3 * 0.7) + i * 2.1) * 22;
+      var blink = 0.5 + 0.5 * Math.sin(time * (1.6 + h1 * 2) + i * 1.9);
+      blink = blink * blink;
+      if (blink < 0.04) continue;
+      var gr = 9 + blink * 7;
+      var fg = ctx.createRadialGradient(x, y, 0.5, x, y, gr);
+      fg.addColorStop(0, 'rgba(250,255,170,' + (0.75 * blink).toFixed(3) + ')');
+      fg.addColorStop(0.35, 'rgba(210,255,110,' + (0.32 * blink).toFixed(3) + ')');
+      fg.addColorStop(1, 'rgba(180,255,90,0)');
+      ctx.fillStyle = fg; ctx.beginPath(); ctx.arc(x, y, gr, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = 'rgba(255,255,220,' + (0.95 * blink).toFixed(3) + ')';
+      ctx.beginPath(); ctx.arc(x, y, 1.8, 0, Math.PI * 2); ctx.fill();
+    }
+  };
+
+  /** Shovel target: red X drawn above the defender (after the rows). */
+  Renderer.prototype._hoverTop = function (ctx, game, time) {
+    var t = shovelTarget(game);
+    if (!t) return;
+    var c = C();
+    var cx = c.LAWN_X + t.col * c.TILE_W + c.TILE_W / 2, cy = c.LAWN_Y + t.row * c.TILE_H + c.TILE_H / 2 - 4;
+    var k = 16 + Math.sin(time * 8) * 1.5;
+    ctx.lineCap = 'round';
+    ctx.strokeStyle = 'rgba(60,10,10,0.65)'; ctx.lineWidth = 11;
+    ctx.beginPath(); ctx.moveTo(cx - k, cy - k); ctx.lineTo(cx + k, cy + k); ctx.moveTo(cx + k, cy - k); ctx.lineTo(cx - k, cy + k); ctx.stroke();
+    ctx.strokeStyle = '#ff5a4e'; ctx.lineWidth = 6;
+    ctx.stroke();
+  };
+
+
+  // ---------------------------------------------------------------- house guards
+  /**
+   * Five house guards, one per lane, posted on the patio at the house end of each lane.
+   * READY = lit crest, ENGAGED = crest flaring while its beetle intercepts, LOST = broken crest.
+   * The guard state comes from game.guardState(row) when available (see game.js).
+   */
+  Renderer.prototype._guardPosts = function (ctx, game, time) {
+    var c = C(), rules = rulesOf(game), rows = c.ROWS || 5;
+    var gx = num(c.HOUSE_GUARD_X, 118);
+    for (var r = 0; r < rows; r++) {
+      if (!laneOpen(rules, r)) continue;
+      var state = 'READY';
+      if (game && typeof game.guardState === 'function') state = game.guardState(r);
+      else if (game && game.sweepers && game.sweepers[r] && game.sweepers[r].state === 'USED') state = 'LOST';
+      this._guardPost(ctx, gx, rowY(r), r, state, time);
+    }
+  };
+
+  Renderer.prototype._guardPost = function (ctx, x, y, row, state, time) {
+    var lost = state === 'LOST';
+    var engaged = state === 'ENGAGED';
+    var pulse = engaged ? 1 : (0.5 + 0.5 * Math.sin(time * 2.2 + row * 1.3));
+    var tilt = lost ? 0.34 : (engaged ? Math.sin(time * 26) * 0.05 : Math.sin(time * 1.4 + row) * 0.02);
+    ctx.save();
+    shadow(ctx, x, y + 1, 19, 6, 0.85);
+
+    // stake driven into the patio
+    ctx.strokeStyle = '#5d3a22'; ctx.lineWidth = 6; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(x, y + 1); ctx.lineTo(x, y - 42); ctx.stroke();
+    ctx.strokeStyle = '#8a6238'; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.moveTo(x - 1.2, y + 1); ctx.lineTo(x - 1.2, y - 42); ctx.stroke();
+
+    // soft glow while the guard is still posted
+    if (!lost) {
+      var gl = ctx.createRadialGradient(x, y - 62, 2, x, y - 62, 34);
+      gl.addColorStop(0, 'rgba(150,255,190,' + (0.32 * pulse).toFixed(3) + ')');
+      gl.addColorStop(1, 'rgba(150,255,190,0)');
+      ctx.fillStyle = gl;
+      ctx.beginPath(); ctx.arc(x, y - 62, 34, 0, Math.PI * 2); ctx.fill();
+    }
+
+    ctx.translate(x, y - 62);
+    ctx.rotate(tilt);
+
+    // crest plate
+    var body = lost ? '#5b5044' : (engaged ? '#33d391' : '#3f9f6b');
+    var rim = lost ? '#2f2a24' : '#1e3a2b';
+    ctx.beginPath();
+    ctx.moveTo(-15, -20);
+    ctx.lineTo(15, -20);
+    ctx.quadraticCurveTo(16, 4, 0, 20);
+    ctx.quadraticCurveTo(-16, 4, -15, -20);
+    ctx.closePath();
+    ctx.fillStyle = body; ctx.fill();
+    ctx.lineWidth = 2.5; ctx.strokeStyle = rim; ctx.stroke();
+
+    // inner bevel
+    ctx.beginPath();
+    ctx.moveTo(-10, -15); ctx.lineTo(10, -15);
+    ctx.quadraticCurveTo(11, 3, 0, 14);
+    ctx.quadraticCurveTo(-11, 3, -10, -15);
+    ctx.closePath();
+    ctx.strokeStyle = lost ? 'rgba(60,50,40,0.55)' : 'rgba(255,255,255,0.35)';
+    ctx.lineWidth = 1.5; ctx.stroke();
+
+    if (lost) {
+      // split + crack
+      ctx.strokeStyle = 'rgba(20,15,10,0.8)'; ctx.lineWidth = 2; ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.moveTo(-3, -17); ctx.lineTo(2, -7); ctx.lineTo(-4, -1); ctx.lineTo(3, 9); ctx.stroke();
+      ctx.strokeStyle = 'rgba(235,80,66,0.95)'; ctx.lineWidth = 3.6;
+      ctx.beginPath();
+      ctx.moveTo(-7, -11); ctx.lineTo(7, 5);
+      ctx.moveTo(7, -11); ctx.lineTo(-7, 5);
+      ctx.stroke();
+    } else {
+      // little sprout glyph: a guard's leaf
+      ctx.strokeStyle = '#1e4a32'; ctx.lineWidth = 2; ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.moveTo(0, 8); ctx.lineTo(0, -6); ctx.stroke();
+      ctx.fillStyle = lost ? '#7d7365' : '#c9ffdf';
+      ctx.beginPath(); ctx.ellipse(-4.5, -7, 5.5, 3.2, -0.6, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.ellipse(4.5, -9, 5, 3, 0.5, 0, Math.PI * 2); ctx.fill();
+      if (engaged) {
+        ctx.fillStyle = 'rgba(255,255,255,0.9)';
+        star4(ctx, 0, -2, 5 + Math.sin(time * 22) * 1.5);
+      }
+    }
+    ctx.restore();
+  };
+
+  // ---------------------------------------------------------------- fog (Misty Marsh)
+  /** Mist over every fogged tile (game.isFogged); Lumen Bulbs light their area. Drawn above the lawn entities. */
+  Renderer.prototype._fog = function (ctx, game, time) {
+    var c = C(), fog = rulesOf(game).fog;
+    if (!fog || typeof game.isFogged !== 'function') return;
+    var still = setting('reducedMotion', false);
+    for (var row = 0; row < c.ROWS; row++) {
+      for (var col = fog.fromCol; col < c.COLS; col++) {
+        if (!game.isFogged(row, col)) continue;
+        var x0 = c.LAWN_X + col * c.TILE_W, y0 = c.LAWN_Y + row * c.TILE_H;
+        var edge = col === fog.fromCol ? 0.55 : 0.86; // a softer first column so the fog line does not look cut
+        var wob = still ? 0 : Math.sin(time * 0.7 + row * 1.7 + col * 0.9) * 0.05;
+        var g = ctx.createLinearGradient(x0, 0, x0 + c.TILE_W, 0);
+        g.addColorStop(0, 'rgba(196,210,214,' + (edge * 0.8 + wob).toFixed(3) + ')');
+        g.addColorStop(1, 'rgba(206,218,222,' + (0.88 + wob).toFixed(3) + ')');
+        ctx.fillStyle = g;
+        ctx.fillRect(x0, y0, c.TILE_W + 1, c.TILE_H + 1);
+      }
+    }
+    // drifting wisps across the fog bank
+    if (!still) {
+      var fx0 = c.LAWN_X + fog.fromCol * c.TILE_W, fw = (c.COLS - fog.fromCol) * c.TILE_W;
+      for (var i = 0; i < 9; i++) {
+        var h = hash(i * 7 + 3);
+        var wx = fx0 + ((h * fw + time * (8 + h * 10)) % fw);
+        var wy = c.LAWN_Y + hash(i * 11 + 1) * c.ROWS * c.TILE_H;
+        if (game.isFogged(Math.floor((wy - c.LAWN_Y) / c.TILE_H), Math.floor((wx - c.LAWN_X) / c.TILE_W))) {
+          ctx.fillStyle = 'rgba(240,246,248,0.22)';
+          ctx.beginPath(); ctx.ellipse(wx, wy, 60 + h * 40, 14 + h * 8, 0, 0, Math.PI * 2); ctx.fill();
+        }
+      }
+    }
+  };
+})();
