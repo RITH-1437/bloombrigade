@@ -1626,20 +1626,30 @@ body.is-portrait-touch .tab {
 }
 body.is-portrait-touch .tab-body { padding: 10px; }
 
-body.is-portrait-touch .stage-grid,
-body.is-portrait-touch .up-grid,
-body.is-portrait-touch .garden-grid,
+/* Phone held upright: stage, special, upgrade and task cards go two across (the old .stage-grid / .up-grid names
+   matched nothing, so stage rows stayed six across on a narrow screen). */
+body.is-portrait-touch .stage-row,
+body.is-portrait-touch .special-row,
+body.is-portrait-touch .upg-grid,
+body.is-portrait-touch .task-grid {
+  grid-template-columns: repeat(2, 1fr) !important;
+}
+body.is-portrait-touch .ach-grid,
+body.is-portrait-touch .set-grid,
+body.is-portrait-touch .al-grid,
+body.is-portrait-touch .plots,
 body.is-portrait-touch .howto-grid,
 body.is-portrait-touch .lost-grid,
 body.is-portrait-touch .roster {
   grid-template-columns: 1fr !important;
 }
 @media (min-width: 640px) {
-  body.is-portrait-touch .stage-grid,
-  body.is-portrait-touch .up-grid {
-    grid-template-columns: repeat(2, 1fr) !important;
+  body.is-portrait-touch .stage-row,
+  body.is-portrait-touch .special-row,
+  body.is-portrait-touch .upg-grid {
+    grid-template-columns: repeat(3, 1fr) !important;
   }
-  body.is-portrait-touch .garden-grid {
+  body.is-portrait-touch .plots {
     grid-template-columns: repeat(3, 1fr) !important;
   }
 }
@@ -1816,3 +1826,51 @@ body.is-portrait-touch .controls {
 @media (prefers-reduced-motion: reduce) {
   .result-stars .stars .st.on, .modal-card { animation: none; }
 }
+
+/* Stage card sprout strip: always one row. With 7-8 sprouts (Misty Marsh) the icons shrink to fit instead of wrapping
+   onto a second line and pushing the "New:" row out of the card (playtest report, fix 3). */
+.stage-card .sc-sprouts { flex-wrap: nowrap; justify-content: flex-start; overflow: hidden; }
+.stage-card .sc-sprouts .def-ico { flex: 0 1 22px; min-width: 0; height: 26px; }
+.stage-card .sc-sprouts .def-ico img { width: 100%; height: 100%; object-fit: contain; }
+.stage-card .sc-new { overflow: hidden; }
+.stage-card .sc-new .foe-ico { flex: 0 0 auto; }
+
+/* Phone held upright: the menu hub (playtest report, fix 5).
+   - The generic portrait .panel rule (width: 100%) also hit the absolutely placed hub panel, pushing it 20px off-screen.
+   - The top bar wrapped onto rows hidden behind the panel: keep one row, icon-only buttons, no stage chip
+     (progress is in the Stages tab). Button text stays in the DOM for screen readers.
+   - All four tabs fit without scrolling. */
+body.is-portrait-touch .hub-panel { width: auto !important; max-height: none; overflow: visible; }
+body.is-portrait-touch .hub-top { flex-wrap: nowrap; gap: 6px; }
+body.is-portrait-touch .hub-top .chip-prog,
+body.is-portrait-touch .hub-top .hub-spacer { display: none; }
+body.is-portrait-touch .chip-coins { margin-right: auto; }
+body.is-portrait-touch .hub-top .btn-small {
+  min-width: 0;
+  width: 42px;
+  height: 40px;
+  padding: 0;
+  font-size: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+body.is-portrait-touch .hub-top .btn-small .ico,
+body.is-portrait-touch .hub-top .btn-small svg { width: 20px; height: 20px; margin: 0; }
+body.is-portrait-touch .tabs { overflow-x: visible; padding: 0 2px; gap: 3px; }
+body.is-portrait-touch .tab { flex: 1 1 0; min-width: 0; padding: 0 4px; gap: 4px; font-size: 12.5px; }
+body.is-portrait-touch .tab .tab-i { display: none; }
+body.is-portrait-touch .tab .tab-l { overflow: hidden; text-overflow: ellipsis; }
+/* Phone held upright: the victory / Endless result grid stacks into one column (it stayed two across and the
+   "new sprout" card overlapped the stats). */
+body.is-portrait-touch .result-grid { grid-template-columns: 1fr !important; }
+body.is-portrait-touch .result-wide { width: calc(100% - 20px) !important; padding: 18px 14px; }
+body.is-portrait-touch .result-wide h2 { font-size: 30px; }
+body.is-portrait-touch .stats-3 .stat .v { font-size: 22px; }
+/* Phone held upright: Settings / Almanac dialogs scroll as one column instead of squeezing their content under the
+   Done button. */
+body.is-portrait-touch .modal-card { width: calc(100% - 16px) !important; max-height: calc(100% - 16px); overflow-y: auto; padding: 16px 12px; }
+body.is-portrait-touch .modal-card .set-grid,
+body.is-portrait-touch .modal-card .al-grid { flex: 0 0 auto; overflow: visible; }
+body.is-portrait-touch .modal-card .al-list { max-height: none; overflow: visible; }
+body.is-portrait-touch .modal-card h2 { font-size: 28px; }

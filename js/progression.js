@@ -31,10 +31,12 @@
     CAMPAIGN: [
       { id: 'c1', name: 'Green Lawn', level: 1, sprouts: ['dewbloom', 'pipPod'], unlocks: 'stonecap',
         enemies: [G],
+        // Beginner-friendly (playtest report): 100 starting dew, and the final swarm comes ~10s later and a bit more spread out.
+        rules: { startDew: 100 },
         waves: [
           W(20, 0, 0, 0, [G]),
           W(24, 12, 0.4, 3.0, [G, G]),
-          W(24, 12, 0.3, 1.6, [G, G, G, G], { flag: true, final: true })
+          W(34, 22, 0.3, 2.2, [G, G, G, G], { flag: true, final: true })
         ] },
       { id: 'c2', name: 'Garden Gate', level: 2, sprouts: ['dewbloom', 'pipPod', 'stonecap'], unlocks: 'frostThistle',
         enemies: [G, CAP],
@@ -230,10 +232,11 @@
     // Per tier: the stat values that REPLACE the base CFG.DEFENDERS values (cumulative: tier 2 lists everything).
     // `labels` are shown in the Upgrades tab, one per tier.
     UPGRADES: {
-      dewbloom: { labels: ['+5 dew per drop, shorter phase-out', '+10 dew per drop, faster drops', '+15 dew per drop, shortest phase-out'],
-        tiers: [ { produceValue: 30, phaseDurationMin: 2.5, phaseDurationMax: 3.5 },
-                 { produceValue: 35, phaseDurationMin: 2.5, phaseDurationMax: 3.5, produceInterval: 20 },
-                 { produceValue: 40, phaseDurationMin: 2.0, phaseDurationMax: 3.0, produceInterval: 18 } ] },
+      // Intervals are below the base CFG produceInterval (12s), so "faster drops" really is faster.
+      dewbloom: { labels: ['+5 dew per drop', '+10 dew per drop, faster drops', '+15 dew per drop, fastest drops'],
+        tiers: [ { produceValue: 30 },
+                 { produceValue: 35, produceInterval: 11 },
+                 { produceValue: 40, produceInterval: 10 } ] },
       pipPod: { labels: ['Fires 8% faster', 'Fires 16% faster', 'Fires 24% faster'],
         tiers: [ { fireInterval: 1.334 }, { fireInterval: 1.218 }, { fireInterval: 1.102 } ] },
       stonecap: { labels: ['+20% HP', '+40% HP', '+60% HP'],

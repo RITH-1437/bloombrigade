@@ -78,8 +78,11 @@
       dewbloom: {
         name: 'Dewbloom', cost: 50, cooldown: 7.5, initialCooldown: 0, hp: 300,
         produceFirst: 5, produceInterval: 12, produceValue: 25,
+        // Phase-out (vanish for a few seconds every cycle) is off: playtesters read it as the sprout disappearing.
+        // The mechanic stays available for a future stage rule: set phaseOut: true.
+        phaseOut: false,
         phaseFirst: 7.5, phaseInterval: 11.0, phaseDurationMin: 3.0, phaseDurationMax: 4.0, phaseTelegraph: 0.65,
-        blurb: 'Makes dew over time. Phases out briefly every cycle.'
+        blurb: 'Makes dew over time. Bounces and glows each time it drops one.'
       },
       pipPod: {
         name: 'Pip Pod', cost: 100, cooldown: 7.5, initialCooldown: 0, hp: 300,
@@ -94,6 +97,7 @@
       emberGourd: {
         name: 'Ember Gourd', cost: 150, cooldown: 45, initialCooldown: 20, hp: 9999,
         fuse: 1.1, radiusTilesX: 1.5, radiusTilesY: 1.5, damage: 1800,
+        plantUnderFoes: true,    // a blast: may be planted right under a Gloomling
         shakeMag: 14, shakeTime: 0.45, decalLife: 14,
         blurb: 'Bursts after a short fuse (3x3).'
       },
@@ -117,6 +121,7 @@
       brambleMat: {
         name: 'Bramble Mat', cost: 100, cooldown: 7.5, initialCooldown: 0, hp: 9999,
         ground: true,            // lies flat: Gloomlings walk over it and cannot bite it
+        plantUnderFoes: true,    // ground thorns: may be laid under a Gloomling
         tickInterval: 0.5, tickDamage: 12, reachX: 46,
         blurb: 'Thorny ground mat. Hurts every Gloomling that walks over it; it cannot be bitten.'
       }

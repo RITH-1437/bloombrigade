@@ -74,7 +74,8 @@
   var DENY_TEXT = {
     blocked: 'Brambles block that tile',
     closed: 'This lane is closed off',
-    occupied: 'Something already grows there'
+    occupied: 'Something already grows there',
+    enemy: 'A Gloomling is standing there'
   };
   var DEF_COLORS = {
     dewbloom: ['#ffe27a', '#f0a830'],
@@ -451,7 +452,7 @@
       if (id) this.denyCard[id] = t;
     } else if (reason === 'cooldown') {
       if (id) this.denyCard[id] = t;
-    } else if (reason === 'blocked' || reason === 'closed') {
+    } else if (reason === 'blocked' || reason === 'closed' || reason === 'enemy') {
       if (id) this.denyCard[id] = t;
       this._toast(DENY_TEXT[reason], 'deny');
       if (typeof d.row === 'number' && typeof d.col === 'number') this.denyTile = { row: d.row, col: d.col, t: t, reason: reason };

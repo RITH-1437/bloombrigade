@@ -197,15 +197,87 @@
     if ('imageSmoothingQuality' in ctx) ctx.imageSmoothingQuality = 'high';
   }
 
+  /* The space around the 16:9 stage (tall or square windows: bands above and below; wide windows: at the sides).
+   * Painted as scenery instead of a flat colour: sky and clouds above, a hedge line where it meets the stage, garden
+   * soil with grass and flowers below, hedge walls at the sides. Cached per canvas size and stage position. */
+  var backdrop = { key: '', canvas: null };
+  function paintBackdrop(b, w, h, sx, sy, sw, sh) {
+    var g = b.getContext('2d'), k = Math.max(1, sh / 720), i, x;
+    var base = g.createLinearGradient(0, 0, 0, h);
+    base.addColorStop(0, '#2a5a26'); base.addColorStop(0.5, '#36742c'); base.addColorStop(1, '#1e461a');
+    g.fillStyle = base; g.fillRect(0, 0, w, h);
+    var rnd = (function (seed) { return function () { seed = (seed * 16807) % 2147483647; return seed / 2147483647; }; })(7);
+
+    if (sy > 24) { // sky band above the stage
+      var sky = g.createLinearGradient(0, 0, 0, sy);
+      sky.addColorStop(0, '#7cc3e8'); sky.addColorStop(1, '#cbeaf2');
+      g.fillStyle = sky; g.fillRect(0, 0, w, sy);
+      g.fillStyle = 'rgba(255,255,255,0.85)';
+      var clouds = Math.max(2, Math.round(w / (260 * k)));
+      for (i = 0; i < clouds; i++) {
+        var cx = (i + 0.3 + rnd() * 0.4) * (w / clouds), cy = sy * (0.25 + rnd() * 0.4), r = Math.min(sy * 0.22, 34 * k) * (0.7 + rnd() * 0.5);
+        g.beginPath();
+        g.arc(cx, cy, r, 0, Math.PI * 2); g.arc(cx + r * 0.9, cy + r * 0.2, r * 0.75, 0, Math.PI * 2);
+        g.arc(cx - r * 0.9, cy + r * 0.25, r * 0.65, 0, Math.PI * 2); g.fill();
+      }
+      // hedge line meeting the stage's top edge
+      var hy = sy, hr = 18 * k;
+      g.fillStyle = '#2f6b28';
+      g.beginPath(); g.moveTo(0, hy);
+      for (x = 0; x <= w + hr; x += hr * 1.4) g.arc(x, hy, hr * (0.8 + rnd() * 0.4), Math.PI, 0);
+      g.lineTo(w, hy + 2); g.lineTo(0, hy + 2); g.closePath(); g.fill();
+    }
+
+    if (h - (sy + sh) > 24) { // garden soil band below the stage
+      var top = sy + sh, bh = h - top;
+      var soil = g.createLinearGradient(0, top, 0, h);
+      soil.addColorStop(0, '#6b4424'); soil.addColorStop(1, '#3f2814');
+      g.fillStyle = soil; g.fillRect(0, top, w, bh);
+      g.fillStyle = 'rgba(30,18,8,0.35)';
+      var pebbles = Math.round(w * bh / (900 * k * k));
+      for (i = 0; i < pebbles; i++) { g.beginPath(); g.ellipse(rnd() * w, top + 10 * k + rnd() * (bh - 12 * k), 3 * k, 2 * k, 0, 0, Math.PI * 2); g.fill(); }
+      // grass fringe and small flowers along the top
+      g.fillStyle = '#3c8a2c';
+      g.beginPath(); g.moveTo(0, top);
+      for (x = 0; x <= w; x += 8 * k) { g.lineTo(x + 4 * k, top + (6 + rnd() * 8) * k); g.lineTo(x + 8 * k, top); }
+      g.closePath(); g.fill();
+      var cols = ['#ffd85a', '#f6a0c0', '#fff4d6', '#9fd3f3'];
+      var flowers = Math.max(3, Math.round(w / (90 * k)));
+      for (i = 0; i < flowers; i++) {
+        var fx = (i + rnd()) * (w / flowers), fy = top + (14 + rnd() * Math.min(40, bh / k - 24)) * k, fr = 4.5 * k;
+        g.strokeStyle = '#3c8a2c'; g.lineWidth = 2 * k;
+        g.beginPath(); g.moveTo(fx, fy); g.lineTo(fx, fy - 9 * k); g.stroke();
+        g.fillStyle = cols[i % cols.length];
+        for (var pe = 0; pe < 5; pe++) { var a = pe * 1.2566; g.beginPath(); g.arc(fx + Math.cos(a) * fr, fy - 9 * k + Math.sin(a) * fr, fr * 0.7, 0, Math.PI * 2); g.fill(); }
+        g.fillStyle = '#c4560f'; g.beginPath(); g.arc(fx, fy - 9 * k, fr * 0.55, 0, Math.PI * 2); g.fill();
+      }
+    }
+
+    if (sx > 24) { // hedge walls at the sides (wide windows)
+      for (var side = 0; side < 2; side++) {
+        var x0 = side ? sx + sw : 0;
+        var hg = g.createLinearGradient(x0, 0, x0 + sx, 0);
+        hg.addColorStop(side ? 0 : 1, '#1f4a1b'); hg.addColorStop(side ? 1 : 0, '#2d6526');
+        g.fillStyle = hg; g.fillRect(x0, 0, sx, h);
+        g.fillStyle = 'rgba(120,200,90,0.18)';
+        var leaves = Math.round(sx * h / (500 * k * k));
+        for (i = 0; i < leaves; i++) { g.beginPath(); g.ellipse(x0 + rnd() * sx, rnd() * h, 7 * k, 4 * k, rnd() * 3, 0, Math.PI * 2); g.fill(); }
+      }
+    }
+  }
   function fillViewportBackdrop() {
     ctx.setTransform(1, 0, 0, 1, 0, 0);
-    var g = ctx.createLinearGradient(0, 0, 0, canvas.height);
-    g.addColorStop(0, '#2a5a26');
-    g.addColorStop(0.18, '#36742c');
-    g.addColorStop(0.85, '#2b6124');
-    g.addColorStop(1, '#1e461a');
-    ctx.fillStyle = g;
-    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    var d = view.dpr || 1, w = canvas.width, h = canvas.height;
+    var sx = Math.round((view.offsetX || 0) * d), sy = Math.round((view.offsetY || 0) * d);
+    var sw = Math.round(W * (view.scale || 1) * d), sh = Math.round(H * (view.scale || 1) * d);
+    var key = [w, h, sx, sy, sw, sh].join('x');
+    if (backdrop.key !== key) {
+      if (!backdrop.canvas) backdrop.canvas = document.createElement('canvas');
+      backdrop.canvas.width = w; backdrop.canvas.height = h;
+      try { paintBackdrop(backdrop.canvas, w, h, sx, sy, sw, sh); } catch (err) { logOnce('backdrop', err); }
+      backdrop.key = key;
+    }
+    ctx.drawImage(backdrop.canvas, 0, 0);
   }
 
   function isFullscreen() {

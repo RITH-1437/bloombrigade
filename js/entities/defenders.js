@@ -141,9 +141,9 @@
     d.state = 'IDLE';
     d.untargetable = false;
 
-    // Timed phase-out window (3.0-4.0s) with pre-vanish telegraph
+    // Optional timed phase-out window (3.0-4.0s) with pre-vanish telegraph; only when def.phaseOut is on.
     var telegraphWindow = def.phaseTelegraph || 0.65;
-    if (d.phaseT > 0) {
+    if (def.phaseOut && d.phaseT > 0) {
       d.phaseT -= dt;
       if (d.phaseT <= telegraphWindow && d.phaseT > 0) {
         d.phaseTelegraph = BB.util.clamp(1 - d.phaseT / telegraphWindow, 0, 1);
@@ -219,7 +219,7 @@
         // internal timers
         fireT: FIRST_SHOT_DELAY, burstLeft: 0, burstT: 0,
         produceT: def.produceFirst || 0,
-        phaseT: type === 'dewbloom' ? (def.phaseFirst || 7.5) : 0,
+        phaseT: type === 'dewbloom' && def.phaseOut ? (def.phaseFirst || 7.5) : 0,
         phaseLeft: 0, phaseDuration: 0, phaseTelegraph: 0, phaseInT: 0
       };
       if (type === 'emberGourd') { d.state = 'ARMING'; d.fuse = def.fuse; d.untargetable = true; }
