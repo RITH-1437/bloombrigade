@@ -54,6 +54,23 @@
       stage.appendChild(overlay);
     }
     mobileDock = document.getElementById('mobile-dock');
+    // Screen-reader support: keyboard instructions for the lawn, and a polite live region for game news.
+    if (!document.getElementById('sr-help')) {
+      var help = document.createElement('p');
+      help.id = 'sr-help';
+      help.className = 'sr-only';
+      help.textContent = 'Keys: 1 to 8 pick a sprout, S picks the shovel, arrow keys move the tile cursor, Enter plants or digs, ' +
+        'C collects all dew, P pauses, X toggles 2x speed, M mutes.';
+      stage.appendChild(help);
+      var live = document.createElement('div');
+      live.id = 'sr-status';
+      live.className = 'sr-only';
+      live.setAttribute('aria-live', 'polite');
+      stage.appendChild(live);
+    }
+    canvas.setAttribute('aria-describedby', 'sr-help');
+    canvas.setAttribute('role', 'application');
+    canvas.setAttribute('aria-roledescription', 'garden lawn');
     ctx = canvas.getContext('2d');
     canvas.style.touchAction = 'none';
     canvas.setAttribute('tabindex', '0');
@@ -369,6 +386,7 @@
       else if (hit.type === 'pause') game.togglePause();
       else if (hit.type === 'mute') toggleMute();
       else if (hit.type === 'fullscreen') toggleFullscreen();
+      else if (hit.type === 'speed') toggleSpeed();
       ev.preventDefault();
       refreshHover();
       return;
@@ -403,6 +421,46 @@
     canvas.style.cursor = hit ? 'pointer' : (game.selected ? 'crosshair' : 'default');
   }
 
+  /** 1x <-> 2x game speed (HUD button / X key). */
+  function toggleSpeed() {
+    speed = speed > 1 ? 1 : 2;
+    return speed;
+  }
+
+  /* Keyboard play (accessibility): with a sprout or the shovel picked, the arrow keys move a tile cursor and
+   * Enter / Space plants or digs there. C collects every dew drop on the lawn. */
+  var kbCell = null;
+  function moveKeyCursor(dr, dc) {
+    if (game.state !== 'PLAYING') return false;
+    if (!kbCell) kbCell = { row: 2, col: 2 };
+    else {
+      kbCell.row = Math.max(0, Math.min(CFG.ROWS - 1, kbCell.row + dr));
+      kbCell.col = Math.max(0, Math.min(CFG.COLS - 1, kbCell.col + dc));
+    }
+    var c = BB.util.cellCenter(kbCell.row, kbCell.col);
+    pointer = { x: c.x, y: c.y };
+    setHudPointer(null);
+    refreshHover();
+    return true;
+  }
+  function actAtKeyCursor() {
+    if (!kbCell || game.state !== 'PLAYING') return false;
+    var sel = game.selected;
+    if (sel && sel.type === 'shovel') { if (game.tryShovel(kbCell.row, kbCell.col)) game.select(null); }
+    else if (sel && sel.type === 'card') { if (game.tryPlace(kbCell.row, kbCell.col, sel.id)) game.select(null); }
+    else { var c = BB.util.cellCenter(kbCell.row, kbCell.col); game.tryCollectAt(c.x, c.y); }
+    refreshHover();
+    return true;
+  }
+  function collectAllDew() {
+    if (game.state !== 'PLAYING') return;
+    var list = game.pickups.slice();
+    for (var i = 0; i < list.length; i++) {
+      var p = list[i];
+      if (!p.dead && (p.state === 'RESTING' || p.state === 'FALLING')) game.tryCollectAt(p.x, p.y);
+    }
+  }
+
   function setHudPointer(pt) {
     if (hud && typeof hud.setPointer === 'function') {
       safe('hud.setPointer', function () { if (pt) hud.setPointer(pt.x, pt.y); else hud.setPointer(null); });
@@ -422,6 +480,7 @@
     if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
     var k = ev.key;
     if (k === 'Escape') {
+      if (hud && hud.modal && typeof hud.closeModal === 'function') { hud.closeModal(); ev.preventDefault(); return; }
       if (game.selected) game.select(null); else game.togglePause();
       ev.preventDefault();
       return;
@@ -431,6 +490,16 @@
     if (k === 'm' || k === 'M') { toggleMute(); return; }
     if (k === 'f' || k === 'F') { toggleFullscreen(); return; }
     if (k === 's' || k === 'S') { pickShovel(); refreshHover(); return; }
+    if (k === 'x' || k === 'X') { toggleSpeed(); return; }
+    if (k === 'c' || k === 'C') { collectAllDew(); return; }
+    var arrows = { ArrowUp: [-1, 0], ArrowDown: [1, 0], ArrowLeft: [0, -1], ArrowRight: [0, 1] };
+    var onLawn = ev.target === canvas || ev.target === document.body;
+    if (arrows[k] && onLawn) {
+      if (moveKeyCursor(arrows[k][0], arrows[k][1])) { ev.preventDefault(); return; }
+    }
+    if ((k === 'Enter' || k === ' ') && onLawn && kbCell) {
+      if (actAtKeyCursor()) { ev.preventDefault(); return; }
+    }
     if (k >= '1' && k <= '9') {
       var order = (game.rules && game.rules.cardOrder) || CFG.CARD_ORDER;
       var id = order[parseInt(k, 10) - 1];
@@ -514,13 +583,17 @@
     app.step = function (n) { stepSim(Math.max(0, n | 0)); return game.state; };
     app.setSpeed = function (k) { speed = Math.max(1, Math.min(8, Math.round(+k || 1))); return speed; };
     app.getSpeed = function () { return speed; };
+    app.toggleSpeed = toggleSpeed;
+    app.pickCard = function (id) { pickCard(id); refreshHover(); };
+    app.pickShovel = function () { pickShovel(); refreshHover(); };
+    app.collectAllDew = collectAllDew;
     app.resize = resize;
     app.toggleFullscreen = toggleFullscreen;
     app.isFullscreen = isFullscreen;
     app.view = view;
 
     if (game && typeof game.on === 'function') {
-      game.on('start', function () { resize(); syncMobileDock(); });
+      game.on('start', function () { kbCell = null; resize(); syncMobileDock(); });
       game.on('pause', function () { syncMobileDock(); });
       game.on('resume', function () { resize(); syncMobileDock(); });
       game.on('win', function () { syncMobileDock(); });

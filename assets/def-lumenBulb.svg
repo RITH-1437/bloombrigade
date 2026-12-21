@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="100" height="110" viewBox="0 0 100 110">
+  <!-- Lumen Bulb: original glowing lantern-flower sprout. Bloom Brigade, CC0. -->
+  <defs>
+    <radialGradient id="lbGlow" cx="50%" cy="45%" r="55%">
+      <stop offset="0" stop-color="#fffbd2"/>
+      <stop offset="0.55" stop-color="#ffd85a"/>
+      <stop offset="1" stop-color="#f2a52c"/>
+    </radialGradient>
+  </defs>
+  <circle cx="50" cy="42" r="34" fill="#ffe98a" opacity="0.28"/>
+  <g stroke="#2a2a14" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round">
+    <path d="M50 106 C50 92 49 80 50 70" fill="none" stroke-width="10"/>
+    <path d="M50 106 C50 92 49 80 50 70" fill="none" stroke="#4f9a35" stroke-width="4.5"/>
+    <path d="M50 104 C34 108 16 100 12 88 C28 84 42 92 50 102 Z" fill="#5cbd52"/>
+    <path d="M50 104 C66 108 84 100 88 88 C72 84 58 92 50 102 Z" fill="#4aa847"/>
+    <path d="M38 22 C38 14 44 9 50 9 C56 9 62 14 62 22 Z" fill="#6cc24a"/>
+    <path d="M50 20 C70 20 80 34 80 48 C80 62 68 72 50 72 C32 72 20 62 20 48 C20 34 30 20 50 20 Z" fill="url(#lbGlow)"/>
+    <path d="M36 26 C30 32 27 40 28 48" fill="none" stroke="#ffffff" stroke-opacity="0.8" stroke-width="3.5"/>
+    <g fill="none" stroke="#e39a2a" stroke-width="2" stroke-opacity="0.7">
+      <path d="M36 23 C32 36 32 58 38 70"/><path d="M64 23 C68 36 68 58 62 70"/><path d="M50 21 L50 72"/>
+    </g>
+    <path d="M50 20 C70 20 80 34 80 48 C80 62 68 72 50 72 C32 72 20 62 20 48 C20 34 30 20 50 20 Z" fill="none"/>
+    <ellipse cx="42" cy="46" rx="4.2" ry="5.8" fill="#2a2a14" stroke="none"/>
+    <ellipse cx="58" cy="46" rx="4.2" ry="5.8" fill="#2a2a14" stroke="none"/>
+    <circle cx="43.5" cy="44" r="1.6" fill="#ffffff" stroke="none"/>
+    <circle cx="59.5" cy="44" r="1.6" fill="#ffffff" stroke="none"/>
+    <path d="M44 57 C47 60 53 60 56 57" fill="none" stroke-width="3"/>
+    <ellipse cx="34" cy="55" rx="4" ry="2.4" fill="#ff9e6e" stroke="none" opacity="0.65"/>
+    <ellipse cx="66" cy="55" rx="4" ry="2.4" fill="#ff9e6e" stroke="none" opacity="0.65"/>
+  </g>
+</svg>

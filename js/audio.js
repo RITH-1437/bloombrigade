@@ -6,6 +6,8 @@
  *   BB.Audio.setMuted(bool)  mute or unmute; persisted to localStorage['bb.muted']
  *   BB.Audio.isMuted()
  *   BB.Audio.toggleMuted() -> bool (new muted state)
+ *   BB.Audio.setSfxVolume(v) / setMusicVolume(v)   0..1 (Settings panel; BB.Meta applies the saved values)
+ *   BB.Audio.setMusicMode(m)  'menu' | 'match' | 'boss' | 'off': the procedural background loop (attach() drives it)
  *   BB.Audio.play(name, data) play a named sound directly (same names as the game events). Menu-only sounds the HUD
  *                            triggers itself: 'coin' (claim / harvest / refund), 'purchase' (upgrade bought), 'unlock'
  *                            (new sprout or stage). Boss sounds follow the roster events: bossPhase, bossSummon,
@@ -32,6 +34,9 @@
 
   var ctx = null;
   var master = null;
+  var sfxBus = null;     // every sound effect goes through here (sfx volume)
+  var musicBus = null;   // the background loop (music volume)
+  var sfxVol = 0.8, musicVol = 0.5;
   var noiseBuf = null;
   var voices = 0;
   var lastPlay = {};
@@ -62,6 +67,12 @@
         master.gain.value = muted ? 0 : MASTER_VOL;
         master.connect(comp);
         comp.connect(ctx.destination);
+        sfxBus = ctx.createGain();
+        sfxBus.gain.value = sfxVol;
+        sfxBus.connect(master);
+        musicBus = ctx.createGain();
+        musicBus.gain.value = musicVol * MUSIC_LEVEL;
+        musicBus.connect(master);
         // 1.5 s of white noise shared by every noisy sound.
         var len = Math.floor(ctx.sampleRate * 1.5);
         noiseBuf = ctx.createBuffer(1, len, ctx.sampleRate);
@@ -107,6 +118,86 @@
     return muted;
   }
   function isMuted() { return muted; }
+
+  function clamp01(v) { v = +v; return isFinite(v) ? Math.max(0, Math.min(1, v)) : 0; }
+  function setSfxVolume(v) {
+    sfxVol = clamp01(v);
+    try { if (sfxBus && ctx) sfxBus.gain.setTargetAtTime(sfxVol, ctx.currentTime, 0.03); } catch (e) { /* ignore */ }
+    return sfxVol;
+  }
+  function setMusicVolume(v) {
+    musicVol = clamp01(v);
+    try { if (musicBus && ctx) musicBus.gain.setTargetAtTime(musicVol * MUSIC_LEVEL, ctx.currentTime, 0.05); } catch (e) { /* ignore */ }
+    return musicVol;
+  }
+
+  // ---------------------------------------------------------------- music: a small procedural loop
+  // Four-chord loops (pad + plucked arpeggio + soft bass). A look-ahead scheduler queues notes ~0.3 s ahead.
+  var MUSIC_LEVEL = 0.32;
+  var SONGS = {
+    menu:  { bpm: 84,  chords: [[57, 60, 64], [53, 57, 60], [55, 59, 62], [52, 55, 59]], arp: [0, 1, 2, 1], pad: 0.05, pluck: 0.035, bass: 0.06 },
+    match: { bpm: 104, chords: [[60, 64, 67], [57, 60, 64], [53, 57, 60], [55, 59, 62]], arp: [0, 2, 1, 2, 0, 1, 2, 1], pad: 0.04, pluck: 0.03, bass: 0.07 },
+    boss:  { bpm: 128, chords: [[57, 60, 64], [58, 62, 65], [53, 57, 60], [52, 56, 59]], arp: [0, 1, 2, 1, 0, 2, 1, 2], pad: 0.05, pluck: 0.035, bass: 0.09 }
+  };
+  var music = { mode: 'off', timer: 0, next: 0, step: 0 };
+
+  function midi(n) { return 440 * Math.pow(2, (n - 69) / 12); }
+
+  function musicNote(f, t, dur, vol, type, lp) {
+    var g = ctx.createGain();
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.linearRampToValueAtTime(vol, t + Math.min(0.08, dur * 0.3));
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    var f1 = ctx.createBiquadFilter();
+    f1.type = 'lowpass';
+    f1.frequency.value = lp || 1800;
+    f1.connect(g);
+    g.connect(musicBus);
+    var o = ctx.createOscillator();
+    o.type = type || 'triangle';
+    o.frequency.setValueAtTime(f, t);
+    o.connect(f1);
+    o.start(t);
+    o.stop(t + dur + 0.05);
+  }
+
+  function musicTick() {
+    try {
+      if (!ready() || music.mode === 'off' || !musicBus) return;
+      var song = SONGS[music.mode];
+      if (!song) return;
+      var spb = 60 / song.bpm, stepLen = spb / 2; // eighth notes
+      var steps = song.arp.length;             // one chord per arp cycle
+      if (music.next < ctx.currentTime) music.next = ctx.currentTime + 0.05;
+      while (music.next < ctx.currentTime + 0.3) {
+        var t = music.next;
+        var cycle = Math.floor(music.step / steps), inCycle = music.step % steps;
+        var chord = song.chords[cycle % song.chords.length];
+        if (inCycle === 0) {
+          var padDur = stepLen * steps;
+          for (var i = 0; i < chord.length; i++) musicNote(midi(chord[i]), t, padDur, song.pad, 'sine', 900);
+          musicNote(midi(chord[0] - 24), t, padDur * 0.9, song.bass, 'triangle', 400);
+        }
+        musicNote(midi(chord[song.arp[inCycle] % chord.length] + 12), t, stepLen * 0.9, song.pluck, 'triangle', 2400);
+        music.step++;
+        music.next += stepLen;
+      }
+    } catch (e) { /* never throw from the scheduler */ }
+  }
+
+  function setMusicMode(mode) {
+    if (!SONGS[mode]) mode = 'off';
+    if (mode === music.mode) return mode;
+    music.mode = mode;
+    music.step = 0;
+    music.next = 0;
+    if (mode === 'off') {
+      if (music.timer) { clearInterval(music.timer); music.timer = 0; }
+    } else if (!music.timer && typeof setInterval === 'function') {
+      music.timer = setInterval(musicTick, 100);
+    }
+    return mode;
+  }
   function toggleMuted() { return setMuted(!muted); }
 
   // ---------------------------------------------------------------- synthesis helpers
@@ -125,15 +216,15 @@
     g.gain.setValueAtTime(0.0001, t0);
     g.gain.linearRampToValueAtTime(vol, t0 + a);
     g.gain.exponentialRampToValueAtTime(0.0001, t0 + Math.max(a + 0.01, dur));
-    g.connect(out || master);
+    g.connect(out || sfxBus || master);
     return g;
   }
 
   function panNode(pan, out) {
-    if (!pan || !ctx.createStereoPanner) return out || master;
+    if (!pan || !ctx.createStereoPanner) return out || sfxBus || master;
     var p = ctx.createStereoPanner();
     p.pan.value = Math.max(-1, Math.min(1, pan));
-    p.connect(out || master);
+    p.connect(out || sfxBus || master);
     return p;
   }
 
@@ -455,7 +546,7 @@
     if (!attachedGame || !handlers) return;
     try {
       for (var k in handlers) {
-        if (Object.prototype.hasOwnProperty.call(handlers, k) && attachedGame.off) attachedGame.off(k, handlers[k]);
+        if (Object.prototype.hasOwnProperty.call(handlers, k) && attachedGame.off) attachedGame.off(k.replace(/^music:/, ''), handlers[k]);
       }
     } catch (e) { /* ignore */ }
     attachedGame = null;
@@ -480,6 +571,20 @@
         handlers[evt] = h;
         game.on(evt, h);
       });
+      // Background loop follows the match: calm in the menu, upbeat in a match, tense once a boss wave starts.
+      var musicFor = {
+        start: function () { setMusicMode('match'); },
+        waveStart: function (d) { if (d && d.boss) setMusicMode('boss'); },
+        win: function () { setMusicMode('menu'); },
+        lose: function () { setMusicMode('menu'); },
+        menu: function () { setMusicMode('menu'); },
+        ready: function () { setMusicMode('menu'); }
+      };
+      Object.keys(musicFor).forEach(function (evt) {
+        var h2 = function (d) { try { musicFor[evt](d); } catch (e) { /* ignore */ } };
+        handlers['music:' + evt] = h2;
+        game.on(evt, h2);
+      });
     } catch (e) { /* never throw */ }
   }
 
@@ -490,6 +595,11 @@
     setMuted: setMuted,
     isMuted: isMuted,
     toggleMuted: toggleMuted,
+    setSfxVolume: setSfxVolume,
+    setMusicVolume: setMusicVolume,
+    getVolumes: function () { return { sfx: sfxVol, music: musicVol }; },
+    setMusicMode: setMusicMode,
+    getMusicMode: function () { return music.mode; },
     play: play,
     SOUNDS: Object.keys(SOUNDS)
   };

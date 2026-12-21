@@ -25,6 +25,17 @@
   /** game.rules or null (null = old, rule-less behaviour). */
   function rulesOf(game) { var r = game && game.rules; return (r && typeof r === 'object') ? r : null; }
   function laneOpen(rules, row) { return !(rules && Array.isArray(rules.lanesOpen) && rules.lanesOpen[row] === false); }
+  /** Player setting from BB.Meta (Settings panel), or the default when there is no meta layer. */
+  function setting(k, dflt) {
+    try { if (BB.Meta && typeof BB.Meta.setting === 'function') { var v = BB.Meta.setting(k); if (v !== undefined) return v; } } catch (e) { /* */ }
+    return dflt;
+  }
+  // Good / bad feedback colours. Colorblind mode swaps red/green for orange/blue (and every warning keeps its icon).
+  var PAL = {
+    normal: { good: '120,255,120', goodLine: '170,255,150', bad: '255,70,60', badLine: '255,100,90', badHex: '#ff3b30', warn: '255,45,35', warnLine: '255,90,70', warnHex: '#ff4a3d' },
+    cb:     { good: '90,170,255', goodLine: '150,205,255', bad: '255,159,28', badLine: '255,190,90', badHex: '#ff9f1c', warn: '255,140,0', warnLine: '255,190,60', warnHex: '#ff9f1c' }
+  };
+  function pal() { return setting('colorblind', false) ? PAL.cb : PAL.normal; }
   function isBlocked(rules, row, col) {
     if (!rules || !Array.isArray(rules.blocked)) return false;
     for (var i = 0; i < rules.blocked.length; i++) {
@@ -62,16 +73,21 @@
 
   var SPRITE_SCALE = { defender: 0.9, enemy: 0.95, sweeper: 0.68, pickup: 0.8, proj: 1 };
   var ENEMY_KEY = { gloomling: 'en-gloomling', capped: 'en-gloomling', potted: 'en-gloomling', hopper: 'en-hopper', banner: 'en-banner',
+                    shielded: 'en-gloomling', splitter: 'en-splitter', dropling: 'en-dropling',
                     monarch: 'en-monarch', eliteMonarch: 'en-monarch' };
   var BOSS_TYPES = { monarch: 1, eliteMonarch: 1 };
   // Head anchor (feet-relative, in sprite units) where the armor's bottom rim sits, plus head center x offset.
-  var HEAD = { 'en-gloomling': { y: -74, x: 1 }, 'en-banner': { y: -74, x: 1 }, 'en-hopper': { y: -88, x: 4 }, 'en-monarch': { y: -116, x: -1 } };
-  var ARMOR_ANCHOR = { 'armor-cap': { cx: 32, by: 41 }, 'armor-pot': { cx: 37, by: 49 }, 'armor-crown': { cx: 40, by: 56 } };
-  var ARMOR_KEY = { cap: 'armor-cap', pot: 'armor-pot', crown: 'armor-crown' };
+  var HEAD = { 'en-gloomling': { y: -74, x: 1 }, 'en-banner': { y: -74, x: 1 }, 'en-hopper': { y: -88, x: 4 }, 'en-monarch': { y: -116, x: -1 },
+               'en-splitter': { y: -80, x: 2 }, 'en-dropling': { y: -78, x: 0 } };
+  var ARMOR_ANCHOR = { 'armor-cap': { cx: 32, by: 41 }, 'armor-pot': { cx: 37, by: 49 }, 'armor-crown': { cx: 40, by: 56 }, 'armor-shield': { cx: 26, by: 74 } };
+  var ARMOR_KEY = { cap: 'armor-cap', pot: 'armor-pot', crown: 'armor-crown', shield: 'armor-shield' };
+  // A front shield is held in front of the body (feet-relative sprite units), not worn on the head.
+  var SHIELD_POS = { x: -34, y: -6 };
   // The boss sprite is authored larger (150x170); e.scale is relative to a regular 110px-tall Gloomling.
   var BOSS_BASE_H = 110;
   var ELITE_TINT = '#1c0838';   // elite = a darker 'midnight' Monarch with an emerald ground aura
-  var DEF_COLORS = { dewbloom: '#7fadf7', pipPod: '#86d65b', stonecap: '#9aa5ae', emberGourd: '#f26a2c', frostThistle: '#9fd3f3', twinPod: '#5aad40' };
+  var DEF_COLORS = { dewbloom: '#7fadf7', pipPod: '#86d65b', stonecap: '#9aa5ae', emberGourd: '#f26a2c', frostThistle: '#9fd3f3', twinPod: '#5aad40',
+                     lumenBulb: '#ffd85a', brambleMat: '#6e8f34' };
   var FONT = '"Trebuchet MS", "Segoe UI", system-ui, sans-serif';
 
   function Renderer() {
@@ -95,13 +111,14 @@
       // Unshaken backdrop first so a shake never reveals the void behind the stage.
       if (bg) ctx.drawImage(bg, 0, 0, C().STAGE_W, C().STAGE_H);
       var sh = game.shake;
-      if (sh && num(sh.t, 0) > 0 && num(sh.mag, 0) > 0) {
+      var shakeOn = setting('shake', true) && !setting('reducedMotion', false);
+      if (shakeOn && sh && num(sh.t, 0) > 0 && num(sh.mag, 0) > 0) {
         var m = sh.mag * Math.min(1, sh.t * 4);
         ctx.translate(Math.sin(time * 71.3) * m + Math.sin(time * 23.1) * m * 0.35,
                       Math.cos(time * 89.7) * m * 0.7);
         if (bg) ctx.drawImage(bg, 0, 0, C().STAGE_W, C().STAGE_H);
       }
-      this._safe(ctx, function () { self._ambient(ctx, game, time); });
+      if (!setting('reducedMotion', false)) this._safe(ctx, function () { self._ambient(ctx, game, time); });
       this._each(ctx, game.decals, function (d) { self._decal(ctx, d); });
       this._safe(ctx, function () { self._hover(ctx, game, time); });
       this._safe(ctx, function () { self._guardPosts(ctx, game, time); });
@@ -134,6 +151,7 @@
       this._each(ctx, game.pickups, function (p) { self._pickup(ctx, p, time); });
       this._each(ctx, game.fx, function (f) { self._fx(ctx, f, time); });
       var rules = rulesOf(game);
+      if (rules && rules.fog) this._safe(ctx, function () { self._fog(ctx, game, time); });
       if (rules && rules.dusk) this._safe(ctx, function () { self._duskTop(ctx, game, time); });
     } catch (err) {
       this.lastError = err;
@@ -696,9 +714,9 @@
 
     if (sel && sel.type === 'shovel') {
       if (occupant) {
-        ctx.fillStyle = 'rgba(230,60,50,' + (0.22 + 0.1 * pulse).toFixed(3) + ')';
+        ctx.fillStyle = 'rgba(' + pal().bad + ',' + (0.22 + 0.1 * pulse).toFixed(3) + ')';
         roundRect(ctx, x0 + 3, y0 + 3, c.TILE_W - 6, c.TILE_H - 6, 10); ctx.fill();
-        ctx.strokeStyle = 'rgba(255,90,80,0.95)'; ctx.lineWidth = 3; ctx.stroke();
+        ctx.strokeStyle = 'rgba(' + pal().badLine + ',0.95)'; ctx.lineWidth = 3; ctx.stroke();
         // the red X itself is drawn above the entities by _hoverTop so it stays readable
       } else {
         ctx.strokeStyle = 'rgba(255,255,255,0.45)'; ctx.lineWidth = 2;
@@ -709,11 +727,12 @@
     if (sel && sel.type === 'card' && sel.id) {
       var valid = h.valid !== false && !occupant && !denied;
       // lane guide
-      ctx.fillStyle = valid ? 'rgba(255,255,220,0.07)' : 'rgba(255,80,60,0.05)';
+      var P0 = pal();
+      ctx.fillStyle = valid ? 'rgba(255,255,220,0.07)' : 'rgba(' + P0.bad + ',0.05)';
       ctx.fillRect(c.LAWN_X, y0, c.COLS * c.TILE_W, c.TILE_H);
-      ctx.fillStyle = valid ? 'rgba(120,255,120,' + (0.18 + 0.08 * pulse).toFixed(3) + ')' : 'rgba(255,70,60,0.25)';
+      ctx.fillStyle = valid ? 'rgba(' + P0.good + ',' + (0.18 + 0.08 * pulse).toFixed(3) + ')' : 'rgba(' + P0.bad + ',0.25)';
       roundRect(ctx, x0 + 3, y0 + 3, c.TILE_W - 6, c.TILE_H - 6, 10); ctx.fill();
-      ctx.strokeStyle = valid ? 'rgba(170,255,150,0.95)' : 'rgba(255,100,90,0.95)';
+      ctx.strokeStyle = valid ? 'rgba(' + P0.goodLine + ',0.95)' : 'rgba(' + P0.badLine + ',0.95)';
       ctx.lineWidth = 3; ctx.stroke();
       if (!occupant) {
         var img = asset('def-' + sel.id);
@@ -722,7 +741,7 @@
         ctx.translate(colX(col), rowY(row));
         var s = SPRITE_SCALE.defender;
         ctx.scale(s, s);
-        if (imgOk(img)) this._sprite(ctx, img, 'def-' + sel.id, valid ? null : [{ color: '#ff3b30', a: 0.45 }]);
+        if (imgOk(img)) this._sprite(ctx, img, 'def-' + sel.id, valid ? null : [{ color: pal().badHex, a: 0.45 }]);
         else this._fallbackDefender(ctx, sel.id);
         ctx.restore();
       }
@@ -873,6 +892,40 @@
     ctx.restore();
   };
 
+  // ---------------------------------------------------------------- fog (Misty Marsh)
+  /** Mist over every fogged tile (game.isFogged); Lumen Bulbs light their area. Drawn above the lawn entities. */
+  Renderer.prototype._fog = function (ctx, game, time) {
+    var c = C(), fog = rulesOf(game).fog;
+    if (!fog || typeof game.isFogged !== 'function') return;
+    var still = setting('reducedMotion', false);
+    for (var row = 0; row < c.ROWS; row++) {
+      for (var col = fog.fromCol; col < c.COLS; col++) {
+        if (!game.isFogged(row, col)) continue;
+        var x0 = c.LAWN_X + col * c.TILE_W, y0 = c.LAWN_Y + row * c.TILE_H;
+        var edge = col === fog.fromCol ? 0.55 : 0.86; // a softer first column so the fog line does not look cut
+        var wob = still ? 0 : Math.sin(time * 0.7 + row * 1.7 + col * 0.9) * 0.05;
+        var g = ctx.createLinearGradient(x0, 0, x0 + c.TILE_W, 0);
+        g.addColorStop(0, 'rgba(196,210,214,' + (edge * 0.8 + wob).toFixed(3) + ')');
+        g.addColorStop(1, 'rgba(206,218,222,' + (0.88 + wob).toFixed(3) + ')');
+        ctx.fillStyle = g;
+        ctx.fillRect(x0, y0, c.TILE_W + 1, c.TILE_H + 1);
+      }
+    }
+    // drifting wisps across the fog bank
+    if (!still) {
+      var fx0 = c.LAWN_X + fog.fromCol * c.TILE_W, fw = (c.COLS - fog.fromCol) * c.TILE_W;
+      for (var i = 0; i < 9; i++) {
+        var h = hash(i * 7 + 3);
+        var wx = fx0 + ((h * fw + time * (8 + h * 10)) % fw);
+        var wy = c.LAWN_Y + hash(i * 11 + 1) * c.ROWS * c.TILE_H;
+        if (game.isFogged(Math.floor((wy - c.LAWN_Y) / c.TILE_H), Math.floor((wx - c.LAWN_X) / c.TILE_W))) {
+          ctx.fillStyle = 'rgba(240,246,248,0.22)';
+          ctx.beginPath(); ctx.ellipse(wx, wy, 60 + h * 40, 14 + h * 8, 0, 0, Math.PI * 2); ctx.fill();
+        }
+      }
+    }
+  };
+
   // ---------------------------------------------------------------- sweepers
   Renderer.prototype._sweeper = function (ctx, s, time) {
     var state = s.state || 'READY';
@@ -948,6 +1001,18 @@
     var sy = 1 + w * 0.04, sx = 1 / sy, ox = 0, rot = Math.sin(animT * 1.3 + phase) * 0.025;
     var overlays = [];
     if (type === 'stonecap') { sy = 1 + w * 0.015; sx = 1 / sy; rot = 0; }
+    if (type === 'brambleMat') { sy = 1 + w * 0.02; sx = 1 / sy; rot = 0; }
+    if (type === 'lumenBulb') {
+      var lg = ctx.createRadialGradient(x, y - 54, 6, x, y - 54, 58);
+      var la = 0.22 + 0.08 * Math.sin(time * 2.4 + phase);
+      lg.addColorStop(0, 'rgba(255,236,150,' + la.toFixed(3) + ')');
+      lg.addColorStop(1, 'rgba(255,236,150,0)');
+      ctx.fillStyle = lg; ctx.beginPath(); ctx.arc(x, y - 54, 58, 0, Math.PI * 2); ctx.fill();
+    }
+    if (d.boosted && (type === 'pipPod' || type === 'twinPod' || type === 'frostThistle')) {
+      ctx.fillStyle = 'rgba(255,240,170,' + (0.55 + 0.35 * Math.sin(time * 5 + phase)).toFixed(3) + ')';
+      star4(ctx, x + 22, y - 86, 4.5);
+    }
 
     // REVEAL entrance overshoot (0.2 -> 1.15 -> 1.0 + 0 -> 1 alpha)
     var revT = num(d.revealT, 0);
@@ -1126,6 +1191,8 @@
       bs = clamp(num(e.scale, bossStatScale(game, type)), 0.5, 3);
       var nh = imgOk(img) ? (img.naturalHeight || img.height || 170) : BOSS_BASE_H;
       s = s * bs * BOSS_BASE_H / nh;
+    } else if (num(e.scale, 1) !== 1) {
+      s = s * clamp(num(e.scale, 1), 0.3, 2); // small spawn-only Gloomlings (Droplings)
     }
     var slowed = num(e.slowT, 0) > 0, burning = num(e.burnT, 0) > 0;
     var spd = slowed ? 0.5 : 1;
@@ -1296,7 +1363,8 @@
       var metal = armor.kind === 'pot' || armor.kind === 'crown' || !!armor.metallic;
       var dmg = armor.maxHp ? 1 - clamp(num(armor.hp, 0) / armor.maxHp, 0, 1) : 0;
       ctx.save();
-      ctx.translate(head.x, head.y + 2);
+      if (armor.kind === 'shield') ctx.translate(SHIELD_POS.x, SHIELD_POS.y); // held in front, at the feet
+      else ctx.translate(head.x, head.y + 2);
       var wob = flash > 0 ? Math.sin(time * 55) * 0.18 * flash : 0;
       ctx.rotate(wob - dmg * (isBoss ? 0.12 : 0.22));
       ctx.translate(0, -flash * 3);
@@ -1578,9 +1646,10 @@
         var tt3 = t * life;
         var pr = 0.5 + 0.5 * Math.sin(tt3 * (12 + 26 * t));
         var c3 = C();
-        ctx.fillStyle = 'rgba(255,45,35,' + ((0.16 + 0.26 * pr) * (0.6 + 0.4 * t)).toFixed(3) + ')';
+        var P3 = pal();
+        ctx.fillStyle = 'rgba(' + P3.warn + ',' + ((0.16 + 0.26 * pr) * (0.6 + 0.4 * t)).toFixed(3) + ')';
         roundRect(ctx, tile.x0 + 4, tile.y0 + 4, c3.TILE_W - 8, c3.TILE_H - 8, 12); ctx.fill();
-        ctx.strokeStyle = 'rgba(255,90,70,' + (0.6 + 0.4 * pr).toFixed(3) + ')';
+        ctx.strokeStyle = 'rgba(' + P3.warnLine + ',' + (0.6 + 0.4 * pr).toFixed(3) + ')';
         ctx.lineWidth = 3 + 2 * pr;
         ctx.setLineDash([12, 8]); ctx.lineDashOffset = -tt3 * 40;
         ctx.stroke(); ctx.setLineDash([]);
@@ -1601,7 +1670,7 @@
         ctx.beginPath(); ctx.ellipse(tile.cx, tile.cy - 4, srx * 0.55, srx * 0.2, 0, 0, Math.PI * 2); ctx.fill();
         // warning badge bobbing above the tile
         var wy = tile.y0 + 18 + Math.sin(tt3 * 10) * 3;
-        ctx.fillStyle = '#ff4a3d'; ctx.strokeStyle = '#3a0c0c'; ctx.lineWidth = 3; ctx.lineJoin = 'round';
+        ctx.fillStyle = P3.warnHex; ctx.strokeStyle = '#3a0c0c'; ctx.lineWidth = 3; ctx.lineJoin = 'round';
         ctx.beginPath(); ctx.moveTo(tile.cx, wy - 14); ctx.lineTo(tile.cx + 14, wy + 11); ctx.lineTo(tile.cx - 14, wy + 11); ctx.closePath();
         ctx.fill(); ctx.stroke();
         ctx.fillStyle = '#fff6e8';

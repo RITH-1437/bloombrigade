@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="52" height="76" viewBox="0 0 52 76">
+  <!-- Plank shield: original, held in front by the Shield Gloomling. Bloom Brigade, CC0. -->
+  <g stroke="#2a1a10" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round">
+    <path d="M6 8 C16 3 36 3 46 8 L46 52 C46 64 36 72 26 74 C16 72 6 64 6 52 Z" fill="#a8743f"/>
+    <path d="M46 8 L46 52 C46 64 36 72 26 74 C34 66 38 56 38 44 L38 6 C41 6 44 7 46 8 Z" fill="#7d5229" stroke="none"/>
+    <g fill="none" stroke="#6b4626" stroke-width="2"><path d="M18 5 L18 70 M34 5 L34 70"/></g>
+    <path d="M6 22 L46 22 M6 48 L46 48" fill="none" stroke="#5d6168" stroke-width="5"/>
+    <path d="M6 22 L46 22 M6 48 L46 48" fill="none" stroke="#a3acb6" stroke-width="2.4"/>
+    <circle cx="12" cy="22" r="2" fill="#e8edf2" stroke="none"/><circle cx="40" cy="22" r="2" fill="#e8edf2" stroke="none"/>
+    <circle cx="12" cy="48" r="2" fill="#e8edf2" stroke="none"/><circle cx="40" cy="48" r="2" fill="#e8edf2" stroke="none"/>
+    <path d="M10 12 C14 9 20 8 26 8" fill="none" stroke="#e2b47f" stroke-width="2.6"/>
+    <path d="M6 8 C16 3 36 3 46 8 L46 52 C46 64 36 72 26 74 C16 72 6 64 6 52 Z" fill="none"/>
+  </g>
+</svg>

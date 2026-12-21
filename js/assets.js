@@ -15,7 +15,9 @@
     // progression / boss update
     'en-monarch', 'armor-crown', 'coin', 'tile-blocked', 'lane-closed',
     'plot-empty', 'plot-sprout', 'plot-ready',
-    'icon-lock', 'icon-task', 'icon-upgrade', 'icon-endless', 'icon-boss'
+    'icon-lock', 'icon-task', 'icon-upgrade', 'icon-endless', 'icon-boss',
+    // Misty Marsh update
+    'def-lumenBulb', 'def-brambleMat', 'en-splitter', 'en-dropling', 'armor-shield'
   ];
 
   var images = {};   // key -> Image (only when loaded OK)

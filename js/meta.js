@@ -129,6 +129,7 @@
     if (!desc) {
       var parts = [];
       if (newEnemies.length) parts.push('New foe' + (newEnemies.length > 1 ? 's' : '') + ': ' + newEnemies.map(enemyName).join(', ') + '.');
+      if (st.rules && st.rules.fog) parts.push('Fog hides the right side of the lawn.');
       if (st.boss) parts.push('Final battle against the ' + enemyName(st.boss) + '.');
       if (st.unlocks) parts.push('Clear it to unlock ' + defName(st.unlocks) + '.');
       desc = parts.join(' ');
@@ -139,7 +140,8 @@
       badge: st.boss ? 'Boss' : (st.badge || ''), desc: desc,
       sprouts: (st.sprouts || []).slice(), newEnemies: newEnemies, boss: st.boss || null,
       requiresName: prev ? prev.name : null, requiresNumber: prev ? i : null,
-      unlocks: st.unlocks || null, best: d.stageProgress.best[st.id] || null
+      unlocks: st.unlocks || null, best: d.stageProgress.best[st.id] || null,
+      stars: d.stars[st.id] | 0, area: st.area || 1, fog: !!(st.rules && st.rules.fog)
     };
   }
 
@@ -154,7 +156,7 @@
       badge: st.badge || '', desc: st.desc || '',
       sprouts: orderedUnlocked(), newEnemies: roster, boss: st.boss || null,
       requiresName: req ? req.name : null, requiresNumber: reqIdx, unlocks: null,
-      best: d.stageProgress.best[st.id] || null
+      best: d.stageProgress.best[st.id] || null, stars: d.stars[st.id] | 0
     };
   }
 
