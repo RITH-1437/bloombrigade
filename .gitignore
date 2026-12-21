@@ -1,4 +1,5 @@
 .vercel
+.turbo
 node_modules
 .DS_Store
 Thumbs.db
