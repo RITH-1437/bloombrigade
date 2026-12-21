@@ -519,3 +519,51 @@ test('dewbloom phases out for 3-4s, reserves tile, releases zombie bite lock, an
   assert.equal(d.state, 'IDLE');
   assert.equal(d.untargetable, false);
 });
+
+test('action state machine (REVEAL, ANTICIPATE, ATTACK, HIT, DIE) & zero FX/hitbox leaks', () => {
+  const g = newGame();
+  noWaves(g);
+  g.dew = 1000; readyAll(g);
+
+  // Dewbloom starts in REVEAL -> IDLE, produces with bounce, and triggers REVEAL on phase-in
+  assert.ok(g.tryPlace(0, 0, 'dewbloom'));
+  const db = g.grid[0][0];
+  assert.equal(db.actionState, 'REVEAL');
+  run(g, 0.3);
+  assert.equal(db.actionState, 'IDLE');
+
+  // Pip Pod transitions REVEAL -> ANTICIPATE -> ATTACK when a Gloomling approaches
+  assert.ok(g.tryPlace(1, 0, 'pipPod'));
+  const pp = g.grid[1][0];
+  assert.equal(pp.actionState, 'REVEAL');
+  const gl = g.spawnEnemy('gloomling', 1);
+  assert.equal(gl.actionState, 'REVEAL');
+  gl.x = 700;
+  let sawAntic = false, sawAttack = false;
+  run(g, 0.7, () => {
+    if (pp.actionState === 'ANTICIPATE') sawAntic = true;
+    if (pp.actionState === 'ATTACK') sawAttack = true;
+  });
+  assert.ok(sawAntic, 'Pip Pod must pass through ANTICIPATE before shooting');
+  assert.ok(sawAttack, 'Pip Pod must enter ATTACK on shot');
+
+  // Gloomling HIT -> DIE immediately disables collision and clears FX after lifetime
+  BB.Enemies.damage(gl, 20, g);
+  assert.equal(gl.actionState, 'HIT');
+  assert.ok(gl.hitJitterT > 0);
+  BB.Enemies.damage(gl, 500, g);
+  assert.equal(gl.actionState, 'DIE');
+  assert.equal(gl.state, 'DYING');
+  assert.equal(g.firstEnemyAhead(1, 0), null, 'DYING enemy must not be targetable');
+
+  // Ember Gourd transitions cleanly to DIE on detonation and removes itself
+  assert.ok(g.tryPlace(2, 2, 'emberGourd'));
+  const eg = g.grid[2][2];
+  run(g, C.DEFENDERS.emberGourd.fuse + 0.1);
+  assert.equal(eg.actionState, 'DIE');
+  assert.equal(g.grid[2][2], null);
+
+  // Advance time so all death/burst FX expire cleanly (zero lingering particles)
+  run(g, 2.0);
+  assert.equal(g.fx.length, 0, 'all FX particles must expire cleanly without leaks');
+});

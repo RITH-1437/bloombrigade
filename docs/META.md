@@ -1,0 +1,211 @@
+# Bloom Brigade: Progression Contract (stages, unlocks, upgrades, tasks, Coin Garden, Endless)
+
+This document extends `docs/ARCHITECTURE.md`; everything there still applies. The data lives in `js/progression.js` (`BB.PROG`), and the
+boss stats in `js/config.js` (`CFG.ENEMIES.monarch`, `CFG.ENEMIES.eliteMonarch`). Both files belong to the lead and are read-only for the lanes.
+Every name and every piece of art must be original.
+
+## Script order (index.html)
+`config.js, progression.js, util.js, save.js, stages.js, meta.js, assets.js, audio.js, entities/projectiles.js,
+entities/defenders.js, entities/enemies.js, game.js, render.js, hud.js, main.js`
+`save.js`, `stages.js` and `meta.js` must load in Node with `global.window = global` and no other setup. `localStorage` may be missing
+there; if so, `BB.Save` keeps its data in memory only.
+
+## Files and owners
+| Lane | Files |
+|---|---|
+| Lead | `js/config.js`, `js/progression.js`, docs |
+| A: Core/Meta | `js/save.js` (new), `js/stages.js` (new), `js/meta.js` (new), `js/game.js`, `js/main.js` |
+| B: Roster | `js/entities/*.js` |
+| C: Art/Render | `assets/*.svg` (new ones), `js/assets.js`, `js/render.js`, `docs/asset-provenance.md` |
+| D: UI | `index.html`, `css/style.css`, `js/hud.js`, `js/audio.js` |
+| E: QA | `tests/**`, plus small, clearly reported fixes after the parts are merged |
+
+## Currency separation (invariant)
+- **Dew** belongs only to the match. `game.dew` is created by `start()`, never saved, and never read by meta.
+- **Coins** belong only to the meta layer. They live in `BB.Save` and change only through `BB.Meta`. `game.js` and the entities never touch them.
+- The only bridge is the **match report**. `game` emits `'matchEnd' {report}` once per match; `BB.Meta` turns it into rewards and
+  task progress exactly once per `report.runId`.
+
+## `BB.Save` (Lane A, js/save.js)
+```
+BB.Save.load() -> data        // reads localStorage[PROG.SAVE_KEY]; validates every field and fills defaults; on parse error or bad shape,
+                              // backs up the raw string to 'bb.save.bak' and starts fresh. On first creation, migrates the legacy
+                              // 'bb.best' (into stats) and 'bb.muted' (into settings.muted) once.
+BB.Save.data                  // the live object (after load)
+BB.Save.write()               // JSON-serializes data to localStorage (try/catch; never throws)
+BB.Save.reset()               // fresh defaults + write (QA/dev)
+```
+Schema, version 1:
+```
+{ version: 1,
+  coins: int >= 0,
+  upgrades: { dewbloom: 0..3, pipPod, stonecap, emberGourd, frostThistle, twinPod },
+  stageProgress: { cleared: { [campaignId]: true }, best: { [stageId]: { time } } },
+  specialClears: { [specialId]: int },               // times cleared
+  unlockedSprouts: [ids]                              // starts ['dewbloom','pipPod']; grows on campaign first clears
+  tasks: { day: 'YYYY-MM-DD', daily: [{id, progress, claimed}], milestones: { [id]: {claimed} } },
+  counters: { monarchKills, gardenHarvests, endlessWavesBest, campaignCleared, specialsCleared, maxTier },  // lifetime values for milestones
+  coinGarden: { plots: [ { plantedAt: ms|null } x PLOTS ] },
+  endlessBest: [ { time, waves, date } ]  (sorted by waves desc, then time desc; max PROG.ENDLESS.bestKeep),
+  refunds: { day: 'YYYY-MM-DD', used: int },
+  rewardedRuns: [runId strings] (keep the last 50),
+  settings: { muted: bool } }
+```
+The HUD and audio code may keep reading and writing `localStorage['bb.muted']` as well; `BB.Meta.setMuted(b)` keeps the two in sync.
+
+## `BB.Stages` (Lane A, js/stages.js): pure functions, DOM-free
+```
+BB.Stages.get(stageId) -> stage def (campaign, special, or a synthetic endless def) | null
+BB.Stages.campaign / BB.Stages.specials   (arrays from PROG)
+BB.Stages.buildRules(stageId, save) -> rules     // the rules object for one match (see below)
+BB.Stages.endlessWave(n, rules) -> wave entry      // deterministic wave n (1-based) for Endless
+```
+**`game.rules`** is fixed for the whole match. Entities, the renderer and the HUD read their stats from it **instead of** `CFG.DEFENDERS`, `CFG.ENEMIES`,
+`CFG.CARD_ORDER` or `CFG.WAVES`:
+```
+rules = {
+  mode: 'campaign' | 'special' | 'endless' | 'classic',  // 'classic' = the old CFG.WAVES level, used by the default start()
+  stageId, stageName, level,
+  cardOrder: [defIds],             // campaign: stage.sprouts; special/endless: save.unlockedSprouts (in CFG.CARD_ORDER order)
+  defenders: { [defId]: stats },   // CFG.DEFENDERS[id], with the upgrade tier fields from PROG.UPGRADES[id].tiers[tier-1] laid over it;
+                                   // frostThistle always has slowMult (default CFG.SLOW_MOVE_MULT) and slowDuration (default CFG.SLOW_DURATION)
+  enemies:   { [enemyId]: stats }, // CFG.ENEMIES copies, scaled for the level (bosses are not scaled): hp, armor.hp, speed (and speedAfterLeap)
+  waves: [wave entries] | null,    // null in Endless (game asks BB.Stages.endlessWave)
+  lanesOpen: [bool x ROWS],        // default all true; no enemy spawns in a closed lane, and nothing can be planted there
+  blocked: [[row, col], ...],      // tiles where nothing can be planted
+  skyDew: { first, min, max, maxActive },
+  dusk: bool,                      // renderer darkens the lawn
+  boss: null | 'monarch' | 'eliteMonarch',
+  upgrades: { [defId]: tier }      // for display only
+}
+```
+Level scaling (`PROG.SCALING`), with n = stage level: hp × (1 + 0.12(n−1)), armor hp × (1 + 0.10(n−1)), speed × min(1.2, 1 + 0.03(n−1)).
+Endless wave w multiplies on top, using its own per-wave factors (`PROG.ENDLESS`). Endless waves are built from the pool entries
+with `fromWave <= w`, using a seeded RNG. Every `flagEvery`-th wave is a flag wave led by a banner; every `eliteEvery`-th wave also adds an
+`eliteMonarch` (with Endless hp scaling).
+
+## `BB.Game` changes (Lane A)
+- `start(opts)`, where `opts = {stageId}`. With no opts or no stageId it uses the 'classic' rules: every sprout, `CFG.WAVES`, upgrades ignored.
+  It calls `BB.Stages.buildRules(stageId, BB.Save.data)`, assigns a new `runId` (`Date.now().toString(36) + random`), and emits 'start' {rules}.
+- `game.rules` is always set; before any start it holds the classic rules, so the MENU board can render.
+- Cards: only the ids in `rules.cardOrder` exist in `game.cards`, using costs and cooldowns from `rules.defenders`.
+- `canPlace` gains two refusal reasons: 'blocked' for a blocked tile and 'closed' for a tile in a closed lane.
+- Sky dew uses the `rules.skyDew` values. Waves use `rules.waves`, or `BB.Stages.endlessWave` in Endless, where `wave.total = Infinity`,
+  `wave.endless = true`, and `wave.index` keeps counting. Rows are picked only from open lanes.
+- `spawnEnemy(type, row, opts)` now takes `opts.x`, which bosses use to summon.
+- **Sweeper and boss:** when a sweeper overlaps an enemy with `stats.boss`, it calls `BB.Enemies.onSweeper(e, game)`, which knocks the boss back
+  and returns true. The boss is not killed and the sweeper keeps moving.
+- `game.stats` gains `dewFromDewbloom` (credited when a Dewbloom pickup is collected), `sweepersUsed`,
+  `bossKills {monarch, eliteMonarch}` (the roster increments it inside `kill`) and `wavesSurvived`.
+- **Endless loss:** in Endless, losing a lane ends the run: state 'LOST', `rules.mode === 'endless'`.
+- **`toMenu()`:** sets state 'MENU', rebuilds classic rules and an empty board, and emits 'menu'.
+- **'matchEnd' {report}:** emitted once, just BEFORE 'win' or 'lose'. A match quit through `toMenu()` or `restart()` does NOT emit it.
+  ```
+  report = { runId, mode, stageId, level, won, time, wavesSurvived, kills, planted, shoveled,
+             dewFromDewbloom, sweepersUsed, bossKills: {monarch, eliteMonarch} }
+  ```
+
+## `BB.Meta` (Lane A, js/meta.js): every coin rule, DOM-free
+```
+BB.Meta.init()                      // Save.load(); roll daily tasks for today
+BB.Meta.attach(game)                // listens for 'matchEnd' and applies the report (main.js calls this BEFORE creating BB.Hud)
+BB.Meta.on('change', fn)            // fires after any meta change (coins, tasks, garden, upgrades, unlocks)
+BB.Meta.coins() -> int
+BB.Meta.progress() -> { cleared, total }          // campaign
+BB.Meta.nextStageId() -> id of the first uncleared campaign stage (or the last one, once all are cleared)
+BB.Meta.stageList() -> [{ id, name, kind:'campaign'|'special'|'endless', level, unlocked, cleared, badge, desc, sprouts:[ids],
+                          newEnemies:[ids], boss, requiresName }]
+BB.Meta.isStageUnlocked(id) -> bool    // campaign: the previous stage is cleared (c1 always open); special: `requires` cleared; endless: always
+BB.Meta.startOptions(id) -> { stageId } | null (when locked)
+BB.Meta.upgradeInfo(defId) -> { id, name, tier, maxTier: 3, nextCost|null, locked (sprout not unlocked), unlockStageName, labels, nextLabel }
+BB.Meta.buyUpgrade(defId) -> { ok, reason }   // reasons: 'locked' | 'max' | 'coins'. Deducts coins and raises the tier atomically, then writes the save
+BB.Meta.refundAll() -> { ok, refunded, reason }  // allowed PROG.REFUND_FREE_PER_DAY times per local day; returns every coin spent and sets tiers to 0
+BB.Meta.canRefund() -> bool
+BB.Meta.tasks() -> [{ id, kind:'daily'|'milestone', title, desc, progress, goal, done, claimed, reward }]
+BB.Meta.claimTask(id) -> { ok, coins, reason }  // only when done && !claimed; sets claimed first, writes the save, then adds coins (no double claim)
+BB.Meta.garden(now?) -> { plots: [{ state:'EMPTY'|'GROWING'|'READY', progress 0..1, remaining secs }] }
+BB.Meta.plantGarden(i, now?) / BB.Meta.harvestGarden(i, now?) -> { ok, coins, reason }
+BB.Meta.endlessBest() -> [{ time, waves, date }]
+BB.Meta.lastResult -> null | { runId, mode, stageId, stageName, won, coinsEarned, breakdown:[{label, coins}], newSprout|null,
+                                newlyUnlockedStages:[ids], newBest: bool (endless), time, waves, nextStageId }
+BB.Meta.setMuted(b) / BB.Meta.isMuted()
+```
+Applying a report (once per runId; a runId already in `rewardedRuns` is ignored):
+- **Campaign win:** the first clear marks the stage cleared, pays `REWARDS.campaignFirst[level]`, and adds `stage.unlocks` to `unlockedSprouts`
+  (as `newSprout`). Replays pay `floor(first × replayFraction / 5) × 5`.
+- **Special win:** pays specialFirst on the first clear (then specialReplay) and increments `specialClears`.
+- **Boss kills:** pay `REWARDS.bossKill[type] × count`, win or lose.
+- **Endless:** pays `min(cap, perWave × wavesSurvived)` and inserts the run into `endlessBest` (setting `newBest` when it ranks #1).
+- **Tasks:** daily progress adds report fields: dewFromDewbloom, shoveled, kills and planted are summed; `cleanClears` += 1 on a win
+  with `sweepersUsed === 0`; `endlessWavesBest` takes the max (tasks with `max: true` use max instead of sum).
+- **Milestones:** read `counters`, which update from reports and from meta actions (maxTier, gardenHarvests).
+- **Daily rollover:** when the local date changes, the next `init()` or `tasks()` call re-rolls the dailies with a seeded RNG
+  (seed from the date string). Unclaimed dailies are lost.
+- **Coin Garden:** the plot is READY when `now − plantedAt >= GROW_SECONDS × 1000`. If `now < plantedAt` (clock moved back), plantedAt = now.
+  Harvesting pays HARVEST_COINS, empties the plot and adds 1 to `gardenHarvests`.
+
+## Boss (Lane B, js/entities/enemies.js; stats in CFG.ENEMIES)
+- **Monarch:** e.boss = true and `e.phase` 1/2/3, taken from body hp / maxHp against `phases`. Emit 'bossPhase' {enemy, phase} on each change.
+- **Summon:** every `summonEvery` s, spawn `summonCount` × `summonType`, into its own row and the nearest open neighbouring rows, at x = e.x + 40.
+  Emit 'bossSummon' and add fx {type:'summon', x, y}.
+- **Slam (phase ≥ 2, slamEvery > 0):** pick the occupied tile nearest the boss: its own row first, otherwise the nearest occupied tile in a neighbouring row
+  within 3 columns. Add fx {type:'slamWarn', row, col, x, y, life: slamWarn} and emit 'bossSlamWarn'. After slamWarn seconds, destroy the sprout on that
+  tile, if it is still there and is not an Ember Gourd, with `BB.Defenders.damage(d, 99999)`. Add fx {type:'slam'} and `addShake(12, 0.4)`, and emit 'bossSlam'.
+- **Phase 3 (enrage):** speed × enrageSpeedMult; `e.enraged = true`.
+- **Armor:** a 'crown' that pops like the other armors. While it is on, the boss is immune to slow (frost still does damage; set no slowT).
+- **Sweeper:** `BB.Enemies.onSweeper(e, game)` pushes the boss back by `sweeperKnockback` px (x += 100, capped at ENEMY_SPAWN_X), sets flash,
+  and emits 'bossKnockback'.
+- **Death:** `kill` increments `game.stats.bossKills[type]` and emits 'bossDefeated'. It also uses a longer death, dyingT 1.6s, with a large fx 'burst'.
+- `e.scale` = stats.scale, used by the renderer. Sprites: 'en-monarch' (body) and 'armor-crown'. The elite uses the same sprites with a tint (renderer).
+- **Stats:** defenders read `game.rules.defenders[type]` and enemies read `game.rules.enemies[type]`; both fall back to CFG.
+  Frost uses the shooter's `slowMult` and `slowDuration`, which travel on the projectile.
+  `e.slowMult` replaces the global SLOW_MOVE_MULT and SLOW_ATTACK_MULT for that enemy.
+
+## Rendering (Lane C)
+- **New assets** (`assets/<key>.svg`):
+  - `en-monarch` (about 150x170: a large regal bog-slime with a moss cape and a scepter-like reed);
+  - `armor-crown` (a gnarled wooden and amber crown);
+  - `coin` (a gold coin with a leaf emblem);
+  - `tile-blocked` (a bramble and rock tuft that fills one lawn tile);
+  - `lane-closed` (a long bramble strip, or tile it);
+  - `plot-empty`, `plot-sprout`, `plot-ready` (Coin Garden soil plots: empty, growing seedling, Dewbloom ready with a coin sparkle);
+  - `icon-lock`, `icon-task`, `icon-upgrade`, `icon-endless`, `icon-boss`.
+- **Lawn:**
+  - draw `rules.blocked` tiles and closed lanes (`rules.lanesOpen[r] === false`): an overgrown strip with no grass checkerboard and no sweeper drawn;
+  - draw a `rules.dusk` overlay: dark blue-purple with soft vignette, and fireflies (keep it readable);
+  - in the hover preview, a blocked or closed tile is invalid (red).
+- **Boss:** scale the sprite by `e.scale`; draw the crown on the head; show an enrage tint or aura when `e.enraged`; tint the elite.
+- **New fx:** 'slamWarn' (pulsing red tile with a shadow growing), 'slam' (dust ring + cracks), 'summon' (purple puddle burst).
+- Never throw: if `rules` is missing, fall back to the old behaviour.
+
+## UI (Lane D)
+- **Menu hub** (overlay, MENU state), inside the same wooden panel aesthetic:
+  - **Top bar:** Coins (coin icon + number), Stage progress ("Stage 3/6"), How to play, Sound.
+  - **Main CTA:** ▶ Play, labelled "Continue: Stage N · Name" (calls `game.start(BB.Meta.startOptions(BB.Meta.nextStageId()))`).
+  - **Tabs:** Stages · Upgrades · Tasks · Coin Garden. The Endless Survival button sits in the Stages tab, with the best run shown beside it.
+  - **Stages tab:**
+    - campaign stage cards: number, name, cleared check, lock with "Clear Stage N first", sprouts icons, a "New:" enemy icon, and a boss badge on the final stage;
+    - special stage cards with badges (Low dew / Split lanes / Boss rush);
+    - the Endless card.
+  - **Upgrades tab:** 6 sprout cards showing art, tier pips (0–3), the current and next effect labels, and a Buy button with the coin cost
+    (disabled with a reason when locked, maxed or short of coins). Also a "Refund all (free once a day)" button with a confirm step.
+  - **Tasks tab:** daily tasks (with "resets at midnight") and milestones, each with a progress bar, reward, and a Claim button
+    (on success: a pulse and the coin counter ticking up). Claimed tasks show a ✓.
+  - **Coin Garden tab:** 3 plots drawn with the plot assets; click EMPTY to plant, GROWING shows a countdown, click READY to harvest
+    (+20 coins pops up). Re-render once a second while the tab is open.
+  - Refresh everything on `BB.Meta.on('change')` and whenever the overlay opens.
+- **In match:**
+  - the seed bar shows only the cards in `game.rules.cardOrder` (by index; hotkeys 1..N);
+  - stage name chip in the HUD ("Stage 2 · Garden Gate" / "Endless · Wave 12");
+  - wave bar: in Endless show "Wave N" and the elapsed time instead of progress;
+  - boss health bar across the top of the lawn while an enemy with stats.boss is alive: name, body + crown, phase pips;
+  - 'blocked' and 'closed' denial feedback.
+- **Victory screen** (reads `BB.Meta.lastResult`):
+  - title, time and kills, coins earned with the breakdown;
+  - a "New sprout unlocked!" card with its art and name, and newly unlocked stages;
+  - buttons: Continue (next stage) · Replay · Menu.
+- **Defeat screen:** campaign or special shows lane fallen, any coins earned (boss kills), Try again · Menu.
+  Endless shows survival time, waves, "New best!" and the top 5 list, Play again · Menu.
+- **Paused screen:** gains "Quit to menu" (`game.toMenu()`).
+- **Audio:** new sounds for bossPhase, bossSummon, bossSlamWarn, bossSlam, bossKnockback, bossDefeated, coin (claim and harvest), unlock and purchase.
+- Everything must fit at 1366x768 and 1920x1080 with no overlap. Panels scroll inside if needed, never the page.

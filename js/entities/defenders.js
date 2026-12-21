@@ -5,11 +5,20 @@
 
   var SHOOTERS = { pipPod: true, frostThistle: true, twinPod: true };
   var PULSE_RAMP = 1.5;      // Dewbloom glow ramps up over the last 1.5s before producing
-  var SHOOT_ANIM = 0.15;     // recoil seconds
+  var SHOOT_ANIM = 0.14;     // 40ms lunge + 100ms recoil settle
+  var ANTIC_WINDOW = 0.05;   // ultra-fast 50ms plant wind-up
+  var REVEAL_TIME = 0.22;    // 220ms ease-out overshoot entrance
+  var HIT_JITTER_TIME = 0.08;// 80ms micro knockback jitter
   var FIRST_SHOT_DELAY = 0.5; // a freshly planted shooter fires this soon after spotting a target
 
   function uid() { return (BB.util && BB.util.uid) ? BB.util.uid() : Math.floor(Math.random() * 1e9); }
   function rand(game) { return (game && typeof game.rng === 'function') ? game.rng() : 0.5; }
+
+  /** Stats for one sprout type: the match rules (with upgrade tiers laid over) first, then CFG. */
+  function statsFor(type, game) {
+    var r = game && game.rules && game.rules.defenders;
+    return (r && r[type]) || BB.CFG.DEFENDERS[type];
+  }
 
   function stageFor(d, def) {
     var s = def.damageStages || [0.66, 0.33];
@@ -21,8 +30,14 @@
 
   function fire(d, def, game) {
     if (!game.spawnProjectile) return;
-    game.spawnProjectile(def.projectile || 'seed', d.row, d.x + 30, d.y - 58,
-      { damage: def.damage, slow: def.projectile === 'frost', from: d.id });
+    var C = BB.CFG, frost = def.projectile === 'frost';
+    var opts = { damage: def.damage, slow: frost, from: d.id };
+    if (frost) {
+      // Upgrade tiers travel on the projectile so the hit applies this shooter's slow.
+      opts.slowMult = def.slowMult != null ? def.slowMult : C.SLOW_MOVE_MULT;
+      opts.slowDuration = def.slowDuration != null ? def.slowDuration : C.SLOW_DURATION;
+    }
+    game.spawnProjectile(def.projectile || 'seed', d.row, d.x + 30, d.y - 58, opts);
     d.shootAnim = SHOOT_ANIM;
     if (game.emit) game.emit('shoot', { type: def.projectile || 'seed', def: d });
   }
@@ -43,8 +58,13 @@
     if (d.fireT > 0) d.fireT -= dt;
     if (target) {
       d.state = 'ATTACKING';
+      d.anticT = (d.fireT > 0 && d.fireT <= ANTIC_WINDOW && d.burstLeft <= 0)
+        ? BB.util.clamp(1 - d.fireT / ANTIC_WINDOW, 0, 1) : 0;
+      if (d.anticT > 0) d.actionState = 'ANTICIPATE';
       if (d.fireT <= 0 && d.burstLeft <= 0) {
         fire(d, def, game);
+        d.anticT = 0;
+        d.actionState = 'ATTACK';
         var count = def.burstCount || 1;
         d.burstLeft = count - 1;
         d.burstT = def.burstGap || 0.16;
@@ -53,24 +73,30 @@
       }
     } else {
       d.state = 'IDLE';
+      d.anticT = 0;
       if (d.fireT < 0) d.fireT = 0;
     }
   }
 
   function updateDewbloom(d, def, dt, game) {
     if (d.phaseInT > 0) d.phaseInT = Math.max(0, d.phaseInT - dt);
+    if (d.genBounceT > 0) d.genBounceT = Math.max(0, d.genBounceT - dt);
 
     if (d.state === 'PHASED_OUT') {
       d.untargetable = true;
+      d.actionState = 'PHASED_OUT';
       d.phaseTelegraph = 0;
       d.pulse = Math.max(0, d.pulse - dt * 3);
       d.phaseLeft -= dt;
       if (d.phaseLeft <= 0) {
         d.phaseLeft = 0;
         d.state = 'IDLE';
+        d.actionState = 'REVEAL';
         d.untargetable = false;
+        d.revealT = REVEAL_TIME;
         d.phaseInT = 0.35;
         d.phaseT = def.phaseInterval || 11.0;
+        if (game && game.addFx) game.addFx({ type: 'dust', x: d.x, y: d.y - 10, life: 0.35 });
         if (game && game.emit) game.emit('defenderPhaseIn', { def: d });
       }
       return;
@@ -108,10 +134,13 @@
       d.pulse = Math.max(0, d.pulse - dt * 2.5); // fade after producing
     }
     if (d.produceT <= 0) {
-      if (game.spawnPickup) game.spawnPickup(d.x + 10, d.y - 60, d.y - 20, def.produceValue);
+      // Marked so the game can credit stats.dewFromDewbloom when it is collected.
+      if (game.spawnPickup) game.spawnPickup(d.x + 10, d.y - 60, d.y - 20, def.produceValue, { source: 'plant', fromDewbloom: true });
       if (game.emit) game.emit('dewSpawn', { def: d, x: d.x + 10, y: d.y - 60 });
       d.produceT += def.produceInterval;
       d.pulse = 1;
+      d.genBounceT = 0.26;
+      d.actionState = 'ATTACK';
     }
   }
 
@@ -133,21 +162,23 @@
     if (game.emit) game.emit('explode', { x: d.x, y: d.y, def: d, count: list.length });
     d.fuse = 0;
     d.state = 'DYING';
+    d.actionState = 'DIE';
     if (game.removeDefender) game.removeDefender(d);
     d.dead = true;
   }
 
   var Defenders = {
     create: function (type, row, col, game) {
-      var C = BB.CFG;
-      var def = C.DEFENDERS[type];
+      var def = statsFor(type, game);
       if (!def) throw new Error('Unknown defender type: ' + type);
       var d = {
-        id: uid(), kind: 'defender', type: type, row: row, col: col,
+        id: uid(), kind: 'defender', type: type, row: row, col: col, stats: def,
         x: BB.util.colX(col), y: BB.util.rowY(row),
         hp: def.hp, maxHp: def.hp,
         state: 'IDLE',
+        actionState: 'REVEAL',
         animT: rand(game) * 2, flash: 0, shootAnim: 0, pulse: 0,
+        revealT: REVEAL_TIME, anticT: 0, hitJitterT: 0, genBounceT: 0,
         fuse: 0, stage: 0, dead: false,
         // internal timers
         fireT: FIRST_SHOT_DELAY, burstLeft: 0, burstT: 0,
@@ -161,11 +192,18 @@
 
     update: function (d, dt, game) {
       if (!d || d.dead) return;
-      var def = BB.CFG.DEFENDERS[d.type];
+      var def = statsFor(d.type, game);
       d.animT += dt;
       if (d.flash > 0) d.flash = Math.max(0, d.flash - dt);
       if (d.shootAnim > 0) d.shootAnim = Math.max(0, d.shootAnim - dt);
-      if (d.state === 'DYING') return;
+      if (d.revealT > 0) d.revealT = Math.max(0, d.revealT - dt);
+      if (d.hitJitterT > 0) d.hitJitterT = Math.max(0, d.hitJitterT - dt);
+      if (d.state === 'DYING') { d.actionState = 'DIE'; return; }
+
+      if (d.revealT > 0) d.actionState = 'REVEAL';
+      else if (d.hitJitterT > 0) d.actionState = 'HIT';
+      else if (d.shootAnim > 0) d.actionState = 'ATTACK';
+      else if (d.state !== 'PHASED_OUT') d.actionState = 'IDLE';
 
       if (SHOOTERS[d.type]) updateShooter(d, def, dt, game);
       else if (d.type === 'dewbloom') updateDewbloom(d, def, dt, game);
@@ -181,11 +219,18 @@
       if (!d || d.dead || d.state === 'DYING') return;
       if (d.type === 'emberGourd' || d.state === 'PHASED_OUT' || d.untargetable) return; // untargetable while arming or phased out
       d.flash = BB.CFG.HIT_FLASH;
+      d.hitJitterT = HIT_JITTER_TIME;
+      d.actionState = 'HIT';
       d.hp -= amount;
-      if (d.type === 'stonecap') d.stage = stageFor(d, BB.CFG.DEFENDERS.stonecap);
+      if (d.type === 'stonecap') {
+        d.stage = stageFor(d, statsFor('stonecap', game));
+        if (game && game.addFx) game.addFx({ type: 'dust', x: d.x + 14, y: d.y - 36, life: 0.35 });
+      }
       if (d.hp <= 0) {
         d.hp = 0;
         d.state = 'DYING';
+        d.actionState = 'DIE';
+        if (game && game.addFx) game.addFx({ type: 'dust', x: d.x, y: d.y - 24, life: 0.45 });
         if (game && game.removeDefender) game.removeDefender(d);
         d.dead = true;
         if (game && game.emit) game.emit('defenderDie', { def: d });

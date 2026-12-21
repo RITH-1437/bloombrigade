@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="120" height="100" viewBox="0 0 120 100">
+  <!-- Coin Garden plot, empty: original wooden raised bed with tilled soil and a dug hole. Bloom Brigade, CC0. -->
+  <g stroke="#2a1a0e" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">
+    <ellipse cx="60" cy="95" rx="56" ry="6" fill="#2a1a0e" opacity="0.28" stroke="none"/>
+    <rect x="6" y="44" width="108" height="36" rx="10" fill="#b07a43"/>
+    <path d="M14 47.5 L106 47.5" fill="none" stroke="#e2b47f" stroke-width="2.6"/>
+    <rect x="14" y="50" width="92" height="24" rx="7" fill="#5e3d22"/>
+    <path d="M18 58 C40 55 80 55 102 58 M18 65 C40 62 80 62 102 65" fill="none" stroke="#4a2f19" stroke-width="2.2"/>
+    <circle cx="26" cy="61" r="2" fill="#7a5434" stroke="none"/><circle cx="92" cy="54" r="2.2" fill="#7a5434" stroke="none"/><circle cx="84" cy="68" r="1.8" fill="#7a5434" stroke="none"/><circle cx="38" cy="54" r="1.6" fill="#7a5434" stroke="none"/>
+    <path d="M6 70 L114 70 L113 89 C113 92 111 94 108 94 L12 94 C9 94 7 92 7 89 Z" fill="#9a6536"/>
+    <path d="M7 84 L113 84 L113 89 C113 92 111 94 108 94 L12 94 C9 94 7 92 7 89 Z" fill="#7d5229" stroke="none"/>
+    <path d="M6 70 L114 70 L113 89 C113 92 111 94 108 94 L12 94 C9 94 7 92 7 89 Z" fill="none"/>
+    <path d="M42 70 L42 94 M78 70 L78 94" fill="none" stroke-width="2.4"/>
+    <path d="M10 74 L38 74 M46 74 L74 74 M82 74 L110 74" fill="none" stroke="#d29a5e" stroke-width="2.4"/>
+    <circle cx="16" cy="80" r="1.6" fill="#2a1a0e" stroke="none"/><circle cx="104" cy="80" r="1.6" fill="#2a1a0e" stroke="none"/><circle cx="50" cy="80" r="1.6" fill="#2a1a0e" stroke="none"/><circle cx="70" cy="80" r="1.6" fill="#2a1a0e" stroke="none"/>
+    <ellipse cx="60" cy="61" rx="12" ry="5" fill="#3a2414" stroke-width="2.4"/>
+    <path d="M50 59 C54 56 66 56 70 59" fill="none" stroke="#7a5434" stroke-width="2"/>
+    <path d="M60 50 L60 40" fill="none" stroke-width="2.2" stroke-dasharray="3 4" stroke="#fff3d0" opacity="0.8"/>
+    <path d="M55 45 L60 40 L65 45" fill="none" stroke="#fff3d0" stroke-width="2.2" opacity="0.8"/>
+    <path d="M24 64 L24 36" fill="none" stroke-width="5"/><path d="M24 64 L24 36" fill="none" stroke="#c9974f" stroke-width="2.4"/>
+    <path d="M14 30 L34 30 L34 42 L14 42 Z" fill="#e8d3a8" stroke-width="2.4"/>
+    <path d="M18 36 L30 36" fill="none" stroke="#b08a5a" stroke-width="2"/>
+  </g>
+</svg>

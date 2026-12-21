@@ -1,0 +1,67 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="150" height="170" viewBox="0 0 150 170">
+  <!-- Mire Monarch: original regal bog-slime boss with a moss cape and a cattail reed scepter; faces left. Bloom Brigade, CC0. -->
+  <defs>
+    <radialGradient id="eg" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0.45" stop-color="#fff46a" stop-opacity="0.9"/>
+      <stop offset="1" stop-color="#ffb21e" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <g stroke="#1f0f2b" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round">
+    <!-- moss cape trailing behind (right) -->
+    <path d="M88 104 C110 98 132 106 140 126 C145 140 143 152 147 161 C143 167 138 164 135 166 C131 170 126 167 123 166 C119 169 113 168 110 165 Z" fill="#3c6a2b"/>
+    <path d="M128 112 C138 122 140 140 141 158" fill="none" stroke="#2a4d1e" stroke-width="2.4"/>
+    <path d="M140 126 C145 140 143 152 147 161 C143 167 138 164 135 166 C137 150 136 134 128 116 C133 118 137 121 140 126 Z" fill="#2c5220" stroke="none"/>
+    <circle cx="134" cy="138" r="2.4" fill="#79b04a" stroke="none"/><circle cx="139" cy="150" r="1.8" fill="#79b04a" stroke="none"/>
+    <!-- reed scepter (stalk + cattail head + amber band) -->
+    <path d="M19 168 C17 130 17 80 19 40" fill="none" stroke-width="9"/>
+    <path d="M19 168 C17 130 17 80 19 40" fill="none" stroke="#9aa845" stroke-width="4"/>
+    <path d="M18 164 C10 152 5 138 6 122 C12 136 16 148 20 160" fill="#7fa03b" stroke-width="2.6"/>
+    <path d="M20 160 C26 150 31 142 32 132 C26 140 22 148 19 156" fill="#6b8f33" stroke-width="2.6"/>
+    <path d="M19 14 L19 2" fill="none" stroke-width="3.2"/>
+    <rect x="11.5" y="12" width="15" height="32" rx="7.5" fill="#7a4626"/>
+    <path d="M22 16 C25 22 25 34 22 41" fill="none" stroke="#5a3119" stroke-width="2.6"/>
+    <path d="M15 18 C14 24 14 30 15 34" fill="none" stroke="#b27a4c" stroke-width="2.6"/>
+    <path d="M12 44 L26 44 L25 50 L13 50 Z" fill="#ffb21e" stroke-width="2.6"/>
+    <path d="M15 46 L19 46" fill="none" stroke="#fff1b0" stroke-width="1.8"/>
+    <!-- body -->
+    <path d="M42 166 C29 164 24 152 27 140 C30 124 25 106 27 90 C29 62 48 44 75 44 C102 44 121 62 121 90 C121 110 119 128 123 146 C126 159 120 166 112 166 C109 170 101 170 98 166 L82 166 C79 170 71 170 68 166 L57 166 C54 170 46 170 42 166 Z" fill="#6b3fa0"/>
+    <path d="M121 90 C121 110 119 128 123 146 C126 159 120 166 112 166 C109 170 101 170 98 166 L92 166 C106 156 110 132 108 110 C107 92 110 76 114 66 C118 72 121 80 121 90 Z" fill="#4e2a7c" stroke="none"/>
+    <path d="M42 166 C29 164 24 152 27 140 C30 124 25 106 27 90 C29 62 48 44 75 44 C102 44 121 62 121 90 C121 110 119 128 123 146 C126 159 120 166 112 166 C109 170 101 170 98 166 L82 166 C79 170 71 170 68 166 L57 166 C54 170 46 170 42 166 Z" fill="none"/>
+    <!-- belly bog spots and bubbles -->
+    <circle cx="96" cy="146" r="5" fill="#8a60c0" stroke="none"/><circle cx="84" cy="156" r="3" fill="#8a60c0" stroke="none"/><circle cx="102" cy="132" r="2.6" fill="#8a60c0" stroke="none"/>
+    <circle cx="58" cy="150" r="4" fill="none" stroke="#a785d6" stroke-width="2"/><circle cx="66" cy="158" r="2.4" fill="none" stroke="#a785d6" stroke-width="1.8"/>
+    <path d="M31 100 C29 116 29 132 31 148" fill="none" stroke="#9a72cc" stroke-width="3"/>
+    <!-- bog-moss crown of the head, dripping -->
+    <path d="M29 74 C33 56 50 46 75 46 C100 46 117 58 120 74 C118 80 113 80 112 72 C109 80 103 81 101 71 C98 77 93 77 91 70 C88 77 83 77 81 69 C77 76 71 76 69 69 C66 76 60 76 58 69 C54 75 48 76 46 69 C42 76 36 78 34 72 C32 78 29 79 29 74 Z" fill="#7fb13a"/>
+    <path d="M40 60 C46 53 55 50 64 49" fill="none" stroke="#d4f29a" stroke-width="3.2"/>
+    <circle cx="98" cy="58" r="2.2" fill="#5d8a26" stroke="none"/><circle cx="108" cy="64" r="1.8" fill="#5d8a26" stroke="none"/>
+    <!-- glowing eyes with angry brows -->
+    <circle cx="44" cy="88" r="14" fill="url(#eg)" stroke="none"/>
+    <circle cx="67" cy="86" r="14" fill="url(#eg)" stroke="none"/>
+    <ellipse cx="44" cy="88" rx="7" ry="7.5" fill="#fff46a"/>
+    <ellipse cx="67" cy="86" rx="7" ry="7.5" fill="#fff46a"/>
+    <circle cx="41.5" cy="89" r="3.2" fill="#c2281e" stroke="none"/><circle cx="64.5" cy="87" r="3.2" fill="#c2281e" stroke="none"/>
+    <circle cx="41" cy="89" r="1.5" fill="#1f0f2b" stroke="none"/><circle cx="64" cy="87" r="1.5" fill="#1f0f2b" stroke="none"/>
+    <path d="M33 77 L51 82" fill="none" stroke-width="5"/>
+    <path d="M78 74 L60 80" fill="none" stroke-width="5"/>
+    <!-- fanged grin -->
+    <path d="M33 102 C44 97 66 96 80 100 C74 114 42 118 33 102 Z" fill="#2b1236"/>
+    <path d="M39 101 L42 108 L45 100" fill="#fff" stroke-width="1.6"/>
+    <path d="M52 99 L54 104 L56 99" fill="#fff" stroke-width="1.6"/>
+    <path d="M65 98.5 L68 106 L71 99" fill="#fff" stroke-width="1.6"/>
+    <path d="M47 111 C52 113 60 113 66 110" fill="none" stroke="#8a3a6e" stroke-width="2.4"/>
+    <!-- mossy mantle with amber clasp -->
+    <path d="M26 124 C40 118 60 120 76 120 C94 120 110 116 123 120 C126 128 121 134 115 132 C111 138 103 138 99 132 C93 138 85 138 81 132 C75 138 67 138 63 132 C57 138 49 138 45 132 C39 138 30 136 28 130 Z" fill="#4f8a33"/>
+    <path d="M34 124 C46 121 60 122 70 122" fill="none" stroke="#8fcc5c" stroke-width="2.6"/>
+    <circle cx="108" cy="126" r="2" fill="#2f5d22" stroke="none"/><circle cx="90" cy="128" r="2" fill="#2f5d22" stroke="none"/>
+    <ellipse cx="60" cy="127" rx="9.5" ry="8" fill="#8c5a2e"/>
+    <ellipse cx="60" cy="127" rx="6" ry="5" fill="#ffb21e" stroke-width="2.4"/>
+    <ellipse cx="58" cy="125.5" rx="2" ry="1.4" fill="#fff1b0" stroke="none"/>
+    <!-- arm gripping the scepter -->
+    <path d="M46 126 C38 121 28 121 21 124 C15 127 15 137 22 139 C30 140 38 141 47 141 Z" fill="#6b3fa0"/>
+    <path d="M30 136 C36 137 41 138 46 138" fill="none" stroke="#4e2a7c" stroke-width="2.4"/>
+    <path d="M12 124 C12 119 18 118 22 121 C27 124 28 133 25 137 C22 141 14 140 12 136 C10 132 10 128 12 124 Z" fill="#7d50b4"/>
+    <path d="M12 129 C15 127.5 19 128 21 130 M12.5 134 C15 133 18.5 133.5 20 135.5" fill="none" stroke-width="2.2"/>
+    <path d="M15 122 C17 121 19 121.5 20 123" fill="none" stroke="#a785d6" stroke-width="2"/>
+  </g>
+</svg>

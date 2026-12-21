@@ -109,7 +109,18 @@
                    armor: { kind: 'pot', hp: 1100, metallic: true } },
       hopper:    { name: 'Hopper', hp: 340, speed: 38, speedAfterLeap: 19, biteDamage: 50, biteInterval: 0.5,
                    leapDuration: 0.75, armor: null },
-      banner:    { name: 'Banner Gloomling', hp: 220, speed: 24, biteDamage: 50, biteInterval: 0.5, armor: null }
+      banner:    { name: 'Banner Gloomling', hp: 220, speed: 24, biteDamage: 50, biteInterval: 0.5, armor: null },
+      // Bosses (see docs/META.md "Boss"). Bosses are NOT scaled by stage level (they are tuned directly).
+      monarch:   { name: 'Mire Monarch', boss: true, hp: 5000, speed: 11, biteDamage: 200, biteInterval: 1.0,
+                   armor: { kind: 'crown', hp: 2000, metallic: true }, slowImmuneWhileArmored: true,
+                   phases: [1.0, 0.6, 0.3],           // phase 1 from 100%, phase 2 below 60%, phase 3 (enrage) below 30% of body hp
+                   summonEvery: 12, summonCount: 2, summonType: 'gloomling',
+                   slamEvery: 9, slamWarn: 1.0,       // phase >= 2: telegraphed tile slam, destroys the sprout on that tile
+                   enrageSpeedMult: 1.6, sweeperKnockback: 100, scale: 1.6 },
+      eliteMonarch: { name: 'Elite Monarch', boss: true, elite: true, hp: 2500, speed: 12, biteDamage: 120, biteInterval: 1.0,
+                   armor: { kind: 'crown', hp: 800, metallic: true }, slowImmuneWhileArmored: true,
+                   phases: [1.0], summonEvery: 14, summonCount: 1, summonType: 'gloomling',
+                   slamEvery: 0, slamWarn: 1.0, enrageSpeedMult: 1, sweeperKnockback: 100, scale: 1.35 }
     },
 
     // Wave director. A wave spawns when EITHER its `delay` (seconds since previous wave spawned) elapses,

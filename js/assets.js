@@ -11,7 +11,11 @@
     'def-emberGourd', 'def-frostThistle', 'def-twinPod',
     'en-gloomling', 'en-hopper', 'en-banner',
     'armor-cap', 'armor-pot',
-    'proj-seed', 'proj-frost', 'pickup-dew', 'sweeper', 'icon-shovel', 'favicon'
+    'proj-seed', 'proj-frost', 'pickup-dew', 'sweeper', 'icon-shovel', 'favicon',
+    // progression / boss update
+    'en-monarch', 'armor-crown', 'coin', 'tile-blocked', 'lane-closed',
+    'plot-empty', 'plot-sprout', 'plot-ready',
+    'icon-lock', 'icon-task', 'icon-upgrade', 'icon-endless', 'icon-boss'
   ];
 
   var images = {};   // key -> Image (only when loaded OK)

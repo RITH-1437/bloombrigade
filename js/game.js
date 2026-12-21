@@ -16,6 +16,21 @@
  *  - Sweeper: kills every living enemy in its lane with e.x < s.x + 40 (overlapping or already passed).
  *  - canPlace may also return reason 'unknown' for an unknown defender id.
  *  - Extra event: 'ready' is emitted by main.js after boot (not by Game).
+ *
+ * Progression (docs/META.md):
+ *  - game.rules is ALWAYS set (classic rules before any start). start({stageId}) builds rules with
+ *    BB.Stages.buildRules(stageId, BB.Save.data); without BB.Stages (headless tests) a built-in classic copy is used.
+ *  - game.runId: new for every start(); null in MENU after toMenu().
+ *  - Endless: game.wave.endless = true, total = Infinity, index keeps counting, flagsAt/flagsFrac empty,
+ *    wave.progress = progress toward the NEXT wave (0..1, resets every wave). Endless enemies get per-wave multipliers
+ *    applied after BB.Enemies.create: e.hp/maxHp, e.armor.hp/maxHp, e.speed are scaled and e.waveMult = {hp, armor, speed}
+ *    is set (the roster should multiply any speed it recomputes from stats by e.waveMult.speed).
+ *  - 'waveStart' payload gains: boss (bool), endless (bool), number (1-based).
+ *  - stats.wavesSurvived: waves started before the current one, plus the current one once it is fully cleared;
+ *    = wave total on a win.
+ *  - spawnEnemy into a closed lane is redirected to the nearest open lane.
+ *  - 'matchEnd' {report} is emitted exactly once per run, just before 'win'/'lose'. 'menu' is emitted by toMenu().
+ *  - 'start' payload: {rules, runId}.
  */
 (function () {
   'use strict';
@@ -26,10 +41,63 @@
   var FADE_TIME = 2;
   var SWEEP_REACH = 40;
 
-  function effHpOfType(C, type) {
-    var def = C.ENEMIES[type];
+  function clone(v) {
+    if (Array.isArray(v)) return v.map(clone);
+    if (v && typeof v === 'object') {
+      var o = {};
+      for (var k in v) if (Object.prototype.hasOwnProperty.call(v, k)) o[k] = clone(v[k]);
+      return o;
+    }
+    return v;
+  }
+
+  /** Classic rules without BB.Stages (headless tests load only game + entities). Mirrors BB.Stages.classicRules(). */
+  function fallbackClassicRules() {
+    var C = BB.CFG, defs = {}, ups = {}, rows = [], id;
+    for (id in C.DEFENDERS) {
+      defs[id] = clone(C.DEFENDERS[id]);
+      defs[id].tier = 0;
+      ups[id] = 0;
+    }
+    if (defs.frostThistle) {
+      if (defs.frostThistle.slowMult == null) defs.frostThistle.slowMult = C.SLOW_MOVE_MULT;
+      if (defs.frostThistle.slowDuration == null) defs.frostThistle.slowDuration = C.SLOW_DURATION;
+    }
+    for (var r = 0; r < C.ROWS; r++) rows.push(true);
+    return {
+      mode: 'classic', kind: 'classic', stageId: 'classic', stageName: 'Classic Lawn', level: 1, number: 0, badge: '', desc: '',
+      cardOrder: C.CARD_ORDER.slice(), defenders: defs, enemies: clone(C.ENEMIES), waves: clone(C.WAVES || []),
+      lanesOpen: rows, blocked: [],
+      skyDew: {
+        first: C.SKY_DEW_FIRST != null ? C.SKY_DEW_FIRST : 3.5,
+        min: C.SKY_DEW_MIN != null ? C.SKY_DEW_MIN : 3.0,
+        max: C.SKY_DEW_MAX != null ? C.SKY_DEW_MAX : 4.0,
+        maxActive: C.SKY_DEW_MAX_ACTIVE != null ? C.SKY_DEW_MAX_ACTIVE : 6
+      },
+      dusk: false, boss: null, upgrades: ups, enemyTypes: [], seed: C.RNG_SEED
+    };
+  }
+
+  function buildRules(stageId) {
+    if (BB.Stages && typeof BB.Stages.buildRules === 'function') {
+      try {
+        var r = BB.Stages.buildRules(stageId || null, BB.Save ? BB.Save.data : null);
+        if (r) return r;
+      } catch (err) {
+        if (typeof console !== 'undefined') console.error('[BB.Game] buildRules failed, using classic rules:', err);
+      }
+    }
+    return fallbackClassicRules();
+  }
+
+  function newRunId() {
+    return Date.now().toString(36) + Math.floor(Math.random() * 0x7fffffff).toString(36);
+  }
+
+  function effHpOfStats(def, mult) {
     if (!def) return 0;
-    return (def.hp || 0) + (def.armor ? def.armor.hp || 0 : 0);
+    var hm = mult && mult.hp ? mult.hp : 1, am = mult && mult.armor ? mult.armor : 1;
+    return (def.hp || 0) * hm + (def.armor ? (def.armor.hp || 0) * am : 0);
   }
 
   function effHp(e) {
@@ -53,8 +121,31 @@
       this.CFG = BB.CFG;
       this._listeners = {};
       this._errLogged = {};
+      this.rules = buildRules(null);
+      this.runId = null;
+      this._startOpts = null;
+      this._matchEnded = true;
       this._reset();
       this.state = STATES.MENU;
+    }
+
+    _stats(type) {
+      var r = this.rules && this.rules.enemies;
+      return (r && r[type]) || BB.CFG.ENEMIES[type] || null;
+    }
+
+    _defStats(id) {
+      var r = this.rules && this.rules.defenders;
+      return (r && r[id]) || BB.CFG.DEFENDERS[id] || null;
+    }
+
+    laneOpen(row) {
+      var lo = this.rules && this.rules.lanesOpen;
+      return !lo || lo[row] !== false;
+    }
+
+    isBlocked(row, col) {
+      return !!(this._blockedSet && this._blockedSet[row + ',' + col]);
     }
 
     /* ------------------------------------------------------------------ lifecycle */
@@ -85,9 +176,21 @@
         this.sweepers.push({ row: r, x: C.SWEEPER_X, y: U.rowY(r), state: 'READY' });
       }
 
+      var rules = this.rules;
+      this._blockedSet = {};
+      for (var b = 0; b < (rules.blocked || []).length; b++) {
+        var bt = rules.blocked[b];
+        if (bt) this._blockedSet[bt[0] + ',' + bt[1]] = true;
+      }
+      this._openRows = [];
+      for (r = 0; r < C.ROWS; r++) if (this.laneOpen(r)) this._openRows.push(r);
+      if (!this._openRows.length) for (r = 0; r < C.ROWS; r++) this._openRows.push(r);
+
       this.cards = {};
-      for (var i = 0; i < C.CARD_ORDER.length; i++) {
-        var id = C.CARD_ORDER[i], d = C.DEFENDERS[id];
+      var order = rules.cardOrder || C.CARD_ORDER;
+      for (var i = 0; i < order.length; i++) {
+        var id = order[i], d = this._defStats(id);
+        if (!d) continue;
         var init = d.initialCooldown || 0;
         this.cards[id] = { id: id, cost: d.cost, cooldownLeft: init, cooldownTotal: init > 0 ? init : d.cooldown };
       }
@@ -97,36 +200,100 @@
       this.shake = { t: 0, mag: 0 };
       this._shakeBase = 0;
       this._shakeDur = 0;
-      this.stats = { kills: 0, planted: 0, dewCollected: 0, shoveled: 0, time: 0 };
+      this.stats = {
+        kills: 0, planted: 0, dewCollected: 0, shoveled: 0, time: 0,
+        dewFromDewbloom: 0, sweepersUsed: 0, bossKills: { monarch: 0, eliteMonarch: 0 }, wavesSurvived: 0
+      };
       this.lostRow = -1;
 
       this._lanes = [];
       for (r = 0; r < C.ROWS; r++) this._lanes.push([]);
 
-      this._skyT = C.SKY_DEW_FIRST;
+      var sky = rules.skyDew || {};
+      this._skyT = sky.first != null ? sky.first : C.SKY_DEW_FIRST;
       this._resetWaves();
     }
 
-    _resetWaves() {
-      var C = BB.CFG, W = C.WAVES || [];
-      var flagsAt = [], flagsFrac = [];
-      for (var i = 0; i < W.length; i++) {
-        if (W[i].flag) { flagsAt.push(i); flagsFrac.push((i + 1) / W.length); }
+    _isEndless() { return !!(this.rules && this.rules.mode === 'endless'); }
+
+    /** Wave entry i (0-based) of this match, or null past the end. */
+    _waveAt(i) {
+      if (this._isEndless()) {
+        var cache = this._endlessCache || (this._endlessCache = {});
+        if (!cache[i]) {
+          cache[i] = BB.Stages && typeof BB.Stages.endlessWave === 'function'
+            ? BB.Stages.endlessWave(i + 1, this.rules)
+            : { delay: 20, minGap: 8, hpTrigger: 0.4, stagger: 1.5, enemies: ['gloomling', 'gloomling'], endless: true, number: i + 1 };
+        }
+        return cache[i];
       }
-      this.wave = {
-        index: 0, total: W.length, progress: 0, flagWarnT: 0, isFinal: false,
-        flagsAt: flagsAt, flagsFrac: flagsFrac, spawnedAll: W.length === 0
-      };
+      var W = (this.rules && this.rules.waves) || BB.CFG.WAVES || [];
+      return W[i] || null;
+    }
+
+    _resetWaves() {
+      this._endlessCache = {};
+      var flagsAt = [], flagsFrac = [];
+      if (this._isEndless()) {
+        this.wave = {
+          index: 0, total: Infinity, progress: 0, flagWarnT: 0, isFinal: false, endless: true,
+          flagsAt: flagsAt, flagsFrac: flagsFrac, spawnedAll: false
+        };
+      } else {
+        var W = (this.rules && this.rules.waves) || BB.CFG.WAVES || [];
+        for (var i = 0; i < W.length; i++) {
+          if (W[i].flag) { flagsAt.push(i); flagsFrac.push((i + 1) / W.length); }
+        }
+        this.wave = {
+          index: 0, total: W.length, progress: 0, flagWarnT: 0, isFinal: false, endless: false,
+          flagsAt: flagsAt, flagsFrac: flagsFrac, spawnedAll: W.length === 0
+        };
+      }
       this._wd = { since: 0, lastHp: 0, warnFor: -1, queue: [], lastRow: -1 };
     }
 
-    start() {
+    /** start(opts): opts = {stageId}. No opts / no stageId -> classic rules. */
+    start(opts) {
+      var stageId = opts && opts.stageId ? opts.stageId : null;
+      this._startOpts = stageId ? { stageId: stageId } : null;
+      this.rules = buildRules(stageId);
+      this.runId = newRunId();
+      this._matchEnded = false;
       this._reset();
       this.state = STATES.PLAYING;
-      this.emit('start', {});
+      this.emit('start', { rules: this.rules, runId: this.runId });
     }
 
-    restart() { this.start(); }
+    /** Same stage again, fresh run. Quitting this way emits no 'matchEnd'. */
+    restart() { this.start(this._startOpts); }
+
+    /** Leave the match (no 'matchEnd'): MENU state, classic rules, empty board. */
+    toMenu() {
+      this._matchEnded = true;
+      this._startOpts = null;
+      this.rules = buildRules(null);
+      this.runId = null;
+      this._reset();
+      this.state = STATES.MENU;
+      this.emit('menu', {});
+    }
+
+    /** The match report handed to BB.Meta (docs/META.md). */
+    buildReport(won) {
+      var s = this.stats, bk = s.bossKills || {};
+      return {
+        runId: this.runId, mode: this.rules.mode, stageId: this.rules.stageId, level: this.rules.level, won: !!won,
+        time: this.time, wavesSurvived: s.wavesSurvived | 0, kills: s.kills | 0, planted: s.planted | 0,
+        shoveled: s.shoveled | 0, dewFromDewbloom: s.dewFromDewbloom | 0, sweepersUsed: s.sweepersUsed | 0,
+        bossKills: { monarch: bk.monarch | 0, eliteMonarch: bk.eliteMonarch | 0 }
+      };
+    }
+
+    _emitMatchEnd(won) {
+      if (this._matchEnded) return;
+      this._matchEnded = true;
+      this.emit('matchEnd', { report: this.buildReport(won) });
+    }
 
     pause() {
       if (this.state !== STATES.PLAYING) return false;
@@ -192,11 +359,12 @@
     }
 
     canPlace(row, col, defId) {
-      var C = BB.CFG;
       if (this.state !== STATES.PLAYING) return { ok: false, reason: 'state' };
       if (!this._inBounds(row, col)) return { ok: false, reason: 'bounds' };
-      var def = C.DEFENDERS[defId], card = this.cards[defId];
+      var def = this._defStats(defId), card = this.cards[defId];
       if (!def || !card) return { ok: false, reason: 'unknown' };
+      if (!this.laneOpen(row)) return { ok: false, reason: 'closed' };
+      if (this.isBlocked(row, col)) return { ok: false, reason: 'blocked' };
       if (this.grid[row][col]) return { ok: false, reason: 'occupied' };
       if (this.dew < def.cost) return { ok: false, reason: 'dew' };
       if (card.cooldownLeft > 0) return { ok: false, reason: 'cooldown' };
@@ -209,7 +377,7 @@
         this.emit('denied', { reason: chk.reason, row: row, col: col, id: defId });
         return false;
       }
-      var C = BB.CFG, U = BB.util, def = C.DEFENDERS[defId], card = this.cards[defId];
+      var U = BB.util, def = this._defStats(defId), card = this.cards[defId];
       var d;
       if (BB.Defenders && typeof BB.Defenders.create === 'function') {
         d = BB.Defenders.create(defId, row, col, this);
@@ -240,7 +408,7 @@
       if (!this._inBounds(row, col)) { this.emit('denied', { reason: 'bounds' }); return false; }
       var d = this.grid[row][col];
       if (!d) { this.emit('denied', { reason: 'empty', row: row, col: col }); return false; }
-      var C = BB.CFG, def = C.DEFENDERS[d.type];
+      var C = BB.CFG, def = this._defStats(d.type);
       var cost = def ? def.cost : 0;
       var refund = Math.floor(cost * C.SHOVEL_REFUND / 5) * 5;
       this.removeDefender(d);
@@ -269,6 +437,7 @@
       var C = BB.CFG, sky = !!(opts && opts.sky);
       var p = {
         id: BB.util.uid(), kind: 'pickup', source: sky ? 'sky' : 'plant',
+        fromDewbloom: !sky && (!opts || opts.fromDewbloom !== false),
         x: x, y: y, targetY: targetY == null ? y : targetY, value: value == null ? C.DEW_VALUE : value,
         state: 'FALLING', ttl: C.PICKUP_TTL, age: 0, fromX: x, fromY: y, t: 0, alpha: 1, dead: false,
         vx: 0, vy: 0, _dur: 0
@@ -304,6 +473,7 @@
       // Credited immediately (responsive economy); the flight is visual only.
       this.dew += p.value;
       this.stats.dewCollected += p.value;
+      if (p.source === 'plant' && p.fromDewbloom) this.stats.dewFromDewbloom += p.value;
       this.emit('collect', { value: p.value, x: p.x, y: p.y, pickup: p });
     }
 
@@ -341,12 +511,12 @@
       var C = BB.CFG;
       this._skyT -= dt;
       if (this._skyT > 0) return;
-      var rng = this._skyRng;
-      var minI = C.SKY_DEW_MIN != null ? C.SKY_DEW_MIN : 3.0;
-      var maxI = C.SKY_DEW_MAX != null ? C.SKY_DEW_MAX : 4.0;
+      var rng = this._skyRng, sky = (this.rules && this.rules.skyDew) || {};
+      var minI = sky.min != null ? sky.min : (C.SKY_DEW_MIN != null ? C.SKY_DEW_MIN : 3.0);
+      var maxI = sky.max != null ? sky.max : (C.SKY_DEW_MAX != null ? C.SKY_DEW_MAX : 4.0);
       // Strict single-drop reset (never burst-spawns multiple sky drops on one tick).
       this._skyT = minI + rng() * Math.max(0, maxI - minI);
-      var maxActive = C.SKY_DEW_MAX_ACTIVE != null ? C.SKY_DEW_MAX_ACTIVE : 6;
+      var maxActive = sky.maxActive != null ? sky.maxActive : (C.SKY_DEW_MAX_ACTIVE != null ? C.SKY_DEW_MAX_ACTIVE : 6);
       var activeSky = 0;
       for (var i = 0; i < this.pickups.length; i++) {
         var pk = this.pickups[i];
@@ -421,13 +591,15 @@
       return p;
     }
 
-    spawnEnemy(type, row) {
+    /** opts.x: spawn x (boss summons). opts.mult: {hp, armor, speed} multipliers (Endless waves). */
+    spawnEnemy(type, row, opts) {
       var C = BB.CFG, U = BB.util;
       row = U.clamp(row | 0, 0, C.ROWS - 1);
+      if (!this.laneOpen(row)) row = this._nearestOpenRow(row);
       var e = null;
-      if (BB.Enemies && typeof BB.Enemies.create === 'function') e = BB.Enemies.create(type, row, this);
+      if (BB.Enemies && typeof BB.Enemies.create === 'function') e = BB.Enemies.create(type, row, this, opts);
       if (!e) {
-        var def = C.ENEMIES[type] || C.ENEMIES.gloomling;
+        var def = this._stats(type) || C.ENEMIES.gloomling;
         e = {
           id: U.uid(), kind: 'enemy', type: type, row: row, x: C.ENEMY_SPAWN_X, y: U.rowY(row), hp: def.hp, maxHp: def.hp,
           armor: def.armor ? { kind: def.armor.kind, hp: def.armor.hp, maxHp: def.armor.hp } : null,
@@ -436,10 +608,35 @@
         };
       }
       if (e.row == null) e.row = row;
+      if (opts && typeof opts.x === 'number') e.x = opts.x;
       if (e.x == null) e.x = C.ENEMY_SPAWN_X;
       if (e.y == null) e.y = U.rowY(row);
+      if (opts && opts.mult) this._applyMult(e, opts.mult);
       this.enemies.push(e);
       return e;
+    }
+
+    _applyMult(e, m) {
+      var hm = m.hp || 1, am = m.armor || 1, sm = m.speed || 1;
+      if (hm !== 1) {
+        e.hp = Math.round(e.hp * hm);
+        e.maxHp = Math.round((e.maxHp || e.hp / hm) * hm);
+      }
+      if (am !== 1 && e.armor) {
+        e.armor.hp = Math.round(e.armor.hp * am);
+        if (e.armor.maxHp != null) e.armor.maxHp = Math.round(e.armor.maxHp * am);
+      }
+      if (sm !== 1 && typeof e.speed === 'number') e.speed *= sm;
+      e.waveMult = { hp: hm, armor: am, speed: sm };
+    }
+
+    _nearestOpenRow(row) {
+      var open = this._openRows, best = open[0], bd = Infinity;
+      for (var i = 0; i < open.length; i++) {
+        var d = Math.abs(open[i] - row);
+        if (d < bd) { bd = d; best = open[i]; }
+      }
+      return best;
     }
 
     /* ------------------------------------------------------------------ spatial queries */
@@ -486,38 +683,44 @@
 
     /* ------------------------------------------------------------------ wave director */
 
+    /** Seeded row pick among OPEN lanes, avoiding the same row twice in a row when possible. */
     _pickRow() {
-      var C = BB.CFG, wd = this._wd, rng = this._waveRng;
-      var r = Math.floor(rng() * C.ROWS);
-      if (C.ROWS > 1 && r === wd.lastRow) {
-        r = (r + 1 + Math.floor(rng() * (C.ROWS - 1))) % C.ROWS;
+      var wd = this._wd, rng = this._waveRng, open = this._openRows, n = open.length;
+      var k = Math.floor(rng() * n);
+      if (n > 1 && open[k] === wd.lastRow) {
+        k = (k + 1 + Math.floor(rng() * (n - 1))) % n;
       }
+      var r = open[k];
       wd.lastRow = r;
       return r;
     }
 
     _aliveEffHp() {
-      var sum = 0, i, C = BB.CFG;
+      var sum = 0, i;
       for (i = 0; i < this.enemies.length; i++) if (alive(this.enemies[i])) sum += effHp(this.enemies[i]);
       var q = this._wd.queue;
-      for (i = 0; i < q.length; i++) sum += effHpOfType(C, q[i].type);
+      for (i = 0; i < q.length; i++) sum += effHpOfStats(this._stats(q[i].type), q[i].mult);
       return sum;
     }
 
     _launchWave(i) {
-      var C = BB.CFG, w = C.WAVES[i], wd = this._wd, wave = this.wave;
+      var w = this._waveAt(i), wd = this._wd, wave = this.wave;
+      if (!w) return;
       var total = 0;
-      for (var k = 0; k < w.enemies.length; k++) {
-        var type = w.enemies[k];
-        total += effHpOfType(C, type);
-        wd.queue.push({ type: type, row: this._pickRow(), at: k * (w.stagger || 0) });
+      var list = w.enemies || [];
+      for (var k = 0; k < list.length; k++) {
+        var type = list[k], st = this._stats(type);
+        var mult = w.endless ? ((st && st.boss) ? w.bossMult : w.mult) || null : null;
+        total += effHpOfStats(st, mult);
+        wd.queue.push({ type: type, row: this._pickRow(), at: k * (w.stagger || 0), mult: mult });
       }
       wd.lastHp = total;
       wd.since = 0;
       wd.warnFor = -1;
       wave.index = i + 1;
       wave.isFinal = !!w.final;
-      this.emit('waveStart', { index: i, flag: !!w.flag, final: !!w.final });
+      if (this.stats.wavesSurvived < i) this.stats.wavesSurvived = i;
+      this.emit('waveStart', { index: i, flag: !!w.flag, final: !!w.final, boss: !!w.boss, endless: !!w.endless, number: i + 1 });
       if (w.final) this.emit('finalWave', { index: i });
       this._flushSpawnQueue(0);
     }
@@ -527,14 +730,14 @@
       for (var i = 0; i < q.length; i++) {
         var it = q[i];
         it.at -= dt;
-        if (it.at <= 0) this.spawnEnemy(it.type, it.row);
+        if (it.at <= 0) this.spawnEnemy(it.type, it.row, it.mult ? { mult: it.mult } : undefined);
         else q[w++] = it;
       }
       q.length = w;
     }
 
     _updateWaves(dt) {
-      var C = BB.CFG, W = C.WAVES, wd = this._wd, wave = this.wave;
+      var C = BB.CFG, wd = this._wd, wave = this.wave;
       wd.since += dt;
       this._flushSpawnQueue(dt);
 
@@ -545,7 +748,7 @@
           this._launchWave(wd.warnFor);
         }
       } else if (wave.index < wave.total) {
-        var w = W[wave.index];
+        var w = this._waveAt(wave.index);
         var due = wd.since >= w.delay;
         if (!due && w.hpTrigger > 0 && wd.since >= (w.minGap || 0) && wd.lastHp > 0) {
           due = this._aliveEffHp() < w.hpTrigger * wd.lastHp;
@@ -562,19 +765,42 @@
         }
       }
 
-      wave.spawnedAll = wave.index >= wave.total && wd.queue.length === 0 && wave.flagWarnT <= 0;
+      wave.spawnedAll = !wave.endless && wave.index >= wave.total && wd.queue.length === 0 && wave.flagWarnT <= 0;
+
+      // The current wave counts as survived once it is fully spawned and cleared.
+      if (wave.index > 0 && wd.queue.length === 0 && this.stats.wavesSurvived < wave.index && !this._anyAlive()) {
+        this.stats.wavesSurvived = wave.index;
+      }
+
+      if (wave.endless) {
+        var ew = this._waveAt(wave.index);
+        wave.progress = wave.flagWarnT > 0 ? 1 : BB.util.clamp(wd.since / (ew.delay || 1), 0, 1);
+        return;
+      }
 
       // Smooth, monotonic progress: time within the upcoming wave's delay interpolates toward it.
       var target;
       if (wave.index >= wave.total) target = 1;
       else {
-        var nw = W[wave.index];
+        var nw = this._waveAt(wave.index);
         var frac = wave.flagWarnT > 0 ? 1 - wave.flagWarnT / C.FLAG_WARN : BB.util.clamp(wd.since / (nw.delay || 1), 0, 1);
         target = (wave.index + frac * 0.98) / wave.total;
       }
       var p = wave.progress + (target - wave.progress) * Math.min(1, dt * 4);
       if (Math.abs(target - p) < 0.0005) p = target;
       wave.progress = BB.util.clamp(Math.max(wave.progress, p), 0, 1);
+    }
+
+    _anyAlive() {
+      for (var i = 0; i < this.enemies.length; i++) if (alive(this.enemies[i])) return true;
+      return false;
+    }
+
+    _isBoss(e) {
+      if (e.boss) return true;
+      if (e.stats && e.stats.boss) return true;
+      var st = this._stats(e.type);
+      return !!(st && st.boss);
     }
 
     /* ------------------------------------------------------------------ sweepers */
@@ -588,6 +814,7 @@
             e = lane[i];
             if (alive(e) && e.x < C.SWEEPER_TRIGGER_X) {
               s.state = 'ACTIVE';
+              this.stats.sweepersUsed++;
               this.emit('sweeper', { row: r });
               break;
             }
@@ -598,7 +825,23 @@
           for (i = 0; i < this.enemies.length; i++) {
             e = this.enemies[i];
             if (e.row !== r || !alive(e)) continue;
-            if (e.x < s.x + SWEEP_REACH) this._killEnemy(e, 'sweeper');
+            if (e.x >= s.x + SWEEP_REACH) continue;
+            if (this._isBoss(e)) {
+              // Bosses are knocked back, never swept away; the beetle keeps moving.
+              var handled = false;
+              if (BB.Enemies && typeof BB.Enemies.onSweeper === 'function') handled = BB.Enemies.onSweeper(e, this);
+              if (!handled) {
+                s._knocked = s._knocked || {};
+                if (!s._knocked[e.id]) {
+                  s._knocked[e.id] = true;
+                  e.x = Math.min(C.ENEMY_SPAWN_X, e.x + 100);
+                  e.flash = C.HIT_FLASH;
+                  this.emit('bossKnockback', { enemy: e });
+                }
+              }
+              continue;
+            }
+            this._killEnemy(e, 'sweeper');
           }
           if (s.x > C.STAGE_W + 60) s.state = 'USED';
         }
@@ -703,7 +946,8 @@
           this.lostRow = e.row;
           this.selected = null;
           this.hover = null;
-          this.emit('lose', { row: e.row, stats: this.stats });
+          this._emitMatchEnd(false);
+          this.emit('lose', { row: e.row, stats: this.stats, mode: this.rules.mode });
           return;
         }
       }
@@ -711,7 +955,9 @@
         this.state = STATES.WON;
         this.selected = null;
         this.hover = null;
-        this.emit('win', { stats: this.stats });
+        if (this.wave.total !== Infinity) this.stats.wavesSurvived = this.wave.total;
+        this._emitMatchEnd(true);
+        this.emit('win', { stats: this.stats, mode: this.rules.mode });
       }
     }
   }

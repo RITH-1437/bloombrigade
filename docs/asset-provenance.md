@@ -31,9 +31,25 @@ are about 100x110 with bottom-center as the feet. Enemies face left, and defende
 | `assets/sweeper.svg` | Sweeper Beetle: shiny teal beetle with brush snout, faces right | Original — authored for Bloom Brigade, CC0 | hand-authored SVG | 100x66 |
 | `assets/icon-shovel.svg` | Garden trowel icon (shovel tool) | Original — authored for Bloom Brigade, CC0 | hand-authored SVG | 48x48 |
 | `assets/favicon.svg` | Dewdrop and leaf favicon | Original — authored for Bloom Brigade, CC0 | hand-authored SVG | 64x64 |
+| `assets/en-monarch.svg` | Mire Monarch (boss): large regal bog-slime with dripping moss crown, angry glowing eyes, fanged grin, moss mantle with amber clasp, trailing moss cape and a cattail reed scepter; faces left. The Elite Monarch reuses it with a renderer tint | Original — authored for Bloom Brigade, CC0 | hand-authored SVG | 150x170 |
+| `assets/armor-crown.svg` | Boss armor: gnarled wooden crown with amber gems and moss tufts | Original — authored for Bloom Brigade, CC0 | hand-authored SVG | 80x58 |
+| `assets/coin.svg` | Gold coin with an embossed leaf emblem and a sparkle (meta currency) | Original — authored for Bloom Brigade, CC0 | hand-authored SVG | 48x48 |
+| `assets/tile-blocked.svg` | Blocked lawn tile: mossy boulder in a bramble arch on a soil patch (fills one 100x114 tile) | Original — authored for Bloom Brigade, CC0 | hand-authored SVG | 100x114 |
+| `assets/lane-closed.svg` | Closed-lane tile: opaque overgrown bramble strip that tiles seamlessly left to right | Original — authored for Bloom Brigade, CC0 | hand-authored SVG | 100x114 |
+| `assets/plot-empty.svg` | Coin Garden plot, empty: wooden raised bed with tilled soil, dug hole and blank marker | Original — authored for Bloom Brigade, CC0 | hand-authored SVG | 120x100 |
+| `assets/plot-sprout.svg` | Coin Garden plot, growing: raised bed with a two-leaf seedling and a dew drop | Original — authored for Bloom Brigade, CC0 | hand-authored SVG | 120x100 |
+| `assets/plot-ready.svg` | Coin Garden plot, ready: raised bed with a bloomed Dewbloom, glow and a coin sparkle | Original — authored for Bloom Brigade, CC0 | hand-authored SVG | 120x100 |
+| `assets/icon-lock.svg` | Brass padlock icon (locked content) | Original — authored for Bloom Brigade, CC0 | hand-authored SVG | 48x48 |
+| `assets/icon-task.svg` | Wooden clipboard checklist icon with a check mark (tasks) | Original — authored for Bloom Brigade, CC0 | hand-authored SVG | 48x48 |
+| `assets/icon-upgrade.svg` | Leafy green up-arrow icon with a sparkle (upgrades) | Original — authored for Bloom Brigade, CC0 | hand-authored SVG | 48x48 |
+| `assets/icon-endless.svg` | Infinity loop made of a curling vine with leaves (Endless) | Original — authored for Bloom Brigade, CC0 | hand-authored SVG | 48x48 |
+| `assets/icon-boss.svg` | Crowned bog-slime head with glowing angry eyes (boss badge) | Original — authored for Bloom Brigade, CC0 | hand-authored SVG | 48x48 |
 
 Procedural (no file): lawn checkerboard with mowing stripes, picket fence and sky, flagstone patio and shed, beetle
 leaf mats, overgrown hedge with brambles and toadstools, gloom mist, scorch decal, and the burst, splat, dust, frost and
-float effects. All are original, authored for Bloom Brigade, CC0, and implemented in `js/render.js`.
+float effects. All are original, authored for Bloom Brigade, CC0, and implemented in `js/render.js`. The same applies to the
+progression update's procedural pieces: the closed-lane barricade (planks and bramble), the dusk grade with moon, stars,
+fireflies and vignette, the boss enrage aura and flame tongues, the elite ground aura, the phase-change shock ring, and the
+'slamWarn', 'slam' and 'summon' effects.
 
 Note: `assets/manifest.json` and `assets/sprites/` were not written by Lane C, and Bloom Brigade's loader does not read them.

@@ -2,3 +2,4 @@
  * `node --test` with no arguments also finds tests/*.test.js directly. */
 'use strict';
 require('./sim.test.js');
+require('./meta.test.js');

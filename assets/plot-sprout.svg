@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="120" height="100" viewBox="0 0 120 100">
+  <!-- Coin Garden plot, growing: original raised bed with a young seedling. Bloom Brigade, CC0. -->
+  <g stroke="#2a1a0e" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">
+    <ellipse cx="60" cy="95" rx="56" ry="6" fill="#2a1a0e" opacity="0.28" stroke="none"/>
+    <rect x="6" y="44" width="108" height="36" rx="10" fill="#b07a43"/>
+    <path d="M14 47.5 L106 47.5" fill="none" stroke="#e2b47f" stroke-width="2.6"/>
+    <rect x="14" y="50" width="92" height="24" rx="7" fill="#5e3d22"/>
+    <path d="M18 58 C40 55 80 55 102 58 M18 65 C40 62 80 62 102 65" fill="none" stroke="#4a2f19" stroke-width="2.2"/>
+    <circle cx="26" cy="61" r="2" fill="#7a5434" stroke="none"/><circle cx="92" cy="54" r="2.2" fill="#7a5434" stroke="none"/><circle cx="84" cy="68" r="1.8" fill="#7a5434" stroke="none"/><circle cx="38" cy="54" r="1.6" fill="#7a5434" stroke="none"/>
+    <path d="M6 70 L114 70 L113 89 C113 92 111 94 108 94 L12 94 C9 94 7 92 7 89 Z" fill="#9a6536"/>
+    <path d="M7 84 L113 84 L113 89 C113 92 111 94 108 94 L12 94 C9 94 7 92 7 89 Z" fill="#7d5229" stroke="none"/>
+    <path d="M6 70 L114 70 L113 89 C113 92 111 94 108 94 L12 94 C9 94 7 92 7 89 Z" fill="none"/>
+    <path d="M42 70 L42 94 M78 70 L78 94" fill="none" stroke-width="2.4"/>
+    <path d="M10 74 L38 74 M46 74 L74 74 M82 74 L110 74" fill="none" stroke="#d29a5e" stroke-width="2.4"/>
+    <circle cx="16" cy="80" r="1.6" fill="#2a1a0e" stroke="none"/><circle cx="104" cy="80" r="1.6" fill="#2a1a0e" stroke="none"/><circle cx="50" cy="80" r="1.6" fill="#2a1a0e" stroke="none"/><circle cx="70" cy="80" r="1.6" fill="#2a1a0e" stroke="none"/>
+    <path d="M46 64 C48 56 72 56 74 64 Z" fill="#6e4b2e" stroke-width="2.4"/>
+    <path d="M60 62 C60 54 58 46 61 36" fill="none" stroke-width="7"/>
+    <path d="M60 62 C60 54 58 46 61 36" fill="none" stroke="#4aa847" stroke-width="3.2"/>
+    <path d="M60 44 C52 46 42 42 38 32 C48 28 58 34 60 44 Z" fill="#5cbd52"/>
+    <path d="M61 38 C68 40 78 36 82 26 C72 22 63 28 61 38 Z" fill="#4aa847"/>
+    <path d="M58 42 C52 40 46 36 42 33 M63 36 C69 34 75 30 78 27" fill="none" stroke="#2f7d2c" stroke-width="1.8"/>
+    <path d="M44 33 C48 31 52 32 55 35" fill="none" stroke="#c6f4a6" stroke-width="2"/>
+    <path d="M86 40 C84 44 82 47 82 49 C82 51.5 84 53 86 53 C88 53 90 51.5 90 49 C90 47 88 44 86 40 Z" fill="#a9e8ff" stroke-width="2.2"/>
+    <circle cx="84.8" cy="48" r="1.1" fill="#ffffff" stroke="none"/>
+  </g>
+</svg>

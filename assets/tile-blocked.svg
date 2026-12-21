@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="100" height="114" viewBox="0 0 100 114">
+  <!-- Blocked lawn tile: original bramble-and-boulder tuft that fills one tile. Bloom Brigade, CC0. -->
+  <g stroke="#1e1a16" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round">
+    <path d="M6 92 C6 78 26 70 50 70 C74 70 94 78 94 92 C94 104 74 110 50 110 C26 110 6 104 6 92 Z" fill="#5e4128" stroke="none"/>
+    <path d="M14 96 C24 104 76 104 86 96" fill="none" stroke="#4a3020" stroke-width="2.4"/>
+    <circle cx="20" cy="88" r="2.4" fill="#7a5434" stroke="none"/><circle cx="80" cy="100" r="2.2" fill="#7a5434" stroke="none"/><circle cx="70" cy="80" r="1.8" fill="#7a5434" stroke="none"/>
+    <!-- back bramble arch -->
+    <path d="M12 96 C10 64 30 38 52 40 C72 42 86 62 84 94" fill="none" stroke-width="8"/>
+    <path d="M12 96 C10 64 30 38 52 40 C72 42 86 62 84 94" fill="none" stroke="#6e3f78" stroke-width="3.6"/>
+    <path d="M17 66 L9 62 L15 72 Z M33 46 L28 38 L38 44 Z M60 42 L64 33 L67 46 Z M79 60 L88 56 L82 68 Z" fill="#b48ad0" stroke-width="2"/>
+    <!-- boulder -->
+    <path d="M22 96 C18 80 28 62 48 60 C68 58 82 72 80 90 C79 100 30 104 22 96 Z" fill="#8f949b"/>
+    <path d="M80 90 C79 100 30 104 22 96 C21 93 21 91 21 89 C34 96 64 95 76 84 C79 78 78 70 75 66 C79 72 81 81 80 90 Z" fill="#6c7178" stroke="none"/>
+    <path d="M22 96 C18 80 28 62 48 60 C68 58 82 72 80 90 C79 100 30 104 22 96 Z" fill="none"/>
+    <path d="M30 76 C34 69 40 65 48 64" fill="none" stroke="#c7ccd1" stroke-width="3"/>
+    <path d="M52 74 L58 80 L56 88" fill="none" stroke="#5a5f66" stroke-width="2.2"/>
+    <path d="M36 62 C40 56 52 54 60 58 C64 60 66 64 64 66 C58 62 46 62 38 66 C34 67 33 64 36 62 Z" fill="#6fae46" stroke-width="2.4"/>
+    <!-- small rock -->
+    <path d="M74 100 C72 92 78 86 86 87 C93 88 95 96 92 101 C88 105 77 105 74 100 Z" fill="#9aa0a6"/>
+    <path d="M78 92 C80 89 83 88 86 88" fill="none" stroke="#d0d4d8" stroke-width="2.4"/>
+    <!-- front bramble with leaves -->
+    <path d="M4 104 C20 84 34 108 52 96 C66 86 80 104 96 98" fill="none" stroke-width="8"/>
+    <path d="M4 104 C20 84 34 108 52 96 C66 86 80 104 96 98" fill="none" stroke="#7d4a86" stroke-width="3.6"/>
+    <path d="M16 94 L14 86 L21 93 Z M40 102 L42 110 L34 104 Z M64 90 L66 82 L70 92 Z M86 100 L90 108 L82 102 Z" fill="#b48ad0" stroke-width="2"/>
+    <path d="M28 100 C24 92 28 86 34 86 C36 92 34 98 28 100 Z" fill="#3f7a34" stroke-width="2.4"/>
+    <path d="M58 92 C58 84 64 80 70 82 C70 88 66 92 58 92 Z" fill="#4c8e3d" stroke-width="2.4"/>
+    <path d="M8 74 C4 68 6 60 12 58 C15 64 13 70 8 74 Z" fill="#3f7a34" stroke-width="2.4"/>
+    <circle cx="46" cy="100" r="3.4" fill="#4a2a5e" stroke-width="2"/><circle cx="51" cy="104" r="3" fill="#4a2a5e" stroke-width="2"/>
+    <circle cx="45" cy="99" r="1" fill="#ffffff" stroke="none"/>
+  </g>
+</svg>

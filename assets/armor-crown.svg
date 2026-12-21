@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="80" height="58" viewBox="0 0 80 58">
+  <!-- Gnarled wood and amber crown (boss armor): original. Bloom Brigade, CC0. -->
+  <g stroke="#2a1606" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round">
+    <path d="M10 48 L6 16 C5.5 11 10 10 12 13 L22 29 L29 9 C30.5 4 35 4 36 9 L40 24 L44 9 C45 4 49.5 4 51 9 L58 29 L68 13 C70 10 74.5 11 74 16 L70 48 Z" fill="#a8723f"/>
+    <path d="M70 48 L74 16 C74.5 11 70 10 68 13 L58 29 L51 9 C50 6 48 5 46.5 5.5 L54 32 C56 38 60 34 64 28 L68 22 C68 32 66 42 64 48 Z" fill="#7d5229" stroke="none"/>
+    <path d="M10 48 L6 16 C5.5 11 10 10 12 13 L22 29 L29 9 C30.5 4 35 4 36 9 L40 24 L44 9 C45 4 49.5 4 51 9 L58 29 L68 13 C70 10 74.5 11 74 16 L70 48 Z" fill="none"/>
+    <g fill="none" stroke="#7d5229" stroke-width="2">
+      <path d="M11 22 C13 30 12 38 14 44 M31 14 C29 22 31 30 28 38 M44 18 C46 26 43 32 45 40"/>
+    </g>
+    <path d="M9 20 C9 28 10 34 11 40" fill="none" stroke="#e2b47f" stroke-width="2.6"/>
+    <path d="M6 42 C26 38 54 38 74 42 L74 53 C54 57 26 57 6 53 Z" fill="#8c5a2e"/>
+    <path d="M74 47 C54 51 26 51 6 47 L6 53 C26 57 54 57 74 53 Z" fill="#6b4220" stroke="none"/>
+    <path d="M6 42 C26 38 54 38 74 42 L74 53 C54 57 26 57 6 53 Z" fill="none"/>
+    <path d="M10 44.5 C24 42 40 41.5 52 42" fill="none" stroke="#c9915a" stroke-width="2.2"/>
+    <path d="M12 50 C16 46 22 47 24 51 C20 54 14 54 12 50 Z" fill="#5f9a3a" stroke-width="2.2"/>
+    <path d="M60 51 C62 47 68 47 70 50 C67 53 62 54 60 51 Z" fill="#5f9a3a" stroke-width="2.2"/>
+    <circle cx="8" cy="13" r="4.6" fill="#ffb21e"/><circle cx="32.5" cy="6" r="4.6" fill="#ffb21e"/>
+    <circle cx="47.5" cy="6" r="4.6" fill="#ffb21e"/><circle cx="72" cy="13" r="4.6" fill="#ffb21e"/>
+    <circle cx="6.8" cy="11.6" r="1.4" fill="#fff1b0" stroke="none"/><circle cx="31.3" cy="4.6" r="1.4" fill="#fff1b0" stroke="none"/>
+    <circle cx="46.3" cy="4.6" r="1.4" fill="#fff1b0" stroke="none"/><circle cx="70.8" cy="11.6" r="1.4" fill="#fff1b0" stroke="none"/>
+    <path d="M40 41 C46 41 49 45 49 48 C49 52 45 55 40 55 C35 55 31 52 31 48 C31 45 34 41 40 41 Z" fill="#ffb21e"/>
+    <path d="M40 55 C45 55 49 52 49 48 C49 46.5 48.5 45 47.5 44 C47 50 44 53 38 54.5 Z" fill="#e08a0e" stroke="none"/>
+    <ellipse cx="37" cy="45.5" rx="2.6" ry="1.8" fill="#fff1b0" stroke="none"/>
+  </g>
+</svg>

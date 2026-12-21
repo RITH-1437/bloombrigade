@@ -6,7 +6,10 @@
  *   BB.Audio.setMuted(bool)  mute or unmute; persisted to localStorage['bb.muted']
  *   BB.Audio.isMuted()
  *   BB.Audio.toggleMuted() -> bool (new muted state)
- *   BB.Audio.play(name, data) play a named sound directly (same names as the game events)
+ *   BB.Audio.play(name, data) play a named sound directly (same names as the game events). Menu-only sounds the HUD
+ *                            triggers itself: 'coin' (claim / harvest / refund), 'purchase' (upgrade bought), 'unlock'
+ *                            (new sprout or stage). Boss sounds follow the roster events: bossPhase, bossSummon,
+ *                            bossSlamWarn, bossSlam, bossKnockback, bossDefeated; a waveStart with a boss plays 'bossArrive'.
  *
  * Nothing here ever throws: without WebAudio every call is a silent no-op.
  */
@@ -22,7 +25,9 @@
   var THROTTLE = {
     hit: 0.04, shoot: 0.05, bite: 0.14, collect: 0.05, dewSpawn: 0.15, armorPop: 0.06, enemyDie: 0.05,
     plant: 0.05, denied: 0.12, shovel: 0.1, explode: 0.08, leap: 0.1, sweeper: 0.15, defenderDie: 0.08,
-    select: 0.04, flagWarn: 0.5, waveStart: 0.3, finalWave: 0.5, win: 1, lose: 1, pause: 0.1, resume: 0.1, start: 0.3
+    select: 0.04, flagWarn: 0.5, waveStart: 0.3, finalWave: 0.5, win: 1, lose: 1, pause: 0.1, resume: 0.1, start: 0.3,
+    bossPhase: 0.6, bossSummon: 0.4, bossSlamWarn: 0.3, bossSlam: 0.3, bossKnockback: 0.3, bossDefeated: 1.5,
+    bossArrive: 1, coin: 0.06, purchase: 0.15, unlock: 0.8
   };
 
   var ctx = null;
@@ -342,6 +347,84 @@
     start: function () {
       tone({ type: 'triangle', f0: 523, dur: 0.18, vol: 0.1 });
       tone({ type: 'triangle', f0: 784, dur: 0.3, vol: 0.1, delay: 0.09 });
+    },
+
+    // ---- boss: low, swampy, regal
+    bossArrive: function () {
+      // slow two-note fanfare over a rumbling drone
+      tone({ type: 'sawtooth', f0: 98, dur: 1.6, vol: 0.12, lp: 600, attack: 0.25, vib: { rate: 3, depth: 3 } });
+      tone({ type: 'sawtooth', f0: 147, dur: 0.7, vol: 0.1, lp: 1100, attack: 0.05, delay: 0.1 });
+      tone({ type: 'sawtooth', f0: 139, f1: 131, dur: 0.9, vol: 0.1, lp: 1100, attack: 0.05, delay: 0.75 });
+      noise({ ftype: 'lowpass', f0: 220, dur: 1.4, vol: 0.18, attack: 0.3 });
+    },
+    bossPhase: function (d) {
+      var enr = d && d.phase >= 3;
+      tone({ type: 'sawtooth', f0: enr ? 82 : 110, f1: enr ? 165 : 147, dur: 0.9, glideT: 0.5, vol: 0.14, lp: 900, attack: 0.04,
+        vib: { rate: enr ? 9 : 5, depth: enr ? 14 : 6 } });
+      tone({ type: 'square', f0: enr ? 123 : 165, f1: enr ? 247 : 220, dur: 0.8, glideT: 0.5, vol: 0.06, lp: 1400, attack: 0.04 });
+      noise({ ftype: 'bandpass', f0: 300, f1: 900, dur: 0.7, vol: 0.14, q: 2, attack: 0.1 });
+      if (enr) tone({ type: 'sine', f0: 55, dur: 1.0, vol: 0.25, attack: 0.02 });
+    },
+    bossSummon: function () {
+      // bubbling puddle: a few quick rising blips
+      for (var i = 0; i < 4; i++) {
+        tone({ type: 'sine', f0: rnd(180, 260), f1: rnd(500, 700), dur: 0.09, vol: 0.12, delay: i * 0.07 });
+      }
+      noise({ ftype: 'lowpass', f0: 700, f1: 200, dur: 0.45, vol: 0.16, q: 4 });
+      tone({ type: 'triangle', f0: 90, f1: 60, dur: 0.4, vol: 0.12 });
+    },
+    bossSlamWarn: function () {
+      // rising whoosh + ticking warning
+      noise({ ftype: 'bandpass', f0: 300, f1: 1800, dur: 0.85, vol: 0.14, q: 2.2, attack: 0.3, glideT: 0.8 });
+      tone({ type: 'square', f0: 880, dur: 0.06, vol: 0.05, lp: 2500 });
+      tone({ type: 'square', f0: 880, dur: 0.06, vol: 0.05, lp: 2500, delay: 0.35 });
+      tone({ type: 'square', f0: 988, dur: 0.06, vol: 0.06, lp: 2500, delay: 0.7 });
+    },
+    bossSlam: function () {
+      noise({ ftype: 'lowpass', f0: 2600, f1: 120, dur: 0.6, vol: 0.5, q: 0.9, attack: 0.002 });
+      tone({ type: 'sine', f0: 70, f1: 28, dur: 0.7, vol: 0.55, attack: 0.003 });
+      tone({ type: 'triangle', f0: 140, f1: 50, dur: 0.3, vol: 0.2 });
+      noise({ ftype: 'bandpass', f0: 3200, dur: 0.18, vol: 0.12, q: 1.5, delay: 0.05 });
+    },
+    bossKnockback: function () {
+      tone({ type: 'triangle', f0: 320, f1: 120, dur: 0.3, vol: 0.18 });
+      noise({ ftype: 'bandpass', f0: 1200, f1: 400, dur: 0.28, vol: 0.16, q: 1.4 });
+      tone({ type: 'sine', f0: 90, f1: 60, dur: 0.3, vol: 0.2, delay: 0.04 });
+    },
+    bossDefeated: function () {
+      // long descending wail, a splash, then a bright little victory peal
+      tone({ type: 'sawtooth', f0: 330, f1: 70, dur: 1.4, glideT: 1.3, vol: 0.12, lp: 1300, vib: { rate: 7, depth: 18 } });
+      noise({ ftype: 'lowpass', f0: 3000, f1: 150, dur: 1.2, vol: 0.32, attack: 0.01 });
+      tone({ type: 'sine', f0: 60, f1: 30, dur: 1.2, vol: 0.4 });
+      var notes = [784, 988, 1175, 1568];
+      for (var i = 0; i < notes.length; i++) tone({ type: 'triangle', f0: notes[i], dur: 0.35, vol: 0.1, delay: 1.1 + i * 0.09 });
+    },
+
+    // ---- meta / menu
+    coin: function () {
+      // two bright metallic pings, a little sparkle on top
+      var b = rnd(0.99, 1.02);
+      tone({ type: 'square', f0: 1319 * b, dur: 0.08, vol: 0.05, lp: 5000 });
+      tone({ type: 'sine', f0: 1319 * b, dur: 0.12, vol: 0.12 });
+      tone({ type: 'square', f0: 1976 * b, dur: 0.22, vol: 0.045, lp: 6000, delay: 0.07 });
+      tone({ type: 'sine', f0: 1976 * b, dur: 0.32, vol: 0.13, delay: 0.07 });
+      tone({ type: 'sine', f0: 3951 * b, dur: 0.2, vol: 0.03, delay: 0.12 });
+    },
+    purchase: function () {
+      // a soft "grow" whoop and a chord: the sprout levels up
+      tone({ type: 'sine', f0: 260, f1: 780, dur: 0.22, vol: 0.14, glideT: 0.18 });
+      var ch = [523, 659, 784, 1047];
+      for (var i = 0; i < ch.length; i++) tone({ type: 'triangle', f0: ch[i], dur: 0.45, vol: 0.07, delay: 0.16 + i * 0.03 });
+      noise({ ftype: 'highpass', f0: 5000, dur: 0.25, vol: 0.04, delay: 0.16 });
+    },
+    unlock: function () {
+      // ascending arpeggio with a shimmering tail
+      var notes = [392, 523, 659, 784, 1047, 1319];
+      for (var i = 0; i < notes.length; i++) {
+        tone({ type: 'triangle', f0: notes[i], dur: i === notes.length - 1 ? 0.8 : 0.2, vol: 0.11, delay: i * 0.075 });
+        tone({ type: 'sine', f0: notes[i] * 2, dur: 0.18, vol: 0.03, delay: i * 0.075 + 0.02 });
+      }
+      tone({ type: 'sine', f0: 2637, dur: 0.6, vol: 0.03, delay: 0.45, vib: { rate: 9, depth: 20 } });
     }
   };
 
@@ -365,7 +448,8 @@
 
   var EVENTS = ['plant', 'denied', 'shovel', 'select', 'collect', 'dewSpawn', 'shoot', 'hit', 'armorPop', 'enemyDie',
     'bite', 'defenderDie', 'explode', 'leap', 'sweeper', 'flagWarn', 'waveStart', 'finalWave', 'win', 'lose',
-    'pause', 'resume', 'start'];
+    'pause', 'resume', 'start',
+    'bossPhase', 'bossSummon', 'bossSlamWarn', 'bossSlam', 'bossKnockback', 'bossDefeated'];
 
   function detach() {
     if (!attachedGame || !handlers) return;
@@ -388,6 +472,7 @@
       EVENTS.forEach(function (evt) {
         var h = function (data) {
           // Only the flag horn is played for flag waves; a plain wave start gets the soft drum.
+          if (evt === 'waveStart' && data && data.boss) { play('bossArrive', data); return; }
           if (evt === 'waveStart' && data && (data.final || data.flag)) return;
           if (evt === 'select' && (!data || data === null)) return;
           play(evt, data);

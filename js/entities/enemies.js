@@ -1,12 +1,46 @@
-/* Bloom Brigade — BB.Enemies: the Gloomlings. DOM-free. (Lane B) */
+/* Bloom Brigade — BB.Enemies: the Gloomlings and their bosses. DOM-free. (Lane B)
+ * Stats come from game.rules.enemies[type] (level-scaled for the match), falling back to CFG.ENEMIES.
+ * Bosses (stats.boss): see docs/META.md "Boss (Lane B)".
+ *   e.boss, e.elite, e.scale, e.phase (1..phases.length), e.enraged, e.slam (pending telegraph or null)
+ *   events: bossPhase {enemy, phase}, bossSummon {enemy, type, rows}, bossSlamWarn {enemy, row, col, x, y, warn},
+ *           bossSlam {enemy, row, col, x, y, destroyed}, bossKnockback {enemy, dx}, bossDefeated {enemy, type}
+ *   fx:     summon {x, y}, slamWarn {row, col, x, y, life}, slam {row, col, x, y}, burst {x, y, r} (big, on death)
+ */
 (function () {
   'use strict';
   var BB = (window.BB = window.BB || {});
 
   var DYING_TIME = 0.6;
+  var BOSS_DYING_TIME = 1.6;
+  var REVEAL_TIME = 0.22;
+  var BITE_ANTIC_WINDOW = 0.26; // asymmetric enemy telegraph before bite impact
+  var BITE_LINGER_TIME = 0.11;  // impact linger frame
+  var HIT_JITTER_TIME = 0.08;
+  var SLAM_RETRY = 1.0;         // seconds before a boss looks again when there was nothing to slam
+  var SLAM_NEIGHBOUR_COLS = 3;  // neighbouring-row slam reach (columns)
+  var KNOCK_FALLBACK_CD = 2.5;  // knockback cooldown when the game exposes no sweeper objects
 
   function uid() { return (BB.util && BB.util.uid) ? BB.util.uid() : Math.floor(Math.random() * 1e9); }
   function rand(game) { return (game && typeof game.rng === 'function') ? game.rng() : 0.5; }
+
+  /** Stats for one enemy type: the match rules first, then CFG. */
+  function statsFor(type, game) {
+    var r = game && game.rules && game.rules.enemies;
+    return (r && r[type]) || BB.CFG.ENEMIES[type];
+  }
+
+  function emit(game, evt, data) { if (game && game.emit) game.emit(evt, data); }
+  function fx(game, obj) { if (game && game.addFx) { obj.t = obj.t || 0; game.addFx(obj); } }
+
+  function laneOpen(game, r) {
+    var lo = game && game.rules && game.rules.lanesOpen;
+    return !lo || lo[r] !== false;
+  }
+
+  function colOf(x) {
+    var C = BB.CFG;
+    return Math.floor((x - C.LAWN_X) / C.TILE_W);
+  }
 
   function biteable(d, e) {
     return d && !d.dead && d.state !== 'DYING' && d.state !== 'PHASED_OUT' && !d.untargetable &&
@@ -18,7 +52,7 @@
     if (biteable(e.target, e)) return e.target;
     var C = BB.CFG;
     if (!game.defenderAt) return null;
-    var col = Math.floor((e.x - C.LAWN_X) / C.TILE_W);
+    var col = colOf(e.x);
     var best = null, bestD = Infinity;
     for (var c = col - 1; c <= col + 1; c++) {
       if (c < 0 || c >= C.COLS) continue;
@@ -30,41 +64,184 @@
     return best;
   }
 
+  /* ------------------------------------------------------------------ boss */
+
+  /** Phase from body hp / maxHp: phase k+1 once the fraction drops below phases[k]. Phases only rise. */
+  function targetPhase(e, def) {
+    var ph = def.phases || [1];
+    var frac = e.maxHp > 0 ? e.hp / e.maxHp : 0;
+    var p = 1;
+    for (var i = 1; i < ph.length; i++) if (frac < ph[i]) p = i + 1;
+    return p;
+  }
+
+  function checkPhase(e, def, game) {
+    if (!e.boss || e.state === 'DYING' || e.dead) return;
+    var want = targetPhase(e, def);
+    while (e.phase < want) {
+      e.phase++;
+      if (e.phase === 2 && def.slamEvery > 0) e.slamT = def.slamEvery * 0.5; // first slam comes sooner
+      if (e.phase >= 3 && !e.enraged && (def.phases || []).length >= 3) {
+        e.enraged = true;
+        e.speed = def.speed * (def.enrageSpeedMult || 1) * ((e.waveMult && e.waveMult.speed) || 1);
+      }
+      emit(game, 'bossPhase', { enemy: e, phase: e.phase });
+    }
+  }
+
+  /** Own row first, then the nearest open neighbouring rows (up before down at equal distance). */
+  function summonRows(e, game) {
+    var C = BB.CFG, rows = [e.row];
+    for (var k = 1; k < C.ROWS; k++) {
+      var up = e.row - k, dn = e.row + k;
+      if (up >= 0 && laneOpen(game, up)) rows.push(up);
+      if (dn < C.ROWS && laneOpen(game, dn)) rows.push(dn);
+    }
+    return rows;
+  }
+
+  function summon(e, def, game) {
+    if (!game.spawnEnemy) return;
+    var count = def.summonCount || 0, type = def.summonType || 'gloomling';
+    if (count <= 0) return;
+    var rows = summonRows(e, game), used = [], x = e.x + 40;
+    for (var i = 0; i < count; i++) {
+      var r = rows[i % rows.length];
+      var s = game.spawnEnemy(type, r, { x: x });
+      if (s) s.x = x;
+      used.push(r);
+      fx(game, { type: 'summon', x: x, y: BB.util.rowY(r), life: 0.8, row: r });
+    }
+    emit(game, 'bossSummon', { enemy: e, type: type, rows: used });
+  }
+
+  /** The occupied tile nearest the boss: its own row first, else a neighbouring row within 3 columns. */
+  function pickSlamTile(e, game) {
+    var C = BB.CFG;
+    if (!game.defenderAt) return null;
+    var bc = colOf(e.x), best = null, bestD = Infinity, c, d, dd;
+    for (c = 0; c < C.COLS; c++) {
+      d = game.defenderAt(e.row, c);
+      if (!d || d.dead) continue;
+      dd = Math.abs(BB.util.colX(c) - e.x);
+      if (dd < bestD) { bestD = dd; best = { row: e.row, col: c }; }
+    }
+    if (best) return best;
+    var rs = [e.row - 1, e.row + 1];
+    for (var i = 0; i < rs.length; i++) {
+      var r = rs[i];
+      if (r < 0 || r >= C.ROWS) continue;
+      for (c = Math.max(0, bc - SLAM_NEIGHBOUR_COLS); c <= Math.min(C.COLS - 1, bc + SLAM_NEIGHBOUR_COLS); c++) {
+        d = game.defenderAt(r, c);
+        if (!d || d.dead) continue;
+        dd = Math.abs(BB.util.colX(c) - e.x) + 1; // +1: own row wins ties (already handled), up before down
+        if (dd < bestD) { bestD = dd; best = { row: r, col: c }; }
+      }
+    }
+    return best;
+  }
+
+  function startSlam(e, def, game) {
+    var tile = pickSlamTile(e, game);
+    if (!tile) { e.slamT = SLAM_RETRY; return; }
+    var p = BB.util.cellCenter(tile.row, tile.col);
+    var warn = def.slamWarn != null ? def.slamWarn : 1.0;
+    e.slam = { row: tile.row, col: tile.col, x: p.x, y: BB.util.rowY(tile.row), t: warn };
+    fx(game, { type: 'slamWarn', row: tile.row, col: tile.col, x: e.slam.x, y: e.slam.y, life: warn });
+    emit(game, 'bossSlamWarn', { enemy: e, row: tile.row, col: tile.col, x: e.slam.x, y: e.slam.y, warn: warn });
+  }
+
+  function landSlam(e, def, game) {
+    var s = e.slam;
+    e.slam = null;
+    e.slamT = def.slamEvery;
+    var d = game.defenderAt ? game.defenderAt(s.row, s.col) : null;
+    var destroyed = false;
+    if (d && !d.dead && d.type !== 'emberGourd') {
+      BB.Defenders.damage(d, 99999, game);
+      destroyed = !!(d.dead || d.state === 'DYING');
+    }
+    fx(game, { type: 'slam', row: s.row, col: s.col, x: s.x, y: s.y, life: 0.7 });
+    if (game.addShake) game.addShake(12, 0.4);
+    emit(game, 'bossSlam', { enemy: e, row: s.row, col: s.col, x: s.x, y: s.y, destroyed: destroyed });
+  }
+
+  function updateBoss(e, def, dt, game) {
+    checkPhase(e, def, game);
+    if (def.summonEvery > 0) {
+      e.summonT -= dt;
+      if (e.summonT <= 0) { e.summonT += def.summonEvery; summon(e, def, game); }
+    }
+    if (e.slam) {
+      e.slam.t -= dt;
+      if (e.slam.t <= 0) landSlam(e, def, game);
+    } else if (e.phase >= 2 && def.slamEvery > 0) {
+      e.slamT -= dt;
+      if (e.slamT <= 0) startSlam(e, def, game);
+    }
+  }
+
+  /* ------------------------------------------------------------------ module */
+
   var Enemies = {
-    create: function (type, row, game) {
+    /** opts.x (optional): spawn x (boss summons). */
+    create: function (type, row, game, opts) {
       var C = BB.CFG;
-      var def = C.ENEMIES[type];
+      var def = statsFor(type, game);
       if (!def) throw new Error('Unknown enemy type: ' + type);
-      return {
-        id: uid(), kind: 'enemy', type: type, row: row,
-        x: C.ENEMY_SPAWN_X, y: BB.util.rowY(row),
+      var e = {
+        id: uid(), kind: 'enemy', type: type, row: row, stats: def,
+        x: (opts && typeof opts.x === 'number') ? opts.x : C.ENEMY_SPAWN_X, y: BB.util.rowY(row),
         hp: def.hp, maxHp: def.hp,
         armor: def.armor ? { kind: def.armor.kind, hp: def.armor.hp, maxHp: def.armor.hp, metallic: !!def.armor.metallic } : null,
         speed: def.speed,
         state: 'WALKING',
-        slowT: 0, burnT: 0, flash: 0, animT: rand(game) * 2, dyingT: 0,
+        actionState: 'REVEAL',
+        slowT: 0, slowMult: null, burnT: 0, flash: 0, animT: rand(game) * 2, dyingT: 0,
+        revealT: REVEAL_TIME, hitJitterT: 0, biteAnticipate: 0, biteLingerT: 0,
         leapT: 0, leapFromX: 0, leapToX: 0, hasLeapt: false,
-        target: null, biteT: 0, dead: false
+        target: null, biteT: 0, dead: false,
+        boss: !!def.boss, elite: !!def.elite, scale: def.scale || 1, phase: 1, enraged: false
       };
+      if (e.boss) {
+        e.summonT = def.summonEvery || 0;
+        e.slamT = def.slamEvery || 0;
+        e.slam = null;
+        e.knockCd = 0;
+        e.sweptBy = null;
+      }
+      return e;
     },
 
     update: function (e, dt, game) {
       if (!e || e.dead) return;
       var C = BB.CFG;
-      var def = C.ENEMIES[e.type];
+      var def = statsFor(e.type, game);
       e.animT += dt;
       if (e.flash > 0) e.flash = Math.max(0, e.flash - dt);
       if (e.slowT > 0) e.slowT = Math.max(0, e.slowT - dt);
       if (e.burnT > 0) e.burnT = Math.max(0, e.burnT - dt);
+      if (e.revealT > 0) e.revealT = Math.max(0, e.revealT - dt);
+      if (e.hitJitterT > 0) e.hitJitterT = Math.max(0, e.hitJitterT - dt);
+      if (e.biteLingerT > 0) e.biteLingerT = Math.max(0, e.biteLingerT - dt);
+      if (e.knockCd > 0) e.knockCd = Math.max(0, e.knockCd - dt);
       e.y = BB.util.rowY(e.row);
 
       if (e.state === 'DYING') {
+        e.actionState = 'DIE';
         e.dyingT += dt;
-        if (e.dyingT >= DYING_TIME) e.dead = true;
+        if (e.dyingT >= (e.boss ? BOSS_DYING_TIME : DYING_TIME)) e.dead = true;
         return;
       }
 
+      if (e.boss) {
+        updateBoss(e, def, dt, game);
+        if (e.dead || e.state === 'DYING') return;
+      }
+
       var slowed = e.slowT > 0;
+      var moveMult = slowed ? (e.slowMult != null ? e.slowMult : C.SLOW_MOVE_MULT) : 1;
+      var biteMult = slowed ? (e.slowMult != null ? e.slowMult : C.SLOW_ATTACK_MULT) : 1;
 
       if (e.state === 'LEAPING') {
         e.leapT = Math.min(1, e.leapT + dt / (def.leapDuration || 0.75));
@@ -73,7 +250,7 @@
           e.x = e.leapToX;
           e.leapT = 0;
           e.hasLeapt = true;
-          if (def.speedAfterLeap) e.speed = def.speedAfterLeap;
+          if (def.speedAfterLeap) e.speed = def.speedAfterLeap * ((e.waveMult && e.waveMult.speed) || 1);
           e.state = 'WALKING';
         }
         return;
@@ -81,41 +258,61 @@
 
       var target = findTarget(e, game);
       if (target) {
-        if (def.leapDuration && !e.hasLeapt) {
+        if (def.leapDuration && !e.hasLeapt && !e.boss) {
           e.state = 'LEAPING';
           e.leapT = 0;
           e.leapFromX = e.x;
           e.leapToX = target.x - C.TILE_W * 0.75;
           e.target = null;
-          if (game.emit) game.emit('leap', { enemy: e, over: target });
+          emit(game, 'leap', { enemy: e, over: target });
           return;
         }
         if (e.target !== target || e.state !== 'ATTACKING') e.biteT = def.biteInterval;
         e.target = target;
         e.state = 'ATTACKING';
-        // Slowed bites tick at SLOW_ATTACK_MULT speed: effective interval = biteInterval / SLOW_ATTACK_MULT.
-        e.biteT -= dt * (slowed ? C.SLOW_ATTACK_MULT : 1);
+        // Slowed bites tick at the slow multiplier: effective interval = biteInterval / mult.
+        e.biteT -= dt * biteMult;
+        e.biteAnticipate = e.biteT > 0 && e.biteT <= BITE_ANTIC_WINDOW
+          ? BB.util.clamp(1 - e.biteT / BITE_ANTIC_WINDOW, 0, 1) : 0;
         if (e.biteT <= 0) {
           e.biteT += def.biteInterval;
+          e.biteAnticipate = 0;
+          e.biteLingerT = BITE_LINGER_TIME;
+          e.actionState = 'ATTACK';
           BB.Defenders.damage(target, def.biteDamage, game);
-          if (game.emit) game.emit('bite', { enemy: e, def: target });
+          emit(game, 'bite', { enemy: e, def: target });
           if (target.dead || target.state === 'DYING') e.target = null;
+        } else if (e.biteLingerT > 0) {
+          e.actionState = 'ATTACK';
+        } else if (e.biteAnticipate > 0) {
+          e.actionState = 'ANTICIPATE';
+        } else if (e.hitJitterT > 0) {
+          e.actionState = 'HIT';
+        } else {
+          e.actionState = 'IDLE';
         }
         return;
       }
 
       e.target = null;
+      e.biteAnticipate = 0;
       e.state = 'WALKING';
-      e.x -= e.speed * (slowed ? C.SLOW_MOVE_MULT : 1) * dt;
+      e.actionState = e.revealT > 0 ? 'REVEAL' : (e.hitJitterT > 0 ? 'HIT' : 'IDLE');
+      e.x -= e.speed * moveMult * dt;
     },
 
-    /** Returns the damage actually dealt (armor + body). */
+    /** Returns the damage actually dealt (armor + body).
+     *  opts {source, slow, slowMult, slowDuration}: slowMult/slowDuration default to CFG.SLOW_MOVE_MULT / SLOW_DURATION. */
     damage: function (e, amount, game, opts) {
       if (!e || e.dead || e.state === 'DYING' || !(amount > 0)) return 0;
       var C = BB.CFG;
       opts = opts || {};
+      var def = statsFor(e.type, game) || {};
       var metallic = !!(e.armor && (e.armor.kind === 'pot' || e.armor.metallic));
+      var slowBlocked = !!(e.armor && def.slowImmuneWhileArmored);
       e.flash = C.HIT_FLASH;
+      e.hitJitterT = HIT_JITTER_TIME;
+      if (e.state !== 'DYING') e.actionState = 'HIT';
       var rest = amount;
       if (e.armor) {
         var absorbed = Math.min(e.armor.hp, rest);
@@ -124,32 +321,73 @@
         if (e.armor.hp <= 0) {
           var kind = e.armor.kind;
           e.armor = null;
-          if (game.emit) game.emit('armorPop', { enemy: e, kind: kind });
-          if (game.addFx) game.addFx({ type: 'armorPop', kind: kind, x: e.x, y: e.y - 100, t: 0, life: 0.9, vx: 60, vy: -260 });
+          emit(game, 'armorPop', { enemy: e, kind: kind });
+          fx(game, { type: 'armorPop', kind: kind, x: e.x, y: e.y - (e.boss ? 100 * (e.scale || 1) : 100), life: 0.9, vx: 60, vy: -260 });
         }
       }
       e.hp -= rest;
-      if (opts.slow) {
-        e.slowT = C.SLOW_DURATION;
-        if (game.addFx) game.addFx({ type: 'frost', x: e.x, y: e.y - 50, t: 0, life: 0.5 });
+      if (opts.slow && !slowBlocked) {
+        e.slowT = typeof opts.slowDuration === 'number' ? opts.slowDuration : C.SLOW_DURATION;
+        e.slowMult = typeof opts.slowMult === 'number' ? opts.slowMult : C.SLOW_MOVE_MULT;
+        fx(game, { type: 'frost', x: e.x, y: e.y - 50, life: 0.5 });
       }
-      if (game.emit) game.emit('hit', { enemy: e, metallic: metallic, source: opts.source || 'projectile' });
+      emit(game, 'hit', { enemy: e, metallic: metallic, source: opts.source || 'projectile' });
       if (e.hp <= 0) {
         e.hp = 0;
         Enemies.kill(e, game, opts.source || 'projectile');
+      } else if (e.boss) {
+        checkPhase(e, def, game);
       }
       return amount;
+    },
+
+    /** Sweeper vs boss: knock it back instead of dying. Returns true when handled (the boss survives). */
+    onSweeper: function (e, game) {
+      if (!e || !e.boss) return false;
+      if (e.dead || e.state === 'DYING') return true;
+      var C = BB.CFG;
+      var def = statsFor(e.type, game) || {};
+      // One knockback per sweeper pass: the game's sweeper overlap test keeps matching every tick.
+      var sw = game && game.sweepers ? game.sweepers[e.row] : null;
+      if (sw) { if (e.sweptBy === sw) return true; e.sweptBy = sw; }
+      else { if (e.knockCd > 0) return true; e.knockCd = KNOCK_FALLBACK_CD; }
+      var kb = def.sweeperKnockback != null ? def.sweeperKnockback : 100;
+      var from = e.x;
+      e.x = Math.min(C.ENEMY_SPAWN_X, e.x + kb);
+      e.flash = C.HIT_FLASH * 2;
+      e.hitJitterT = HIT_JITTER_TIME;
+      e.target = null;
+      e.biteAnticipate = 0;
+      e.state = 'WALKING';
+      emit(game, 'bossKnockback', { enemy: e, dx: e.x - from });
+      return true;
     },
 
     kill: function (e, game, source) {
       if (!e || e.dead || e.state === 'DYING') return;
       e.hp = 0;
       e.state = 'DYING';
+      e.actionState = 'DIE';
       e.dyingT = 0;
       e.target = null;
+      e.biteAnticipate = 0;
       e.leapT = 0;
-      if (game && game.stats) game.stats.kills = (game.stats.kills || 0) + 1;
-      if (game && game.emit) game.emit('enemyDie', { enemy: e, source: source || 'unknown' });
+      if (e.boss) {
+        e.slam = null; // a pending slam dies with the boss
+        fx(game, { type: 'burst', x: e.x, y: e.y - 60 * (e.scale || 1), life: 1.4, r: 160, boss: true });
+        if (game && game.addShake) game.addShake(14, 0.6);
+      } else {
+        fx(game, { type: 'dust', x: e.x, y: e.y - 32, life: 0.45 });
+      }
+      if (game && game.stats) {
+        game.stats.kills = (game.stats.kills || 0) + 1;
+        if (e.boss) {
+          if (!game.stats.bossKills || typeof game.stats.bossKills !== 'object') game.stats.bossKills = {};
+          game.stats.bossKills[e.type] = (game.stats.bossKills[e.type] || 0) + 1;
+        }
+      }
+      emit(game, 'enemyDie', { enemy: e, source: source || 'unknown' });
+      if (e.boss) emit(game, 'bossDefeated', { enemy: e, type: e.type, source: source || 'unknown' });
     }
   };
 

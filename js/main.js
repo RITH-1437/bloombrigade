@@ -1,6 +1,8 @@
 /* Bloom Brigade — boot, responsive DPR-aware stage, fixed-step loop and input. (Lane A)
  *
- * Exposes window.BB.app = { game, hud, renderer, step(n), setSpeed(k), getSpeed(), resize() }.
+ * Exposes window.BB.app = { game, hud, renderer, meta, step(n), setSpeed(k), getSpeed(), resize() }.
+ * Boot order: BB.Meta.init() -> new BB.Game() -> BB.Meta.attach(game) -> (assets) -> Renderer -> Hud -> Audio.
+ * Hotkeys 1..N map to game.rules.cardOrder.
  * Emits game event 'ready' once assets are loaded (or the 4s timeout passed) and the loop is running.
  */
 (function () {
@@ -203,6 +205,14 @@
   }
 
   function toggleMute() {
+    if (BB.Meta && typeof BB.Meta.setMuted === 'function') {
+      // Meta keeps the save, localStorage['bb.muted'] and BB.Audio in sync.
+      safe('Meta.setMuted', function () {
+        var cur = BB.Audio && typeof BB.Audio.isMuted === 'function' ? !!BB.Audio.isMuted() : BB.Meta.isMuted();
+        BB.Meta.setMuted(!cur);
+      });
+      return;
+    }
     if (!BB.Audio || typeof BB.Audio.setMuted !== 'function') return;
     safe('Audio.setMuted', function () {
       BB.Audio.setMuted(!(typeof BB.Audio.isMuted === 'function' && BB.Audio.isMuted()));
@@ -213,7 +223,8 @@
     if (game.state !== 'PLAYING') return;
     var sel = game.selected;
     if (sel && sel.type === 'card' && sel.id === id) { game.select(null); return; }
-    var card = game.cards[id], def = CFG.DEFENDERS[id];
+    var card = game.cards[id];
+    var def = (game.rules && game.rules.defenders && game.rules.defenders[id]) || CFG.DEFENDERS[id];
     if (!card || !def) return;
     if (card.cooldownLeft > 0) { game.emit('denied', { reason: 'cooldown', id: id }); return; }
     if (game.dew < def.cost) { game.emit('denied', { reason: 'dew', id: id }); return; }
@@ -332,7 +343,8 @@
     if (k === 'f' || k === 'F') { toggleFullscreen(); return; }
     if (k === 's' || k === 'S') { pickShovel(); refreshHover(); return; }
     if (k >= '1' && k <= '9') {
-      var id = CFG.CARD_ORDER[parseInt(k, 10) - 1];
+      var order = (game.rules && game.rules.cardOrder) || CFG.CARD_ORDER;
+      var id = order[parseInt(k, 10) - 1];
       if (id) { pickCard(id); refreshHover(); }
     }
   }
@@ -379,8 +391,13 @@
     if (running) return;
     running = true;
     ensureDom();
+    // Meta first: the save must be loaded before any rules are built, and Meta must listen for 'matchEnd'
+    // before the HUD does (the victory screen reads BB.Meta.lastResult on 'win').
+    if (BB.Meta && typeof BB.Meta.init === 'function') safe('Meta.init', function () { BB.Meta.init(); });
     game = new BB.Game();
+    if (BB.Meta && typeof BB.Meta.attach === 'function') safe('Meta.attach', function () { BB.Meta.attach(game); });
     app.game = game;
+    app.meta = BB.Meta || null;
     app.hud = null;
     app.renderer = null;
     app.step = function (n) { stepSim(Math.max(0, n | 0)); return game.state; };

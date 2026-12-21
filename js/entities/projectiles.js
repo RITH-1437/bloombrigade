@@ -17,6 +17,9 @@
         vx: C.PROJECTILE_SPEED,
         damage: typeof opts.damage === 'number' ? opts.damage : 20,
         slow: t === 'frost' || !!opts.slow,
+        // Frost Thistle's (possibly upgraded) slow, applied on hit; null = global CFG values.
+        slowMult: typeof opts.slowMult === 'number' ? opts.slowMult : null,
+        slowDuration: typeof opts.slowDuration === 'number' ? opts.slowDuration : null,
         age: 0,
         dead: false
       };
@@ -41,7 +44,11 @@
         if (!e || e.dead || e.state === 'DYING' || e.row !== p.row) continue;
         if (e.x + half < prevX) continue;
         if (e.x - half > p.x) break;
-        BB.Enemies.damage(e, p.damage, game, { source: 'projectile', slow: p.slow });
+        BB.Enemies.damage(e, p.damage, game, {
+          source: 'projectile', slow: p.slow,
+          slowMult: p.slowMult != null ? p.slowMult : undefined,
+          slowDuration: p.slowDuration != null ? p.slowDuration : undefined
+        });
         if (game.addFx) {
           game.addFx({ type: 'splat', x: p.x, y: p.y, t: 0, life: 0.3, color: SPLAT_COLORS[p.type], projType: p.type });
         }

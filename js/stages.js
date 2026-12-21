@@ -1,0 +1,313 @@
+/* Bloom Brigade — BB.Stages: stage definitions -> match rules. Pure functions, DOM-free. (Lane A)
+ *
+ *   BB.Stages.get(stageId)            -> stage def (campaign | special | synthetic 'endless' | synthetic 'classic') | null
+ *   BB.Stages.campaign / .specials    arrays from BB.PROG
+ *   BB.Stages.buildRules(stageId, save) -> rules (see docs/META.md). Unknown / missing id -> 'classic' rules.
+ *   BB.Stages.endlessWave(n, rules)   -> deterministic Endless wave n (1-based)
+ *   BB.Stages.classicRules()          -> the 'classic' rules (old CFG.WAVES level, every sprout, no upgrades)
+ *   BB.Stages.scaleEnemy(stats, n)    -> scaled copy of one enemy stat block for stage level n
+ *
+ * Every rules object is a DEEP COPY: nothing in it aliases BB.CFG or BB.PROG, so entities may not mutate CFG through it.
+ *
+ * Additions to docs/META.md (extra rules fields): kind ('campaign'|'special'|'endless'|'classic'), number (campaign 1..N),
+ * badge, desc, enemyTypes (the stage roster, for HUD/menu), seed (Endless RNG seed).
+ * Endless wave entries carry: endless:true, number (1-based), boss (elite wave), mult {hp, armor, speed} (applied to normal
+ * enemies at spawn by game.js) and bossMult {hp, armor, speed} (applied to the Elite Monarch).
+ */
+(function () {
+  'use strict';
+  var BB = (window.BB = window.BB || {});
+
+  function C() { return BB.CFG; }
+  function P() { return BB.PROG || {}; }
+
+  function clone(v) {
+    if (Array.isArray(v)) return v.map(clone);
+    if (v && typeof v === 'object') {
+      var o = {};
+      for (var k in v) if (Object.prototype.hasOwnProperty.call(v, k)) o[k] = clone(v[k]);
+      return o;
+    }
+    return v;
+  }
+
+  function makeRng(seed) {
+    if (BB.util && BB.util.makeRng) return BB.util.makeRng(seed);
+    var s = (seed >>> 0) || 0x9e3779b9;
+    return function () {
+      s = (s + 0x6D2B79F5) >>> 0;
+      var t = s;
+      t = Math.imul(t ^ (t >>> 15), t | 1);
+      t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+
+  function hashStr(str) {
+    var h = 0x811c9dc5;
+    for (var i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 0x01000193); }
+    return h >>> 0;
+  }
+
+  function campaign() { return P().CAMPAIGN || []; }
+  function specials() { return P().SPECIALS || []; }
+  function endlessId() { var E = P().ENDLESS; return (E && E.id) || 'endless'; }
+
+  function endlessDef() {
+    var E = P().ENDLESS || {};
+    return { id: endlessId(), name: E.name || 'Endless Survival', kind: 'endless', level: 1, boss: 'eliteMonarch',
+      badge: 'Survival', desc: 'Hold out as long as you can. Waves never stop and grow tougher.', rules: {}, waves: null };
+  }
+
+  function classicDef() {
+    return { id: 'classic', name: 'Classic Lawn', kind: 'classic', level: 1, boss: null, badge: '', desc: '', rules: {} };
+  }
+
+  function get(stageId) {
+    if (!stageId) return null;
+    var i, list = campaign();
+    for (i = 0; i < list.length; i++) if (list[i].id === stageId) return list[i];
+    list = specials();
+    for (i = 0; i < list.length; i++) if (list[i].id === stageId) return list[i];
+    if (stageId === endlessId()) return endlessDef();
+    if (stageId === 'classic') return classicDef();
+    return null;
+  }
+
+  function kindOf(stageId) {
+    var i;
+    for (i = 0; i < campaign().length; i++) if (campaign()[i].id === stageId) return 'campaign';
+    for (i = 0; i < specials().length; i++) if (specials()[i].id === stageId) return 'special';
+    if (stageId === endlessId()) return 'endless';
+    return 'classic';
+  }
+
+  /* ------------------------------------------------------------------ stat building */
+
+  function scaleEnemy(stats, n) {
+    var s = clone(stats);
+    if (!s || s.boss) return s;
+    var S = P().SCALING || { HP_PER_LEVEL: 0.12, ARMOR_PER_LEVEL: 0.10, SPEED_PER_LEVEL: 0.03, SPEED_MAX_MULT: 1.2 };
+    n = Math.max(1, n | 0);
+    var hpM = 1 + S.HP_PER_LEVEL * (n - 1);
+    var arM = 1 + S.ARMOR_PER_LEVEL * (n - 1);
+    var spM = Math.min(S.SPEED_MAX_MULT, 1 + S.SPEED_PER_LEVEL * (n - 1));
+    if (typeof s.hp === 'number') s.hp = Math.round(s.hp * hpM);
+    if (s.armor && typeof s.armor.hp === 'number') s.armor.hp = Math.round(s.armor.hp * arM);
+    if (typeof s.speed === 'number') s.speed = s.speed * spM;
+    if (typeof s.speedAfterLeap === 'number') s.speedAfterLeap = s.speedAfterLeap * spM;
+    return s;
+  }
+
+  function buildDefenders(upgrades) {
+    var CF = C(), UP = P().UPGRADES || {}, out = {}, tiers = {};
+    Object.keys(CF.DEFENDERS).forEach(function (id) {
+      var s = clone(CF.DEFENDERS[id]);
+      var tier = upgrades ? Math.max(0, Math.min(3, upgrades[id] | 0)) : 0;
+      var u = UP[id];
+      if (tier > 0 && u && u.tiers && u.tiers[tier - 1]) {
+        var over = u.tiers[tier - 1];
+        for (var k in over) if (Object.prototype.hasOwnProperty.call(over, k)) s[k] = clone(over[k]);
+      } else {
+        tier = 0; // no data for that tier: behave as un-upgraded
+      }
+      if (id === 'frostThistle') {
+        if (s.slowMult == null) s.slowMult = CF.SLOW_MOVE_MULT;
+        if (s.slowDuration == null) s.slowDuration = CF.SLOW_DURATION;
+      }
+      s.tier = tier;
+      out[id] = s;
+      tiers[id] = tier;
+    });
+    return { defenders: out, tiers: tiers };
+  }
+
+  function buildEnemies(level) {
+    var CF = C(), out = {};
+    Object.keys(CF.ENEMIES).forEach(function (id) { out[id] = scaleEnemy(CF.ENEMIES[id], level); });
+    return out;
+  }
+
+  function orderedSprouts(list) {
+    var CF = C(), have = {};
+    (list || []).forEach(function (id) { have[id] = true; });
+    return CF.CARD_ORDER.filter(function (id) { return have[id] && CF.DEFENDERS[id]; });
+  }
+
+  function lanesFrom(r) {
+    var rows = C().ROWS, out = [], i;
+    for (i = 0; i < rows; i++) out.push(true);
+    if (r && Array.isArray(r.lanesOpen)) {
+      for (i = 0; i < rows; i++) out[i] = r.lanesOpen[i] !== false;
+    }
+    if (out.indexOf(true) < 0) for (i = 0; i < rows; i++) out[i] = true; // never zero open lanes
+    return out;
+  }
+
+  function blockedFrom(r) {
+    var CF = C(), out = [], seen = {};
+    if (r && Array.isArray(r.blocked)) {
+      r.blocked.forEach(function (t) {
+        if (!Array.isArray(t)) return;
+        var row = t[0], col = t[1];
+        if (!Number.isInteger(row) || !Number.isInteger(col) || row < 0 || row >= CF.ROWS || col < 0 || col >= CF.COLS) return;
+        var k = row + ',' + col;
+        if (seen[k]) return;
+        seen[k] = true;
+        out.push([row, col]);
+      });
+    }
+    return out;
+  }
+
+  function skyFrom(r) {
+    var CF = C();
+    r = r || {};
+    var min = r.skyDewMin != null ? r.skyDewMin : (CF.SKY_DEW_MIN != null ? CF.SKY_DEW_MIN : 3.0);
+    var max = r.skyDewMax != null ? r.skyDewMax : (CF.SKY_DEW_MAX != null ? CF.SKY_DEW_MAX : 4.0);
+    if (max < min) max = min;
+    return {
+      first: r.skyDewFirst != null ? r.skyDewFirst : (CF.SKY_DEW_FIRST != null ? CF.SKY_DEW_FIRST : 3.5),
+      min: min,
+      max: max,
+      maxActive: r.skyDewMaxActive != null ? r.skyDewMaxActive : (CF.SKY_DEW_MAX_ACTIVE != null ? CF.SKY_DEW_MAX_ACTIVE : 6)
+    };
+  }
+
+  function stageEnemyTypes(def, waves) {
+    if (def && Array.isArray(def.enemies)) return def.enemies.slice();
+    var seen = {}, out = [];
+    (waves || []).forEach(function (w) {
+      (w.enemies || []).forEach(function (t) { if (!seen[t]) { seen[t] = true; out.push(t); } });
+    });
+    return out;
+  }
+
+  function classicRules() {
+    var CF = C();
+    var d = buildDefenders(null);
+    var waves = clone(CF.WAVES || []);
+    return {
+      mode: 'classic', kind: 'classic', stageId: 'classic', stageName: 'Classic Lawn', level: 1, number: 0,
+      badge: '', desc: '',
+      cardOrder: CF.CARD_ORDER.slice(),
+      defenders: d.defenders,
+      enemies: buildEnemies(1),
+      waves: waves,
+      lanesOpen: lanesFrom(null),
+      blocked: [],
+      skyDew: skyFrom(null),
+      dusk: false,
+      boss: null,
+      upgrades: d.tiers,
+      enemyTypes: stageEnemyTypes(null, waves),
+      seed: CF.RNG_SEED
+    };
+  }
+
+  function buildRules(stageId, save) {
+    var kind = stageId ? kindOf(stageId) : 'classic';
+    var def = stageId ? get(stageId) : null;
+    if (kind === 'classic' || !def) return classicRules();
+
+    var CF = C();
+    var upgrades = save && save.upgrades ? save.upgrades : null;
+    var unlocked = save && Array.isArray(save.unlockedSprouts) ? save.unlockedSprouts : ['dewbloom', 'pipPod'];
+    var d = buildDefenders(upgrades);
+    var level = Math.max(1, def.level | 0);
+    var r = def.rules || {};
+
+    var cardOrder;
+    if (kind === 'campaign') cardOrder = (def.sprouts || []).filter(function (id) { return !!CF.DEFENDERS[id]; });
+    else cardOrder = orderedSprouts(unlocked);
+    if (!cardOrder.length) cardOrder = ['dewbloom', 'pipPod'];
+
+    var displayTiers = {};
+    cardOrder.forEach(function (id) { displayTiers[id] = d.tiers[id] || 0; });
+
+    var waves = kind === 'endless' ? null : clone(def.waves || []);
+    var number = kind === 'campaign' ? campaign().indexOf(def) + 1 : 0;
+
+    var E = P().ENDLESS || {};
+    return {
+      mode: kind, kind: kind, stageId: def.id, stageName: def.name, level: level, number: number,
+      badge: def.badge || (def.final ? 'Boss' : ''), desc: def.desc || '',
+      cardOrder: cardOrder,
+      defenders: d.defenders,
+      enemies: buildEnemies(level),
+      waves: waves,
+      lanesOpen: lanesFrom(r),
+      blocked: blockedFrom(r),
+      skyDew: skyFrom(r),
+      dusk: !!r.dusk,
+      boss: def.boss || null,
+      upgrades: displayTiers,
+      enemyTypes: kind === 'endless'
+        ? (E.pool || []).map(function (p) { return p.id; }).concat(['eliteMonarch'])
+        : stageEnemyTypes(def, waves),
+      seed: kind === 'endless' ? hashStr('bb-endless') : CF.RNG_SEED
+    };
+  }
+
+  /* ------------------------------------------------------------------ endless */
+
+  function endlessWave(n, rules) {
+    var E = P().ENDLESS || {};
+    n = Math.max(1, Math.floor(+n || 1));
+    var seed = ((rules && rules.seed) >>> 0) || hashStr('bb-endless');
+    var rng = makeRng((seed ^ Math.imul(n, 0x9e3779b1)) >>> 0);
+    var known = rules && rules.enemies ? rules.enemies : C().ENEMIES;
+
+    var pool = (E.pool || [{ id: 'gloomling', fromWave: 1, weight: 1 }]).filter(function (p) {
+      return p.fromWave <= n && known[p.id] && p.weight > 0;
+    });
+    if (!pool.length) pool = [{ id: 'gloomling', fromWave: 1, weight: 1 }];
+    var totalW = pool.reduce(function (s, p) { return s + p.weight; }, 0);
+    function pick() {
+      var x = rng() * totalW;
+      for (var i = 0; i < pool.length; i++) { x -= pool[i].weight; if (x < 0) return pool[i].id; }
+      return pool[pool.length - 1].id;
+    }
+
+    var count = Math.max(1, Math.floor((E.enemiesBase != null ? E.enemiesBase : 2) + (E.enemiesPerWave != null ? E.enemiesPerWave : 0.8) * n));
+    var flag = !!(E.flagEvery && n % E.flagEvery === 0);
+    var elite = !!(E.eliteEvery && n % E.eliteEvery === 0 && known.eliteMonarch);
+    var enemies = [];
+    if (flag && known.banner) { enemies.push('banner'); count = Math.max(1, count - 1); }
+    for (var k = 0; k < count; k++) enemies.push(pick());
+    if (elite) enemies.unshift('eliteMonarch');
+
+    var hpM = 1 + (E.hpPerWave || 0) * (n - 1);
+    var arM = 1 + (E.armorPerWave || 0) * (n - 1);
+    var spM = Math.min(E.speedMaxMult || 1.35, 1 + (E.speedPerWave || 0) * (n - 1));
+    var first = n === 1;
+    return {
+      delay: first ? (E.firstDelay != null ? E.firstDelay : 18) : (E.waveDelay != null ? E.waveDelay : 20),
+      minGap: first ? 0 : (E.minGap != null ? E.minGap : 8),
+      hpTrigger: first ? 0 : (E.hpTrigger != null ? E.hpTrigger : 0.4),
+      stagger: flag ? Math.max(0.5, 1.1 - 0.015 * n) : Math.max(0.6, 2.2 - 0.05 * n),
+      flag: flag,
+      final: false,
+      boss: elite,
+      endless: true,
+      number: n,
+      enemies: enemies,
+      mult: { hp: hpM, armor: arM, speed: spM },
+      bossMult: { hp: hpM, armor: 1, speed: 1 }
+    };
+  }
+
+  BB.Stages = {
+    get: get,
+    kindOf: kindOf,
+    get campaign() { return campaign(); },
+    get specials() { return specials(); },
+    buildRules: buildRules,
+    classicRules: classicRules,
+    endlessWave: endlessWave,
+    scaleEnemy: scaleEnemy,
+    endlessId: endlessId,
+    _clone: clone,
+    _hash: hashStr
+  };
+})();

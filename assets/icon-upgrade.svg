@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 48 48">
+  <!-- Upgrade icon: original leafy green up-arrow with a sparkle. Bloom Brigade, CC0. -->
+  <g stroke="#1e2a1d" stroke-width="2.8" stroke-linejoin="round" stroke-linecap="round">
+    <path d="M24 4 L42 22 C43 23 42.5 25 41 25 L32 25 L32 41 C32 43 30.5 44 29 44 L19 44 C17.5 44 16 43 16 41 L16 25 L7 25 C5.5 25 5 23 6 22 Z" fill="#7be05a"/>
+    <path d="M24 4 L42 22 C43 23 42.5 25 41 25 L32 25 L32 41 C32 43 30.5 44 29 44 L25 44 C28 40 28 30 27 24 L36 24 Z" fill="#4fae3a" stroke="none"/>
+    <path d="M24 4 L42 22 C43 23 42.5 25 41 25 L32 25 L32 41 C32 43 30.5 44 29 44 L19 44 C17.5 44 16 43 16 41 L16 25 L7 25 C5.5 25 5 23 6 22 Z" fill="none"/>
+    <path d="M12 21 L23 10" fill="none" stroke="#e4ffc2" stroke-width="2.6"/>
+    <path d="M20 40 L20 32 C20 28 23 26 26 27" fill="none" stroke="#2f7d2c" stroke-width="2"/>
+    <path d="M40 34 L41.3 37.7 L45 39 L41.3 40.3 L40 44 L38.7 40.3 L35 39 L38.7 37.7 Z" fill="#fff6b0" stroke-width="1.4"/>
+  </g>
+</svg>
