@@ -10,36 +10,61 @@ All art, names and sounds are original (see `docs/asset-provenance.md`). There i
 ## Run
 
 Open `index.html` directly, or serve the folder (e.g. VS Code Live Server at `http://127.0.0.1:5500/index.html`).
+Served over http(s) the game is installable (web app manifest) and works offline (service worker, `sw.js`).
 
 ## Controls
 
 | Input | Action |
 |---|---|
-| Click a card, or press `1`–`6` | Pick a sprout |
+| Click a card, or press `1`–`8` | Pick a sprout |
 | Click a lawn tile | Plant it |
-| Click or hover a dew drop | Collect dew |
+| Arrow keys, then `Enter` / `Space` | Plant or dig without a mouse (keyboard tile cursor) |
+| Click or hover a dew drop, or press `C` | Collect dew (`C` collects every drop) |
 | `S` or the Dig button | Shovel (refunds half the cost) |
-| Right-click / `Esc` | Cancel selection |
+| Right-click / `Esc` | Cancel selection (or close a dialog) |
 | `Esc` / `P` | Pause |
+| `X` or the speed button | Toggle 1x / 2x speed |
 | `M` | Mute |
+
+## Game
+
+- **Campaign:** 12 stages in two areas. *Sunny Garden* (stages 1–6, ending with the Mire Monarch boss) and *Misty Marsh*
+  (stages 7–12), where fog hides the far side of the lawn until a Lumen Bulb lights it.
+- **Stars:** clear a stage for 1 star, keep every house guard for 2, and lose no sprout for 3. New stars pay bonus coins.
+- **Special stages:** Dusk Watch, Chokepoint, Banner Gauntlet and the twin-boss Glass Conservatory.
+- **Daily Challenge:** one stage, one twist and one seed per day, the same for everyone.
+- **Endless Survival:** see how many waves you can hold, then save a share card of the run.
+- **Meta:** coins buy sprout upgrades (3 tiers); daily tasks, milestones and 10 achievements pay coins; the Coin Garden grows coins over time.
+  Paid campaign replays are capped per day.
+- **Settings:** music and effect volume, screen shake, reduced motion, colorblind-friendly colours, save code export / import, reset.
+- **Almanac:** stats for every sprout and Gloomling you have met.
 
 ## Roster
 
-**Sprouts:** Dewbloom (makes dew), Pip Pod (shooter), Stonecap (blocker, 3 crack stages), Ember Gourd (3x3 burst after a fuse), Frost Thistle (slows walking and biting), Twin Pod (double shot).
+**Sprouts:** Dewbloom (makes dew), Pip Pod (shooter), Stonecap (blocker, 3 crack stages), Ember Gourd (3x3 burst after a fuse),
+Frost Thistle (slows walking and biting), Twin Pod (double shot), Lumen Bulb (lights fog, speeds up neighbouring shooters),
+Bramble Mat (ground thorns that Gloomlings walk over).
 
-**Gloomlings:** the basic Gloomling, Acorn-Cap (light armor that pops off), Pot-Helm (heavy metal armor), Hopper (leaps over the first sprout once), Banner Gloomling (leads the big swarms).
+**Gloomlings:** the basic Gloomling, Acorn-Cap (light armor that pops off), Pot-Helm (heavy metal armor), Hopper (leaps over the
+first sprout once), Banner Gloomling (leads the big swarms), Shield Gloomling (front shield that stops seeds), Splitter (bursts
+into two quick Droplings). Bosses: the Mire Monarch and the Elite Monarch.
 
 Each lane has one **Sweeper Beetle**, and that beetle is the lane's **house guard**: the first Gloomling to reach the house in a lane spends that lane's guard (the beetle intercepts), a second breach in the same lane ends the run, and a breach in another lane only costs that other lane's guard.
 
 ## Code layout
 
-See `docs/ARCHITECTURE.md`. In short:
-- `js/config.js`: layout, balance, waves
-- `js/game.js`: fixed-step simulation
-- `js/entities/`: sprout and Gloomling behaviour
-- `js/render.js`: world drawing
-- `js/hud.js`: HUD and overlays
-- `js/audio.js`: procedural sound effects
-- `js/main.js`: loop, high-DPI scaling, input
+See `docs/ARCHITECTURE.md` (engine) and `docs/META.md` (progression). In short:
+- `js/config.js`: layout and balance; `js/progression.js`: stages, rewards, upgrades, tasks, achievements
+- `js/game.js`: fixed-step simulation; `js/entities/`: sprout and Gloomling behaviour
+- `js/save.js`, `js/stages.js`, `js/meta.js`: save file, per-match rules, coins and unlocks
+- `js/render.js` (+ `render-lawn.js`, `render-actors.js`): world drawing
+- `js/hud.js` (canvas HUD) and `js/hud-menu.js` (menu, dialogs and result screens)
+- `js/audio.js`: procedural sound effects and music
+- `js/main.js`: loop, high-DPI scaling, input, service worker
 
-Tests: `node --test tests/`
+## Tests
+
+- `node --test tests/`: headless simulation, meta and feature tests (no dependencies).
+- `npm install && npx playwright install chromium && npm run test:browser`: browser smoke test at three screen sizes.
+
+Both run in CI (`.github/workflows/ci.yml`). A full project review with a checklist is in `docs/INSPECTION_REPORT.md`.

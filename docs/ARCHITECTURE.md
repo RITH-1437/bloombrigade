@@ -15,12 +15,14 @@ Write ES2017 or older: `const`/`let`, arrow functions and classes are OK. No `im
 | Lead | `js/config.js` (balance, layout, waves; read-only for everyone else), this document |
 | A: Core | `js/util.js`, `js/game.js`, `js/main.js` |
 | B: Roster | `js/entities/defenders.js`, `js/entities/enemies.js`, `js/entities/projectiles.js` |
-| C: Art/Render | `assets/*.svg`, `js/assets.js`, `js/render.js`, `docs/asset-provenance.md` |
-| D: UI | `index.html`, `css/style.css`, `js/hud.js`, `js/audio.js` |
-| E: QA | `tests/**` (and small, clearly-reported fixes anywhere after integration) |
+| C: Art/Render | `assets/*.svg`, `js/assets.js`, `js/render.js`, `js/render-lawn.js`, `js/render-actors.js`, `docs/asset-provenance.md` |
+| D: UI | `index.html`, `css/style.css`, `js/hud.js`, `js/hud-menu.js`, `js/audio.js`, `manifest.webmanifest`, `sw.js` |
+| E: QA | `tests/**` (Node suite + `tests/browser/smoke.mjs`), `.github/workflows/ci.yml` (and small, clearly-reported fixes anywhere after integration) |
 
 Script load order in `index.html` (fixed):
-`config.js, util.js, assets.js, audio.js, entities/projectiles.js, entities/defenders.js, entities/enemies.js, game.js, render.js, hud.js, main.js`
+`config.js, progression.js, util.js, save.js, stages.js, meta.js, assets.js, audio.js, entities/projectiles.js,
+entities/defenders.js, entities/enemies.js, game.js, render.js, render-lawn.js, render-actors.js, hud.js, hud-menu.js, main.js`
+(`docs/META.md` adds the progression modules; `tests/features.test.js` checks this order and that `sw.js` precaches every script.)
 
 **`util.js`, `game.js` and `entities/*.js` must not touch the DOM, `window.document` or canvas.** They must run headless in Node
 with `global.window = global` (the QA lane runs them that way). They may read `window.BB`.
@@ -171,6 +173,12 @@ const r = new BB.Renderer();  r.render(ctx, game, alpha)   // draws the WORLD on
 Required asset keys (`assets/<key>.svg`), shared with the HUD:
 `def-dewbloom, def-pipPod, def-stonecap, def-stonecap-1, def-stonecap-2, def-emberGourd, def-frostThistle, def-twinPod,
 en-gloomling, en-hopper, en-banner, armor-cap, armor-pot, proj-seed, proj-frost, pickup-dew, sweeper, icon-shovel, favicon`
+(plus the progression and Misty Marsh keys listed in `js/assets.js`: `def-lumenBulb, def-brambleMat, en-splitter, en-dropling, armor-shield`, ...)
+- **File split:** `render.js` is the core (render loop, sprite helpers, shared constants exported as `BB._renderKit`);
+  `render-lawn.js` draws background, rule tiles, ambient motes, decals, hover, dusk, house guards and fog;
+  `render-actors.js` draws sweepers, sprouts, Gloomlings and bosses, projectiles, pickups and fx. Both add `Renderer.prototype` methods.
+- **Settings:** shake is skipped when `BB.Meta.setting('shake')` is off or `reducedMotion` is on; ambient motes and fog drift stop under
+  reduced motion; `colorblind` swaps red/green hover and warning colours for orange/blue.
 - The lawn background, house edge and checkerboard tiles are drawn procedurally (or cached once in an offscreen canvas).
 - Draw order: background → decals → hover/placement preview (ghost sprite, green or red tint; red X with the shovel) →
   sweepers → per row top to bottom: defenders, then enemies (so lower rows overlap upper ones) → projectiles → pickups → fx.
@@ -184,12 +192,15 @@ en-gloomling, en-hopper, en-banner, armor-cap, armor-pot, proj-seed, proj-frost,
 ```
 const hud = new BB.Hud(game);
 hud.render(ctx, game)            // draws the HUD band in logical coords (after the world, no shake)
-hud.hitTest(x, y) -> null | {type:'card', id} | {type:'shovel'} | {type:'pause'} | {type:'mute'}
+hud.hitTest(x, y) -> null | {type:'card', id} | {type:'shovel'} | {type:'pause'} | {type:'mute'} | {type:'fullscreen'} | {type:'speed'}
+hud.closeModal() -> bool         // closes the Settings / Almanac dialog if one is open
 BB.Audio.init()                  // lazily creates the AudioContext on first user gesture
 BB.Audio.attach(game)            // subscribes to game events and plays procedural WebAudio SFX
 BB.Audio.setMuted(bool) / BB.Audio.isMuted()
 ```
-- HUD: dew counter (icon + number, centered at `DEW_COUNTER_POS`), 6 seed cards in `CARD_ORDER` with the `def-*` icon, cost,
+- **File split:** `hud.js` is the canvas HUD band (+ constructor and public API); `hud-menu.js` adds the DOM overlay methods
+  (menu hub, pause, results, Settings / Almanac dialogs, Endless share card). Shared helpers travel on `BB._hudKit`.
+- HUD: dew counter (icon + number, centered at `DEW_COUNTER_POS`), up to 8 seed cards (cards narrow past 6) with the `def-*` icon, cost,
   and hotkey; unaffordable cards dimmed; a cooldown sweep overlay. The selected card is raised and highlighted. A shovel
   button, a pause button and a mute button. A wave progress bar at top-right with flag markers at `game.wave.flagsAt`. A
   'A big swarm is coming!' or 'Final swarm!' banner while `wave.flagWarnT > 0`. A short 'denied' shake on the card or the
@@ -209,6 +220,11 @@ BB.Audio.setMuted(bool) / BB.Audio.isMuted()
 - Pointer mapping: client → logical via getBoundingClientRect / scale. On pointerdown, in this order: HUD hitTest (card
   toggles selection, shovel toggles, pause, mute) → `tryCollectAt` (pickups win over lawn) → lawn cell: shovel → `tryShovel`,
   card → `tryPlace` (keep the selection when it fails; clear it after a successful place) → otherwise clear the selection.
-  Right-click or Esc cancels the selection. Esc or P with nothing selected toggles pause. Keys 1-6 pick cards, S picks the
-  shovel, M mutes. Hovering a pickup also collects it (forgiving input). Update `game.hover` on pointermove.
-- Pause automatically when the tab is hidden (`visibilitychange`).
+  Right-click or Esc cancels the selection (Esc closes an open dialog first). Esc or P with nothing selected toggles pause.
+  Keys 1-8 pick cards, S picks the shovel, M mutes, X toggles 1x/2x speed, C collects every dew drop. Arrow keys move a
+  keyboard tile cursor and Enter / Space plants or digs there. Hovering a pickup also collects it (forgiving input).
+  Update `game.hover` on pointermove.
+- Pause automatically when the tab is hidden (`visibilitychange`) or the window loses focus (`blur`).
+- Accessibility: the canvas has `role="application"`, a screen-reader help paragraph (`#sr-help`) and a polite live region
+  (`#sr-status`) that the HUD uses for toasts and achievements.
+- PWA: on http(s) `main.js` registers `sw.js` (network-first for code, cache-first for art; bump `VERSION` when art changes).

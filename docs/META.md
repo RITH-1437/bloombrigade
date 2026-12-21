@@ -6,7 +6,7 @@ Every name and every piece of art must be original.
 
 ## Script order (index.html)
 `config.js, progression.js, util.js, save.js, stages.js, meta.js, assets.js, audio.js, entities/projectiles.js,
-entities/defenders.js, entities/enemies.js, game.js, render.js, hud.js, main.js`
+entities/defenders.js, entities/enemies.js, game.js, render.js, render-lawn.js, render-actors.js, hud.js, hud-menu.js, main.js`
 `save.js`, `stages.js` and `meta.js` must load in Node with `global.window = global` and no other setup. `localStorage` may be missing
 there; if so, `BB.Save` keeps its data in memory only.
 
@@ -16,8 +16,8 @@ there; if so, `BB.Save` keeps its data in memory only.
 | Lead | `js/config.js`, `js/progression.js`, docs |
 | A: Core/Meta | `js/save.js` (new), `js/stages.js` (new), `js/meta.js` (new), `js/game.js`, `js/main.js` |
 | B: Roster | `js/entities/*.js` |
-| C: Art/Render | `assets/*.svg` (new ones), `js/assets.js`, `js/render.js`, `docs/asset-provenance.md` |
-| D: UI | `index.html`, `css/style.css`, `js/hud.js`, `js/audio.js` |
+| C: Art/Render | `assets/*.svg` (new ones), `js/assets.js`, `js/render*.js`, `docs/asset-provenance.md` |
+| D: UI | `index.html`, `css/style.css`, `js/hud.js`, `js/hud-menu.js`, `js/audio.js` |
 | E: QA | `tests/**`, plus small, clearly reported fixes after the parts are merged |
 
 ## Currency separation (invariant)
@@ -39,17 +39,26 @@ Schema, version 1:
 ```
 { version: 1,
   coins: int >= 0,
-  upgrades: { dewbloom: 0..3, pipPod, stonecap, emberGourd, frostThistle, twinPod },
+  upgrades: { dewbloom: 0..3, pipPod, stonecap, emberGourd, frostThistle, twinPod, lumenBulb, brambleMat },
   stageProgress: { cleared: { [campaignId]: true }, best: { [stageId]: { time } } },
   specialClears: { [specialId]: int },               // times cleared
   unlockedSprouts: [ids]                              // starts ['dewbloom','pipPod']; grows on campaign first clears
   tasks: { day: 'YYYY-MM-DD', daily: [{id, progress, claimed}], milestones: { [id]: {claimed} } },
-  counters: { monarchKills, gardenHarvests, endlessWavesBest, campaignCleared, specialsCleared, maxTier },  // lifetime values for milestones
+  counters: { monarchKills, gardenHarvests, endlessWavesBest, campaignCleared, specialsCleared, maxTier, dailyWins },  // lifetime values
   coinGarden: { plots: [ { plantedAt: ms|null } x PLOTS ] },
   endlessBest: [ { time, waves, date } ]  (sorted by waves desc, then time desc; max PROG.ENDLESS.bestKeep),
   refunds: { day: 'YYYY-MM-DD', used: int },
   rewardedRuns: [runId strings] (keep the last 50),
-  settings: { muted: bool } }
+  stars: { [stageId]: 1..3 },                        // best stars per campaign / special stage
+  replays: { day: 'YYYY-MM-DD', paid: int },          // paid campaign replays today (cap: REWARDS.replayDailyCap)
+  achievements: { [id]: 'YYYY-MM-DD' },               // when each was earned
+  daily: { day, won: bool, bestTime },                // today's Daily Challenge
+  settings: { muted, musicVol 0..1, sfxVol 0..1, shake, reducedMotion, colorblind } }
+```
+Every new field is optional on load: the sanitizer fills defaults, so older saves keep working.
+```
+BB.Save.replace(obj)          // sanitize + write a whole save (save-code import)
+BB.Save.watch(onChange) -> unwatch   // 'storage' events: another tab changed the save; reload it and call onChange
 ```
 The HUD and audio code may keep reading and writing `localStorage['bb.muted']` as well; `BB.Meta.setMuted(b)` keeps the two in sync.
 
@@ -74,7 +83,11 @@ rules = {
   lanesOpen: [bool x ROWS],        // default all true; no enemy spawns in a closed lane, and nothing can be planted there
   blocked: [[row, col], ...],      // tiles where nothing can be planted
   skyDew: { first, min, max, maxActive },
+  skyDew: { first, min, max, maxActive, value },   // value: dew per sky drop (stage skyDewValue, else CFG.SKY_DEW_VALUE = 10)
   dusk: bool,                      // renderer darkens the lawn
+  fog: null | { fromCol },         // Misty Marsh: columns >= fromCol are hidden unless a Lumen Bulb lights them (game.isFogged(row, col))
+  startDew: int,                   // starting dew (Daily 'rich' twist raises it)
+  daily: null | { day, modifier }, // set by BB.Stages.applyDaily for a Daily Challenge run
   boss: null | 'monarch' | 'eliteMonarch',
   upgrades: { [defId]: tier }      // for display only
 }
@@ -85,7 +98,8 @@ with `fromWave <= w`, using a seeded RNG. Every `flagEvery`-th wave is a flag wa
 `eliteMonarch` (with Endless hp scaling).
 
 ## `BB.Game` changes (Lane A)
-- `start(opts)`, where `opts = {stageId}`. With no opts or no stageId it uses the 'classic' rules: every sprout, `CFG.WAVES`, upgrades ignored.
+- `start(opts)`, where `opts = {stageId, seed?, daily?}`. Each match is seeded (`opts.seed`, else a hash of the stage id, varied per run when
+  `game.varySeeds` is on, as in the browser); the seed is in the report so a run can be replayed exactly. `opts.daily` applies the Daily twist. With no opts or no stageId it uses the 'classic' rules: every sprout, `CFG.WAVES`, upgrades ignored.
   It calls `BB.Stages.buildRules(stageId, BB.Save.data)`, assigns a new `runId` (`Date.now().toString(36) + random`), and emits 'start' {rules}.
 - `game.rules` is always set; before any start it holds the classic rules, so the MENU board can render.
 - Cards: only the ids in `rules.cardOrder` exist in `game.cards`, using costs and cooldowns from `rules.defenders`.
@@ -102,7 +116,8 @@ with `fromWave <= w`, using a seeded RNG. Every `flagEvery`-th wave is a flag wa
 - **'matchEnd' {report}:** emitted once, just BEFORE 'win' or 'lose'. A match quit through `toMenu()` or `restart()` does NOT emit it.
   ```
   report = { runId, mode, stageId, level, won, time, wavesSurvived, kills, planted, shoveled,
-             dewFromDewbloom, sweepersUsed, bossKills: {monarch, eliteMonarch} }
+             dewFromDewbloom, sweepersUsed, bossKills: {monarch, eliteMonarch},
+             seed, sproutsLost, plantedTypes: {defId: count}, daily: 'YYYY-MM-DD' | null }
   ```
 
 ## `BB.Meta` (Lane A, js/meta.js): every coin rule, DOM-free
@@ -129,7 +144,24 @@ BB.Meta.endlessBest() -> [{ time, waves, date }]
 BB.Meta.lastResult -> null | { runId, mode, stageId, stageName, won, coinsEarned, breakdown:[{label, coins}], newSprout|null,
                                 newlyUnlockedStages:[ids], newBest: bool (endless), time, waves, nextStageId }
 BB.Meta.setMuted(b) / BB.Meta.isMuted()
+BB.Meta.settings() / setting(k) / setSetting(k, v)   // volumes, shake, reducedMotion, colorblind (validated, saved, applied to BB.Audio)
+BB.Meta.exportCode() -> 'BB1.<base64url>.<checksum>'; BB.Meta.importCode(code) -> { ok, reason: 'format' | 'checksum' }
+BB.Meta.resetSave()                                   // backs the old save up to 'bb.save.bak', keeps the mute setting
+BB.Meta.replaysLeft(now?) -> { left, cap }
+BB.Meta.daily(now?) -> { day, stageId, stageName, modifier: {id, name, desc}, reward, open, won, bestTime, requiresName }
+BB.Meta.dailyStartOptions(now?) -> { stageId, seed, daily: {day, modifier} } | null
+BB.Meta.achievements() -> [{ id, title, desc, reward, unlocked }];  BB.Meta.takeAchievements() -> ids earned since the last call
 ```
+- **Stars** (`starsFor(report)`): 1 for a clear, +1 when no house guard was used (`sweepersUsed === 0`), +1 when, in addition, no sprout was
+  lost (`sproutsLost === 0`). Each new star pays `REWARDS.starBonus`. `lastResult.stars` / `bestStars`; `stageList()` entries carry `stars`.
+- **Replay cap:** paid campaign replays are limited to `REWARDS.replayDailyCap` per local day; later replays pay nothing (stars still count).
+- **Daily Challenge** (`PROG.DAILY_CHALLENGE`): the day picks a stage from the pool (stepping back while it is locked), a twist
+  (tough / fast / dry / rich / fog) and a seed, the same for everyone. A win pays once per day, never clears stages, and adds `dailyWins`.
+- **Achievements** (`PROG.ACHIEVEMENTS`): checked on every report and after upgrades, harvests and claims; each pays once.
+- **Cross-tab sync:** `init()` watches the save; a change from another tab reloads it and emits `change` {what: 'sync'}.
+- **Misty Marsh** (area 2, c7-c12, `PROG.AREAS`): fog, Lumen Bulb (lights tiles, speeds up neighbouring shooters), Bramble Mat
+  (ground thorns, cannot be bitten), Shield Gloomling (front shield; blasts and thorns go around it), Splitter (bursts into two Droplings).
+- **Specials:** Dusk Watch sky dew is worth 25, Glass Conservatory 15 (`skyDewValue` on the stage).
 Applying a report (once per runId; a runId already in `rewardedRuns` is ignored):
 - **Campaign win:** the first clear marks the stage cleared, pays `REWARDS.campaignFirst[level]`, and adds `stage.unlocks` to `unlockedSprouts`
   (as `newSprout`). Replays pay `floor(first × replayFraction / 5) × 5`.
@@ -180,12 +212,16 @@ Applying a report (once per runId; a runId already in `rewardedRuns` is ignored)
 
 ## UI (Lane D)
 - **Menu hub** (overlay, MENU state), inside the same wooden panel aesthetic:
-  - **Top bar:** Coins (coin icon + number), Stage progress ("Stage 3/6"), How to play, Sound.
+  - **Top bar:** Coins (coin icon + number), Stage progress ("Stage 8/12"), How to play, Almanac, Settings, Sound.
+  - **Settings dialog:** music / effects volume, screen shake, reduced motion, colorblind palette, save code copy / load, reset with confirm.
+  - **Almanac dialog:** every sprout and Gloomling with base stats; locked ones show "???" until unlocked or met.
   - **Main CTA:** ▶ Play, labelled "Continue: Stage N · Name" (calls `game.start(BB.Meta.startOptions(BB.Meta.nextStageId()))`).
   - **Tabs:** Stages · Upgrades · Tasks · Coin Garden. The Endless Survival button sits in the Stages tab, with the best run shown beside it.
   - **Stages tab:**
     - campaign stage cards: number, name, cleared check, lock with "Clear Stage N first", sprouts icons, a "New:" enemy icon, and a boss badge on the final stage;
     - special stage cards with badges (Low dew / Split lanes / Boss rush);
+    - campaign grouped by area (Sunny Garden, Misty Marsh) with stars on cleared stages and a "paid replays today" hint;
+    - the Daily Challenge card (stage, twist, reward, won today);
     - the Endless card.
   - **Upgrades tab:** 6 sprout cards showing art, tier pips (0–3), the current and next effect labels, and a Buy button with the coin cost
     (disabled with a reason when locked, maxed or short of coins). Also a "Refund all (free once a day)" button with a confirm step.
