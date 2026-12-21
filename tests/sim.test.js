@@ -520,10 +520,12 @@ test('sky-sun spawns strictly once every 3-4s with active cap and decoupled plan
   assert.ok(plantAdded >= 1, 'dewbloom production must remain decoupled from sky cap');
 });
 
-test('dewbloom phases out for 3-4s, reserves tile, releases zombie bite lock, and pauses cleanly', () => {
+test('optional dewbloom phase-out (phaseOut: true) lasts 3-4s, reserves tile, releases bite lock, pauses cleanly', () => {
   const g = newGame();
   noWaves(g);
   g.dew = 500; readyAll(g);
+  // Off by default since the playtest report; the mechanic stays available behind def.phaseOut.
+  g.rules.defenders.dewbloom = Object.assign({}, g._defStats('dewbloom'), { phaseOut: true });
   assert.ok(g.tryPlace(2, 3, 'dewbloom'));
   const d = g.grid[2][3];
   const e = g.spawnEnemy('gloomling', 2);

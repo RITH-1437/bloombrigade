@@ -14,7 +14,7 @@
  *    deterministic regardless of what the player does or what game.rng is used for elsewhere.
  *  - pickups additionally carry: source:'sky'|'plant', alpha (0..1 fade over the last 2s of ttl), dead.
  *  - Sweeper: kills every living enemy in its lane with e.x < s.x + 40 (overlapping or already passed).
- *  - canPlace may also return reason 'unknown' for an unknown defender id.
+ *  - canPlace may also return reason 'unknown' for an unknown defender id, and 'enemy' when a Gloomling stands on the tile.
  *  - Extra event: 'ready' is emitted by main.js after boot (not by Game).
  *
  * Progression (docs/META.md):
@@ -433,9 +433,23 @@
       if (!this.laneOpen(row)) return { ok: false, reason: 'closed' };
       if (this.isBlocked(row, col)) return { ok: false, reason: 'blocked' };
       if (this.grid[row][col]) return { ok: false, reason: 'occupied' };
+      // A Gloomling standing on the tile blocks planting (no dew or cooldown is spent). Sprouts that are meant to go
+      // under Gloomlings (Ember Gourd's blast, Bramble Mat's ground thorns) set plantUnderFoes and skip this check.
+      if (!def.plantUnderFoes && this.enemyOnTile(row, col)) return { ok: false, reason: 'enemy' };
       if (this.dew < def.cost) return { ok: false, reason: 'dew' };
       if (card.cooldownLeft > 0) return { ok: false, reason: 'cooldown' };
       return { ok: true, reason: '' };
+    }
+
+    /** The first living Gloomling whose position is inside tile (row, col), or null. */
+    enemyOnTile(row, col) {
+      var C = BB.CFG, x0 = C.LAWN_X + col * C.TILE_W, x1 = x0 + C.TILE_W;
+      for (var i = 0; i < this.enemies.length; i++) {
+        var e = this.enemies[i];
+        if (!e || e.dead || e.state === 'DYING' || e.row !== row) continue;
+        if (e.x >= x0 && e.x < x1) return e;
+      }
+      return null;
     }
 
     tryPlace(row, col, defId) {
