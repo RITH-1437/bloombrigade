@@ -186,6 +186,22 @@
     }
   }
 
+  /** Splitter Gloomling: bursts into smaller Droplings when popped (not when a sweeper flattens it). */
+  function split(e, game, source) {
+    var def = statsFor(e.type, game);
+    if (!def || !def.splitInto || source === 'sweeper' || !game || !game.spawnEnemy) return;
+    var n = def.splitCount || 2;
+    for (var i = 0; i < n; i++) {
+      var x = e.x + (i - (n - 1) / 2) * 34 + 10;
+      var opts = { x: x };
+      if (e.waveMult) opts.mult = e.waveMult;
+      var s = game.spawnEnemy(def.splitInto, e.row, opts);
+      if (s) { s.x = x; s.revealT = 0.18; }
+    }
+    fx(game, { type: 'summon', x: e.x, y: e.y, life: 0.5, row: e.row });
+    emit(game, 'split', { enemy: e, type: def.splitInto, count: n });
+  }
+
   /* ------------------------------------------------------------------ module */
 
   var Enemies = {
@@ -198,7 +214,8 @@
         id: uid(), kind: 'enemy', type: type, row: row, stats: def,
         x: (opts && typeof opts.x === 'number') ? opts.x : C.ENEMY_SPAWN_X, y: BB.util.rowY(row),
         hp: def.hp, maxHp: def.hp,
-        armor: def.armor ? { kind: def.armor.kind, hp: def.armor.hp, maxHp: def.armor.hp, metallic: !!def.armor.metallic } : null,
+        armor: def.armor ? { kind: def.armor.kind, hp: def.armor.hp, maxHp: def.armor.hp, metallic: !!def.armor.metallic,
+                             frontOnly: !!def.armor.frontOnly } : null,
         speed: def.speed,
         state: 'WALKING',
         actionState: 'REVEAL',
@@ -316,11 +333,13 @@
       var def = statsFor(e.type, game) || {};
       var metallic = !!(e.armor && (e.armor.kind === 'pot' || e.armor.metallic));
       var slowBlocked = !!(e.armor && def.slowImmuneWhileArmored);
+      // A front shield (Shield Gloomling) stops seeds, but blasts and thorns go around it and hit the body.
+      var aroundShield = !!(e.armor && e.armor.frontOnly && (opts.bypassShield || opts.source === 'explosion'));
       e.flash = C.HIT_FLASH;
       e.hitJitterT = HIT_JITTER_TIME;
       if (e.state !== 'DYING') e.actionState = 'HIT';
       var rest = amount, dealt = 0;
-      if (e.armor) {
+      if (e.armor && !aroundShield) {
         var absorbed = Math.min(e.armor.hp, rest);
         e.armor.hp -= absorbed;
         rest -= absorbed;
@@ -396,6 +415,7 @@
         }
       }
       emit(game, 'enemyDie', { enemy: e, source: source || 'unknown' });
+      split(e, game, source);
       if (e.boss) emit(game, 'bossDefeated', { enemy: e, type: e.type, source: source || 'unknown' });
     }
   };

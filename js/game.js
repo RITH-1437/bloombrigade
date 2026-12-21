@@ -153,6 +153,19 @@
       return !!(this._blockedSet && this._blockedSet[row + ',' + col]);
     }
 
+    /** Fog (Misty Marsh): is this tile hidden? Columns >= rules.fog.fromCol are, unless a Lumen Bulb lights them. */
+    isFogged(row, col) {
+      var fog = this.rules && this.rules.fog;
+      if (!fog || col < fog.fromCol) return false;
+      for (var i = 0; i < this.defenders.length; i++) {
+        var d = this.defenders[i];
+        if (d.dead || d.type !== 'lumenBulb') continue;
+        var st = this._defStats('lumenBulb'), r = st && st.lightRadius != null ? st.lightRadius : 1;
+        if (Math.abs(d.row - row) <= r && Math.abs(d.col - col) <= r) return false;
+      }
+      return true;
+    }
+
     /* ------------------------------------------------------------------ house guards */
 
     /**
@@ -184,7 +197,7 @@
     _reset() {
       var C = BB.CFG, U = BB.util, r, c;
       this.time = 0;
-      this.dew = C.START_DEW;
+      this.dew = this.rules && typeof this.rules.startDew === 'number' ? this.rules.startDew : C.START_DEW;
       var seed = (this.seed >>> 0) || C.RNG_SEED;
       this.rng = U.makeRng(seed);
       this._waveRng = U.makeRng((seed ^ 0x5bd1e995) >>> 0);
@@ -234,7 +247,8 @@
       this._shakeDur = 0;
       this.stats = {
         kills: 0, planted: 0, dewCollected: 0, shoveled: 0, time: 0,
-        dewFromDewbloom: 0, sweepersUsed: 0, bossKills: { monarch: 0, eliteMonarch: 0 }, wavesSurvived: 0
+        dewFromDewbloom: 0, sweepersUsed: 0, bossKills: { monarch: 0, eliteMonarch: 0 }, wavesSurvived: 0,
+        sproutsLost: 0, plantedTypes: {}
       };
       this.lostRow = -1;
 
@@ -293,7 +307,10 @@
       this._startOpts = stageId ? { stageId: stageId } : null;
       if (stageId && fixedSeed != null) this._startOpts.seed = fixedSeed;
       this.rules = buildRules(stageId);
-      if (opts && opts.daily) this.rules.daily = opts.daily;
+      if (opts && opts.daily && BB.Stages && typeof BB.Stages.applyDaily === 'function') {
+        BB.Stages.applyDaily(this.rules, opts.daily.modifier, opts.daily.day);
+        if (this._startOpts) this._startOpts.daily = opts.daily;
+      }
       this.seed = fixedSeed != null ? fixedSeed : this._pickSeed(stageId);
       this.runId = newRunId();
       this._matchEnded = false;
@@ -331,7 +348,8 @@
       var s = this.stats, bk = s.bossKills || {};
       return {
         runId: this.runId, mode: this.rules.mode, stageId: this.rules.stageId, level: this.rules.level, won: !!won,
-        seed: this.seed >>> 0, daily: this.rules.daily || null,
+        seed: this.seed >>> 0, daily: this.rules.daily ? this.rules.daily.day : null,
+        sproutsLost: s.sproutsLost | 0, plantedTypes: Object.assign({}, s.plantedTypes || {}),
         time: this.time, wavesSurvived: s.wavesSurvived | 0, kills: s.kills | 0, planted: s.planted | 0,
         shoveled: s.shoveled | 0, dewFromDewbloom: s.dewFromDewbloom | 0, sweepersUsed: s.sweepersUsed | 0,
         bossKills: { monarch: bk.monarch | 0, eliteMonarch: bk.eliteMonarch | 0 }
@@ -448,6 +466,7 @@
       this.grid[row][col] = d;
       this.defenders.push(d);
       this.stats.planted++;
+      this.stats.plantedTypes[defId] = (this.stats.plantedTypes[defId] || 0) + 1;
       this.emit('plant', { def: d, row: row, col: col, id: defId });
       return true;
     }

@@ -7,7 +7,17 @@
   var BB = (window.BB = window.BB || {});
 
   var G = 'gloomling', CAP = 'capped', POT = 'potted', HOP = 'hopper', BAN = 'banner',
+      SHD = 'shielded', SPL = 'splitter', DROP = 'dropling',
       MON = 'monarch', ELITE = 'eliteMonarch';
+  var AREA1 = ['dewbloom', 'pipPod', 'stonecap', 'frostThistle', 'emberGourd', 'twinPod'];
+
+  /** One wave entry (same format as CFG.WAVES): W(delay, minGap, hpTrigger, stagger, enemies, {flag, final, boss}). */
+  function W(delay, minGap, hpTrigger, stagger, enemies, flags) {
+    var w = { delay: delay, minGap: minGap, hpTrigger: hpTrigger, stagger: stagger };
+    if (flags) for (var k in flags) if (flags[k]) w[k] = true;
+    w.enemies = enemies;
+    return w;
+  }
 
   BB.PROG = {
     SAVE_KEY: 'bb.save',
@@ -22,56 +32,127 @@
       { id: 'c1', name: 'Green Lawn', level: 1, sprouts: ['dewbloom', 'pipPod'], unlocks: 'stonecap',
         enemies: [G],
         waves: [
-          { delay: 20, minGap: 0,  hpTrigger: 0,   stagger: 0,   enemies: [G] },
-          { delay: 24, minGap: 12, hpTrigger: 0.4, stagger: 3.0, enemies: [G, G] },
-          { delay: 24, minGap: 12, hpTrigger: 0.3, stagger: 1.6, flag: true, final: true, enemies: [G, G, G, G] }
+          W(20, 0, 0, 0, [G]),
+          W(24, 12, 0.4, 3.0, [G, G]),
+          W(24, 12, 0.3, 1.6, [G, G, G, G], { flag: true, final: true })
         ] },
       { id: 'c2', name: 'Garden Gate', level: 2, sprouts: ['dewbloom', 'pipPod', 'stonecap'], unlocks: 'frostThistle',
         enemies: [G, CAP],
         waves: [
-          { delay: 20, minGap: 0,  hpTrigger: 0,   stagger: 0,   enemies: [G] },
-          { delay: 22, minGap: 10, hpTrigger: 0.4, stagger: 2.5, enemies: [G, CAP] },
-          { delay: 22, minGap: 10, hpTrigger: 0.4, stagger: 2.0, enemies: [G, G, CAP] },
-          { delay: 24, minGap: 12, hpTrigger: 0.3, stagger: 1.2, flag: true, final: true, enemies: [G, CAP, G, CAP, G] }
+          W(20, 0, 0, 0, [G]),
+          W(22, 10, 0.4, 2.5, [G, CAP]),
+          W(22, 10, 0.4, 2.0, [G, G, CAP]),
+          W(24, 12, 0.3, 1.2, [G, CAP, G, CAP, G], { flag: true, final: true })
         ] },
       { id: 'c3', name: 'Mossy Rows', level: 3, sprouts: ['dewbloom', 'pipPod', 'stonecap', 'frostThistle'], unlocks: 'emberGourd',
         enemies: [G, CAP, BAN],
         waves: [
-          { delay: 20, minGap: 0,  hpTrigger: 0,   stagger: 2.0, enemies: [G, G] },
-          { delay: 22, minGap: 10, hpTrigger: 0.4, stagger: 2.0, enemies: [CAP, G] },
-          { delay: 22, minGap: 10, hpTrigger: 0.4, stagger: 1.8, enemies: [G, CAP, G] },
-          { delay: 22, minGap: 10, hpTrigger: 0.4, stagger: 1.6, enemies: [CAP, CAP, G] },
-          { delay: 26, minGap: 12, hpTrigger: 0.3, stagger: 0.9, flag: true, final: true, enemies: [BAN, G, CAP, G, CAP, G] }
+          W(20, 0, 0, 2.0, [G, G]),
+          W(22, 10, 0.4, 2.0, [CAP, G]),
+          W(22, 10, 0.4, 1.8, [G, CAP, G]),
+          W(22, 10, 0.4, 1.6, [CAP, CAP, G]),
+          W(26, 12, 0.3, 0.9, [BAN, G, CAP, G, CAP, G], { flag: true, final: true })
         ] },
       { id: 'c4', name: 'Puddle Path', level: 4, sprouts: ['dewbloom', 'pipPod', 'stonecap', 'frostThistle', 'emberGourd'], unlocks: 'twinPod',
         enemies: [G, CAP, BAN, HOP],
         waves: [
-          { delay: 20, minGap: 0,  hpTrigger: 0,   stagger: 2.0, enemies: [G, HOP] },
-          { delay: 22, minGap: 10, hpTrigger: 0.4, stagger: 1.8, enemies: [CAP, G, G] },
-          { delay: 22, minGap: 10, hpTrigger: 0.4, stagger: 1.6, enemies: [HOP, CAP, G] },
-          { delay: 22, minGap: 10, hpTrigger: 0.4, stagger: 1.5, enemies: [G, CAP, HOP, G] },
-          { delay: 26, minGap: 12, hpTrigger: 0.3, stagger: 0.8, flag: true, final: true, enemies: [BAN, CAP, HOP, G, CAP, G, HOP] }
+          W(20, 0, 0, 2.0, [G, HOP]),
+          W(22, 10, 0.4, 1.8, [CAP, G, G]),
+          W(22, 10, 0.4, 1.6, [HOP, CAP, G]),
+          W(22, 10, 0.4, 1.5, [G, CAP, HOP, G]),
+          W(26, 12, 0.3, 0.8, [BAN, CAP, HOP, G, CAP, G, HOP], { flag: true, final: true })
         ] },
       { id: 'c5', name: 'Thorny Hedge', level: 5, sprouts: ['dewbloom', 'pipPod', 'stonecap', 'frostThistle', 'emberGourd', 'twinPod'], unlocks: null,
         enemies: [G, CAP, BAN, HOP, POT],
         waves: [
-          { delay: 20, minGap: 0,  hpTrigger: 0,   stagger: 2.0, enemies: [G, CAP] },
-          { delay: 22, minGap: 10, hpTrigger: 0.4, stagger: 2.0, enemies: [POT, G] },
-          { delay: 22, minGap: 10, hpTrigger: 0.4, stagger: 1.6, enemies: [HOP, CAP, G] },
-          { delay: 22, minGap: 10, hpTrigger: 0.4, stagger: 1.4, enemies: [POT, CAP, G, HOP] },
-          { delay: 26, minGap: 12, hpTrigger: 0.3, stagger: 0.8, flag: true, final: true, enemies: [BAN, POT, CAP, HOP, G, CAP, G, POT] }
+          W(20, 0, 0, 2.0, [G, CAP]),
+          W(22, 10, 0.4, 2.0, [POT, G]),
+          W(22, 10, 0.4, 1.6, [HOP, CAP, G]),
+          W(22, 10, 0.4, 1.4, [POT, CAP, G, HOP]),
+          W(26, 12, 0.3, 0.8, [BAN, POT, CAP, HOP, G, CAP, G, POT], { flag: true, final: true })
         ] },
       { id: 'c6', name: 'Mire Throne', level: 6, final: true, boss: MON,
-        sprouts: ['dewbloom', 'pipPod', 'stonecap', 'frostThistle', 'emberGourd', 'twinPod'], unlocks: null,
+        sprouts: ['dewbloom', 'pipPod', 'stonecap', 'frostThistle', 'emberGourd', 'twinPod'], unlocks: 'lumenBulb',
         enemies: [G, CAP, BAN, HOP, POT, MON],
         waves: [
-          { delay: 20, minGap: 0,  hpTrigger: 0,   stagger: 1.8, enemies: [CAP, G, HOP] },
-          { delay: 22, minGap: 10, hpTrigger: 0.4, stagger: 1.6, enemies: [POT, G, CAP] },
-          { delay: 24, minGap: 12, hpTrigger: 0.35, stagger: 0.9, flag: true, enemies: [BAN, G, CAP, HOP, G, POT] },
-          { delay: 22, minGap: 10, hpTrigger: 0.4, stagger: 1.4, enemies: [CAP, POT, HOP, G, CAP] },
-          { delay: 30, minGap: 14, hpTrigger: 0.3, stagger: 1.2, flag: true, final: true, boss: true,
-            enemies: [MON, BAN, G, CAP, POT, HOP, G] }
+          W(20, 0, 0, 1.8, [CAP, G, HOP]),
+          W(22, 10, 0.4, 1.6, [POT, G, CAP]),
+          W(24, 12, 0.35, 0.9, [BAN, G, CAP, HOP, G, POT], { flag: true }),
+          W(22, 10, 0.4, 1.4, [CAP, POT, HOP, G, CAP]),
+          W(30, 14, 0.3, 1.2, [MON, BAN, G, CAP, POT, HOP, G], { flag: true, final: true, boss: true })
+        ] },
+
+      // ---- Area 2: Misty Marsh. Fog hides the right side of the lawn (rules.fog.fromCol); Lumen Bulbs light it up.
+      { id: 'c7', area: 2, name: 'Foggy Ferns', level: 7, sprouts: AREA1.concat(['lumenBulb']), unlocks: 'brambleMat',
+        rules: { fog: { fromCol: 6 } },
+        enemies: [G, CAP, HOP, SHD],
+        waves: [
+          W(20, 0, 0, 1.8, [G, G]),
+          W(22, 10, 0.4, 1.8, [SHD, G]),
+          W(22, 10, 0.4, 1.6, [CAP, SHD, HOP]),
+          W(22, 10, 0.4, 1.5, [G, SHD, CAP, G]),
+          W(26, 12, 0.3, 0.9, [G, SHD, CAP, HOP, SHD, G], { flag: true, final: true })
+        ] },
+      { id: 'c8', area: 2, name: 'Reed Maze', level: 8, sprouts: AREA1.concat(['lumenBulb', 'brambleMat']), unlocks: null,
+        rules: { fog: { fromCol: 5 } },
+        enemies: [G, CAP, BAN, SHD, SPL, DROP],
+        waves: [
+          W(20, 0, 0, 1.8, [G, SPL]),
+          W(22, 10, 0.4, 1.8, [SHD, G, CAP]),
+          W(22, 10, 0.4, 1.6, [SPL, SHD, G]),
+          W(22, 10, 0.4, 1.5, [CAP, SPL, SHD, G]),
+          W(26, 12, 0.3, 0.9, [BAN, SPL, SHD, G, CAP, SPL, G], { flag: true, final: true })
+        ] },
+      { id: 'c9', area: 2, name: 'Sunken Steps', level: 9, sprouts: AREA1.concat(['lumenBulb', 'brambleMat']), unlocks: null,
+        rules: { fog: { fromCol: 5 }, blocked: [[0, 4], [2, 5], [4, 4]] },
+        enemies: [G, CAP, BAN, HOP, POT, SHD, SPL, DROP],
+        waves: [
+          W(20, 0, 0, 1.8, [SHD, G]),
+          W(22, 10, 0.4, 1.6, [HOP, SPL, G]),
+          W(22, 10, 0.4, 1.5, [POT, SHD, CAP]),
+          W(22, 10, 0.4, 1.4, [SPL, HOP, SHD, G]),
+          W(22, 10, 0.4, 1.3, [CAP, POT, SPL, G]),
+          W(26, 12, 0.3, 0.8, [BAN, SHD, SPL, POT, HOP, CAP, G], { flag: true, final: true })
+        ] },
+      { id: 'c10', area: 2, name: 'Lily Narrows', level: 10, sprouts: AREA1.concat(['lumenBulb', 'brambleMat']), unlocks: null,
+        rules: { fog: { fromCol: 4 }, lanesOpen: [true, true, true, true, false] },
+        enemies: [G, CAP, BAN, HOP, POT, SHD, SPL, DROP],
+        waves: [
+          W(20, 0, 0, 1.6, [G, SHD, G]),
+          W(22, 10, 0.4, 1.5, [SPL, CAP, HOP]),
+          W(24, 12, 0.35, 0.9, [BAN, SHD, SPL, G, CAP], { flag: true }),
+          W(22, 10, 0.4, 1.3, [POT, SPL, SHD, HOP]),
+          W(22, 10, 0.4, 1.2, [SHD, SHD, CAP, SPL, G]),
+          W(26, 12, 0.3, 0.8, [BAN, POT, SPL, SHD, HOP, CAP, SPL, G], { flag: true, final: true })
+        ] },
+      { id: 'c11', area: 2, name: "Wisp Hollow", level: 11, sprouts: AREA1.concat(['lumenBulb', 'brambleMat']), unlocks: null,
+        rules: { fog: { fromCol: 4 }, dusk: true, skyDewMin: 4.5, skyDewMax: 5.5, skyDewValue: 15 },
+        enemies: [G, CAP, BAN, HOP, POT, SHD, SPL, DROP],
+        waves: [
+          W(20, 0, 0, 1.6, [SPL, G, SHD]),
+          W(22, 10, 0.4, 1.4, [POT, HOP, SPL]),
+          W(24, 12, 0.35, 0.9, [BAN, SHD, SPL, CAP, HOP, G], { flag: true }),
+          W(22, 10, 0.4, 1.2, [POT, SHD, SPL, HOP, G]),
+          W(22, 10, 0.4, 1.1, [SPL, SPL, SHD, CAP, POT]),
+          W(26, 12, 0.3, 0.8, [BAN, POT, SHD, SPL, HOP, CAP, SPL, SHD, G], { flag: true, final: true })
+        ] },
+      { id: 'c12', area: 2, name: 'Heart of the Mire', level: 12, final: true, boss: MON,
+        sprouts: AREA1.concat(['lumenBulb', 'brambleMat']), unlocks: null,
+        rules: { fog: { fromCol: 5 } },
+        enemies: [G, CAP, BAN, HOP, POT, SHD, SPL, DROP, ELITE, MON],
+        waves: [
+          W(20, 0, 0, 1.6, [SHD, SPL, G]),
+          W(22, 10, 0.4, 1.4, [POT, HOP, SPL, CAP]),
+          W(24, 12, 0.35, 0.9, [BAN, SHD, SPL, POT, HOP, G], { flag: true }),
+          W(24, 12, 0.35, 1.2, [ELITE, SHD, SPL, CAP, G]),
+          W(30, 14, 0.3, 1.1, [MON, ELITE, BAN, SHD, SPL, POT, HOP], { flag: true, final: true, boss: true })
         ] }
+    ],
+
+    // Campaign areas (menu grouping). Stages without `area` belong to area 1.
+    AREAS: [
+      { id: 1, name: 'Sunny Garden', desc: 'Six stages from the first lawn to the Mire Throne.' },
+      { id: 2, name: 'Misty Marsh', desc: 'Fog hides the far side of the lawn. Light it with Lumen Bulbs.' }
     ],
 
     // Special stages: unlocked when `requires` (a campaign stage id) is cleared. They use every sprout the
@@ -81,41 +162,41 @@
         desc: 'Night falls: sky dew drips only every 7-9s. Dewblooms are your lifeline.',
         rules: { skyDewMin: 7, skyDewMax: 9, skyDewFirst: 6, skyDewValue: 25, dusk: true },
         waves: [
-          { delay: 22, minGap: 0,  hpTrigger: 0,   stagger: 2.0, enemies: [G, G] },
-          { delay: 24, minGap: 12, hpTrigger: 0.4, stagger: 2.0, enemies: [CAP, G] },
-          { delay: 24, minGap: 12, hpTrigger: 0.4, stagger: 1.6, enemies: [G, CAP, G] },
-          { delay: 24, minGap: 12, hpTrigger: 0.4, stagger: 1.4, enemies: [CAP, BAN, G, G] },
-          { delay: 28, minGap: 14, hpTrigger: 0.3, stagger: 1.0, flag: true, final: true, boss: true, enemies: [ELITE, G, CAP, G, CAP] }
+          W(22, 0, 0, 2.0, [G, G]),
+          W(24, 12, 0.4, 2.0, [CAP, G]),
+          W(24, 12, 0.4, 1.6, [G, CAP, G]),
+          W(24, 12, 0.4, 1.4, [CAP, BAN, G, G]),
+          W(28, 14, 0.3, 1.0, [ELITE, G, CAP, G, CAP], { flag: true, final: true, boss: true })
         ] },
       { id: 's-choke', name: 'Chokepoint', badge: 'Split lanes', requires: 'c4', level: 5, boss: ELITE,
         desc: 'Brambles close two lanes and block tiles. Walls and bursts win here.',
         rules: { lanesOpen: [false, true, true, true, false], blocked: [[1, 3], [3, 3], [2, 6], [1, 7], [3, 7]] },
         waves: [
-          { delay: 20, minGap: 0,  hpTrigger: 0,   stagger: 1.6, enemies: [G, CAP, G] },
-          { delay: 22, minGap: 10, hpTrigger: 0.4, stagger: 1.4, enemies: [CAP, HOP, G] },
-          { delay: 22, minGap: 10, hpTrigger: 0.4, stagger: 1.2, enemies: [POT, G, CAP, G] },
-          { delay: 22, minGap: 10, hpTrigger: 0.4, stagger: 1.0, enemies: [HOP, CAP, POT, G, G] },
-          { delay: 28, minGap: 14, hpTrigger: 0.3, stagger: 0.9, flag: true, final: true, boss: true, enemies: [ELITE, BAN, CAP, POT, G, HOP] }
+          W(20, 0, 0, 1.6, [G, CAP, G]),
+          W(22, 10, 0.4, 1.4, [CAP, HOP, G]),
+          W(22, 10, 0.4, 1.2, [POT, G, CAP, G]),
+          W(22, 10, 0.4, 1.0, [HOP, CAP, POT, G, G]),
+          W(28, 14, 0.3, 0.9, [ELITE, BAN, CAP, POT, G, HOP], { flag: true, final: true, boss: true })
         ] },
       { id: 's-gauntlet', name: 'Banner Gauntlet', badge: 'Boss rush', requires: 'c6', level: 7, boss: MON,
         desc: 'Armored swarm after armored swarm, then the Mire Monarch itself.',
         rules: {},
         waves: [
-          { delay: 18, minGap: 0,  hpTrigger: 0,   stagger: 1.0, flag: true, enemies: [BAN, CAP, CAP, G, CAP] },
-          { delay: 22, minGap: 10, hpTrigger: 0.4, stagger: 1.0, flag: true, enemies: [BAN, POT, CAP, G, POT] },
-          { delay: 22, minGap: 10, hpTrigger: 0.4, stagger: 0.9, flag: true, enemies: [BAN, POT, HOP, CAP, POT, G] },
-          { delay: 22, minGap: 10, hpTrigger: 0.4, stagger: 0.9, flag: true, enemies: [BAN, POT, POT, CAP, HOP, CAP, G] },
-          { delay: 30, minGap: 14, hpTrigger: 0.3, stagger: 1.0, flag: true, final: true, boss: true, enemies: [MON, BAN, POT, CAP, HOP, POT] }
+          W(18, 0, 0, 1.0, [BAN, CAP, CAP, G, CAP], { flag: true }),
+          W(22, 10, 0.4, 1.0, [BAN, POT, CAP, G, POT], { flag: true }),
+          W(22, 10, 0.4, 0.9, [BAN, POT, HOP, CAP, POT, G], { flag: true }),
+          W(22, 10, 0.4, 0.9, [BAN, POT, POT, CAP, HOP, CAP, G], { flag: true }),
+          W(30, 14, 0.3, 1.0, [MON, BAN, POT, CAP, HOP, POT], { flag: true, final: true, boss: true })
         ] },
       { id: 's-conservatory', name: 'Glass Conservatory', badge: 'Twin Boss', requires: 'c6', level: 8, boss: MON,
         desc: 'Dusk conservatory with center pillars. Survive an Elite Vanguard and the Mire Monarch.',
         rules: { dusk: true, skyDewMin: 3.5, skyDewMax: 4.5, skyDewMaxActive: 4, skyDewValue: 15, blocked: [[1, 4], [3, 4]] },
         waves: [
-          { delay: 18, minGap: 0,  hpTrigger: 0,   stagger: 1.4, enemies: [CAP, G, HOP] },
-          { delay: 20, minGap: 10, hpTrigger: 0.4, stagger: 1.2, enemies: [POT, CAP, HOP, G] },
-          { delay: 22, minGap: 10, hpTrigger: 0.4, stagger: 1.0, flag: true, enemies: [BAN, POT, CAP, HOP, CAP, POT] },
-          { delay: 24, minGap: 12, hpTrigger: 0.35, stagger: 1.0, enemies: [ELITE, POT, HOP, CAP, G] },
-          { delay: 30, minGap: 14, hpTrigger: 0.3, stagger: 1.1, flag: true, final: true, boss: true, enemies: [MON, ELITE, BAN, POT, HOP, CAP] }
+          W(18, 0, 0, 1.4, [CAP, G, HOP]),
+          W(20, 10, 0.4, 1.2, [POT, CAP, HOP, G]),
+          W(22, 10, 0.4, 1.0, [BAN, POT, CAP, HOP, CAP, POT], { flag: true }),
+          W(24, 12, 0.35, 1.0, [ELITE, POT, HOP, CAP, G]),
+          W(30, 14, 0.3, 1.1, [MON, ELITE, BAN, POT, HOP, CAP], { flag: true, final: true, boss: true })
         ] }
     ],
 
@@ -128,14 +209,17 @@
       flagEvery: 5,                              // every 5th wave is a flag swarm (banner leads it)
       eliteEvery: 10,                            // every 10th wave also brings an Elite Monarch
       pool: [ { id: G, fromWave: 1, weight: 5 }, { id: CAP, fromWave: 3, weight: 3 }, { id: BAN, fromWave: 5, weight: 1 },
-              { id: HOP, fromWave: 7, weight: 2 }, { id: POT, fromWave: 9, weight: 2 } ],
+              { id: HOP, fromWave: 7, weight: 2 }, { id: POT, fromWave: 9, weight: 2 },
+              { id: SHD, fromWave: 12, weight: 2 }, { id: SPL, fromWave: 14, weight: 2 } ],
       bestKeep: 5
     },
 
     // Coins
     REWARDS: {
-      campaignFirst: [0, 100, 125, 150, 175, 200, 400], // index = stage level; first clear
+      campaignFirst: [0, 100, 125, 150, 175, 200, 400, 250, 275, 300, 325, 350, 600], // index = stage level; first clear
       replayFraction: 0.3,                              // later clears pay 30% (rounded down to 5)
+      replayDailyCap: 10,                               // paid replays (campaign + special) per local day; later ones pay 0
+      starBonus: 20,                                    // coins for each NEW star earned on a stage (max 3 per stage)
       specialFirst: 250, specialReplay: 75,
       bossKill: { monarch: 100, eliteMonarch: 40 },     // paid per run on top of clear rewards
       endlessPerWave: 5, endlessCap: 200
@@ -159,7 +243,11 @@
       frostThistle: { labels: ['Slow 55% speed, 9s', 'Slow 40% speed, 10s', 'Slow 35% speed, 12s'],
         tiers: [ { slowMult: 0.45, slowDuration: 9 }, { slowMult: 0.40, slowDuration: 10 }, { slowMult: 0.35, slowDuration: 12 } ] },
       twinPod: { labels: ['Fires 8% faster', 'Fires 16% faster', 'Three seeds per volley'],
-        tiers: [ { fireInterval: 1.334 }, { fireInterval: 1.218 }, { fireInterval: 1.218, burstCount: 3 } ] }
+        tiers: [ { fireInterval: 1.334 }, { fireInterval: 1.218 }, { fireInterval: 1.218, burstCount: 3 } ] },
+      lumenBulb: { labels: ['Neighbours fire 20% faster', 'Lights a 5x5 area', 'Neighbours fire 25% faster'],
+        tiers: [ { boostFireMult: 0.8 }, { boostFireMult: 0.8, lightRadius: 2 }, { boostFireMult: 0.75, lightRadius: 2 } ] },
+      brambleMat: { labels: ['+25% thorn damage', '+50% thorn damage', 'Thorns also slow'],
+        tiers: [ { tickDamage: 15 }, { tickDamage: 18 }, { tickDamage: 18, slows: true } ] }
     },
 
     // Tasks. `stat` names refer to fields of the match report (see docs/META.md). Daily tasks: 3 chosen per local day
@@ -177,11 +265,44 @@
       { id: 'm-first',    title: 'First bloom',     desc: 'Clear Stage 1', stat: 'campaignCleared', goal: 1, reward: 50, max: true },
       { id: 'm-tier2',    title: 'Green thumb',     desc: 'Upgrade any sprout to Tier 2', stat: 'maxTier', goal: 2, reward: 100, max: true },
       { id: 'm-monarch',  title: 'Dethroned',       desc: 'Defeat the Mire Monarch', stat: 'monarchKills', goal: 1, reward: 300 },
-      { id: 'm-specials', title: 'Special forces',  desc: 'Clear every special stage', stat: 'specialsCleared', goal: 3, reward: 400, max: true },
+      { id: 'm-specials', title: 'Special forces',  desc: 'Clear every special stage', stat: 'specialsCleared', goal: 4, reward: 400, max: true },
+      { id: 'm-marsh',    title: 'Mist walker',     desc: 'Clear every Misty Marsh stage', stat: 'campaignCleared', goal: 12, reward: 500, max: true },
       { id: 'm-garden',   title: 'Coin gardener',   desc: 'Harvest the Coin Garden 5 times', stat: 'gardenHarvests', goal: 5, reward: 80 },
       { id: 'm-endless',  title: 'Unbending',       desc: 'Survive 20 waves in one Endless run', stat: 'endlessWavesBest', goal: 20, reward: 250, max: true }
     ],
 
-    GARDEN: { PLOTS: 3, GROW_SECONDS: 600, HARVEST_COINS: 20 }
+    GARDEN: { PLOTS: 3, GROW_SECONDS: 600, HARVEST_COINS: 20 },
+
+    // Stars per stage (campaign and special): 1 = cleared, 2 = no house guard lost, 3 = no guard and no sprout lost.
+    STARS: { max: 3 },
+
+    // Daily Challenge: one stage per local day, same seed for everyone, with one twist. Opens after `requires` is cleared.
+    // The base stage is picked by date from `pool`, among stages the player has unlocked.
+    DAILY_CHALLENGE: {
+      requires: 'c2', reward: 150,
+      pool: ['c2', 'c3', 'c4', 'c5', 'c6', 'c7', 'c8', 'c9', 'c10', 'c11', 's-dusk', 's-choke'],
+      modifiers: [
+        { id: 'tough',  name: 'Tough crowd', desc: 'Gloomlings have 25% more HP.' },
+        { id: 'fast',   name: 'Rush hour',   desc: 'Gloomlings walk 15% faster.' },
+        { id: 'dry',    name: 'Dry spell',   desc: 'Sky dew drops less often.' },
+        { id: 'rich',   name: 'Head start',  desc: 'Start with 200 dew, but Gloomlings are 15% tougher.' },
+        { id: 'fog',    name: 'Pea soup',    desc: 'Fog covers the right half of the lawn.' }
+      ]
+    },
+
+    // Achievements: granted automatically (no claim) the first time their rule is met; `reward` coins are paid then.
+    // `rule` names are evaluated in js/meta.js.
+    ACHIEVEMENTS: [
+      { id: 'a-first-win', title: 'Sprouted',        desc: 'Win any stage',                                  rule: 'anyWin',        reward: 25 },
+      { id: 'a-3star',     title: 'Flawless',        desc: 'Earn 3 stars on a stage',                         rule: 'threeStars',    reward: 50 },
+      { id: 'a-allstars',  title: 'Star gardener',   desc: 'Earn 3 stars on every Sunny Garden stage',        rule: 'allStarsArea1', reward: 300 },
+      { id: 'a-rockless',  title: 'Rockless',        desc: 'Clear Mire Throne without planting a Stonecap',   rule: 'rockless',      reward: 150 },
+      { id: 'a-twin',      title: 'Twin crowns',     desc: 'Clear the Glass Conservatory',                    rule: 'twinCrowns',    reward: 150 },
+      { id: 'a-marsh',     title: 'Through the mist', desc: 'Clear Heart of the Mire',                        rule: 'marshFinal',    reward: 200 },
+      { id: 'a-endless30', title: 'Unbreakable',     desc: 'Survive 30 waves in one Endless run',             rule: 'endless30',     reward: 300 },
+      { id: 'a-daily',     title: 'Daily dew',       desc: 'Win a Daily Challenge',                           rule: 'dailyWin',      reward: 50 },
+      { id: 'a-tier3',     title: 'Full bloom',      desc: 'Raise any sprout to Tier 3',                      rule: 'tier3',         reward: 100 },
+      { id: 'a-hoard',     title: 'Coin hoard',      desc: 'Hold 2,000 coins at once',                        rule: 'hoard',         reward: 100 }
+    ]
   };
 })();

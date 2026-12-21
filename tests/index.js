@@ -3,3 +3,4 @@
 'use strict';
 require('./sim.test.js');
 require('./meta.test.js');
+require('./features.test.js');

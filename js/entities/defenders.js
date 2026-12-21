@@ -68,7 +68,7 @@
         var count = def.burstCount || 1;
         d.burstLeft = count - 1;
         d.burstT = def.burstGap || 0.16;
-        d.fireT += def.fireInterval;
+        d.fireT += def.fireInterval * boostMult(d, game);
         if (d.fireT < 0) d.fireT = 0;
       }
     } else {
@@ -76,6 +76,42 @@
       d.anticT = 0;
       if (d.fireT < 0) d.fireT = 0;
     }
+  }
+
+  /** Lumen Bulbs on the 8 neighbouring tiles speed this shooter up (the strongest bulb counts, they do not stack). */
+  function boostMult(d, game) {
+    if (!game || !game.defenderAt) return 1;
+    var best = 1;
+    for (var dr = -1; dr <= 1; dr++) {
+      for (var dc = -1; dc <= 1; dc++) {
+        if (!dr && !dc) continue;
+        var n = game.defenderAt(d.row + dr, d.col + dc);
+        if (!n || n.dead || n.type !== 'lumenBulb') continue;
+        var m = statsFor('lumenBulb', game).boostFireMult || 1;
+        if (m < best) best = m;
+      }
+    }
+    d.boosted = best < 1;
+    return best;
+  }
+
+  /** Bramble Mat: every tickInterval, thorns hurt each walking Gloomling standing on the mat (shields do not help). */
+  function updateBramble(d, def, dt, game) {
+    d.tickT = (d.tickT || 0) - dt;
+    if (d.tickT > 0) return;
+    d.tickT += def.tickInterval || 0.5;
+    var lane = game.enemiesInRow ? game.enemiesInRow(d.row) : [];
+    var reach = def.reachX || 46, hit = 0;
+    for (var i = 0; i < lane.length; i++) {
+      var e = lane[i];
+      if (!e || e.dead || e.state === 'DYING' || e.state === 'LEAPING') continue;
+      if (Math.abs(e.x - d.x) > reach) continue;
+      var opts = { source: 'bramble', bypassShield: true };
+      if (def.slows) { opts.slow = true; opts.slowMult = 0.75; opts.slowDuration = 1; opts.slowAttackMult = 0.75; }
+      BB.Enemies.damage(e, def.tickDamage || 12, game, opts);
+      hit++;
+    }
+    if (hit) { d.shootAnim = SHOOT_ANIM; d.actionState = 'ATTACK'; }
   }
 
   function updateDewbloom(d, def, dt, game) {
@@ -187,6 +223,7 @@
         phaseLeft: 0, phaseDuration: 0, phaseTelegraph: 0, phaseInT: 0
       };
       if (type === 'emberGourd') { d.state = 'ARMING'; d.fuse = def.fuse; d.untargetable = true; }
+      if (def.ground) { d.untargetable = true; d.tickT = 0.25; } // Bramble Mat: walked over, never bitten
       return d;
     },
 
@@ -208,6 +245,7 @@
       if (SHOOTERS[d.type]) updateShooter(d, def, dt, game);
       else if (d.type === 'dewbloom') updateDewbloom(d, def, dt, game);
       else if (d.type === 'stonecap') d.stage = stageFor(d, def);
+      else if (d.type === 'brambleMat') updateBramble(d, def, dt, game);
       else if (d.type === 'emberGourd') {
         d.state = 'ARMING';
         d.fuse -= dt;
@@ -233,6 +271,7 @@
         if (game && game.addFx) game.addFx({ type: 'dust', x: d.x, y: d.y - 24, life: 0.45 });
         if (game && game.removeDefender) game.removeDefender(d);
         d.dead = true;
+        if (game && game.stats) game.stats.sproutsLost = (game.stats.sproutsLost || 0) + 1;
         if (game && game.emit) game.emit('defenderDie', { def: d });
       }
     }

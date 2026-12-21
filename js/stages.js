@@ -175,6 +175,32 @@
     };
   }
 
+  /** rules.fog = {fromCol}: columns >= fromCol are hidden under fog (render only; Lumen Bulbs light it). */
+  function fogFrom(r) {
+    var CF = C();
+    if (!r || !r.fog) return null;
+    var c = r.fog.fromCol | 0;
+    if (c <= 0 || c >= CF.COLS) return null;
+    return { fromCol: c };
+  }
+
+  /**
+   * Daily Challenge twist, applied to a freshly built rules object (mutates and returns it).
+   * mod: one of PROG.DAILY_CHALLENGE.modifiers ids ('tough' | 'fast' | 'dry' | 'rich' | 'fog').
+   */
+  function applyDaily(rules, mod, day) {
+    if (!rules) return rules;
+    var CF = C();
+    function each(fn) { Object.keys(rules.enemies || {}).forEach(function (id) { if (!rules.enemies[id].boss) fn(rules.enemies[id]); }); }
+    if (mod === 'tough') each(function (e) { e.hp = Math.round(e.hp * 1.25); if (e.armor) e.armor.hp = Math.round(e.armor.hp * 1.25); });
+    else if (mod === 'fast') each(function (e) { e.speed *= 1.15; if (e.speedAfterLeap) e.speedAfterLeap *= 1.15; });
+    else if (mod === 'dry') { rules.skyDew.min *= 1.6; rules.skyDew.max *= 1.6; }
+    else if (mod === 'rich') { rules.startDew = 200; each(function (e) { e.hp = Math.round(e.hp * 1.15); }); }
+    else if (mod === 'fog') rules.fog = { fromCol: Math.max(3, Math.min(CF.COLS - 1, rules.fog ? Math.min(rules.fog.fromCol, 4) : 4)) };
+    rules.daily = { day: day || '', modifier: mod || null };
+    return rules;
+  }
+
   function stageEnemyTypes(def, waves) {
     if (def && Array.isArray(def.enemies)) return def.enemies.slice();
     var seen = {}, out = [];
@@ -241,10 +267,14 @@
       blocked: blockedFrom(r),
       skyDew: skyFrom(r),
       dusk: !!r.dusk,
+      fog: fogFrom(r),
+      startDew: typeof r.startDew === 'number' ? r.startDew : null,
       boss: def.boss || null,
       upgrades: displayTiers,
       enemyTypes: kind === 'endless'
-        ? (E.pool || []).map(function (p) { return p.id; }).concat(['eliteMonarch'])
+        ? (E.pool || []).map(function (p) { return p.id; })
+            .concat((E.pool || []).some(function (p) { return p.id === 'splitter'; }) ? ['dropling'] : [])
+            .concat(['eliteMonarch'])
         : stageEnemyTypes(def, waves),
       seed: kind === 'endless' ? hashStr('bb-endless') : CF.RNG_SEED
     };
@@ -304,6 +334,7 @@
     get campaign() { return campaign(); },
     get specials() { return specials(); },
     buildRules: buildRules,
+    applyDaily: applyDaily,
     classicRules: classicRules,
     endlessWave: endlessWave,
     scaleEnemy: scaleEnemy,

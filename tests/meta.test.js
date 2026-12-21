@@ -50,7 +50,15 @@ function makeMockStorage(initial) {
   };
 }
 
-function freshMeta(initialStorage) {
+// Star bonuses and achievement payouts sit on top of the base rewards. The base-reward tests below check exact coin
+// math, so freshMeta() turns those bonus systems off unless a test passes { bonus: true }. tests/features.test.js
+// covers the bonus systems themselves.
+const BONUS = { starBonus: P.REWARDS.starBonus, achievements: P.ACHIEVEMENTS };
+
+function freshMeta(initialStorage, opts) {
+  const bonus = !!(opts && opts.bonus);
+  P.REWARDS.starBonus = bonus ? BONUS.starBonus : 0;
+  P.ACHIEVEMENTS = bonus ? BONUS.achievements : [];
   global.localStorage = makeMockStorage(initialStorage);
   BB.Save.reset();
   BB.Meta.init();
@@ -562,14 +570,16 @@ test('first-clear unlock chain c1..c6: sprouts in order, next stage + specials o
     runToEnd(g, 600);
     assert.equal(g.state, 'WON', st.id);
     const lr = BB.Meta.lastResult;
-    expectCoins += P.REWARDS.campaignFirst[st.level] + (lr.breakdown.find((b) => /Monarch/.test(b.label)) ? P.REWARDS.bossKill.monarch : 0);
+    assert.equal(lr.breakdown.find((b) => b.label === 'First clear').coins, P.REWARDS.campaignFirst[st.level], st.id + ' first clear pay');
+    // plus boss kills, star bonuses and any achievements unlocked by this clear
+    expectCoins += lr.coinsEarned;
     order.push(lr.newSprout);
     assert.equal(BB.Meta.progress().cleared, i + 1);
   }
-  assert.deepEqual(order, ['stonecap', 'frostThistle', 'emberGourd', 'twinPod', null, null]);
+  assert.deepEqual(order, ['stonecap', 'frostThistle', 'emberGourd', 'twinPod', null, 'lumenBulb', 'brambleMat', null, null, null, null, null]);
   assert.deepEqual(BB.Save.data.unlockedSprouts.slice().sort(), C.CARD_ORDER.slice().sort());
   assert.equal(BB.Meta.coins(), expectCoins);
-  assert.equal(BB.Meta.nextStageId(), 'c6', 'all cleared -> last stage');
+  assert.equal(BB.Meta.nextStageId(), P.CAMPAIGN[P.CAMPAIGN.length - 1].id, 'all cleared -> last stage');
   for (const sp of P.SPECIALS) assert.equal(BB.Meta.isStageUnlocked(sp.id), true, sp.id);
   // specials open exactly at their requirement
   freshMeta();
@@ -581,7 +591,7 @@ test('first-clear unlock chain c1..c6: sprouts in order, next stage + specials o
   assert.deepEqual(opened.c1, ['c2']);
   assert.deepEqual(opened.c2.sort(), ['c3', 's-dusk']);
   assert.deepEqual(opened.c4.sort(), ['c5', 's-choke']);
-  assert.deepEqual(opened.c6.sort(), ['s-conservatory', 's-gauntlet']);
+  assert.deepEqual(opened.c6.sort(), ['c7', 's-conservatory', 's-gauntlet']);
   // a lost campaign report clears nothing
   freshMeta();
   BB.Meta.applyReport(report({ stageId: 'c1', won: false }));
@@ -784,7 +794,7 @@ test('corrupt / hostile saves recover without throwing and repair invariants', (
   }) });
   const d = BB.Save.load();
   assert.equal(d.coins, 0);
-  assert.deepEqual(d.upgrades, { dewbloom: 0, pipPod: 3, stonecap: 0, emberGourd: 0, frostThistle: 0, twinPod: 0 });
+  assert.deepEqual(d.upgrades, { dewbloom: 0, pipPod: 3, stonecap: 0, emberGourd: 0, frostThistle: 0, twinPod: 0, lumenBulb: 0, brambleMat: 0 });
   assert.deepEqual(Object.keys(d.stageProgress.cleared).sort(), ['c1', 'c2', 'c3']);
   assert.deepEqual(d.stageProgress.best, { c2: { time: 33 } });
   // repair: c1..c3 cleared grants stonecap, frostThistle, emberGourd; bogus ids dropped; CARD_ORDER order

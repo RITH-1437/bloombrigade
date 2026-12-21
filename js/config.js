@@ -71,8 +71,8 @@
 
     RNG_SEED: 1437,
 
-    // Card order in the HUD (also hotkeys 1..6)
-    CARD_ORDER: ['dewbloom', 'pipPod', 'stonecap', 'emberGourd', 'frostThistle', 'twinPod'],
+    // Card order in the HUD (also hotkeys 1..8)
+    CARD_ORDER: ['dewbloom', 'pipPod', 'stonecap', 'emberGourd', 'frostThistle', 'twinPod', 'lumenBulb', 'brambleMat'],
 
     DEFENDERS: {
       dewbloom: {
@@ -106,6 +106,19 @@
         name: 'Twin Pod', cost: 200, cooldown: 7.5, initialCooldown: 0, hp: 300,
         fireInterval: 1.45, burstGap: 0.16, burstCount: 2, damage: 20, projectile: 'seed',
         blurb: 'Fires two seeds per volley.'
+      },
+      // Misty Marsh sprouts (campaign area 2)
+      lumenBulb: {
+        name: 'Lumen Bulb', cost: 75, cooldown: 15, initialCooldown: 5, hp: 300,
+        lightRadius: 1,          // clears fog in a (2r+1) x (2r+1) tile square around it
+        boostFireMult: 0.85,     // shooters on the 8 neighbouring tiles fire 15% faster
+        blurb: 'Lights up fog and makes shooters next to it fire faster.'
+      },
+      brambleMat: {
+        name: 'Bramble Mat', cost: 100, cooldown: 7.5, initialCooldown: 0, hp: 9999,
+        ground: true,            // lies flat: Gloomlings walk over it and cannot bite it
+        tickInterval: 0.5, tickDamage: 12, reachX: 46,
+        blurb: 'Thorny ground mat. Hurts every Gloomling that walks over it; it cannot be bitten.'
       }
     },
 
@@ -118,6 +131,12 @@
       hopper:    { name: 'Hopper', hp: 340, speed: 38, speedAfterLeap: 19, biteDamage: 50, biteInterval: 0.5,
                    leapDuration: 0.75, armor: null },
       banner:    { name: 'Banner Gloomling', hp: 220, speed: 24, biteDamage: 50, biteInterval: 0.5, armor: null },
+      // Misty Marsh Gloomlings (campaign area 2)
+      shielded:  { name: 'Shield Gloomling', hp: 200, speed: 17, biteDamage: 50, biteInterval: 0.5,
+                   armor: { kind: 'shield', hp: 800, frontOnly: true } }, // frontOnly: blasts and thorns go around it
+      splitter:  { name: 'Splitter Gloomling', hp: 380, speed: 17, biteDamage: 50, biteInterval: 0.5, armor: null,
+                   splitInto: 'dropling', splitCount: 2 },
+      dropling:  { name: 'Dropling', hp: 70, speed: 34, biteDamage: 25, biteInterval: 0.5, armor: null, scale: 0.62, spawnOnly: true },
       // Bosses (see docs/META.md "Boss"). Bosses are NOT scaled by stage level (they are tuned directly).
       monarch:   { name: 'Mire Monarch', boss: true, hp: 5000, speed: 11, biteDamage: 200, biteInterval: 1.0,
                    armor: { kind: 'crown', hp: 2000, metallic: true }, slowImmuneWhileArmored: true,

@@ -26,6 +26,7 @@
   var clock = null;
   var attached = [];
   var muting = false;
+  var syncing = false;
 
   function P() { return BB.PROG || {}; }
   function CFG() { return BB.CFG || {}; }
@@ -215,6 +216,7 @@
     d.coins -= cost;
     d.upgrades[defId] = info.tier + 1;
     if (d.counters.maxTier < d.upgrades[defId]) d.counters.maxTier = d.upgrades[defId];
+    grantLooseAchievements();
     commit('upgrade');
     return { ok: true, reason: '', tier: d.upgrades[defId], cost: cost, coins: d.coins };
   }
@@ -313,6 +315,7 @@
     }
     BB.Save.write();
     var paid = addCoins(t.reward);
+    grantLooseAchievements(now);
     commit('task');
     return { ok: true, coins: paid, reason: '' };
   }
@@ -337,6 +340,156 @@
     });
   }
 
+  /* ------------------------------------------------------------------ stars, replay cap */
+
+  /** 1 = cleared, 2 = no house guard lost, 3 = no guard and no sprout lost. */
+  function starsFor(r) {
+    if (!r || !r.won) return 0;
+    var noGuard = (r.sweepersUsed | 0) === 0;
+    return 1 + (noGuard ? 1 : 0) + (noGuard && (r.sproutsLost | 0) === 0 ? 1 : 0);
+  }
+
+  /** Records the stage's best stars; pays REWARDS.starBonus for each star not earned before. */
+  function starLine(stageId, r, breakdown) {
+    var d = S(), R = P().REWARDS || {};
+    var got = starsFor(r), had = d.stars[stageId] | 0;
+    if (got <= had) return;
+    d.stars[stageId] = got;
+    var gained = got - had;
+    breakdown.push({ label: 'New star' + (gained > 1 ? 's x' + gained : ''), coins: gained * (R.starBonus || 0), stars: gained });
+  }
+
+  /** A replay clear pays until REWARDS.replayDailyCap paid replays today; later ones pay 0 (stops coin farming). */
+  function replayLine(coins, now) {
+    var d = S(), R = P().REWARDS || {}, today = dayKey(now);
+    if (d.replays.day !== today) { d.replays.day = today; d.replays.paid = 0; }
+    var cap = R.replayDailyCap != null ? R.replayDailyCap : Infinity;
+    if (d.replays.paid >= cap) return { label: 'Replay clear (daily limit reached)', coins: 0 };
+    d.replays.paid += 1;
+    return { label: 'Replay clear', coins: coins };
+  }
+
+  function replaysLeft(now) {
+    var d = S(), R = P().REWARDS || {}, cap = R.replayDailyCap != null ? R.replayDailyCap : Infinity;
+    var used = d.replays.day === dayKey(now) ? d.replays.paid : 0;
+    return { left: Math.max(0, cap - used), cap: cap };
+  }
+
+  /* ------------------------------------------------------------------ achievements */
+
+  function achievementMet(rule, r) {
+    var d = S(), c = d.counters;
+    switch (rule) {
+      case 'anyWin': return !!(r && r.won);
+      case 'threeStars': return Object.keys(d.stars).some(function (k) { return d.stars[k] >= 3; });
+      case 'allStarsArea1': {
+        var a1 = campaign().filter(function (st) { return (st.area || 1) === 1; });
+        return a1.length > 0 && a1.every(function (st) { return (d.stars[st.id] | 0) >= 3; });
+      }
+      case 'rockless': return !!(r && r.won && r.stageId === 'c6' && !r.daily && r.plantedTypes &&
+        typeof r.plantedTypes === 'object' && !(r.plantedTypes.stonecap > 0));
+      case 'twinCrowns': return (d.specialClears['s-conservatory'] | 0) > 0;
+      case 'marshFinal': return !!d.stageProgress.cleared.c12;
+      case 'endless30': return c.endlessWavesBest >= 30;
+      case 'dailyWin': return c.dailyWins >= 1;
+      case 'tier3': return c.maxTier >= 3;
+      case 'hoard': return d.coins >= 2000;
+      default: return false;
+    }
+  }
+
+  /** Grants every achievement whose rule is now met (once each). Returns the newly granted definitions. */
+  function checkAchievements(r, now) {
+    var d = S(), out = [];
+    (P().ACHIEVEMENTS || []).forEach(function (a) {
+      if (d.achievements[a.id]) return;
+      if (!achievementMet(a.rule, r)) return;
+      d.achievements[a.id] = dayKey(now);
+      out.push(a);
+    });
+    if (out.length) Meta.recentAchievements = Meta.recentAchievements.concat(out.map(function (a) { return a.id; }));
+    return out;
+  }
+
+  /** Achievements outside a match report (upgrade, harvest, claim): grant + pay, then report them via 'change'. */
+  function grantLooseAchievements(now) {
+    var list = checkAchievements(null, now);
+    list.forEach(function (a) { addCoins(a.reward || 0); });
+    return list.length > 0;
+  }
+
+  function achievements() {
+    var d = S();
+    return (P().ACHIEVEMENTS || []).map(function (a) {
+      return { id: a.id, title: a.title, desc: a.desc, reward: a.reward || 0, unlocked: !!d.achievements[a.id], date: d.achievements[a.id] || '' };
+    });
+  }
+
+  /* ------------------------------------------------------------------ daily challenge */
+
+  function dailyInfo(now) {
+    var DC = P().DAILY_CHALLENGE, d = S();
+    if (!DC) return null;
+    var today = dayKey(now);
+    var open = !DC.requires || !!d.stageProgress.cleared[DC.requires];
+    var pool = (DC.pool || []).filter(function (id) { return find(campaign(), id) || find(specials(), id); });
+    if (!pool.length) return null;
+    // Same pick for everyone on a given day; if that stage is still locked for this player, step back to one that is open.
+    var i = hashStr('daily:' + today) % pool.length, tries = 0;
+    while (tries < pool.length && !isStageUnlocked(pool[i])) { i = (i + pool.length - 1) % pool.length; tries++; }
+    var stageId = pool[i];
+    var mods = DC.modifiers || [];
+    var mod = mods.length ? mods[hashStr('mod:' + today) % mods.length] : null;
+    var won = d.daily.day === today && d.daily.won;
+    return {
+      day: today, open: open && isStageUnlocked(stageId), requires: DC.requires || null, requiresName: stageName(DC.requires),
+      stageId: stageId, stageName: stageName(stageId), modifier: mod, seed: hashStr('seed:' + today),
+      reward: DC.reward || 0, won: won, bestTime: d.daily.day === today ? d.daily.bestTime : 0
+    };
+  }
+
+  function dailyStartOptions(now) {
+    var info = dailyInfo(now);
+    if (!info || !info.open) return null;
+    return { stageId: info.stageId, seed: info.seed, daily: { day: info.day, modifier: info.modifier ? info.modifier.id : null } };
+  }
+
+  /* ------------------------------------------------------------------ save code (export / import) */
+
+  function b64encode(str) {
+    if (typeof Buffer !== 'undefined' && typeof window !== 'undefined' && !window.btoa) return Buffer.from(str, 'utf8').toString('base64');
+    if (typeof btoa === 'function') return btoa(unescape(encodeURIComponent(str)));
+    return Buffer.from(str, 'utf8').toString('base64');
+  }
+  function b64decode(b64) {
+    if (typeof atob === 'function') return decodeURIComponent(escape(atob(b64)));
+    return Buffer.from(b64, 'base64').toString('utf8');
+  }
+
+  /** A copy-paste code that carries the whole save: 'BB1.<base64 json>.<checksum>'. */
+  function exportCode() {
+    var json = JSON.stringify(S());
+    var body = b64encode(json).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+    return 'BB1.' + body + '.' + hashStr(json).toString(36);
+  }
+
+  /** Reverse of exportCode. reasons: 'format' | 'checksum'. Replaces the save only on success. */
+  function importCode(code) {
+    var m = /^BB1\.([A-Za-z0-9_-]+)\.([a-z0-9]+)$/.exec(String(code || '').replace(/\s+/g, ''));
+    if (!m) return { ok: false, reason: 'format' };
+    var b64 = m[1].replace(/-/g, '+').replace(/_/g, '/');
+    while (b64.length % 4) b64 += '=';
+    var json, obj;
+    try { json = b64decode(b64); obj = JSON.parse(json); } catch (e) { return { ok: false, reason: 'format' }; }
+    if (hashStr(json).toString(36) !== m[2]) return { ok: false, reason: 'checksum' };
+    if (!obj || typeof obj !== 'object' || Array.isArray(obj)) return { ok: false, reason: 'format' };
+    BB.Save.replace(obj);
+    ensureDaily();
+    refreshCounters();
+    commit('import');
+    return { ok: true, reason: '' };
+  }
+
   /* ------------------------------------------------------------------ match reports */
 
   function applyReport(r, now) {
@@ -348,7 +501,19 @@
     var breakdown = [], newSprout = null, newBest = false;
     var mode = r.mode, st;
 
-    if (mode === 'campaign' && r.won && (st = find(campaign(), r.stageId))) {
+    var starsWon = 0;
+    if (r.daily) {
+      // Daily Challenge: its own reward, once per day; never clears or replays the base stage.
+      if (d.daily.day !== r.daily) { d.daily.day = String(r.daily).slice(0, 10); d.daily.won = false; d.daily.bestTime = 0; }
+      if (r.won) {
+        if (!d.daily.won) {
+          d.daily.won = true;
+          d.counters.dailyWins += 1;
+          breakdown.push({ label: 'Daily Challenge', coins: (P().DAILY_CHALLENGE || {}).reward || 0 });
+        }
+        if (+r.time > 0 && (!d.daily.bestTime || r.time < d.daily.bestTime)) d.daily.bestTime = +r.time;
+      }
+    } else if (mode === 'campaign' && r.won && (st = find(campaign(), r.stageId))) {
       var first = (R.campaignFirst || [])[st.level] || 0;
       if (!d.stageProgress.cleared[st.id]) {
         d.stageProgress.cleared[st.id] = true;
@@ -360,12 +525,14 @@
           newSprout = st.unlocks;
         }
       } else {
-        breakdown.push({ label: 'Replay clear', coins: Math.floor(first * (R.replayFraction || 0) / 5) * 5 });
+        breakdown.push(replayLine(Math.floor(first * (R.replayFraction || 0) / 5) * 5, now));
       }
+      starLine(st.id, r, breakdown);
     } else if (mode === 'special' && r.won && (st = find(specials(), r.stageId))) {
       var n = d.specialClears[st.id] | 0;
-      breakdown.push(n === 0 ? { label: 'First clear', coins: R.specialFirst || 0 } : { label: 'Replay clear', coins: R.specialReplay || 0 });
+      breakdown.push(n === 0 ? { label: 'First clear', coins: R.specialFirst || 0 } : replayLine(R.specialReplay || 0, now));
       d.specialClears[st.id] = n + 1;
+      starLine(st.id, r, breakdown);
     } else if (mode === 'endless') {
       var waves = Math.max(0, r.wavesSurvived | 0);
       var pay = Math.min(R.endlessCap != null ? R.endlessCap : 200, (R.endlessPerWave || 0) * waves);
@@ -404,6 +571,13 @@
 
     var earned = 0;
     breakdown.forEach(function (x) { earned += addCoins(x.coins); });
+    // Achievements unlocked by this run (checked after coins land, so 'Coin hoard' sees the new balance).
+    var newAch = checkAchievements(r, now);
+    newAch.forEach(function (a) {
+      var line = { label: 'Achievement: ' + a.title, coins: a.reward || 0, achievement: a.id };
+      breakdown.push(line);
+      earned += addCoins(line.coins);
+    });
 
     d.rewardedRuns.push(r.runId);
     if (d.rewardedRuns.length > MAX_RUNS) d.rewardedRuns.splice(0, d.rewardedRuns.length - MAX_RUNS);
@@ -414,7 +588,9 @@
     Meta.lastResult = {
       runId: r.runId, mode: mode, stageId: r.stageId, stageName: stageName(r.stageId), won: !!r.won,
       coinsEarned: earned, breakdown: breakdown, newSprout: newSprout, newlyUnlockedStages: newly, newBest: newBest,
-      time: +r.time || 0, waves: r.wavesSurvived | 0, nextStageId: nextStageId()
+      time: +r.time || 0, waves: r.wavesSurvived | 0, nextStageId: nextStageId(),
+      stars: r.won && r.stageId && !r.daily ? starsFor(r) : 0, bestStars: (r.stageId && d.stars[r.stageId]) || 0,
+      achievements: newAch.map(function (a) { return a.id; }), daily: r.daily || null
     };
     commit('report');
     return Meta.lastResult;
@@ -473,6 +649,7 @@
     plots[i].plantedAt = null;
     d.counters.gardenHarvests += 1;
     var paid = addCoins(G().HARVEST_COINS);
+    grantLooseAchievements(now);
     commit('garden');
     return { ok: true, coins: paid, reason: '' };
   }
@@ -511,19 +688,76 @@
     return !!d.settings.muted;
   }
 
+  function settings() {
+    var se = S().settings, o = {};
+    for (var k in se) o[k] = se[k];
+    return o;
+  }
+
+  function setting(k) { var se = S().settings; return se ? se[k] : undefined; }
+
+  /** Validated settings write. Volumes clamp to 0..1; flags are booleans. 'muted' goes through setMuted. */
+  function setSetting(k, v) {
+    var d = S(), defs = BB.Save.SETTINGS_DEFAULTS || {};
+    if (!Object.prototype.hasOwnProperty.call(defs, k)) return false;
+    if (k === 'muted') { setMuted(v); return true; }
+    if (typeof defs[k] === 'number') {
+      v = +v;
+      if (!isFinite(v)) return false;
+      v = Math.max(0, Math.min(1, v));
+    } else v = !!v;
+    d.settings[k] = v;
+    BB.Save.write();
+    applyAudioSettings();
+    emitChange('settings');
+    return true;
+  }
+
+  function applyAudioSettings() {
+    var A = BB.Audio, se = S().settings;
+    if (!A) return;
+    try {
+      if (typeof A.setMusicVolume === 'function') A.setMusicVolume(se.musicVol);
+      if (typeof A.setSfxVolume === 'function') A.setSfxVolume(se.sfxVol);
+    } catch (e) { /* audio is optional */ }
+  }
+
+  /** Wipe all progress (Settings > Reset save). The old save is kept in 'bb.save.bak'. */
+  function resetSave() {
+    try { BB.Save.write(); if (typeof window !== 'undefined' && window.localStorage) window.localStorage.setItem(BB.Save.BACKUP_KEY, JSON.stringify(S())); } catch (e) { /* */ }
+    var keepMuted = !!S().settings.muted;
+    BB.Save.reset();
+    S().settings.muted = keepMuted;
+    ensureDaily();
+    refreshCounters();
+    Meta.lastResult = null;
+    commit('reset');
+    return true;
+  }
+
   /* ------------------------------------------------------------------ API */
 
   var Meta = {
     lastResult: null,
+
+    recentAchievements: [], // ids granted since the HUD last called takeAchievements()
 
     init: function (now) {
       BB.Save.load();
       ensureDaily(now);
       refreshCounters();
       BB.Save.write();
+      applyAudioSettings();
+      // Another tab wrote the save: reload it here so the two tabs never overwrite each other's coins.
+      if (!syncing && typeof BB.Save.watch === 'function') {
+        syncing = true;
+        BB.Save.watch(function () { refreshCounters(); applyAudioSettings(); emitChange('sync'); });
+      }
       emitChange('init');
       return Meta;
     },
+
+    takeAchievements: function () { var l = Meta.recentAchievements; Meta.recentAchievements = []; return l; },
 
     attach: function (game) {
       if (!game || typeof game.on !== 'function' || attached.indexOf(game) >= 0) return;
@@ -576,7 +810,25 @@
     applyReport: applyReport,
 
     setMuted: setMuted,
-    isMuted: isMuted
+    isMuted: isMuted,
+
+    settings: settings,
+    setting: setting,
+    setSetting: setSetting,
+    resetSave: resetSave,
+
+    starsFor: starsFor,
+    stars: function (id) { return (S().stars[id] | 0); },
+    replaysLeft: replaysLeft,
+
+    achievements: achievements,
+    checkAchievements: function (now) { var ch = grantLooseAchievements(now); if (ch) commit('achievement'); return ch; },
+
+    daily: dailyInfo,
+    dailyStartOptions: dailyStartOptions,
+
+    exportCode: exportCode,
+    importCode: importCode
   };
 
   BB.Meta = Meta;

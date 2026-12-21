@@ -24,8 +24,10 @@
   var MAX_RUNS = 50;
   var MAX_COINS = 1e9;
   var DAY_RE = /^\d{4}-\d{2}-\d{2}$/;
-  var SPROUTS = ['dewbloom', 'pipPod', 'stonecap', 'emberGourd', 'frostThistle', 'twinPod'];
-  var COUNTERS = ['monarchKills', 'gardenHarvests', 'endlessWavesBest', 'campaignCleared', 'specialsCleared', 'maxTier'];
+  var SPROUTS = ['dewbloom', 'pipPod', 'stonecap', 'emberGourd', 'frostThistle', 'twinPod', 'lumenBulb', 'brambleMat'];
+  var COUNTERS = ['monarchKills', 'gardenHarvests', 'endlessWavesBest', 'campaignCleared', 'specialsCleared', 'maxTier', 'dailyWins'];
+  // Player settings (Settings panel). Volumes are 0..1.
+  var SETTINGS_DEFAULTS = { muted: false, musicVol: 0.5, sfxVol: 0.8, shake: true, reducedMotion: false, colorblind: false };
 
   function P() { return BB.PROG || {}; }
   function key() { return P().SAVE_KEY || 'bb.save'; }
@@ -91,9 +93,19 @@
       endlessBest: [],
       refunds: { day: '', used: 0 },
       rewardedRuns: [],
-      settings: { muted: false },
-      stats: { legacyBest: null }
+      settings: settingsDefaults(),
+      stats: { legacyBest: null },
+      stars: {},                              // stageId -> best stars 1..3 (campaign + special)
+      replays: { day: '', paid: 0 },          // paid replay clears today (REWARDS.replayDailyCap)
+      achievements: {},                       // id -> 'YYYY-MM-DD' unlocked
+      daily: { day: '', won: false, bestTime: 0 } // today's Daily Challenge
     };
+  }
+
+  function settingsDefaults() {
+    var o = {};
+    for (var k in SETTINGS_DEFAULTS) o[k] = SETTINGS_DEFAULTS[k];
+    return o;
   }
 
   function sortBest(list) {
@@ -197,7 +209,42 @@
         .slice(-MAX_RUNS);
     }
 
-    if (isObj(src.settings)) d.settings.muted = src.settings.muted === true;
+    if (isObj(src.settings)) {
+      var se = src.settings;
+      d.settings.muted = se.muted === true;
+      ['musicVol', 'sfxVol'].forEach(function (k) {
+        if (typeof se[k] === 'number' && isFinite(se[k])) d.settings[k] = Math.max(0, Math.min(1, se[k]));
+      });
+      ['shake', 'reducedMotion', 'colorblind'].forEach(function (k) {
+        if (typeof se[k] === 'boolean') d.settings[k] = se[k];
+      });
+    }
+
+    var stageIds = {};
+    campaign.concat(specials).forEach(function (st) { stageIds[st.id] = true; });
+    if (isObj(src.stars)) {
+      Object.keys(src.stars).forEach(function (k) {
+        var n = int(src.stars[k], 0, 3, 0);
+        if (n > 0 && stageIds[k]) d.stars[k] = n;
+      });
+    }
+    if (isObj(src.replays)) {
+      d.replays.day = day(src.replays.day);
+      d.replays.paid = d.replays.day ? int(src.replays.paid, 0, null, 0) : 0;
+    }
+    if (isObj(src.achievements)) {
+      var ach = idsOf(PR.ACHIEVEMENTS);
+      Object.keys(src.achievements).forEach(function (k) {
+        if (ach[k]) d.achievements[k] = day(src.achievements[k]) || '1970-01-01';
+      });
+    }
+    if (isObj(src.daily)) {
+      d.daily.day = day(src.daily.day);
+      if (d.daily.day) {
+        d.daily.won = src.daily.won === true;
+        d.daily.bestTime = num(src.daily.bestTime, 0, 0);
+      }
+    }
 
     if (isObj(src.stats) && isObj(src.stats.legacyBest)) d.stats.legacyBest = legacyBestOf(src.stats.legacyBest);
 
@@ -285,8 +332,34 @@
       return Save.data;
     },
 
+    /** Replace the live data with a validated copy of `obj` (save import) and write it. */
+    replace: function (obj) {
+      Save.data = sanitize(obj);
+      Save.write();
+      return Save.data;
+    },
+
+    /**
+     * Cross-tab sync: when another tab writes the save, reload it here and call onChange().
+     * Without this, two open tabs overwrite each other's coins and claims. Returns an unwatch function.
+     */
+    watch: function (onChange) {
+      if (typeof window === 'undefined' || typeof window.addEventListener !== 'function') return function () {};
+      var h = function (ev) {
+        if (!ev || ev.key !== key() || ev.newValue == null) return;
+        var parsed;
+        try { parsed = JSON.parse(ev.newValue); } catch (e) { return; }
+        if (!isObj(parsed)) return;
+        Save.data = sanitize(parsed);
+        if (typeof onChange === 'function') { try { onChange(); } catch (e) { /* listener errors stay local */ } }
+      };
+      window.addEventListener('storage', h);
+      return function () { window.removeEventListener('storage', h); };
+    },
+
     defaults: defaults,
     sanitize: sanitize,
+    SETTINGS_DEFAULTS: SETTINGS_DEFAULTS,
     BACKUP_KEY: BAK_KEY,
 
     setStorage: function (s) { injected = s || null; },
