@@ -300,3 +300,625 @@ test('Endless mode: deterministic endlessWave, loss pays capped coins and update
   assert.equal(best.length, 1);
   assert.equal(best[0].waves, 4);
 });
+
+/* ------------------------------------------------------------------ extended progression coverage (Lane E, batch 2) */
+
+const DAY = 24 * 3600 * 1000;
+// Local noon of a fixed date, so +/- a few hours never crosses midnight.
+const NOON = new Date(2026, 5, 10, 12, 0, 0).getTime();
+
+function withClock(ms) {
+  let t = ms;
+  BB.Meta.setClock(() => t);
+  return { set(v) { t = v; }, add(d) { t += d; }, get() { return t; } };
+}
+function resetClock() { BB.Meta.setClock(null); }
+
+function report(over) {
+  return Object.assign({
+    runId: 'r-' + Math.random().toString(36).slice(2), mode: 'campaign', stageId: 'c1', level: 1, won: true, time: 60,
+    wavesSurvived: 3, kills: 0, planted: 0, shoveled: 0, dewFromDewbloom: 0, sweepersUsed: 1,
+    bossKills: { monarch: 0, eliteMonarch: 0 }
+  }, over || {});
+}
+
+// Records the type and row of every enemy the game spawns.
+function recordSpawns(g) {
+  const list = [];
+  const orig = g.spawnEnemy.bind(g);
+  g.spawnEnemy = function (type, row, opts) { const e = orig(type, row, opts); list.push({ type: e.type, row: e.row, req: row }); return e; };
+  return list;
+}
+// Kills every living enemy that walked past x (keeps a run going to the end without a real defence).
+function autoKill(g, x) {
+  for (const e of g.enemies) if (!e.dead && e.state !== 'DYING' && e.x < x) BB.Enemies.kill(e, g, 'test');
+}
+function runToEnd(g, maxSecs, killX) {
+  return run(g, maxSecs, () => { autoKill(g, killX == null ? 900 : killX); });
+}
+
+test('c1: only Dewbloom + Pip Pod cards, and only Gloomlings ever spawn', () => {
+  const { g } = freshMeta();
+  g.start({ stageId: 'c1' });
+  assert.deepEqual(Object.keys(g.cards), ['dewbloom', 'pipPod']);
+  assert.deepEqual(g.rules.cardOrder, ['dewbloom', 'pipPod']);
+  assert.equal(g.canPlace(2, 2, 'stonecap').reason, 'unknown');
+  const spawns = recordSpawns(g);
+  runToEnd(g, 400);
+  assert.equal(g.state, 'WON');
+  assert.ok(spawns.length >= 7, 'c1 spawns all its waves (got ' + spawns.length + ')');
+  assert.ok(spawns.every((s) => s.type === 'gloomling'), 'c1 spawned ' + [...new Set(spawns.map((s) => s.type))]);
+});
+
+test('every campaign stage: cardOrder = stage sprouts, spawned roster within stage enemies', () => {
+  freshMeta();
+  for (const st of P.CAMPAIGN) {
+    const g = new BB.Game();
+    g.start({ stageId: st.id });
+    assert.deepEqual(g.rules.cardOrder, st.sprouts, st.id);
+    assert.deepEqual(Object.keys(g.cards), st.sprouts, st.id);
+    const spawns = recordSpawns(g);
+    runToEnd(g, 600);
+    assert.equal(g.state, 'WON', st.id + ' ends');
+    const allowed = new Set(st.enemies.concat(st.enemies.includes('monarch') ? ['gloomling'] : []));
+    for (const s of spawns) assert.ok(allowed.has(s.type), st.id + ' spawned ' + s.type);
+    if (st.boss) assert.ok(spawns.some((s) => s.type === st.boss), st.id + ' spawns its boss');
+  }
+});
+
+test('stage scaling: hp/armor/speed per level, speed capped, bosses unscaled, spawned enemies use it', () => {
+  freshMeta();
+  const S = P.SCALING;
+  for (const lvl of [1, 3, 6, 7]) {
+    const st = P.CAMPAIGN.find((s) => s.level === lvl) || P.SPECIALS.find((s) => s.level === lvl);
+    const rules = BB.Stages.buildRules(st.id, BB.Save.data);
+    assert.equal(rules.level, lvl);
+    const base = C.ENEMIES.gloomling, cap = C.ENEMIES.capped, hop = C.ENEMIES.hopper;
+    assert.equal(rules.enemies.gloomling.hp, Math.round(base.hp * (1 + S.HP_PER_LEVEL * (lvl - 1))), 'hp L' + lvl);
+    assert.equal(rules.enemies.capped.armor.hp, Math.round(cap.armor.hp * (1 + S.ARMOR_PER_LEVEL * (lvl - 1))), 'armor L' + lvl);
+    const spM = Math.min(S.SPEED_MAX_MULT, 1 + S.SPEED_PER_LEVEL * (lvl - 1));
+    assert.ok(Math.abs(rules.enemies.gloomling.speed - base.speed * spM) < 1e-9, 'speed L' + lvl);
+    if (hop.speedAfterLeap) assert.ok(Math.abs(rules.enemies.hopper.speedAfterLeap - hop.speedAfterLeap * spM) < 1e-9);
+    assert.equal(rules.enemies.monarch.hp, C.ENEMIES.monarch.hp, 'boss unscaled');
+    assert.equal(rules.enemies.eliteMonarch.armor.hp, C.ENEMIES.eliteMonarch.armor.hp, 'boss armor unscaled');
+  }
+  // speed cap: a hypothetical level 20 is clamped at SPEED_MAX_MULT
+  const s20 = BB.Stages.scaleEnemy(C.ENEMIES.gloomling, 20);
+  assert.ok(Math.abs(s20.speed - C.ENEMIES.gloomling.speed * S.SPEED_MAX_MULT) < 1e-9);
+  // rules are deep copies: mutating them never touches CFG
+  const r = BB.Stages.buildRules('c5', BB.Save.data);
+  r.enemies.capped.armor.hp = 1; r.defenders.pipPod.cost = 1;
+  assert.notEqual(C.ENEMIES.capped.armor.hp, 1);
+  assert.notEqual(C.DEFENDERS.pipPod.cost, 1);
+  // spawned enemies read the scaled stats
+  const g = new BB.Game();
+  g.start({ stageId: 'c5' });
+  const e = g.spawnEnemy('capped', 2);
+  assert.equal(e.hp, g.rules.enemies.capped.hp);
+  assert.equal(e.armor.hp, g.rules.enemies.capped.armor.hp);
+  assert.ok(e.hp > C.ENEMIES.capped.hp);
+});
+
+test('s-choke: closed lanes never get an enemy (incl. boss summons) and refuse every tile; blocked tiles refuse', () => {
+  const { g } = freshMeta();
+  g.start({ stageId: 's-choke' });
+  const closed = g.rules.lanesOpen.map((o, i) => (o ? -1 : i)).filter((i) => i >= 0);
+  assert.deepEqual(closed, [0, 4]);
+  g.dew = 99999;
+  for (const r of closed) for (let c = 0; c < C.COLS; c++) {
+    for (const id of Object.keys(g.cards)) {
+      g.cards[id].cooldownLeft = 0;
+      assert.equal(g.canPlace(r, c, id).reason, 'closed', `r${r}c${c} ${id}`);
+      assert.equal(g.tryPlace(r, c, id), false);
+    }
+  }
+  for (const [r, c] of P.SPECIALS.find((s) => s.id === 's-choke').rules.blocked) {
+    assert.equal(g.canPlace(r, c, 'dewbloom').reason, 'blocked');
+    assert.equal(g.tryPlace(r, c, 'dewbloom'), false);
+  }
+  assert.equal(g.defenders.length, 0);
+  assert.equal(g.dew, 99999, 'refusals spend nothing');
+  // direct spawn requests into a closed lane are redirected
+  assert.ok(!closed.includes(g.spawnEnemy('gloomling', 0).row));
+  assert.ok(!closed.includes(g.spawnEnemy('gloomling', 4).row));
+  g.enemies.length = 0;
+  const spawns = recordSpawns(g);
+  let sawClosed = false;
+  // Let the Elite Monarch live a while (kill line further left) so it summons.
+  run(g, 600, () => { autoKill(g, 500); if (g.enemies.some((e) => closed.includes(e.row))) sawClosed = true; });
+  assert.equal(g.state, 'WON');
+  assert.ok(spawns.some((s) => s.type === 'eliteMonarch'));
+  assert.equal(sawClosed, false, 'an enemy appeared in a closed lane');
+  assert.ok(spawns.every((s) => !closed.includes(s.row)));
+});
+
+test('endless: waves deterministic across games, flag every 5th, elite every 10th, hp scales per wave', () => {
+  freshMeta();
+  const rules = BB.Stages.buildRules('endless', BB.Save.data);
+  assert.equal(rules.waves, null);
+  for (let n = 1; n <= 30; n++) {
+    const a = BB.Stages.endlessWave(n, rules), b = BB.Stages.endlessWave(n, BB.Stages.buildRules('endless', BB.Save.data));
+    assert.deepEqual(a, b, 'wave ' + n);
+    assert.equal(a.flag, n % 5 === 0, 'flag ' + n);
+    assert.equal(a.enemies.includes('eliteMonarch'), n % 10 === 0, 'elite ' + n);
+    if (n % 5 === 0) assert.ok(a.enemies.includes('banner'));
+    for (const id of a.enemies) {
+      const pe = P.ENDLESS.pool.find((p) => p.id === id);
+      if (pe) assert.ok(pe.fromWave <= n, id + ' too early at wave ' + n);
+    }
+  }
+  assert.ok(BB.Stages.endlessWave(20, rules).mult.hp > BB.Stages.endlessWave(2, rules).mult.hp);
+  // Two real games produce the same spawn sequence
+  const seqs = [0, 1].map(() => {
+    const g = new BB.Game();
+    g.start({ stageId: 'endless' });
+    const sp = recordSpawns(g);
+    run(g, 400, () => autoKill(g, 900));
+    return sp.slice(0, 60).map((s) => s.type + '@' + s.row).join(',');
+  });
+  assert.equal(seqs[0], seqs[1]);
+  // Elite at wave 10 spawns with Endless hp scaling
+  const g = new BB.Game();
+  g.start({ stageId: 'endless' });
+  const sp = recordSpawns(g);
+  let elite = null;
+  run(g, 3000, () => {
+    if (!elite) elite = g.enemies.find((e) => e.type === 'eliteMonarch') || null;
+    autoKill(g, 900);
+    return !elite;
+  });
+  assert.ok(elite, 'elite spawned');
+  assert.equal(g.wave.index, 10, 'elite first appears in wave 10');
+  const w10 = BB.Stages.endlessWave(10, g.rules);
+  assert.equal(elite.maxHp, Math.round(C.ENEMIES.eliteMonarch.hp * w10.bossMult.hp));
+  assert.ok(sp.filter((s) => s.type === 'eliteMonarch').length === 1);
+});
+
+test('matchEnd fires exactly once per run (win, loss, extra ticks); restart/toMenu emit none', () => {
+  const { g } = freshMeta();
+  const ends = [];
+  g.on('matchEnd', (d) => ends.push(d.report));
+  g.start({ stageId: 'c1' });
+  runToEnd(g, 400);
+  assert.equal(g.state, 'WON');
+  g._checkEnd(); g._checkEnd(); g.update(STEP);
+  assert.equal(ends.length, 1);
+  assert.equal(ends[0].won, true);
+  assert.equal(ends[0].wavesSurvived, 3);
+  assert.equal(ends[0].runId, g.runId);
+  // loss
+  g.start({ stageId: 'c1' });
+  const runB = g.runId;
+  assert.notEqual(runB, ends[0].runId);
+  g.sweepers.forEach((s) => (s.state = 'USED'));
+  g.spawnEnemy('gloomling', 2).x = C.HOUSE_X - 5;
+  g.update(STEP);
+  assert.equal(g.state, 'LOST');
+  g._checkEnd(); g._checkEnd();
+  assert.equal(ends.length, 2);
+  assert.equal(ends[1].won, false);
+  // restart mid-match and toMenu mid-match: nothing
+  g.start({ stageId: 'c1' });
+  run(g, 5);
+  g.restart();
+  run(g, 5);
+  g.pause();
+  g.toMenu();
+  assert.equal(ends.length, 2);
+});
+
+test('rewards are idempotent per runId (every mode); rewardedRuns keeps the last 50', () => {
+  freshMeta();
+  const r1 = report({ stageId: 'c1' });
+  assert.ok(BB.Meta.applyReport(r1));
+  const c = BB.Meta.coins();
+  assert.equal(c, P.REWARDS.campaignFirst[1]);
+  assert.equal(BB.Meta.applyReport(r1), null);
+  assert.equal(BB.Meta.applyReport(Object.assign({}, r1)), null);
+  assert.equal(BB.Meta.coins(), c);
+  const e1 = report({ mode: 'endless', stageId: 'endless', won: false, wavesSurvived: 6 });
+  BB.Meta.applyReport(e1); BB.Meta.applyReport(e1);
+  assert.equal(BB.Meta.coins(), c + 30);
+  assert.equal(BB.Meta.endlessBest().length, 1);
+  // replay pays floor(first*0.3/5)*5
+  BB.Meta.applyReport(report({ stageId: 'c1' }));
+  assert.equal(BB.Meta.coins(), c + 30 + Math.floor(P.REWARDS.campaignFirst[1] * P.REWARDS.replayFraction / 5) * 5);
+  // bad reports ignored
+  assert.equal(BB.Meta.applyReport(null), null);
+  assert.equal(BB.Meta.applyReport({ runId: '' }), null);
+  for (let i = 0; i < 60; i++) BB.Meta.applyReport(report({ mode: 'campaign', won: false, runId: 'x' + i }));
+  assert.equal(BB.Save.data.rewardedRuns.length, 50);
+  assert.equal(BB.Save.data.rewardedRuns.at(-1), 'x59');
+});
+
+test('first-clear unlock chain c1..c6: sprouts in order, next stage + specials open, coins add up', () => {
+  const { g } = freshMeta();
+  const order = [];
+  let expectCoins = 0;
+  for (let i = 0; i < P.CAMPAIGN.length; i++) {
+    const st = P.CAMPAIGN[i];
+    assert.equal(BB.Meta.isStageUnlocked(st.id), true, st.id + ' open');
+    if (i + 1 < P.CAMPAIGN.length) assert.equal(BB.Meta.isStageUnlocked(P.CAMPAIGN[i + 1].id), false);
+    assert.equal(BB.Meta.nextStageId(), st.id);
+    assert.ok(BB.Meta.startOptions(st.id));
+    if (i + 1 < P.CAMPAIGN.length) assert.equal(BB.Meta.startOptions(P.CAMPAIGN[i + 1].id), null);
+    // play through the real game (auto-kill), so the report comes from matchEnd
+    g.start(BB.Meta.startOptions(st.id));
+    assert.deepEqual(g.rules.cardOrder, st.sprouts);
+    runToEnd(g, 600);
+    assert.equal(g.state, 'WON', st.id);
+    const lr = BB.Meta.lastResult;
+    expectCoins += P.REWARDS.campaignFirst[st.level] + (lr.breakdown.find((b) => /Monarch/.test(b.label)) ? P.REWARDS.bossKill.monarch : 0);
+    order.push(lr.newSprout);
+    assert.equal(BB.Meta.progress().cleared, i + 1);
+  }
+  assert.deepEqual(order, ['stonecap', 'frostThistle', 'emberGourd', 'twinPod', null, null]);
+  assert.deepEqual(BB.Save.data.unlockedSprouts.slice().sort(), C.CARD_ORDER.slice().sort());
+  assert.equal(BB.Meta.coins(), expectCoins);
+  assert.equal(BB.Meta.nextStageId(), 'c6', 'all cleared -> last stage');
+  for (const sp of P.SPECIALS) assert.equal(BB.Meta.isStageUnlocked(sp.id), true, sp.id);
+  // specials open exactly at their requirement
+  freshMeta();
+  const opened = {};
+  for (const st of P.CAMPAIGN) {
+    const lr = BB.Meta.applyReport(report({ stageId: st.id, level: st.level }));
+    opened[st.id] = lr.newlyUnlockedStages;
+  }
+  assert.deepEqual(opened.c1, ['c2']);
+  assert.deepEqual(opened.c2.sort(), ['c3', 's-dusk']);
+  assert.deepEqual(opened.c4.sort(), ['c5', 's-choke']);
+  assert.deepEqual(opened.c6, ['s-gauntlet']);
+  // a lost campaign report clears nothing
+  freshMeta();
+  BB.Meta.applyReport(report({ stageId: 'c1', won: false }));
+  assert.equal(BB.Meta.isStageUnlocked('c2'), false);
+  assert.equal(BB.Meta.coins(), 0);
+});
+
+test('special stages: first clear pays specialFirst, then specialReplay; cardOrder = unlocked sprouts', () => {
+  freshMeta();
+  BB.Meta.applyReport(report({ stageId: 'c1' }));
+  BB.Meta.applyReport(report({ stageId: 'c2', level: 2 }));
+  const c0 = BB.Meta.coins();
+  const rules = BB.Stages.buildRules('s-dusk', BB.Save.data);
+  assert.deepEqual(rules.cardOrder, ['dewbloom', 'pipPod', 'stonecap', 'frostThistle'].filter((id) => BB.Save.data.unlockedSprouts.includes(id)));
+  assert.equal(rules.dusk, true);
+  assert.equal(rules.skyDew.min, 7);
+  BB.Meta.applyReport(report({ mode: 'special', stageId: 's-dusk', level: 3 }));
+  assert.equal(BB.Meta.coins(), c0 + P.REWARDS.specialFirst);
+  BB.Meta.applyReport(report({ mode: 'special', stageId: 's-dusk', level: 3 }));
+  assert.equal(BB.Meta.coins(), c0 + P.REWARDS.specialFirst + P.REWARDS.specialReplay);
+  assert.equal(BB.Save.data.specialClears['s-dusk'], 2);
+  assert.equal(BB.Save.data.counters.specialsCleared, 1);
+  // a locked special cannot be started through Meta
+  assert.equal(BB.Meta.startOptions('s-choke'), null);
+});
+
+test('claimTask: daily and milestone claim exactly once; notDone / unknown refused', () => {
+  freshMeta();
+  const notDone = BB.Meta.tasks().find((t) => !t.done);
+  assert.equal(BB.Meta.claimTask(notDone.id).reason, 'notDone');
+  assert.equal(BB.Meta.claimTask('nope').reason, 'unknown');
+  BB.Meta.applyReport(report({ stageId: 'c1' }));
+  const m = BB.Meta.tasks().find((t) => t.id === 'm-first');
+  assert.equal(m.done, true);
+  const c0 = BB.Meta.coins();
+  assert.equal(BB.Meta.claimTask('m-first').ok, true);
+  assert.equal(BB.Meta.coins(), c0 + m.reward);
+  assert.equal(BB.Meta.claimTask('m-first').reason, 'claimed');
+  assert.equal(BB.Meta.coins(), c0 + m.reward);
+  // persisted: reload from storage keeps claimed
+  BB.Save.load();
+  assert.equal(BB.Meta.tasks().find((t) => t.id === 'm-first').claimed, true);
+  assert.equal(BB.Meta.claimTask('m-first').ok, false);
+  // daily via a real report field (planted is summed across matches)
+  const daily = BB.Meta.tasks().filter((t) => t.kind === 'daily');
+  const pick = daily[0];
+  for (let i = 0; i < 3; i++) {
+    const over = { won: false };
+    over[pick.stat === 'endlessWavesBest' ? 'wavesSurvived' : pick.stat] = pick.goal;
+    if (pick.stat === 'endlessWavesBest') { over.mode = 'endless'; over.stageId = 'endless'; }
+    if (pick.stat === 'cleanClears') { over.won = true; over.sweepersUsed = 0; }
+    BB.Meta.applyReport(report(over));
+  }
+  const after = BB.Meta.tasks().find((t) => t.id === pick.id);
+  assert.equal(after.done, true, pick.id);
+  assert.equal(after.progress, pick.goal, 'progress clamps at goal');
+  const c1 = BB.Meta.coins();
+  assert.equal(BB.Meta.claimTask(pick.id).ok, true);
+  assert.equal(BB.Meta.claimTask(pick.id).ok, false);
+  assert.equal(BB.Meta.coins(), c1 + pick.reward);
+});
+
+test('buyUpgrade: atomic on failure; applied on the NEXT start only, never mid-match', () => {
+  const { g } = freshMeta();
+  BB.Save.data.coins = P.UPGRADE_COSTS[0] - 1;
+  const before = JSON.stringify(BB.Save.data);
+  assert.equal(BB.Meta.buyUpgrade('pipPod').reason, 'coins');
+  assert.equal(JSON.stringify(BB.Save.data), before, 'failed buy changes nothing');
+  assert.equal(BB.Meta.buyUpgrade('stonecap').reason, 'locked');
+  assert.equal(BB.Meta.buyUpgrade('bogus').ok, false);
+  BB.Save.data.coins = 10000;
+  g.start({ stageId: 'c1' });
+  g.dew = 1000;
+  g.cards.pipPod.cooldownLeft = 0;
+  g.tryPlace(2, 1, 'pipPod');
+  const baseFire = C.DEFENDERS.pipPod.fireInterval;
+  assert.equal(g.rules.defenders.pipPod.fireInterval, baseFire);
+  const res = BB.Meta.buyUpgrade('pipPod');
+  assert.equal(res.ok, true);
+  assert.equal(BB.Meta.coins(), 10000 - P.UPGRADE_COSTS[0]);
+  assert.equal(BB.Save.data.upgrades.pipPod, 1);
+  // persisted with the coins in one write
+  const saved = JSON.parse(global.localStorage.getItem(P.SAVE_KEY));
+  assert.equal(saved.upgrades.pipPod, 1);
+  assert.equal(saved.coins, 10000 - P.UPGRADE_COSTS[0]);
+  // mid-match: unchanged
+  assert.equal(g.rules.defenders.pipPod.fireInterval, baseFire);
+  assert.equal(g.rules.upgrades.pipPod, 0);
+  // shots fired by the planted Pip Pod still use the base interval
+  g._updateWaves = function () {};
+  g.spawnEnemy('gloomling', 2).hp = 1e9;
+  const shots = [];
+  g.on('shoot', () => shots.push(g.time));
+  run(g, 12);
+  const gaps = shots.slice(1).map((t, i) => t - shots[i]);
+  assert.ok(gaps.length >= 3);
+  assert.ok(gaps.every((d) => Math.abs(d - baseFire) < 0.05), 'mid-match interval ' + gaps.map((d) => d.toFixed(2)));
+  // next start: tier applied
+  g.start({ stageId: 'c1' });
+  assert.equal(g.rules.defenders.pipPod.fireInterval, P.UPGRADES.pipPod.tiers[0].fireInterval);
+  assert.equal(g.rules.upgrades.pipPod, 1);
+  // max tier
+  BB.Meta.buyUpgrade('pipPod'); BB.Meta.buyUpgrade('pipPod');
+  assert.equal(BB.Meta.buyUpgrade('pipPod').reason, 'max');
+  assert.equal(BB.Meta.upgradeInfo('pipPod').nextCost, null);
+  assert.equal(BB.Save.data.counters.maxTier, 3);
+  // classic rules ignore upgrades
+  g.start();
+  assert.equal(g.rules.defenders.pipPod.fireInterval, baseFire);
+});
+
+test('refund: once per local day, "none" does not consume it, resets next day', () => {
+  freshMeta();
+  const clk = withClock(NOON);
+  try {
+    BB.Save.data.coins = 2000;
+    assert.equal(BB.Meta.refundAll().reason, 'none');
+    assert.equal(BB.Meta.canRefund(), true);
+    BB.Meta.buyUpgrade('pipPod'); BB.Meta.buyUpgrade('pipPod'); BB.Meta.buyUpgrade('dewbloom');
+    const spent = P.UPGRADE_COSTS[0] * 2 + P.UPGRADE_COSTS[1];
+    assert.equal(BB.Meta.coins(), 2000 - spent);
+    const r = BB.Meta.refundAll();
+    assert.equal(r.ok, true);
+    assert.equal(r.refunded, spent);
+    assert.equal(BB.Meta.coins(), 2000);
+    assert.equal(BB.Save.data.counters.maxTier, 2, 'lifetime maxTier survives refund');
+    BB.Meta.buyUpgrade('pipPod');
+    clk.add(6 * 3600 * 1000); // same day, evening
+    assert.equal(BB.Meta.canRefund(), false);
+    assert.equal(BB.Meta.refundAll().reason, 'limit');
+    assert.equal(BB.Save.data.upgrades.pipPod, 1);
+    clk.set(NOON + DAY);
+    assert.equal(BB.Meta.canRefund(), true);
+    assert.equal(BB.Meta.refundAll().ok, true);
+    assert.equal(BB.Meta.coins(), 2000);
+  } finally { resetClock(); }
+});
+
+test('Coin Garden: exact grow time, refusals, clock rollback, harvest once, counters', () => {
+  freshMeta();
+  const grow = P.GARDEN.GROW_SECONDS * 1000;
+  const t0 = NOON;
+  assert.equal(BB.Meta.harvestGarden(0, t0).reason, 'empty');
+  assert.equal(BB.Meta.plantGarden(3, t0).reason, 'bounds');
+  assert.equal(BB.Meta.plantGarden(-1, t0).reason, 'bounds');
+  assert.equal(BB.Meta.plantGarden(0, t0).ok, true);
+  assert.equal(BB.Meta.plantGarden(0, t0).reason, 'busy');
+  let v = BB.Meta.garden(t0 + grow - 1).plots[0];
+  assert.equal(v.state, 'GROWING');
+  assert.equal(v.remaining, 1);
+  assert.equal(BB.Meta.harvestGarden(0, t0 + grow - 1).reason, 'growing');
+  assert.equal(BB.Meta.garden(t0 + grow).plots[0].state, 'READY');
+  // clock moved back 1h: plantedAt resets to the earlier time; not ready until a full grow after it
+  const back = t0 - 3600 * 1000;
+  v = BB.Meta.garden(back).plots[0];
+  assert.equal(v.state, 'GROWING');
+  assert.equal(v.progress, 0);
+  assert.equal(BB.Save.data.coinGarden.plots[0].plantedAt, back);
+  assert.equal(BB.Meta.harvestGarden(0, back + grow - 1000).reason, 'growing');
+  const c0 = BB.Meta.coins();
+  const h = BB.Meta.harvestGarden(0, back + grow);
+  assert.equal(h.ok, true);
+  assert.equal(h.coins, P.GARDEN.HARVEST_COINS);
+  assert.equal(BB.Meta.harvestGarden(0, back + grow).reason, 'empty');
+  assert.equal(BB.Meta.coins(), c0 + P.GARDEN.HARVEST_COINS);
+  assert.equal(BB.Save.data.counters.gardenHarvests, 1);
+  // setClock drives the default "now"
+  const clk = withClock(t0);
+  try {
+    assert.equal(BB.Meta.plantGarden(1).ok, true);
+    clk.add(grow);
+    assert.equal(BB.Meta.garden().plots[1].state, 'READY');
+    assert.equal(BB.Meta.harvestGarden(1).ok, true);
+  } finally { resetClock(); }
+  // persisted plantedAt survives reload
+  BB.Meta.plantGarden(2, t0);
+  BB.Save.load();
+  assert.equal(BB.Meta.garden(t0 + 1000).plots[2].state, 'GROWING');
+});
+
+test('corrupt / hostile saves recover without throwing and repair invariants', () => {
+  const cases = ['{oops', '[]', '"str"', '42', 'null', JSON.stringify({ version: 'x' })];
+  for (const raw of cases) {
+    global.localStorage = makeMockStorage({ [P.SAVE_KEY]: raw });
+    const d = BB.Save.load();
+    assert.equal(d.coins, 0, raw);
+    assert.deepEqual(d.unlockedSprouts, ['dewbloom', 'pipPod'], raw);
+    if (raw !== 'null') assert.equal(global.localStorage.getItem('bb.save.bak'), raw, 'backup for ' + raw);
+    assert.doesNotThrow(() => { BB.Meta.init(); BB.Meta.tasks(); BB.Meta.stageList(); BB.Meta.garden(); });
+  }
+  // field-level garbage
+  global.localStorage = makeMockStorage({ [P.SAVE_KEY]: JSON.stringify({
+    version: 1, coins: -50, upgrades: { pipPod: 99, dewbloom: 'x', stonecap: -2 },
+    stageProgress: { cleared: { c1: true, c2: true, c3: true, bogus: true, c4: 'yes' }, best: { c1: { time: -1 }, c2: { time: 33 } } },
+    unlockedSprouts: ['dewbloom', 'hacked'], specialClears: { 's-dusk': 2.7, nope: 3 },
+    tasks: { day: 'garbage', daily: [{ id: 'd-dew', progress: 'NaN' }, { id: 'zzz' }], milestones: { 'm-first': { claimed: 'true' } } },
+    counters: { monarchKills: -3, gardenHarvests: 1.9 }, coinGarden: { plots: [{ plantedAt: 'soon' }, { plantedAt: 5 }] },
+    endlessBest: [{ waves: 3, time: 10 }, { waves: 9, time: 1 }, { waves: 'x' }, null], rewardedRuns: [1, 'ok', ''],
+    refunds: { day: 'bad', used: 5 }, settings: { muted: 'yes' }
+  }) });
+  const d = BB.Save.load();
+  assert.equal(d.coins, 0);
+  assert.deepEqual(d.upgrades, { dewbloom: 0, pipPod: 3, stonecap: 0, emberGourd: 0, frostThistle: 0, twinPod: 0 });
+  assert.deepEqual(Object.keys(d.stageProgress.cleared).sort(), ['c1', 'c2', 'c3']);
+  assert.deepEqual(d.stageProgress.best, { c2: { time: 33 } });
+  // repair: c1..c3 cleared grants stonecap, frostThistle, emberGourd; bogus ids dropped; CARD_ORDER order
+  assert.deepEqual(d.unlockedSprouts, C.CARD_ORDER.filter((id) => ['dewbloom', 'pipPod', 'stonecap', 'frostThistle', 'emberGourd'].includes(id)));
+  assert.deepEqual(d.specialClears, { 's-dusk': 2 });
+  assert.equal(d.tasks.day, '');
+  assert.deepEqual(d.tasks.daily, [{ id: 'd-dew', progress: 0, claimed: false }]);
+  assert.equal(d.tasks.milestones['m-first'].claimed, false);
+  assert.equal(d.counters.monarchKills, 0);
+  assert.equal(d.counters.gardenHarvests, 1);
+  assert.equal(d.counters.campaignCleared, 3);
+  assert.equal(d.counters.maxTier, 3);
+  assert.equal(d.coinGarden.plots[0].plantedAt, null);
+  assert.equal(d.coinGarden.plots[1].plantedAt, 5);
+  assert.equal(d.coinGarden.plots.length, P.GARDEN.PLOTS);
+  assert.deepEqual(d.endlessBest.map((x) => x.waves), [9, 3]);
+  assert.equal(d.counters.endlessWavesBest, 9);
+  assert.deepEqual(d.rewardedRuns, ['ok']);
+  assert.deepEqual(d.refunds, { day: '', used: 0 });
+  assert.equal(d.settings.muted, false);
+  // the repaired save is written back and round-trips
+  const again = BB.Save.sanitize(JSON.parse(global.localStorage.getItem(P.SAVE_KEY)));
+  assert.deepEqual(again, d);
+  // Meta works on it: next stage is c4, s-dusk unlocked
+  BB.Meta.init();
+  assert.equal(BB.Meta.nextStageId(), 'c4');
+  assert.equal(BB.Meta.isStageUnlocked('s-dusk'), true);
+  // storage that throws: memory fallback, nothing throws
+  global.localStorage = { getItem() { throw new Error('denied'); }, setItem() { throw new Error('denied'); }, removeItem() {} };
+  assert.doesNotThrow(() => { BB.Save.load(); BB.Save.write(); BB.Meta.init(); BB.Meta.applyReport(report()); });
+  assert.equal(BB.Meta.coins(), P.REWARDS.campaignFirst[1]);
+});
+
+test('daily tasks: seeded per date, progress kept same day, re-rolled (unclaimed lost) on rollover', () => {
+  freshMeta();
+  const clk = withClock(NOON);
+  try {
+    BB.Meta.init();
+    const day1 = BB.Meta.today();
+    const ids1 = BB.Meta.tasks().filter((t) => t.kind === 'daily').map((t) => t.id);
+    assert.equal(ids1.length, P.DAILY_COUNT);
+    assert.equal(new Set(ids1).size, ids1.length);
+    // same date in a fresh save picks the same dailies
+    freshMeta();
+    BB.Meta.init();
+    assert.deepEqual(BB.Meta.tasks().filter((t) => t.kind === 'daily').map((t) => t.id), ids1);
+    BB.Save.data.tasks.daily.forEach((t) => { t.progress = 1; });
+    BB.Save.data.tasks.daily[0].claimed = true;
+    BB.Save.write();
+    clk.add(10 * 3600 * 1000); // 22:00 same day
+    BB.Meta.init();
+    assert.equal(BB.Meta.today(), day1);
+    assert.ok(BB.Meta.tasks().filter((t) => t.kind === 'daily').every((t) => t.progress >= 1));
+    // over the line
+    clk.set(NOON + DAY);
+    const list = BB.Meta.tasks().filter((t) => t.kind === 'daily');
+    assert.notEqual(BB.Meta.today(), day1);
+    assert.equal(BB.Save.data.tasks.day, BB.Meta.today());
+    assert.ok(list.every((t) => t.progress === 0 && !t.claimed), 'fresh dailies');
+    // milestones are not reset
+    BB.Meta.applyReport(report({ stageId: 'c1' }));
+    BB.Meta.claimTask('m-first');
+    clk.add(DAY);
+    assert.equal(BB.Meta.tasks().find((t) => t.id === 'm-first').claimed, true);
+    // over a week the pick varies at least once
+    const seen = new Set();
+    for (let k = 0; k < 7; k++) { clk.add(DAY); seen.add(BB.Meta.tasks().filter((t) => t.kind === 'daily').map((t) => t.id).join()); }
+    assert.ok(seen.size > 1);
+  } finally { resetClock(); }
+});
+
+test('endless results: 0-wave run not recorded, top-5 sorted and capped, newBest only at #1', () => {
+  freshMeta();
+  const lr0 = BB.Meta.applyReport(report({ mode: 'endless', stageId: 'endless', won: false, wavesSurvived: 0, time: 12 }));
+  assert.equal(lr0.newBest, false);
+  assert.equal(lr0.coinsEarned, 0);
+  assert.equal(BB.Meta.endlessBest().length, 0);
+  // a real 0-wave endless loss through the game
+  const { g } = freshMeta();
+  g.start({ stageId: 'endless' });
+  run(g, 1);
+  g.sweepers[1].state = 'USED';
+  g.spawnEnemy('gloomling', 1).x = C.HOUSE_X - 3;
+  g.update(STEP);
+  assert.equal(g.state, 'LOST');
+  assert.equal(BB.Meta.lastResult.waves, 0);
+  assert.equal(BB.Meta.endlessBest().length, 0);
+  const runs = [[3, 50], [8, 40], [8, 90], [1, 5], [12, 300], [5, 70], [2, 9]];
+  const bests = runs.map(([w, t]) => BB.Meta.applyReport(report({ mode: 'endless', stageId: 'endless', won: false, wavesSurvived: w, time: t })).newBest);
+  assert.deepEqual(bests, [true, true, true, false, true, false, false]);
+  assert.deepEqual(BB.Meta.endlessBest().map((b) => b.waves + '/' + b.time), ['12/300', '8/90', '8/40', '5/70', '3/50']);
+  assert.equal(BB.Save.data.counters.endlessWavesBest, 12);
+  // pay is capped
+  const lr = BB.Meta.applyReport(report({ mode: 'endless', stageId: 'endless', won: false, wavesSurvived: 999, time: 5000 }));
+  assert.equal(lr.coinsEarned, P.REWARDS.endlessCap);
+});
+
+test('Monarch defeat in a real c6 match: bossDefeated, counters, bossKill paid once (win or lose)', () => {
+  const { g } = freshMeta();
+  ['c1', 'c2', 'c3', 'c4', 'c5'].forEach((id, i) => BB.Meta.applyReport(report({ stageId: id, level: i + 1 })));
+  const c0 = BB.Meta.coins();
+  g.start(BB.Meta.startOptions('c6'));
+  const defeated = [], phases = [];
+  g.on('bossDefeated', () => defeated.push(1));
+  g.on('bossPhase', (d) => phases.push(d.phase));
+  let boss = null;
+  run(g, 800, () => {
+    if (!boss) boss = g.enemies.find((e) => e.type === 'monarch') || null;
+    // kill everything except the boss; chip the boss down through its phases
+    for (const e of g.enemies) {
+      if (e.dead || e.state === 'DYING') continue;
+      if (e === boss) { if (e.x < 1000) BB.Enemies.damage(e, 60, g, { source: 'projectile' }); }
+      else if (e.x < 1000) BB.Enemies.kill(e, g, 'test');
+    }
+  });
+  assert.ok(boss, 'monarch spawned in c6');
+  assert.equal(g.state, 'WON');
+  assert.equal(defeated.length, 1);
+  assert.deepEqual(phases, [2, 3]);
+  assert.equal(g.stats.bossKills.monarch, 1);
+  const lr = BB.Meta.lastResult;
+  assert.equal(lr.coinsEarned, P.REWARDS.campaignFirst[6] + P.REWARDS.bossKill.monarch);
+  assert.equal(BB.Meta.coins(), c0 + lr.coinsEarned);
+  assert.equal(BB.Save.data.counters.monarchKills, 1);
+  assert.equal(BB.Meta.tasks().find((t) => t.id === 'm-monarch').done, true);
+  // the same report again pays nothing
+  g.emit('matchEnd', { report: g.buildReport(true) });
+  assert.equal(BB.Meta.coins(), c0 + lr.coinsEarned);
+  assert.equal(BB.Save.data.counters.monarchKills, 1);
+  // a LOST run that still killed a boss pays the bossKill only
+  const c1 = BB.Meta.coins();
+  const l = BB.Meta.applyReport(report({ mode: 'special', stageId: 's-gauntlet', won: false, bossKills: { monarch: 1, eliteMonarch: 2 } }));
+  assert.equal(l.coinsEarned, P.REWARDS.bossKill.monarch + 2 * P.REWARDS.bossKill.eliteMonarch);
+  assert.equal(BB.Meta.coins(), c1 + l.coinsEarned);
+  assert.equal(BB.Save.data.counters.monarchKills, 2);
+  // classic mode has no coin economy
+  const c2 = BB.Meta.coins();
+  BB.Meta.applyReport(report({ mode: 'classic', stageId: 'classic', bossKills: { monarch: 1, eliteMonarch: 0 } }));
+  assert.equal(BB.Meta.coins(), c2);
+});
+
+test('dew never leaks into coins; game never writes the save', () => {
+  const { g, storage } = freshMeta();
+  g.start({ stageId: 'c1' });
+  const raw = storage.getItem(P.SAVE_KEY);
+  g.dew = 123456;
+  run(g, 30);
+  assert.equal(storage.getItem(P.SAVE_KEY), raw, 'no save writes during a match');
+  assert.equal(BB.Meta.coins(), 0);
+  assert.ok(!('dew' in JSON.parse(raw)));
+});

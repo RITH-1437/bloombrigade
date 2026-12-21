@@ -372,13 +372,15 @@
       breakdown.push({ label: 'Survived ' + waves + ' wave' + (waves === 1 ? '' : 's'), coins: pay });
       var entry = { time: Math.max(0, +r.time || 0), waves: waves, date: dayKey(now) };
       var list = d.endlessBest, at = list.length;
-      for (var i = 0; i < list.length; i++) {
-        if (waves > list[i].waves || (waves === list[i].waves && entry.time > list[i].time)) { at = i; break; }
+      if (waves > 0) { // a run that never cleared a wave is not a record
+        for (var i = 0; i < list.length; i++) {
+          if (waves > list[i].waves || (waves === list[i].waves && entry.time > list[i].time)) { at = i; break; }
+        }
+        list.splice(at, 0, entry);
+        var keep = (P().ENDLESS && P().ENDLESS.bestKeep) || 5;
+        if (list.length > keep) list.length = keep;
+        newBest = at === 0;
       }
-      list.splice(at, 0, entry);
-      var keep = (P().ENDLESS && P().ENDLESS.bestKeep) || 5;
-      if (list.length > keep) list.length = keep;
-      newBest = at === 0;
       if (waves > d.counters.endlessWavesBest) d.counters.endlessWavesBest = waves;
     }
 

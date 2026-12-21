@@ -1999,16 +1999,16 @@
 
   Hud.prototype._plot = function (i, el) {
     if (!(i >= 0)) return;
-    var g = mcall('garden', nowMs());
+    var g = mcall('garden');
     var plot = g && g.plots ? g.plots[i] : null;
     if (!plot) return;
     var rect = this._rectOf(el && el.querySelector ? (el.querySelector('.plot-art') || el) : el);
     var res;
     if (plot.state === 'EMPTY') {
-      res = mcall('plantGarden', i, nowMs()) || { ok: false };
+      res = mcall('plantGarden', i) || { ok: false };
       if (res.ok) { sfx('plant'); this._pulse('plot:' + i, 'pulse'); } else sfx('denied');
     } else if (plot.state === 'READY') {
-      res = mcall('harvestGarden', i, nowMs()) || { ok: false };
+      res = mcall('harvestGarden', i) || { ok: false };
       if (res.ok) {
         sfx('coin');
         this._pulse('plot:' + i, 'pulse');
@@ -2130,7 +2130,7 @@
 
   Hud.prototype._tickGarden = function () {
     if (this.shownScreen !== 'MENU' || this.howtoOpen || this.tab !== 'garden') { this._gardenTimerSync(); return; }
-    var g = mcall('garden', nowMs());
+    var g = mcall('garden');
     if (!g || !Array.isArray(g.plots)) return;
     var sig = g.plots.map(function (p) { return p.state; }).join(',');
     if (sig !== this._gardenSig) { this._refreshMenu(); return; }
@@ -2236,7 +2236,7 @@
     var ready = 0;
     for (var i = 0; i < tasks.length; i++) if (tasks[i].done && !tasks[i].claimed) ready++;
     set('tasks', ready, 'claim');
-    var g = mcall('garden', nowMs());
+    var g = mcall('garden');
     var gr = 0;
     if (g && g.plots) for (var j = 0; j < g.plots.length; j++) if (g.plots[j].state === 'READY') gr++;
     set('garden', gr, 'claim');
@@ -2451,7 +2451,7 @@
 
   Hud.prototype._htmlGarden = function () {
     var G = prog().GARDEN || { PLOTS: 3, GROW_SECONDS: 600, HARVEST_COINS: 20 };
-    var g = mcall('garden', nowMs()) || { plots: [] };
+    var g = mcall('garden') || { plots: [] };
     var plots = Array.isArray(g.plots) ? g.plots : [];
     this._gardenSig = plots.map(function (p) { return p.state; }).join(',');
     var ready = 0;
