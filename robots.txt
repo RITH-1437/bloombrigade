@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://pvz-v3.vercel.app/sitemap.xml
+Sitemap: https://bloombrigade.vercel.app/sitemap.xml
