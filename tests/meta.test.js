@@ -301,6 +301,20 @@ test('Endless mode: deterministic endlessWave, loss pays capped coins and update
   assert.equal(best[0].waves, 4);
 });
 
+test('Endgame special (s-conservatory): dusk, center blocked pillars, and twin-boss wave 5', () => {
+  const { g } = freshMeta();
+  const st = BB.Stages.get('s-conservatory');
+  assert.ok(st && st.badge === 'Twin Boss');
+  g.start({ stageId: 's-conservatory' });
+  assert.equal(g.rules.dusk, true);
+  assert.equal(g.rules.blocked.length, 2);
+  assert.equal(g.canPlace(1, 4, 'dewbloom').reason, 'blocked');
+  assert.equal(g.canPlace(3, 4, 'dewbloom').reason, 'blocked');
+  assert.equal(g.rules.waves.length, 5);
+  assert.ok(g.rules.waves[4].enemies.includes('monarch'));
+  assert.ok(g.rules.waves[4].enemies.includes('eliteMonarch'));
+});
+
 /* ------------------------------------------------------------------ extended progression coverage (Lane E, batch 2) */
 
 const DAY = 24 * 3600 * 1000;
@@ -567,7 +581,7 @@ test('first-clear unlock chain c1..c6: sprouts in order, next stage + specials o
   assert.deepEqual(opened.c1, ['c2']);
   assert.deepEqual(opened.c2.sort(), ['c3', 's-dusk']);
   assert.deepEqual(opened.c4.sort(), ['c5', 's-choke']);
-  assert.deepEqual(opened.c6, ['s-gauntlet']);
+  assert.deepEqual(opened.c6.sort(), ['s-conservatory', 's-gauntlet']);
   // a lost campaign report clears nothing
   freshMeta();
   BB.Meta.applyReport(report({ stageId: 'c1', won: false }));

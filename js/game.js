@@ -474,6 +474,11 @@
       this.dew += p.value;
       this.stats.dewCollected += p.value;
       if (p.source === 'plant' && p.fromDewbloom) this.stats.dewFromDewbloom += p.value;
+      this.addFx({
+        type: 'float', x: p.x, y: p.y - 16, life: 0.8,
+        text: '+' + p.value, value: p.value,
+        color: p.source === 'plant' ? '#ffd85a' : '#8ce0ff'
+      });
       this.emit('collect', { value: p.value, x: p.x, y: p.y, pickup: p });
     }
 
@@ -526,7 +531,8 @@
       var lawnW = C.COLS * C.TILE_W, lawnH = C.ROWS * C.TILE_H;
       var x = C.LAWN_X + 40 + rng() * (lawnW - 80);
       var targetY = C.LAWN_Y + 50 + rng() * (lawnH - 100);
-      var p = this.spawnPickup(x, C.HUD_H - 30, targetY, C.DEW_VALUE, { sky: true });
+      var skyVal = C.SKY_DEW_VALUE != null ? C.SKY_DEW_VALUE : 10;
+      var p = this.spawnPickup(x, C.HUD_H - 30, targetY, skyVal, { sky: true });
       this.emit('dewSpawn', { pickup: p, sky: true });
     }
 

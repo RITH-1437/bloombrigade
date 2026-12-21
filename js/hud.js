@@ -716,9 +716,14 @@
       ctx.fillStyle = 'rgba(30,14,4,0.45)';
       rr(ctx, r.x + 2, r.y + 4, w, h, 12);
       ctx.fill();
+      var plantFirst = id === 'dewbloom' && game.state === 'PLAYING' && ready && !(game.stats && game.stats.planted > 0);
       if (selected) {
         ctx.shadowColor = 'rgba(255,224,90,0.95)';
         ctx.shadowBlur = 20;
+      } else if (plantFirst) {
+        var glowA = 0.55 + 0.4 * Math.sin(t * 6);
+        ctx.shadowColor = 'rgba(255,216,90,' + glowA.toFixed(3) + ')';
+        ctx.shadowBlur = 16;
       }
       var bg = ctx.createLinearGradient(0, y, 0, y + h);
       bg.addColorStop(0, '#fff7dc');

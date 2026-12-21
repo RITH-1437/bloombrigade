@@ -106,6 +106,16 @@
           { delay: 22, minGap: 10, hpTrigger: 0.4, stagger: 0.9, flag: true, enemies: [BAN, POT, HOP, CAP, POT, G] },
           { delay: 22, minGap: 10, hpTrigger: 0.4, stagger: 0.9, flag: true, enemies: [BAN, POT, POT, CAP, HOP, CAP, G] },
           { delay: 30, minGap: 14, hpTrigger: 0.3, stagger: 1.0, flag: true, final: true, boss: true, enemies: [MON, BAN, POT, CAP, HOP, POT] }
+        ] },
+      { id: 's-conservatory', name: 'Glass Conservatory', badge: 'Twin Boss', requires: 'c6', level: 8, boss: MON,
+        desc: 'Dusk conservatory with center pillars. Survive an Elite Vanguard and the Mire Monarch.',
+        rules: { dusk: true, skyDewMin: 3.5, skyDewMax: 4.5, skyDewMaxActive: 4, blocked: [[1, 4], [3, 4]] },
+        waves: [
+          { delay: 18, minGap: 0,  hpTrigger: 0,   stagger: 1.4, enemies: [CAP, G, HOP] },
+          { delay: 20, minGap: 10, hpTrigger: 0.4, stagger: 1.2, enemies: [POT, CAP, HOP, G] },
+          { delay: 22, minGap: 10, hpTrigger: 0.4, stagger: 1.0, flag: true, enemies: [BAN, POT, CAP, HOP, CAP, POT] },
+          { delay: 24, minGap: 12, hpTrigger: 0.35, stagger: 1.0, enemies: [ELITE, POT, HOP, CAP, G] },
+          { delay: 30, minGap: 14, hpTrigger: 0.3, stagger: 1.1, flag: true, final: true, boss: true, enemies: [MON, ELITE, BAN, POT, HOP, CAP] }
         ] }
     ],
 

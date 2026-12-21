@@ -128,13 +128,13 @@ test('sky dew falls, can be collected and is credited', () => {
   const dew0 = g.dew;
   assert.equal(g.tryCollectAt(p.x + 5, p.y - 5), true);
   assert.equal(p.state, 'COLLECTING');
-  assert.equal(g.dew, dew0 + C.DEW_VALUE);
-  assert.equal(g.stats.dewCollected, C.DEW_VALUE);
+  assert.equal(g.dew, dew0 + C.SKY_DEW_VALUE);
+  assert.equal(g.stats.dewCollected, C.SKY_DEW_VALUE);
   assert.equal(ev.length, 1);
   assert.equal(g.tryCollectAt(p.x, p.y), false, 'cannot double-collect');
   run(g, 1.5);
   assert.ok(!g.pickups.includes(p), 'collected pickup removed after flight');
-  assert.equal(g.dew, dew0 + C.DEW_VALUE);
+  assert.equal(g.dew, dew0 + C.SKY_DEW_VALUE);
 });
 
 test('uncollected dew rests and expires after its TTL', () => {
@@ -566,4 +566,42 @@ test('action state machine (REVEAL, ANTICIPATE, ATTACK, HIT, DIE) & zero FX/hitb
   // Advance time so all death/burst FX expire cleanly (zero lingering particles)
   run(g, 2.0);
   assert.equal(g.fx.length, 0, 'all FX particles must expire cleanly without leaks');
+});
+
+test('economy gating: Sunflower-first start, +10 sky vs +25 Dewbloom, and 0-dew anti-softlock recovery', () => {
+  const g = newGame();
+  noWaves(g);
+  // Start with 50 dew: Dewbloom affordable, attackers blocked atomically
+  assert.equal(g.dew, 50);
+  assert.equal(g.canPlace(0, 0, 'dewbloom').ok, true);
+  assert.equal(g.tryPlace(0, 0, 'pipPod'), false);
+  assert.equal(g.tryPlace(0, 0, 'frostThistle'), false);
+  assert.equal(g.tryPlace(0, 0, 'twinPod'), false);
+  assert.equal(g.dew, 50, 'failed attacker purchases must not spend dew');
+
+  // Plant Dewbloom (50 -> 0); verify rapid double-click cannot go negative
+  assert.equal(g.tryPlace(0, 0, 'dewbloom'), true);
+  assert.equal(g.dew, 0);
+  assert.equal(g.tryPlace(0, 1, 'dewbloom'), false);
+  assert.equal(g.dew, 0);
+
+  // Sky drop credits +10, Dewbloom drop credits +25
+  run(g, 5.5);
+  const sky = g.pickups.find((p) => p.source === 'sky');
+  const plant = g.pickups.find((p) => p.source === 'plant');
+  assert.ok(sky && plant, 'both sky and Dewbloom pickups should exist by t=5.5s');
+  assert.equal(sky.value, C.SKY_DEW_VALUE);
+  assert.equal(plant.value, C.DEFENDERS.dewbloom.produceValue);
+
+  // Anti-softlock recovery: 0 dew and 0 Dewblooms recovers to >=50 via sky drops within 22s
+  const g2 = newGame();
+  noWaves(g2);
+  g2.dew = 0;
+  run(g2, 22, (gg) => {
+    for (const p of gg.pickups) {
+      if (!p.dead && (p.state === 'FALLING' || p.state === 'RESTING')) gg.tryCollectAt(p.x, p.y);
+    }
+    if (gg.dew >= C.DEFENDERS.dewbloom.cost) return false;
+  });
+  assert.ok(g2.dew >= C.DEFENDERS.dewbloom.cost, `expected sky trickle recovery >=50, got ${g2.dew}`);
 });

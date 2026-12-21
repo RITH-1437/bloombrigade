@@ -35,6 +35,7 @@
     // Economy
     START_DEW: 50,
     DEW_VALUE: 25,
+    SKY_DEW_VALUE: 10,      // small sky trickle (+10) so Dewblooms (+25) are essential
     SKY_DEW_FIRST: 3.5,     // first sky drop at t=3.5s (3-4s cadence)
     SKY_DEW_INTERVAL: 3.5,  // nominal sky drop cadence (seconds)
     SKY_DEW_MIN: 3.0,       // minimum seconds between sky drops
@@ -69,7 +70,7 @@
     DEFENDERS: {
       dewbloom: {
         name: 'Dewbloom', cost: 50, cooldown: 7.5, initialCooldown: 0, hp: 300,
-        produceFirst: 6, produceInterval: 22, produceValue: 25,
+        produceFirst: 5, produceInterval: 12, produceValue: 25,
         phaseFirst: 7.5, phaseInterval: 11.0, phaseDurationMin: 3.0, phaseDurationMax: 4.0, phaseTelegraph: 0.65,
         blurb: 'Makes dew over time. Phases out briefly every cycle.'
       },
