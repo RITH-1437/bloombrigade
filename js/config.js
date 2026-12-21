@@ -1,0 +1,138 @@
+/* Bloom Brigade — single source of truth for layout, balance and waves.
+ * Owned by the lead (integration). Other modules READ this; do not edit without coordinating.
+ * All distances are LOGICAL pixels on a 1280x720 stage. All times are SECONDS of sim time.
+ */
+(function () {
+  'use strict';
+  var BB = (window.BB = window.BB || {});
+
+  var CFG = {
+    STAGE_W: 1280,
+    STAGE_H: 720,
+
+    // Fixed-step simulation
+    SIM_STEP: 1 / 60,       // seconds per simulation tick
+    MAX_FRAME_DT: 0.05,     // real frame delta is clamped to this before accumulating
+    MAX_STEPS_PER_FRAME: 5,
+
+    // Lawn grid
+    ROWS: 5,
+    COLS: 9,
+    LAWN_X: 220,            // left edge of column 0
+    LAWN_Y: 130,            // top edge of row 0
+    TILE_W: 100,
+    TILE_H: 114,            // 5 * 114 = 570 -> lawn bottom at 700
+    HUD_H: 118,             // HUD band at top of stage (y 0..HUD_H)
+
+    // Lane / hitbox constants
+    ENEMY_SPAWN_X: 1200,    // enemies spawn here (just right of lawn, which ends at 1120)
+    ENEMY_HALF_W: 22,       // enemy body half width for projectile hits
+    DEFENDER_HALF_W: 32,    // defender body half width for bite checks
+    TARGET_MAX_X: 1150,     // shooters only engage enemies with x <= this
+    HOUSE_X: 150,           // enemy reaching x < HOUSE_X with its lane sweeper used => LOSS
+    CLEANUP_MARGIN: 80,     // entities beyond stage +/- this are removed
+
+    // Economy
+    START_DEW: 50,
+    DEW_VALUE: 25,
+    SKY_DEW_FIRST: 3.5,     // first sky drop at t=3.5s (3-4s cadence)
+    SKY_DEW_INTERVAL: 3.5,  // nominal sky drop cadence (seconds)
+    SKY_DEW_MIN: 3.0,       // minimum seconds between sky drops
+    SKY_DEW_MAX: 4.0,       // maximum seconds between sky drops
+    SKY_DEW_MAX_ACTIVE: 6,  // cap uncollected sky drops so long waves cannot flood the lawn
+    SKY_DEW_FALL_SPEED: 70, // px/s
+    PICKUP_TTL: 9,          // seconds a landed pickup stays before vanishing (fades over last 2s)
+    PICKUP_RADIUS: 34,      // click/hover pickup radius
+    PICKUP_MAGNET_SPEED: 1400, // px/s flight to the dew counter once collected
+    DEW_COUNTER_POS: { x: 70, y: 60 }, // where collected dew flies to (HUD dew counter center)
+    SHOVEL_REFUND: 0.5,     // fraction of cost refunded (rounded down to multiple of 5)
+
+    // Sweeper Beetle (last-line clear, 1 per lane, consumed on trigger)
+    SWEEPER_X: 175,         // resting x of each lane's beetle
+    SWEEPER_TRIGGER_X: 205, // enemy x below this in a lane with READY beetle triggers it
+    SWEEPER_SPEED: 520,     // px/s
+
+    // Status effects
+    SLOW_DURATION: 8,
+    SLOW_MOVE_MULT: 0.5,
+    SLOW_ATTACK_MULT: 0.5,  // attack rate multiplier (bite interval / 0.5)
+    BURN_DURATION: 1.2,     // visual charred state after explosion survival
+    HIT_FLASH: 0.12,
+
+    PROJECTILE_SPEED: 420,  // px/s
+
+    RNG_SEED: 1437,
+
+    // Card order in the HUD (also hotkeys 1..6)
+    CARD_ORDER: ['dewbloom', 'pipPod', 'stonecap', 'emberGourd', 'frostThistle', 'twinPod'],
+
+    DEFENDERS: {
+      dewbloom: {
+        name: 'Dewbloom', cost: 50, cooldown: 7.5, initialCooldown: 0, hp: 300,
+        produceFirst: 6, produceInterval: 22, produceValue: 25,
+        phaseFirst: 7.5, phaseInterval: 11.0, phaseDurationMin: 3.0, phaseDurationMax: 4.0, phaseTelegraph: 0.65,
+        blurb: 'Makes dew over time. Phases out briefly every cycle.'
+      },
+      pipPod: {
+        name: 'Pip Pod', cost: 100, cooldown: 7.5, initialCooldown: 0, hp: 300,
+        fireInterval: 1.45, damage: 20, projectile: 'seed',
+        blurb: 'Shoots seeds down its lane.'
+      },
+      stonecap: {
+        name: 'Stonecap', cost: 50, cooldown: 25, initialCooldown: 10, hp: 4000,
+        damageStages: [0.66, 0.33], // below 66% -> crack1 sprite, below 33% -> crack2 sprite
+        blurb: 'Tough blocker. Cracks as it wears.'
+      },
+      emberGourd: {
+        name: 'Ember Gourd', cost: 150, cooldown: 45, initialCooldown: 20, hp: 9999,
+        fuse: 1.1, radiusTilesX: 1.5, radiusTilesY: 1.5, damage: 1800,
+        shakeMag: 14, shakeTime: 0.45, decalLife: 14,
+        blurb: 'Bursts after a short fuse (3x3).'
+      },
+      frostThistle: {
+        name: 'Frost Thistle', cost: 175, cooldown: 7.5, initialCooldown: 0, hp: 300,
+        fireInterval: 1.45, damage: 20, projectile: 'frost',
+        blurb: 'Seeds that chill: slows walk and bite.'
+      },
+      twinPod: {
+        name: 'Twin Pod', cost: 200, cooldown: 7.5, initialCooldown: 0, hp: 300,
+        fireInterval: 1.45, burstGap: 0.16, burstCount: 2, damage: 20, projectile: 'seed',
+        blurb: 'Fires two seeds per volley.'
+      }
+    },
+
+    ENEMIES: {
+      gloomling: { name: 'Gloomling', hp: 200, speed: 19, biteDamage: 50, biteInterval: 0.5, armor: null },
+      capped:    { name: 'Acorn-Cap Gloomling', hp: 200, speed: 19, biteDamage: 50, biteInterval: 0.5,
+                   armor: { kind: 'cap', hp: 370 } },
+      potted:    { name: 'Pot-Helm Gloomling', hp: 200, speed: 19, biteDamage: 50, biteInterval: 0.5,
+                   armor: { kind: 'pot', hp: 1100, metallic: true } },
+      hopper:    { name: 'Hopper', hp: 340, speed: 38, speedAfterLeap: 19, biteDamage: 50, biteInterval: 0.5,
+                   leapDuration: 0.75, armor: null },
+      banner:    { name: 'Banner Gloomling', hp: 220, speed: 24, biteDamage: 50, biteInterval: 0.5, armor: null }
+    },
+
+    // Wave director. A wave spawns when EITHER its `delay` (seconds since previous wave spawned) elapses,
+    // OR (after `minGap` seconds) the living enemies' total effective HP drops below `hpTrigger` of what
+    // the previous wave spawned. Flag waves show a telegraph banner `FLAG_WARN` seconds before spawning,
+    // spawn the banner enemy first, then the horde staggered by `stagger` seconds.
+    // Rows are chosen with the seeded RNG, avoiding the same row twice in a row when possible.
+    FLAG_WARN: 3.5,
+    WAVES: [
+      { delay: 20, minGap: 0,  hpTrigger: 0,    stagger: 0,   enemies: ['gloomling'] },
+      { delay: 22, minGap: 10, hpTrigger: 0.4,  stagger: 0,   enemies: ['gloomling'] },
+      { delay: 22, minGap: 10, hpTrigger: 0.4,  stagger: 2.0, enemies: ['gloomling', 'gloomling'] },
+      { delay: 22, minGap: 10, hpTrigger: 0.4,  stagger: 2.0, enemies: ['gloomling', 'capped'] },
+      { delay: 24, minGap: 12, hpTrigger: 0.35, stagger: 0.8, flag: true,
+        enemies: ['banner', 'gloomling', 'gloomling', 'capped', 'gloomling', 'capped'] },
+      { delay: 24, minGap: 10, hpTrigger: 0.4,  stagger: 2.0, enemies: ['gloomling', 'hopper'] },
+      { delay: 22, minGap: 10, hpTrigger: 0.4,  stagger: 1.6, enemies: ['capped', 'gloomling', 'gloomling'] },
+      { delay: 22, minGap: 10, hpTrigger: 0.4,  stagger: 1.6, enemies: ['potted', 'gloomling', 'hopper'] },
+      { delay: 22, minGap: 10, hpTrigger: 0.4,  stagger: 1.4, enemies: ['capped', 'capped', 'gloomling', 'hopper'] },
+      { delay: 26, minGap: 12, hpTrigger: 0.3,  stagger: 0.7, flag: true, final: true,
+        enemies: ['banner', 'gloomling', 'gloomling', 'capped', 'potted', 'hopper', 'gloomling', 'capped', 'hopper', 'gloomling'] }
+    ]
+  };
+
+  BB.CFG = CFG;
+})();

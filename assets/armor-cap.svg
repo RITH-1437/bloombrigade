@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="44" viewBox="0 0 64 44">
+  <!-- Acorn-cap helmet: original. Bloom Brigade, CC0. -->
+  <g stroke="#2a1a10" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round">
+    <path d="M30 10 C29 6 31 2 35 2" fill="none" stroke-width="6"/>
+    <path d="M30 10 C29 6 31 2 35 2" fill="none" stroke="#6b4626" stroke-width="2.5"/>
+    <path d="M4 36 C4 18 16 8 32 8 C48 8 60 18 60 36 C46 42 18 42 4 36 Z" fill="#a8743f"/>
+    <path d="M60 36 C46 42 18 42 4 36 C4 33 4 31 5 29 C20 34 44 34 59 29 C60 31 60 33 60 36 Z" fill="#7d5229" stroke="none"/>
+    <g fill="none" stroke="#7d5229" stroke-width="2">
+      <path d="M12 20 L22 34 M20 13 L34 33 M30 9 L46 32 M42 10 L56 30"/>
+      <path d="M52 18 L40 34 M44 12 L28 34 M34 9 L16 33 M22 12 L8 30"/>
+    </g>
+    <path d="M14 18 C18 13 24 10 30 10" fill="none" stroke="#e2b47f" stroke-width="3"/>
+    <path d="M4 36 C4 18 16 8 32 8 C48 8 60 18 60 36 C46 42 18 42 4 36 Z" fill="none"/>
+    <path d="M2 36 C18 44 46 44 62 36 L60 41 C44 46 20 46 4 41 Z" fill="#8c5e32" stroke-width="2.6"/>
+  </g>
+</svg>

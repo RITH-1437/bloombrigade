@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="32" height="22" viewBox="0 0 32 22">
+  <!-- Frost shard projectile: original. Bloom Brigade, CC0. -->
+  <g stroke="#1b2a3a" stroke-width="2.4" stroke-linejoin="round">
+    <path d="M2 11 L9 3 L20 5 L30 11 L20 17 L9 19 Z" fill="#bfeaff"/>
+    <path d="M2 11 L30 11 L20 17 L9 19 Z" fill="#7fc4ec" stroke="none"/>
+    <path d="M2 11 L9 3 L20 5 L30 11 L20 17 L9 19 Z" fill="none"/>
+    <path d="M9 3 L13 11 L9 19 M20 5 L13 11 L20 17" fill="none" stroke="#ffffff" stroke-width="1.4"/>
+    <path d="M10 7 L18 7.5" fill="none" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round"/>
+  </g>
+</svg>

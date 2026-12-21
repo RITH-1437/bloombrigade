@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="52" height="60" viewBox="0 0 52 60">
+  <!-- Dew droplet pickup: original. Bloom Brigade, CC0. -->
+  <defs>
+    <radialGradient id="g" cx="0.38" cy="0.55" r="0.65">
+      <stop offset="0" stop-color="#d8f6ff"/>
+      <stop offset="0.55" stop-color="#6cc8f5"/>
+      <stop offset="1" stop-color="#2f86d6"/>
+    </radialGradient>
+  </defs>
+  <g stroke="#123552" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">
+    <path d="M24 4 C18 16 8 26 8 38 C8 48 15 56 24 56 C33 56 40 48 40 38 C40 26 30 16 24 4 Z" fill="url(#g)"/>
+    <path d="M15 34 C14 40 16 46 21 49" fill="none" stroke="#ffffff" stroke-width="3.5" stroke-opacity="0.9"/>
+    <ellipse cx="18" cy="28" rx="2.6" ry="4" fill="#ffffff" stroke="none" transform="rotate(20 18 28)"/>
+    <polygon points="43.0,2.0 44.6,7.4 50.0,9.0 44.6,10.6 43.0,16.0 41.4,10.6 36.0,9.0 41.4,7.4" fill="#ffffff" stroke="#7fd4ff" stroke-width="1.4"/>
+  </g>
+</svg>

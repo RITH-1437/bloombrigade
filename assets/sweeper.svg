@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="100" height="66" viewBox="0 0 100 66">
+  <!-- Sweeper Beetle: original shiny beetle with a brush snout, faces right. Bloom Brigade, CC0. -->
+  <g stroke="#1a1d24" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round">
+    <path d="M22 50 L14 62 M36 52 L32 63 M52 52 L56 63 M64 50 L72 62" fill="none" stroke-width="4"/>
+    <path d="M70 40 L90 34 L92 56 L70 54 Z" fill="#c9974f"/>
+    <g fill="none" stroke="#e9c27a" stroke-width="2.2">
+      <path d="M90 36 L98 33 M91 41 L99 40 M91 46 L99 47 M91 51 L98 54 M91 55 L96 59"/>
+    </g>
+    <path d="M90 34 L92 56" fill="none"/>
+    <path d="M62 32 C70 26 80 28 82 38 C84 48 76 54 66 52 Z" fill="#2c4a63"/>
+    <path d="M6 44 C6 22 22 8 42 8 C58 8 70 20 70 40 C70 50 62 54 40 54 C18 54 6 52 6 44 Z" fill="#2e8f7a"/>
+    <path d="M70 40 C70 50 62 54 40 54 C22 54 10 52 7 47 C20 50 50 50 60 42 C66 36 66 24 62 17 C67 23 70 31 70 40 Z" fill="#1d6858" stroke="none"/>
+    <path d="M6 44 C6 22 22 8 42 8 C58 8 70 20 70 40 C70 50 62 54 40 54 C18 54 6 52 6 44 Z" fill="none"/>
+    <path d="M40 8 L42 52" fill="none" stroke-width="2.4"/>
+    <path d="M16 26 C20 18 28 13 36 12" fill="none" stroke="#c9fff0" stroke-width="4"/>
+    <circle cx="24" cy="34" r="3.5" fill="#57c4a8" stroke="none"/><circle cx="54" cy="28" r="3" fill="#57c4a8" stroke="none"/>
+    <circle cx="74" cy="36" r="4.5" fill="#ffffff"/><circle cx="75.5" cy="36" r="2.2" fill="#1a1d24" stroke="none"/>
+    <path d="M70 28 C72 18 78 12 84 10" fill="none" stroke-width="2.4"/>
+    <circle cx="85" cy="10" r="2.6" fill="#ffd23a" stroke-width="2"/>
+  </g>
+</svg>

@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 48 48">
+  <!-- Garden trowel icon: original. Bloom Brigade, CC0. -->
+  <g stroke="#1f1a17" stroke-width="2.8" stroke-linejoin="round" stroke-linecap="round">
+    <path d="M30 18 L42 6 C45 3 47 5 44 8 L32 20 Z" fill="#b5793d"/>
+    <path d="M28 16 L34 22 L31 25 L25 19 Z" fill="#7d858e"/>
+    <path d="M27 19 C20 13 12 15 9 22 L3 45 L25 38 C32 34 34 26 29 21 Z" fill="#c3ccd4"/>
+    <path d="M29 21 C34 26 32 34 25 38 L3 45 L22 33 C27 29 29 25 29 21 Z" fill="#8f99a3" stroke="none"/>
+    <path d="M27 19 C20 13 12 15 9 22 L3 45 L25 38 C32 34 34 26 29 21 Z" fill="none"/>
+    <path d="M11 24 C13 19 17 18 20 19" fill="none" stroke="#ffffff" stroke-width="2.4"/>
+    <path d="M24 24 L8 40" fill="none" stroke="#8f99a3" stroke-width="2"/>
+  </g>
+</svg>

@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="100" height="110" viewBox="0 0 100 110">
+  <!-- Pip Pod: original chubby bean-pod creature with a forward spout. Bloom Brigade, CC0. -->
+  <g stroke="#1e2a1d" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round">
+    <path d="M44 104 C44 98 45 94 44 86" fill="none" stroke-width="10"/>
+    <path d="M44 104 C44 98 45 94 44 86" fill="none" stroke="#3f9a3c" stroke-width="4.5"/>
+    <path d="M44 106 C28 108 12 100 8 88 C24 84 38 92 44 104 Z" fill="#5cbd52"/>
+    <path d="M44 106 C60 108 76 102 82 92 C68 88 52 94 44 104 Z" fill="#4aa847"/>
+    <path d="M60 43 L84 41 L84 63 L60 61 Z" fill="#79cf4f"/>
+    <path d="M60 55 L84 56 L84 63 L60 61 Z" fill="#5aa83a" stroke="none"/>
+    <ellipse cx="86" cy="52" rx="6.5" ry="13" fill="#8ee05e"/>
+    <ellipse cx="87.5" cy="52" rx="3.2" ry="7.5" fill="#1e2a1d" stroke="none"/>
+    <path d="M42 20 C64 20 72 40 70 60 C68 80 58 90 42 90 C26 90 16 78 16 58 C16 36 24 20 42 20 Z" fill="#86d65b"/>
+    <path d="M70 60 C68 80 58 90 42 90 C30 90 22 84 18 74 C28 84 46 86 56 76 C64 68 66 56 66 44 C69 49 70 54 70 60 Z" fill="#62b244" stroke="none"/>
+    <path d="M42 20 C64 20 72 40 70 60 C68 80 58 90 42 90 C26 90 16 78 16 58 C16 36 24 20 42 20 Z" fill="none"/>
+    <path d="M27 30 C21 44 21 66 30 82" fill="none" stroke="#4f9a35" stroke-width="2.5"/>
+    <path d="M30 30 C26 34 24 40 24 46" fill="none" stroke="#ffffff" stroke-opacity="0.55" stroke-width="3.5"/>
+    <path d="M42 21 C40 11 46 4 56 4 C56 13 51 19 42 21 Z" fill="#5cbd52"/>
+    <path d="M42 21 C38 14 30 12 26 14 C30 20 36 22 42 21 Z" fill="#4aa847"/>
+    <ellipse cx="42" cy="44" rx="5" ry="7" fill="#ffffff"/>
+    <ellipse cx="57" cy="43" rx="4.5" ry="6.5" fill="#ffffff"/>
+    <ellipse cx="44" cy="45" rx="2.6" ry="3.8" fill="#1e2a1d" stroke="none"/>
+    <ellipse cx="59" cy="44" rx="2.4" ry="3.6" fill="#1e2a1d" stroke="none"/>
+    <path d="M36 35 L46 36" fill="none" stroke-width="3"/>
+    <ellipse cx="33" cy="56" rx="4.5" ry="2.6" fill="#ff9ec4" stroke="none" opacity="0.7"/>
+  </g>
+</svg>

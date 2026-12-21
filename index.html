@@ -1,46 +1,35 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
-	<meta charset="UTF-8">
-	<title>Plants vs Zombies</title>
-	<style>
-		div,canvas {
-			margin: 0;
-			padding: 0;
-		}
-
-		canvas {	
-			background:none;
-			z-index:2;
-			position: absolute;
-			top: 0px; 
-			left: 0px;
-			float: left;
-		}
-			
-		#canvas {
-			
-		}
-
-
-		#mapCanvas {
-			z-index:1;
-		}
-		
-	</style>
-	<script type="text/javascript" src="js/helpers.js"></script>
-	<script type="text/javascript" src="js/Zombie.js"></script>
-	<script type="text/javascript" src="js/Plant.js"></script>
-	<script type="text/javascript" src="js/PlantSunFlower.js"></script>
-	<script type="text/javascript" src="js/PlantPeaseShooter.js"></script>
-	<script type="text/javascript" src="js/PlantWallNut.js"></script>
-	<script type="text/javascript" src="js/PlantTallNut.js"></script>
-	<script type="text/javascript" src="js/init.js"></script>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#16261a">
+  <meta name="description" content="Bloom Brigade: plant sprouts, gather dew, and hold five garden lanes against the oozing Gloomlings.">
+  <title>Bloom Brigade</title>
+  <link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
+  <link rel="stylesheet" href="css/style.css">
 </head>
-<body style="background:#111">
-	<img style="display:none;" id="img-shovel" src="img/shovel.png"/>
-	<img style="display:none;" id="img-peashooter" src="img/peashooter.png"/>
-	<canvas id="canvas"></canvas>
-	<canvas id="mapCanvas"></canvas>
+<body>
+  <main id="app" aria-label="Bloom Brigade">
+    <div id="stage">
+      <canvas id="game" width="1280" height="720" aria-label="Garden lawn" tabindex="0">
+        Bloom Brigade needs a browser with canvas support.
+      </canvas>
+      <div id="overlay" class="is-hidden" aria-live="polite"></div>
+    </div>
+  </main>
+  <noscript><p class="noscript">Bloom Brigade needs JavaScript to grow.</p></noscript>
+
+  <script src="js/config.js"></script>
+  <script src="js/util.js"></script>
+  <script src="js/assets.js"></script>
+  <script src="js/audio.js"></script>
+  <script src="js/entities/projectiles.js"></script>
+  <script src="js/entities/defenders.js"></script>
+  <script src="js/entities/enemies.js"></script>
+  <script src="js/game.js"></script>
+  <script src="js/render.js"></script>
+  <script src="js/hud.js"></script>
+  <script src="js/main.js"></script>
 </body>
-</htmlq
+</html>

@@ -1,0 +1,4 @@
+/* Entry so `node --test tests/` works on Node >= 21 (where a directory argument resolves as a module path).
+ * `node --test` with no arguments also finds tests/*.test.js directly. */
+'use strict';
+require('./sim.test.js');

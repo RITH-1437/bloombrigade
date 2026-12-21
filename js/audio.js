@@ -1,0 +1,411 @@
+/* Bloom Brigade: procedural WebAudio sound effects (Lane D).
+ * There are no audio files: every sound is synthesised at play time from oscillators and a shared noise buffer.
+ *
+ *   BB.Audio.init()          create or resume the AudioContext (call from a user gesture; also auto-wired here)
+ *   BB.Audio.attach(game)    subscribe to the game's events (safe to call again with another game)
+ *   BB.Audio.setMuted(bool)  mute or unmute; persisted to localStorage['bb.muted']
+ *   BB.Audio.isMuted()
+ *   BB.Audio.toggleMuted() -> bool (new muted state)
+ *   BB.Audio.play(name, data) play a named sound directly (same names as the game events)
+ *
+ * Nothing here ever throws: without WebAudio every call is a silent no-op.
+ */
+(function () {
+  'use strict';
+  var BB = (window.BB = window.BB || {});
+
+  var MUTE_KEY = 'bb.muted';
+  var MASTER_VOL = 0.55;
+  var MAX_VOICES = 24;
+
+  // Minimum seconds between two plays of the same sound (keeps rapid events from stacking into noise).
+  var THROTTLE = {
+    hit: 0.04, shoot: 0.05, bite: 0.14, collect: 0.05, dewSpawn: 0.15, armorPop: 0.06, enemyDie: 0.05,
+    plant: 0.05, denied: 0.12, shovel: 0.1, explode: 0.08, leap: 0.1, sweeper: 0.15, defenderDie: 0.08,
+    select: 0.04, flagWarn: 0.5, waveStart: 0.3, finalWave: 0.5, win: 1, lose: 1, pause: 0.1, resume: 0.1, start: 0.3
+  };
+
+  var ctx = null;
+  var master = null;
+  var noiseBuf = null;
+  var voices = 0;
+  var lastPlay = {};
+  var muted = readMuted();
+  var attachedGame = null;
+  var handlers = null;
+
+  function readMuted() {
+    try { return window.localStorage && window.localStorage.getItem(MUTE_KEY) === '1'; } catch (e) { return false; }
+  }
+  function writeMuted(v) {
+    try { if (window.localStorage) window.localStorage.setItem(MUTE_KEY, v ? '1' : '0'); } catch (e) { /* private mode */ }
+  }
+
+  function init() {
+    try {
+      if (!ctx) {
+        var AC = window.AudioContext || window.webkitAudioContext;
+        if (!AC) return false;
+        ctx = new AC();
+        var comp = ctx.createDynamicsCompressor();
+        comp.threshold.value = -14;
+        comp.knee.value = 12;
+        comp.ratio.value = 4;
+        comp.attack.value = 0.003;
+        comp.release.value = 0.2;
+        master = ctx.createGain();
+        master.gain.value = muted ? 0 : MASTER_VOL;
+        master.connect(comp);
+        comp.connect(ctx.destination);
+        // 1.5 s of white noise shared by every noisy sound.
+        var len = Math.floor(ctx.sampleRate * 1.5);
+        noiseBuf = ctx.createBuffer(1, len, ctx.sampleRate);
+        var ch = noiseBuf.getChannelData(0);
+        var seed = 1437;
+        for (var i = 0; i < len; i++) {
+          seed = (seed * 1664525 + 1013904223) >>> 0;
+          ch[i] = (seed / 4294967296) * 2 - 1;
+        }
+      }
+      if (ctx.state === 'suspended' && ctx.resume) {
+        var p = ctx.resume();
+        if (p && p.catch) p.catch(function () {});
+      }
+      return true;
+    } catch (e) {
+      ctx = null;
+      return false;
+    }
+  }
+
+  // Resume audio on the first gesture even if nobody calls init() (capture phase so stopPropagation can't block it).
+  function onGesture() { init(); }
+  try {
+    if (window.addEventListener) {
+      window.addEventListener('pointerdown', onGesture, true);
+      window.addEventListener('keydown', onGesture, true);
+      window.addEventListener('touchstart', onGesture, true);
+    }
+  } catch (e) { /* headless */ }
+
+  function ready() { return !!(ctx && master && ctx.state !== 'closed'); }
+
+  function setMuted(v) {
+    muted = !!v;
+    writeMuted(muted);
+    try {
+      if (master && ctx) {
+        master.gain.cancelScheduledValues(ctx.currentTime);
+        master.gain.setTargetAtTime(muted ? 0 : MASTER_VOL, ctx.currentTime, 0.02);
+      }
+    } catch (e) { /* ignore */ }
+    return muted;
+  }
+  function isMuted() { return muted; }
+  function toggleMuted() { return setMuted(!muted); }
+
+  // ---------------------------------------------------------------- synthesis helpers
+  function voiceStart(node, t0, t1, offset) {
+    voices++;
+    var done = false;
+    function end() { if (!done) { done = true; voices = Math.max(0, voices - 1); } }
+    node.onended = end;
+    if (offset) node.start(t0, offset); else node.start(t0);
+    node.stop(t1);
+  }
+
+  function envGain(t0, dur, vol, attack, out) {
+    var g = ctx.createGain();
+    var a = Math.max(0.001, attack == null ? 0.005 : attack);
+    g.gain.setValueAtTime(0.0001, t0);
+    g.gain.linearRampToValueAtTime(vol, t0 + a);
+    g.gain.exponentialRampToValueAtTime(0.0001, t0 + Math.max(a + 0.01, dur));
+    g.connect(out || master);
+    return g;
+  }
+
+  function panNode(pan, out) {
+    if (!pan || !ctx.createStereoPanner) return out || master;
+    var p = ctx.createStereoPanner();
+    p.pan.value = Math.max(-1, Math.min(1, pan));
+    p.connect(out || master);
+    return p;
+  }
+
+  /* tone({type, f0, f1, delay, dur, vol, attack, glide:'exp'|'lin', pan, lp, hp, vib:{rate, depth}}) */
+  function tone(o) {
+    var t0 = ctx.currentTime + (o.delay || 0);
+    var dur = o.dur || 0.2;
+    var dest = panNode(o.pan);
+    var g = envGain(t0, dur, o.vol == null ? 0.2 : o.vol, o.attack, dest);
+    var chainIn = g;
+    if (o.lp) {
+      var lp = ctx.createBiquadFilter();
+      lp.type = 'lowpass';
+      lp.frequency.value = o.lp;
+      lp.Q.value = o.q || 0.7;
+      lp.connect(g);
+      chainIn = lp;
+    }
+    if (o.hp) {
+      var hp = ctx.createBiquadFilter();
+      hp.type = 'highpass';
+      hp.frequency.value = o.hp;
+      hp.connect(chainIn);
+      chainIn = hp;
+    }
+    var osc = ctx.createOscillator();
+    osc.type = o.type || 'sine';
+    osc.frequency.setValueAtTime(o.f0, t0);
+    if (o.f1 && o.f1 !== o.f0) {
+      if (o.glide === 'lin') osc.frequency.linearRampToValueAtTime(o.f1, t0 + (o.glideT || dur));
+      else osc.frequency.exponentialRampToValueAtTime(Math.max(1, o.f1), t0 + (o.glideT || dur));
+    }
+    if (o.detune) osc.detune.value = o.detune;
+    osc.connect(chainIn);
+    if (o.vib) {
+      var lfo = ctx.createOscillator();
+      var lg = ctx.createGain();
+      lfo.frequency.value = o.vib.rate;
+      lg.gain.value = o.vib.depth;
+      lfo.connect(lg);
+      lg.connect(osc.frequency);
+      lfo.start(t0);
+      lfo.stop(t0 + dur + 0.05);
+    }
+    voiceStart(osc, t0, t0 + dur + 0.05);
+  }
+
+  /* noise({delay, dur, vol, attack, ftype, f0, f1, q, pan}) */
+  function noise(o) {
+    var t0 = ctx.currentTime + (o.delay || 0);
+    var dur = o.dur || 0.2;
+    var dest = panNode(o.pan);
+    var g = envGain(t0, dur, o.vol == null ? 0.2 : o.vol, o.attack, dest);
+    var f = ctx.createBiquadFilter();
+    f.type = o.ftype || 'bandpass';
+    f.frequency.setValueAtTime(o.f0 || 1000, t0);
+    if (o.f1) f.frequency.exponentialRampToValueAtTime(Math.max(20, o.f1), t0 + (o.glideT || dur));
+    f.Q.value = o.q == null ? 1 : o.q;
+    f.connect(g);
+    var src = ctx.createBufferSource();
+    src.buffer = noiseBuf;
+    src.loop = true;
+    src.connect(f);
+    // random offset into the buffer so repeats don't sound identical
+    voiceStart(src, t0, t0 + dur + 0.05, Math.random() * 1.2);
+  }
+
+  function rnd(a, b) { return a + Math.random() * (b - a); }
+
+  // Pan by stage x (1280 wide) so sounds sit roughly where they happen.
+  function panFromX(x) {
+    if (typeof x !== 'number' || !isFinite(x)) return 0;
+    return Math.max(-0.6, Math.min(0.6, (x / 1280) * 1.2 - 0.6));
+  }
+
+  // ---------------------------------------------------------------- sound recipes
+  var SOUNDS = {
+    plant: function () {
+      tone({ type: 'sine', f0: 170, f1: 540, dur: 0.09, vol: 0.28, attack: 0.004 });
+      tone({ type: 'triangle', f0: 130, f1: 60, dur: 0.14, vol: 0.22, delay: 0.01 });
+      noise({ ftype: 'bandpass', f0: 1400, f1: 500, dur: 0.07, vol: 0.12, q: 1.5 });
+    },
+    denied: function () {
+      tone({ type: 'square', f0: 110, dur: 0.2, vol: 0.09, lp: 700, attack: 0.01 });
+      tone({ type: 'square', f0: 117, dur: 0.2, vol: 0.07, lp: 700, attack: 0.01 });
+      tone({ type: 'sine', f0: 92, dur: 0.22, vol: 0.12, delay: 0.01 });
+    },
+    shovel: function () {
+      noise({ ftype: 'bandpass', f0: 2600, f1: 700, dur: 0.22, vol: 0.22, q: 2.5, attack: 0.01 });
+      noise({ ftype: 'lowpass', f0: 600, f1: 200, dur: 0.16, vol: 0.18, delay: 0.12 });
+      tone({ type: 'triangle', f0: 160, f1: 70, dur: 0.14, vol: 0.18, delay: 0.12 });
+    },
+    collect: function () {
+      var base = rnd(0.98, 1.03);
+      tone({ type: 'sine', f0: 988 * base, dur: 0.32, vol: 0.14 });
+      tone({ type: 'sine', f0: 1319 * base, dur: 0.34, vol: 0.12, delay: 0.035 });
+      tone({ type: 'triangle', f0: 1976 * base, dur: 0.3, vol: 0.06, delay: 0.07 });
+    },
+    dewSpawn: function () {
+      tone({ type: 'sine', f0: 1250, f1: 1700, dur: 0.14, vol: 0.045, attack: 0.02 });
+      tone({ type: 'sine', f0: 2100, dur: 0.18, vol: 0.025, delay: 0.06 });
+    },
+    shoot: function (d) {
+      var pan = panFromX(d && d.x);
+      if (d && d.type === 'frost') {
+        tone({ type: 'sine', f0: 1500, f1: 900, dur: 0.09, vol: 0.07, pan: pan });
+        noise({ ftype: 'highpass', f0: 4000, dur: 0.12, vol: 0.05, q: 0.5, pan: pan });
+      } else {
+        tone({ type: 'triangle', f0: rnd(620, 680), f1: 280, dur: 0.06, vol: 0.12, pan: pan });
+        noise({ ftype: 'bandpass', f0: 900, dur: 0.03, vol: 0.05, q: 2, pan: pan });
+      }
+    },
+    hit: function (d) {
+      var pan = panFromX(d && d.enemy && d.enemy.x);
+      if (d && d.metallic) {
+        tone({ type: 'square', f0: 1240, dur: 0.26, vol: 0.05, lp: 4000, pan: pan });
+        tone({ type: 'triangle', f0: 1873, dur: 0.38, vol: 0.06, pan: pan });
+        tone({ type: 'sine', f0: 2711, dur: 0.3, vol: 0.04, pan: pan });
+        noise({ ftype: 'highpass', f0: 3000, dur: 0.04, vol: 0.12, pan: pan });
+      } else {
+        noise({ ftype: 'lowpass', f0: 1100, f1: 260, dur: 0.11, vol: 0.2, q: 3, pan: pan });
+        tone({ type: 'sine', f0: rnd(210, 250), f1: 90, dur: 0.09, vol: 0.12, pan: pan });
+      }
+    },
+    armorPop: function (d) {
+      var pot = d && (d.kind === 'pot' || (d.enemy && d.enemy.type === 'potted'));
+      if (pot) {
+        tone({ type: 'square', f0: 820, dur: 0.18, vol: 0.06, lp: 3000 });
+        tone({ type: 'triangle', f0: 1310, dur: 0.3, vol: 0.06 });
+        noise({ ftype: 'bandpass', f0: 1800, f1: 600, dur: 0.25, vol: 0.18, q: 1.2 });
+      } else {
+        tone({ type: 'sine', f0: 280, f1: 950, dur: 0.11, vol: 0.18 });
+        noise({ ftype: 'bandpass', f0: 2400, dur: 0.05, vol: 0.12, q: 2 });
+      }
+    },
+    enemyDie: function (d) {
+      var pan = panFromX(d && d.enemy && d.enemy.x);
+      tone({ type: 'sine', f0: 430, f1: 85, dur: 0.45, vol: 0.18, lp: 1200, vib: { rate: 14, depth: 40 }, pan: pan });
+      tone({ type: 'sine', f0: 620, f1: 300, dur: 0.07, vol: 0.06, delay: 0.12, pan: pan });
+      tone({ type: 'sine', f0: 520, f1: 240, dur: 0.07, vol: 0.05, delay: 0.24, pan: pan });
+    },
+    bite: function () {
+      noise({ ftype: 'bandpass', f0: 450, dur: 0.06, vol: 0.18, q: 3 });
+      noise({ ftype: 'bandpass', f0: 380, dur: 0.07, vol: 0.16, q: 3, delay: 0.08 });
+      tone({ type: 'square', f0: 95, f1: 70, dur: 0.06, vol: 0.05, lp: 500, delay: 0.08 });
+    },
+    defenderDie: function () {
+      tone({ type: 'triangle', f0: 520, f1: 120, dur: 0.32, vol: 0.14 });
+      noise({ ftype: 'lowpass', f0: 1500, f1: 300, dur: 0.22, vol: 0.18 });
+    },
+    explode: function (d) {
+      var pan = panFromX(d && d.x);
+      noise({ ftype: 'lowpass', f0: 4200, f1: 160, dur: 0.75, vol: 0.55, q: 0.8, attack: 0.003, pan: pan });
+      tone({ type: 'sine', f0: 95, f1: 32, dur: 0.8, vol: 0.55, attack: 0.004 });
+      tone({ type: 'triangle', f0: 60, f1: 30, dur: 0.6, vol: 0.3, delay: 0.02 });
+    },
+    leap: function () {
+      tone({ type: 'sine', f0: 170, f1: 640, dur: 0.28, vol: 0.18, glideT: 0.2, vib: { rate: 22, depth: 30 } });
+      tone({ type: 'triangle', f0: 340, f1: 1200, dur: 0.18, vol: 0.05 });
+    },
+    sweeper: function () {
+      noise({ ftype: 'bandpass', f0: 260, f1: 2200, dur: 0.95, vol: 0.22, q: 1.4, attack: 0.15, glideT: 0.6 });
+      tone({ type: 'triangle', f0: 58, dur: 0.95, vol: 0.2, attack: 0.08, vib: { rate: 16, depth: 8 } });
+      tone({ type: 'sine', f0: 660, f1: 990, dur: 0.18, vol: 0.06 });
+    },
+    flagWarn: function () {
+      var lp = 1600;
+      tone({ type: 'sawtooth', f0: 196, f1: 294, dur: 0.95, glideT: 0.45, vol: 0.1, lp: lp, attack: 0.08 });
+      tone({ type: 'sawtooth', f0: 247, f1: 370, dur: 0.95, glideT: 0.45, vol: 0.08, lp: lp, attack: 0.08 });
+      tone({ type: 'sawtooth', f0: 294, f1: 440, dur: 0.95, glideT: 0.45, vol: 0.06, lp: lp, attack: 0.08, detune: 6 });
+      tone({ type: 'sine', f0: 98, f1: 147, dur: 0.95, glideT: 0.45, vol: 0.12, attack: 0.08 });
+    },
+    waveStart: function () {
+      tone({ type: 'sine', f0: 140, f1: 70, dur: 0.22, vol: 0.18 });
+      noise({ ftype: 'lowpass', f0: 500, dur: 0.12, vol: 0.08 });
+    },
+    finalWave: function () {
+      var lp = 1300;
+      tone({ type: 'sawtooth', f0: 147, f1: 220, dur: 1.4, glideT: 0.7, vol: 0.12, lp: lp, attack: 0.1 });
+      tone({ type: 'sawtooth', f0: 175, f1: 262, dur: 1.4, glideT: 0.7, vol: 0.1, lp: lp, attack: 0.1, detune: -5 });
+      tone({ type: 'sawtooth', f0: 220, f1: 330, dur: 1.4, glideT: 0.7, vol: 0.08, lp: lp, attack: 0.1, detune: 5 });
+      tone({ type: 'sine', f0: 55, dur: 1.4, vol: 0.22, attack: 0.05 });
+      noise({ ftype: 'lowpass', f0: 300, dur: 0.5, vol: 0.2, delay: 0.7 });
+    },
+    win: function () {
+      var notes = [523, 659, 784, 1047, 1319];
+      for (var i = 0; i < notes.length; i++) {
+        tone({ type: 'triangle', f0: notes[i], dur: i === notes.length - 1 ? 0.7 : 0.22, vol: 0.16, delay: i * 0.11 });
+        tone({ type: 'sine', f0: notes[i] * 2, dur: 0.2, vol: 0.04, delay: i * 0.11 });
+      }
+      tone({ type: 'sine', f0: 262, dur: 0.9, vol: 0.12, delay: 0.44 });
+    },
+    lose: function () {
+      var notes = [392, 370, 349, 294];
+      for (var i = 0; i < notes.length; i++) {
+        var last = i === notes.length - 1;
+        tone({ type: 'triangle', f0: notes[i], f1: last ? notes[i] * 0.94 : 0, dur: last ? 1.0 : 0.32, vol: 0.16,
+          delay: i * 0.3, lp: 2000, vib: last ? { rate: 5, depth: 6 } : null });
+      }
+      tone({ type: 'sine', f0: 98, dur: 1.4, vol: 0.16, delay: 0.9 });
+    },
+    select: function () {
+      tone({ type: 'sine', f0: 900, f1: 1100, dur: 0.05, vol: 0.06 });
+    },
+    pause: function () {
+      tone({ type: 'sine', f0: 660, f1: 440, dur: 0.12, vol: 0.08 });
+    },
+    resume: function () {
+      tone({ type: 'sine', f0: 440, f1: 660, dur: 0.12, vol: 0.08 });
+    },
+    start: function () {
+      tone({ type: 'triangle', f0: 523, dur: 0.18, vol: 0.1 });
+      tone({ type: 'triangle', f0: 784, dur: 0.3, vol: 0.1, delay: 0.09 });
+    }
+  };
+
+  function play(name, data) {
+    try {
+      if (muted || !ready()) return false;
+      var fn = SOUNDS[name];
+      if (!fn) return false;
+      if (ctx.state !== 'running') return false;
+      var now = ctx.currentTime;
+      var gap = THROTTLE[name] || 0.03;
+      if (lastPlay[name] != null && now - lastPlay[name] < gap) return false;
+      if (voices >= MAX_VOICES) return false;
+      lastPlay[name] = now;
+      fn(data || {});
+      return true;
+    } catch (e) {
+      return false;
+    }
+  }
+
+  var EVENTS = ['plant', 'denied', 'shovel', 'select', 'collect', 'dewSpawn', 'shoot', 'hit', 'armorPop', 'enemyDie',
+    'bite', 'defenderDie', 'explode', 'leap', 'sweeper', 'flagWarn', 'waveStart', 'finalWave', 'win', 'lose',
+    'pause', 'resume', 'start'];
+
+  function detach() {
+    if (!attachedGame || !handlers) return;
+    try {
+      for (var k in handlers) {
+        if (Object.prototype.hasOwnProperty.call(handlers, k) && attachedGame.off) attachedGame.off(k, handlers[k]);
+      }
+    } catch (e) { /* ignore */ }
+    attachedGame = null;
+    handlers = null;
+  }
+
+  function attach(game) {
+    try {
+      if (!game || typeof game.on !== 'function') return;
+      if (attachedGame === game) return;
+      detach();
+      attachedGame = game;
+      handlers = {};
+      EVENTS.forEach(function (evt) {
+        var h = function (data) {
+          // Only the flag horn is played for flag waves; a plain wave start gets the soft drum.
+          if (evt === 'waveStart' && data && (data.final || data.flag)) return;
+          if (evt === 'select' && (!data || data === null)) return;
+          play(evt, data);
+        };
+        handlers[evt] = h;
+        game.on(evt, h);
+      });
+    } catch (e) { /* never throw */ }
+  }
+
+  BB.Audio = {
+    init: init,
+    attach: attach,
+    detach: detach,
+    setMuted: setMuted,
+    isMuted: isMuted,
+    toggleMuted: toggleMuted,
+    play: play,
+    SOUNDS: Object.keys(SOUNDS)
+  };
+})();

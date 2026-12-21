@@ -1,0 +1,72 @@
+/* Bloom Brigade — asset loader (Lane C).
+ * Loads every original SVG sprite from assets/<key>.svg into an Image.
+ * BB.Assets.load() resolves even if some files fail; BB.Assets.get(key) returns a loaded Image or null.
+ */
+(function () {
+  'use strict';
+  var BB = (window.BB = window.BB || {});
+
+  var KEYS = [
+    'def-dewbloom', 'def-pipPod', 'def-stonecap', 'def-stonecap-1', 'def-stonecap-2',
+    'def-emberGourd', 'def-frostThistle', 'def-twinPod',
+    'en-gloomling', 'en-hopper', 'en-banner',
+    'armor-cap', 'armor-pot',
+    'proj-seed', 'proj-frost', 'pickup-dew', 'sweeper', 'icon-shovel', 'favicon'
+  ];
+
+  var images = {};   // key -> Image (only when loaded OK)
+  var failed = {};   // key -> true
+  var loadPromise = null;
+
+  function loadOne(key) {
+    return new Promise(function (resolve) {
+      if (typeof Image === 'undefined') { failed[key] = true; resolve(); return; }
+      var img = new Image();
+      var done = false;
+      function finish(ok) {
+        if (done) return;
+        done = true;
+        if (ok && img.naturalWidth > 0) images[key] = img;
+        else failed[key] = true;
+        resolve();
+      }
+      img.onload = function () {
+        // decode() makes the first drawImage of an SVG reliable in Chromium; ignore failures.
+        if (img.decode) img.decode().then(function () { finish(true); }, function () { finish(true); });
+        else finish(true);
+      };
+      img.onerror = function () { finish(false); };
+      // Safety: never hang the boot on a stuck request.
+      setTimeout(function () { finish(img.complete && img.naturalWidth > 0); }, 8000);
+      img.src = 'assets/' + key + '.svg';
+    });
+  }
+
+  function ensureFavicon() {
+    try {
+      if (typeof document === 'undefined' || !document.head) return;
+      if (document.querySelector('link[rel~="icon"]')) return;
+      var link = document.createElement('link');
+      link.rel = 'icon';
+      link.type = 'image/svg+xml';
+      link.href = 'assets/favicon.svg';
+      document.head.appendChild(link);
+    } catch (e) { /* ignore */ }
+  }
+
+  BB.Assets = {
+    KEYS: KEYS,
+    load: function () {
+      if (loadPromise) return loadPromise;
+      ensureFavicon();
+      loadPromise = Promise.all(KEYS.map(loadOne)).then(function () {
+        return { loaded: Object.keys(images).length, failed: Object.keys(failed) };
+      });
+      return loadPromise;
+    },
+    get: function (key) {
+      return images[key] || null;
+    },
+    isLoaded: function (key) { return !!images[key]; }
+  };
+})();
