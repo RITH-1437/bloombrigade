@@ -53,3 +53,13 @@ fireflies and vignette, the boss enrage aura and flame tongues, the elite ground
 'slamWarn', 'slam' and 'summon' effects.
 
 Note: `assets/manifest.json` and `assets/sprites/` were not written by Lane C, and Bloom Brigade's loader does not read them.
+
+## Imported CC0 Audio Assets (`assets/sounds/`)
+
+All imported audio files are stored locally (zero runtime hotlinks) under **CC0 1.0 Universal (Public Domain)**:
+
+| Local File | Role | Source & Author | License |
+| :--- | :--- | :--- | :---: |
+| `assets/sounds/music/menu.mp3` | Menu Hub BGM | *Happy Adventure Loop* by TinyWorlds (`https://opengameart.org/content/happy-adventure-loop`) | CC0-1.0 |
+| `assets/sounds/music/match.ogg` | Normal Stage BGM | *Flowerbed Fields Loop* by Zane Little Music (`https://opengameart.org/content/flowerbed-fields-loop`) | CC0-1.0 |
+| `assets/sounds/sfx/*.wav` (`plant`, `collect`, `coin`, `shovel`, `denied`, `select`, `hit`, `win`, `lose`) | Gameplay & UI SFX | *Kenney Interface Sounds* by Kenney.nl via `Calinou/kenney-interface-sounds` | CC0-1.0 |

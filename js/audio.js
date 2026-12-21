@@ -87,6 +87,8 @@
         var p = ctx.resume();
         if (p && p.catch) p.catch(function () {});
       }
+      preloadSfx();
+      syncBgm();
       return true;
     } catch (e) {
       ctx = null;
@@ -114,6 +116,7 @@
         master.gain.cancelScheduledValues(ctx.currentTime);
         master.gain.setTargetAtTime(muted ? 0 : MASTER_VOL, ctx.currentTime, 0.02);
       }
+      syncBgmVolume();
     } catch (e) { /* ignore */ }
     return muted;
   }
@@ -128,7 +131,112 @@
   function setMusicVolume(v) {
     musicVol = clamp01(v);
     try { if (musicBus && ctx) musicBus.gain.setTargetAtTime(musicVol * MUSIC_LEVEL, ctx.currentTime, 0.05); } catch (e) { /* ignore */ }
+    syncBgmVolume();
     return musicVol;
+  }
+
+  // ---------------------------------------------------------------- local CC0 audio samples (assets/sounds/)
+  var SFX_FILES = {
+    plant: 'assets/sounds/sfx/plant.wav',
+    collect: 'assets/sounds/sfx/collect.wav',
+    coin: 'assets/sounds/sfx/coin.wav',
+    shovel: 'assets/sounds/sfx/shovel.wav',
+    denied: 'assets/sounds/sfx/denied.wav',
+    select: 'assets/sounds/sfx/select.wav',
+    hit: 'assets/sounds/sfx/hit.wav',
+    win: 'assets/sounds/sfx/win.wav',
+    lose: 'assets/sounds/sfx/lose.wav'
+  };
+  var MUSIC_FILES = {
+    menu: 'assets/sounds/music/menu.mp3',
+    match: 'assets/sounds/music/match.ogg'
+  };
+  var sfxBuffers = {};
+  var sfxLoading = false;
+  var bgmEl = null;
+  var bgmMode = 'off';
+  var bgmPlayingFile = false;
+
+  function preloadSfx() {
+    if (sfxLoading || !ctx || typeof fetch !== 'function') return;
+    if (typeof window !== 'undefined' && window.location && window.location.protocol === 'file:') return;
+    sfxLoading = true;
+    Object.keys(SFX_FILES).forEach(function (name) {
+      fetch(SFX_FILES[name])
+        .then(function (r) { return r.ok ? r.arrayBuffer() : null; })
+        .then(function (buf) { return buf && ctx ? ctx.decodeAudioData(buf) : null; })
+        .then(function (decoded) { if (decoded) sfxBuffers[name] = decoded; })
+        .catch(function () { /* fallback to procedural synth */ });
+    });
+  }
+
+  function playSample(name) {
+    var buf = sfxBuffers[name];
+    if (!buf || !ctx || !sfxBus) return false;
+    try {
+      var src = ctx.createBufferSource();
+      src.buffer = buf;
+      // Subtle pitch variation on repetitive actions so they feel organic
+      if (name === 'hit' || name === 'plant' || name === 'collect') {
+        src.playbackRate.value = 0.94 + Math.random() * 0.12;
+      }
+      var g = ctx.createGain();
+      g.gain.value = name === 'select' ? 0.55 : 0.72;
+      src.connect(g);
+      g.connect(sfxBus);
+      voices++;
+      src.onended = function () { voices = Math.max(0, voices - 1); };
+      src.start(ctx.currentTime);
+      return true;
+    } catch (e) {
+      return false;
+    }
+  }
+
+  function syncBgmVolume() {
+    if (!bgmEl) return;
+    try { bgmEl.volume = muted ? 0 : Math.min(1, musicVol * 0.45); } catch (e) { /* ignore */ }
+  }
+
+  function stopBgmFile() {
+    bgmPlayingFile = false;
+    bgmMode = 'off';
+    if (bgmEl) {
+      try { bgmEl.pause(); } catch (e) { /* ignore */ }
+    }
+  }
+
+  function syncBgm() {
+    if (typeof Audio === 'undefined') return;
+    var mode = music.mode;
+    var src = MUSIC_FILES[mode];
+    if (!src || mode === 'off') {
+      stopBgmFile();
+      return;
+    }
+    try {
+      if (!bgmEl) {
+        bgmEl = new Audio();
+        bgmEl.loop = true;
+        bgmEl.preload = 'auto';
+      }
+      if (bgmMode !== mode) {
+        bgmMode = mode;
+        bgmEl.src = src;
+      }
+      syncBgmVolume();
+      var p = bgmEl.play();
+      if (p && p.then) {
+        p.then(function () {
+          bgmPlayingFile = true;
+          if (music.timer) { clearInterval(music.timer); music.timer = 0; }
+        }).catch(function () {
+          bgmPlayingFile = false;
+        });
+      }
+    } catch (e) {
+      bgmPlayingFile = false;
+    }
   }
 
   // ---------------------------------------------------------------- music: a small procedural loop
@@ -192,9 +300,18 @@
     music.step = 0;
     music.next = 0;
     if (mode === 'off') {
+      stopBgmFile();
       if (music.timer) { clearInterval(music.timer); music.timer = 0; }
-    } else if (!music.timer && typeof setInterval === 'function') {
-      music.timer = setInterval(musicTick, 100);
+    } else if (MUSIC_FILES[mode] && typeof Audio !== 'undefined') {
+      syncBgm();
+      if (!bgmPlayingFile && !music.timer && typeof setInterval === 'function') {
+        music.timer = setInterval(musicTick, 100);
+      }
+    } else {
+      stopBgmFile();
+      if (!music.timer && typeof setInterval === 'function') {
+        music.timer = setInterval(musicTick, 100);
+      }
     }
     return mode;
   }
@@ -530,6 +647,7 @@
       if (lastPlay[name] != null && now - lastPlay[name] < gap) return false;
       if (voices >= MAX_VOICES) return false;
       lastPlay[name] = now;
+      if (SFX_FILES[name] && playSample(name)) return true;
       fn(data || {});
       return true;
     } catch (e) {

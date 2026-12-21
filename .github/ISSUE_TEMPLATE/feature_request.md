@@ -1,20 +1,20 @@
 ---
-name: Feature request
-about: Suggest an idea for this project
-title: ''
-labels: ''
+name: "✨ Feature / Idea"
+about: Suggest a new sprout, Gloomling, stage, sound, or UX improvement
+title: "[Feature] "
+labels: enhancement
 assignees: ''
-
 ---
 
-**Is your feature request related to a problem? Please describe.**
-A clear and concise description of what the problem is. Ex. I'm always frustrated when [...]
+## 💡 Idea Summary
+<!-- What would you like to add or improve in Bloom Brigade? -->
 
-**Describe the solution you'd like**
-A clear and concise description of what you want to happen.
+## 🎯 Why It Helps
+<!-- How does this make gameplay, balance, visuals, or mobile play better? -->
 
-**Describe alternatives you've considered**
-A clear and concise description of any alternative solutions or features you've considered.
+## 🧩 Details / Examples
+- **Area:** Gameplay / Sprouts / Enemies / Stages / UI & Mobile / Audio
+- **Suggested behavior:**
 
-**Additional context**
-Add any other context or screenshots about the feature request here.
+## 📎 References / Mockups
+<!-- Optional sketches, links, or notes -->
