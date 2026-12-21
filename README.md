@@ -1,7 +1,9 @@
-Bloom Brigade
-=============
+Bloom Brigade (PvZ / Plants vs. Zombies Style Browser Game)
+===========================================================
 
-An original lane-defense game for the browser. Plant garden sprouts across five lanes, gather dew, and hold off the oozing Gloomlings through 10 waves, including two big swarms.
+**Play Live:** https://pvz-v3.vercel.app/
+
+An original **Plants vs. Zombies (PvZ)** inspired lane-defense game for the browser (desktop fullscreen + mobile & tablet vertical mode). Plant garden sprouts across five lanes, gather dew, defeat the Mire Monarch boss, unlock upgrades, grow coins in the Coin Garden, and survive Endless waves.
 
 All art, names and sounds are original (see `docs/asset-provenance.md`). There is no build step.
 
