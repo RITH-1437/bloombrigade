@@ -317,6 +317,53 @@ test('sweeper is single-use per lane; the next leak loses', () => {
   const t = g.time; g.update(STEP); assert.equal(g.time, t);
 });
 
+test('house guards: five posts, one per lane, and a breach spends only that lane', () => {
+  const g = newGame(); noWaves(g);
+  assert.equal(g.guardsLeft(), 5);
+  for (let r = 0; r < C.ROWS; r++) assert.equal(g.guardState(r), 'READY');
+  const lost = events(g, 'guardLost');
+  const a = g.spawnEnemy('gloomling', 1); a.x = 400;
+  run(g, 30, () => g.sweepers[1].state !== 'USED');
+  assert.equal(lost.length, 1);
+  assert.equal(lost[0].row, 1);
+  assert.equal(lost[0].guardsLeft, 4);
+  assert.equal(g.guardState(1), 'LOST');
+  assert.equal(g.guardsLeft(), 4);
+  for (const r of [0, 2, 3, 4]) assert.equal(g.guardState(r), 'READY');
+  assert.equal(g.state, 'PLAYING');
+});
+
+test('a second breach in the same lane ends the run; a first breach elsewhere does not', () => {
+  const g = newGame(); noWaves(g);
+  const lose = events(g, 'lose');
+  const guardLost = events(g, 'guardLost');
+  const breach = events(g, 'guardBreach');
+
+  // The first breach ever in lane 1: its guard intercepts, the run goes on.
+  const a = g.spawnEnemy('gloomling', 1); a.x = C.HOUSE_X - 5;
+  g.update(STEP);
+  assert.equal(guardLost.length, 1);
+  assert.equal(guardLost[0].row, 1);
+  assert.equal(g.guardState(1), 'ENGAGED');
+  assert.equal(g.state, 'PLAYING');
+
+  // Lane 1's guard is now spent; lane 4 still has its own guard to spend.
+  g.sweepers[1].state = 'USED';
+  const b = g.spawnEnemy('gloomling', 4); b.x = C.HOUSE_X - 5;
+  g.update(STEP);
+  assert.equal(g.state, 'PLAYING');
+  assert.equal(g.guardState(4), 'ENGAGED');
+
+  // A second breach in lane 1 ends the run.
+  const c = g.spawnEnemy('gloomling', 1); c.x = C.HOUSE_X - 5;
+  g.update(STEP);
+  assert.equal(g.state, 'LOST');
+  assert.equal(g.lostRow, 1);
+  assert.equal(lose.length, 1);
+  assert.equal(breach.length, 1);
+  assert.equal(breach[0].row, 1);
+});
+
 test('start() fully resets after a loss', () => {
   const g = newGame(); g.dew = 999; readyAll(g);
   g.tryPlace(0, 0, 'dewbloom');

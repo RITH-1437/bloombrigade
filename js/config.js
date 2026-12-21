@@ -53,6 +53,13 @@
     SWEEPER_TRIGGER_X: 205, // enemy x below this in a lane with READY beetle triggers it
     SWEEPER_SPEED: 520,     // px/s
 
+    // House guards: the five lanes are each held by ONE guard posted at the house, and that guard IS the
+    // lane's Sweeper Beetle. The first Gloomling to reach the house in a lane spends that lane's guard (the
+    // beetle intercepts and clears the lane). A SECOND Gloomling reaching the house in the SAME lane ends the
+    // run; a breach in another lane only costs that other lane's guard.
+    // HOUSE_GUARD_X is where the guard's crest is posted on the patio (presentation only).
+    HOUSE_GUARD_X: 118,
+
     // Status effects
     SLOW_DURATION: 8,
     SLOW_MOVE_MULT: 0.5,

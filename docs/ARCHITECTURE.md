@@ -96,6 +96,11 @@ entities beyond `CLEANUP_MARGIN`) → win/loss check.
 - **Win:** all waves spawned and no enemies alive → state 'WON', emit 'win'.
 - **Loss:** an enemy with `x < HOUSE_X` whose lane sweeper is not READY/ACTIVE → state 'LOST', `lostRow = row`, emit 'lose'.
   (When the sweeper is READY, the trigger at `SWEEPER_TRIGGER_X` fires first.)
+- **House guards:** the five lanes are each held by one guard posted at the house, and a lane's guard IS its Sweeper Beetle
+  (`game.guardState(row)` -> 'READY' | 'ENGAGED' | 'LOST', `game.guardLost(row)`, `game.guardsLeft()`). The first breach in a
+  lane spends that lane's guard (emit `guardLost` {row, guardsLeft} + a crest fx at `HOUSE_GUARD_X`); a later breach in a lane
+  whose guard is LOST ends the run (emit `guardBreach` {row, enemy} just before `lose`). A breach in one lane never spends
+  another lane's guard.
 - **Sweeper:** when a living enemy in a READY lane has `x < SWEEPER_TRIGGER_X`, the state becomes ACTIVE and emits 'sweeper' {row}.
   It moves +x at SWEEPER_SPEED, and every enemy it overlaps (|e.x - s.x| < 40) is killed (`BB.Enemies.kill(e, game, 'sweeper')`).
   Past `STAGE_W + 60` it becomes USED.
@@ -104,8 +109,8 @@ entities beyond `CLEANUP_MARGIN`) → win/loss check.
 
 ### Events (`game.emit`) used by audio, HUD and render
 `plant, denied, shovel, select, collect {value}, dewSpawn, shoot {type}, hit {enemy, metallic}, armorPop {enemy, kind},
-enemyDie {enemy}, bite {enemy, def}, defenderDie {def}, explode {x, y}, leap {enemy}, sweeper {row}, flagWarn, waveStart, finalWave,
-win, lose, pause, resume, start`
+enemyDie {enemy}, bite {enemy, def}, defenderDie {def}, explode {x, y}, leap {enemy}, sweeper {row}, guardLost {row, guardsLeft},
+guardBreach {row, enemy}, flagWarn, waveStart, finalWave, win, lose, pause, resume, start`
 
 ## Roster modules (Lane B)
 

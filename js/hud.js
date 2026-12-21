@@ -404,6 +404,11 @@
       else if (p === 2) self._toast('The Monarch starts to slam!', 'boss');
     });
     on('bossDefeated', function () { self._toast('Boss defeated!', 'good'); });
+    on('guardLost', function (d) {
+      var row = d && typeof d.row === 'number' ? d.row : -1;
+      if (row >= 0) self._toast('Lane ' + (row + 1) + ' guard is down \u2014 one more breach there ends the run!', 'boss');
+      else self._toast('A house guard is down!', 'boss');
+    });
     this._sync(true);
   };
 
@@ -1771,8 +1776,8 @@
                     '<div>Right-click / <kbd>Esc</kbd> cancel</div>' +
                     '<div><kbd>M</kbd> sound on / off</div>' +
                   '</div>' +
-                  '<div class="tip">Click or hover over dew drops to collect them. Each lane has one Sweeper Beetle that ' +
-                    'clears it once; after that, a Gloomling reaching the house ends the run.</div>' +
+                  '<div class="tip">Click or hover dew drops to collect. Five house guards hold the five lanes: the first ' +
+                    'breach there spends that lane\u2019s guard, and a second breach in the same lane ends the run.</div>' +
                   (BB.PROG ? '<div class="tip tip-coins">' + coinIco('sm') + '<span><b>Dew</b> is only for planting during a match. <b>Coins</b> come from ' +
                     'stages, bosses, tasks and the Coin Garden, and buy upgrades that last.</span></div>' : '') +
                 '</div>' +
@@ -2679,7 +2684,7 @@
       var closed = r && Array.isArray(r.lanesOpen) && r.lanesOpen[k] === false;
       rows5 += '<div class="lane' + (k === row ? ' fell' : '') + (closed ? ' closed' : '') + '"><b>' + (k + 1) + '</b><span></span></div>';
     }
-    var laneTxt = row >= 0 ? 'Lane ' + (row + 1) + ' was overrun' : 'A lane was overrun';
+    var laneTxt = row >= 0 ? 'Lane ' + (row + 1) + ' was breached a second time \u2014 its guard was already spent' : 'A lane was breached twice';
     var stageTxt = lr ? this._stageLabel(lr.stageId) : (this._chipText(g) || '');
     var inner = '<div class="lost-head"><div class="lost-lane">' + esc(laneTxt) + '</div>' + (stageTxt ? '<div class="lost-stage">' + esc(stageTxt) + '</div>' : '') + '</div>' +
       '<div class="panel-inner lost-grid"><div class="lanes" aria-label="Lanes">' + rows5 + '</div><div class="stats">' + this._statsBlock() + '</div></div>';

@@ -27,7 +27,7 @@ Open `index.html` directly, or serve the folder (e.g. VS Code Live Server at `ht
 
 **Gloomlings:** the basic Gloomling, Acorn-Cap (light armor that pops off), Pot-Helm (heavy metal armor), Hopper (leaps over the first sprout once), Banner Gloomling (leads the big swarms).
 
-Each lane has one **Sweeper Beetle**, a one-time last-line clear.
+Each lane has one **Sweeper Beetle**, and that beetle is the lane's **house guard**: the first Gloomling to reach the house in a lane spends that lane's guard (the beetle intercepts), a second breach in the same lane ends the run, and a breach in another lane only costs that other lane's guard.
 
 ## Code layout
 

@@ -148,6 +148,32 @@
       return !!(this._blockedSet && this._blockedSet[row + ',' + col]);
     }
 
+    /* ------------------------------------------------------------------ house guards */
+
+    /**
+     * House guards: one per lane, posted at the house. A lane's guard IS its Sweeper Beetle.
+     *   'READY'   — the guard is posted; this lane still absorbs one breach.
+     *   'ENGAGED' — the guard has just been spent and is intercepting the lane (beetle crossing).
+     *   'LOST'    — the guard is gone; the NEXT Gloomling reaching the house in this lane ends the run.
+     */
+    guardState(row) {
+      var s = this.sweepers && this.sweepers[row];
+      if (!s || s.state === 'USED' || s.state === 'LOST') return 'LOST';
+      return s.state === 'ACTIVE' ? 'ENGAGED' : 'READY';
+    }
+
+    guardLost(row) { return this.guardState(row) === 'LOST'; }
+
+    /** Open lanes that still have a posted, unused guard (5 at the start of a classic run). */
+    guardsLeft() {
+      var n = 0;
+      for (var r = 0; r < (this.sweepers ? this.sweepers.length : 0); r++) {
+        if (!this.laneOpen(r)) continue;
+        if (this.guardState(r) === 'READY') n++;
+      }
+      return n;
+    }
+
     /* ------------------------------------------------------------------ lifecycle */
 
     _reset() {
@@ -822,6 +848,7 @@
               s.state = 'ACTIVE';
               this.stats.sweepersUsed++;
               this.emit('sweeper', { row: r });
+              this._spendGuard(r);
               break;
             }
           }
@@ -852,6 +879,30 @@
           if (s.x > C.STAGE_W + 60) s.state = 'USED';
         }
       }
+    }
+
+    /* ------------------------------------------------------------------ house guards */
+
+    _guardX() {
+      var C = BB.CFG;
+      return C.HOUSE_GUARD_X != null ? C.HOUSE_GUARD_X : 118;
+    }
+
+    /** A Gloomling reached the house: this lane's guard is spent (the beetle intercepts and clears the lane). */
+    _spendGuard(row) {
+      var U = BB.util, gx = this._guardX(), gy = U ? U.rowY(row) : 0;
+      this.addFx({ type: 'guardLost', x: gx, y: gy, row: row, life: 1.2 });
+      this.addFx({ type: 'float', text: 'Guard lost!', x: gx + 62, y: gy - 36, life: 1.7, size: 20, color: '#ffd27a' });
+      this.addShake(3, 0.18);
+      this.emit('guardLost', { row: row, guardsLeft: this.guardsLeft() });
+    }
+
+    /** A Gloomling reached a house lane whose guard is already spent: the run is over. */
+    _breachHouse(row, enemy) {
+      var U = BB.util, gx = this._guardX(), gy = U ? U.rowY(row) : 0;
+      this.addFx({ type: 'guardLost', x: gx, y: gy, row: row, life: 1.3, big: true });
+      this.addFx({ type: 'float', text: 'Breached!', x: gx + 62, y: gy - 36, life: 2, size: 22, color: '#ff8a6a' });
+      this.emit('guardBreach', { row: row, enemy: enemy || null });
     }
 
     _killEnemy(e, source) {
@@ -947,11 +998,13 @@
         var e = this.enemies[i];
         if (!alive(e) || e.x >= C.HOUSE_X) continue;
         var s = this.sweepers[e.row];
+        // A lane whose guard is already spent has nothing left to stop a second breach there.
         if (!s || (s.state !== 'READY' && s.state !== 'ACTIVE')) {
           this.state = STATES.LOST;
           this.lostRow = e.row;
           this.selected = null;
           this.hover = null;
+          this._breachHouse(e.row, e);
           this._emitMatchEnd(false);
           this.emit('lose', { row: e.row, stats: this.stats, mode: this.rules.mode });
           return;

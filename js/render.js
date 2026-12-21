@@ -104,6 +104,7 @@
       this._safe(ctx, function () { self._ambient(ctx, game, time); });
       this._each(ctx, game.decals, function (d) { self._decal(ctx, d); });
       this._safe(ctx, function () { self._hover(ctx, game, time); });
+      this._safe(ctx, function () { self._guardPosts(ctx, game, time); });
       this._each(ctx, game.sweepers, function (s) { if (laneOpen(rulesOf(game), num(s.row, 0))) self._sweeper(ctx, s, time); });
 
       // Rows top to bottom: defenders, then enemies (so lower rows overlap upper rows)
@@ -783,6 +784,95 @@
     return occ ? { row: row, col: col, def: occ } : null;
   }
 
+  // ---------------------------------------------------------------- house guards
+  /**
+   * Five house guards, one per lane, posted on the patio at the house end of each lane.
+   * READY = lit crest, ENGAGED = crest flaring while its beetle intercepts, LOST = broken crest.
+   * The guard state comes from game.guardState(row) when available (see game.js).
+   */
+  Renderer.prototype._guardPosts = function (ctx, game, time) {
+    var c = C(), rules = rulesOf(game), rows = c.ROWS || 5;
+    var gx = num(c.HOUSE_GUARD_X, 118);
+    for (var r = 0; r < rows; r++) {
+      if (!laneOpen(rules, r)) continue;
+      var state = 'READY';
+      if (game && typeof game.guardState === 'function') state = game.guardState(r);
+      else if (game && game.sweepers && game.sweepers[r] && game.sweepers[r].state === 'USED') state = 'LOST';
+      this._guardPost(ctx, gx, rowY(r), r, state, time);
+    }
+  };
+
+  Renderer.prototype._guardPost = function (ctx, x, y, row, state, time) {
+    var lost = state === 'LOST';
+    var engaged = state === 'ENGAGED';
+    var pulse = engaged ? 1 : (0.5 + 0.5 * Math.sin(time * 2.2 + row * 1.3));
+    var tilt = lost ? 0.34 : (engaged ? Math.sin(time * 26) * 0.05 : Math.sin(time * 1.4 + row) * 0.02);
+    ctx.save();
+    shadow(ctx, x, y + 1, 19, 6, 0.85);
+
+    // stake driven into the patio
+    ctx.strokeStyle = '#5d3a22'; ctx.lineWidth = 6; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(x, y + 1); ctx.lineTo(x, y - 42); ctx.stroke();
+    ctx.strokeStyle = '#8a6238'; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.moveTo(x - 1.2, y + 1); ctx.lineTo(x - 1.2, y - 42); ctx.stroke();
+
+    // soft glow while the guard is still posted
+    if (!lost) {
+      var gl = ctx.createRadialGradient(x, y - 62, 2, x, y - 62, 34);
+      gl.addColorStop(0, 'rgba(150,255,190,' + (0.32 * pulse).toFixed(3) + ')');
+      gl.addColorStop(1, 'rgba(150,255,190,0)');
+      ctx.fillStyle = gl;
+      ctx.beginPath(); ctx.arc(x, y - 62, 34, 0, Math.PI * 2); ctx.fill();
+    }
+
+    ctx.translate(x, y - 62);
+    ctx.rotate(tilt);
+
+    // crest plate
+    var body = lost ? '#5b5044' : (engaged ? '#33d391' : '#3f9f6b');
+    var rim = lost ? '#2f2a24' : '#1e3a2b';
+    ctx.beginPath();
+    ctx.moveTo(-15, -20);
+    ctx.lineTo(15, -20);
+    ctx.quadraticCurveTo(16, 4, 0, 20);
+    ctx.quadraticCurveTo(-16, 4, -15, -20);
+    ctx.closePath();
+    ctx.fillStyle = body; ctx.fill();
+    ctx.lineWidth = 2.5; ctx.strokeStyle = rim; ctx.stroke();
+
+    // inner bevel
+    ctx.beginPath();
+    ctx.moveTo(-10, -15); ctx.lineTo(10, -15);
+    ctx.quadraticCurveTo(11, 3, 0, 14);
+    ctx.quadraticCurveTo(-11, 3, -10, -15);
+    ctx.closePath();
+    ctx.strokeStyle = lost ? 'rgba(60,50,40,0.55)' : 'rgba(255,255,255,0.35)';
+    ctx.lineWidth = 1.5; ctx.stroke();
+
+    if (lost) {
+      // split + crack
+      ctx.strokeStyle = 'rgba(20,15,10,0.8)'; ctx.lineWidth = 2; ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.moveTo(-3, -17); ctx.lineTo(2, -7); ctx.lineTo(-4, -1); ctx.lineTo(3, 9); ctx.stroke();
+      ctx.strokeStyle = 'rgba(235,80,66,0.95)'; ctx.lineWidth = 3.6;
+      ctx.beginPath();
+      ctx.moveTo(-7, -11); ctx.lineTo(7, 5);
+      ctx.moveTo(7, -11); ctx.lineTo(-7, 5);
+      ctx.stroke();
+    } else {
+      // little sprout glyph: a guard's leaf
+      ctx.strokeStyle = '#1e4a32'; ctx.lineWidth = 2; ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.moveTo(0, 8); ctx.lineTo(0, -6); ctx.stroke();
+      ctx.fillStyle = lost ? '#7d7365' : '#c9ffdf';
+      ctx.beginPath(); ctx.ellipse(-4.5, -7, 5.5, 3.2, -0.6, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.ellipse(4.5, -9, 5, 3, 0.5, 0, Math.PI * 2); ctx.fill();
+      if (engaged) {
+        ctx.fillStyle = 'rgba(255,255,255,0.9)';
+        star4(ctx, 0, -2, 5 + Math.sin(time * 22) * 1.5);
+      }
+    }
+    ctx.restore();
+  };
+
   // ---------------------------------------------------------------- sweepers
   Renderer.prototype._sweeper = function (ctx, s, time) {
     var state = s.state || 'READY';
@@ -1450,6 +1540,23 @@
           ctx.arc(x + Math.cos(a) * dd, y - 6 + Math.sin(a) * dd * (wide ? 0.25 : 0.45) - t * 10, 6 + t * 10, 0, Math.PI * 2);
           ctx.fill();
         }
+        break;
+      }
+      case 'guardLost': {
+        // the house guard's crest splinters: shards out, a short ring, dust settling
+        var tall = !!f.big;
+        n = tall ? 12 : 8;
+        for (i = 0; i < n; i++) {
+          a = (i / n) * Math.PI * 2 + hash(seed + i) * 0.6;
+          var gr = 6 + t * (tall ? 46 : 32) * (0.5 + hash(seed + i + 3) * 0.7);
+          ctx.fillStyle = 'rgba(140,115,80,' + (0.7 * (1 - t)).toFixed(3) + ')';
+          ctx.beginPath();
+          ctx.arc(x + Math.cos(a) * gr, y - 56 + Math.sin(a) * gr * 0.8 + t * t * 28, 2.5 + (1 - t) * 4, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.strokeStyle = 'rgba(255,210,120,' + (0.5 * (1 - t)).toFixed(3) + ')';
+        ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.arc(x, y - 52, 10 + t * (tall ? 48 : 34), 0, Math.PI * 2); ctx.stroke();
         break;
       }
       case 'frost': {
