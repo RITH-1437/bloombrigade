@@ -1,6 +1,6 @@
 # Bloom Brigade: playtest report and fix list
 
-- Site: https://bloombrigade.vercel.app
+- Site: https://bloom-brigade.vercel.app
 - Tested: 22 December 2026, Stage 1 (Green Lawn) only, keyboard controls, 1040 x 992 window
 - Result: cleared in 2:13, 1 of 3 stars, 7 popped, 7 planted, +145 coins
 - Not tested: Stages 2-12, special stages, bosses, upgrades, tasks, Coin Garden, touch, sound

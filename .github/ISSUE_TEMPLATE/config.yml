@@ -1,5 +1,5 @@
 blank_issues_enabled: true
 contact_links:
   - name: "🌱 Play Bloom Brigade Live"
-    url: https://pvz-v3.vercel.app/
+    url: https://bloom-brigade.vercel.app/
     about: Play the latest deployed version in your browser before reporting a bug.

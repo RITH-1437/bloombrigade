@@ -1,7 +1,7 @@
 Bloom Brigade: a garden lane-defense browser game
 =================================================
 
-**Play Live:** https://bloombrigade.vercel.app/
+**Play Live:** https://bloom-brigade.vercel.app/
 
 An original **lane-defense** garden game for the browser (desktop, and phones and tablets in landscape). Plant garden sprouts across five lanes, gather dew, defeat the Mire Monarch boss, unlock upgrades, grow coins in the Coin Garden, and survive Endless waves.
 
