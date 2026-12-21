@@ -344,8 +344,8 @@
     this.lastState = null;
     this.toast = null;      // {text, t, kind}
     this.denyTile = null;   // {row, col, t}
-    this.bossSeen = null;   // last boss enemy shown (for the bar's intro slide)
-    this.bossIntroT = -1;
+    this.bossSeen = null;   // first boss bar shown
+    this._bossIntro = {};   // enemy id -> time its bar started its intro slide
     // menu hub state
     this.tab = 'stages';
     this.refundConfirm = false;
@@ -423,7 +423,7 @@
     this.toast = null;
     this.denyTile = null;
     this.bossSeen = null;
-    this.bossIntroT = -1;
+    this._bossIntro = {};
   };
 
   Hud.prototype._toast = function (text, kind) {
@@ -1169,25 +1169,41 @@
     ctx.restore();
   };
 
-  // The living boss (stats.boss / e.boss), or null.
-  function findBoss(game) {
+  // The living bosses (stats.boss / e.boss): fighting ones first, then the one nearest the house. At most 2 bars.
+  function findBosses(game) {
     var list = game && Array.isArray(game.enemies) ? game.enemies : [];
-    var best = null;
+    var out = [];
     for (var i = 0; i < list.length; i++) {
       var e = list[i];
       if (!e || e.dead) continue;
       if (!(e.boss || (e.stats && e.stats.boss))) continue;
-      if (!best || (best.state === 'DYING' && e.state !== 'DYING')) best = e;
+      out.push(e);
     }
-    return best;
+    out.sort(function (a, b) {
+      var da = a.state === 'DYING' ? 1 : 0, db = b.state === 'DYING' ? 1 : 0;
+      return da - db || num(a.x, 0) - num(b.x, 0);
+    });
+    return out.slice(0, 2);
   }
+  function findBoss(game) { return findBosses(game)[0] || null; }
 
-  // Boss health bar across the top of the lawn: name, crown + body bars, phase pips.
+  var BOSS_BAR_STEP = 52; // vertical spacing between stacked boss bars
+
+  // One health bar per living boss (two in twin-boss waves), stacked under the HUD band.
   Hud.prototype._drawBoss = function (ctx, game, t) {
     if (game.state !== 'PLAYING' && game.state !== 'PAUSED') return;
-    var e = findBoss(game);
-    if (!e) { this.bossSeen = null; return; }
-    if (this.bossSeen !== e) { this.bossSeen = e; this.bossIntroT = t; }
+    var list = findBosses(game);
+    var intro = this._bossIntro || (this._bossIntro = {});
+    if (!list.length) { this.bossSeen = null; this._bossIntro = {}; return; }
+    this.bossSeen = list[0];
+    for (var k = 0; k < list.length; k++) {
+      var id = list[k].id;
+      if (intro[id] == null) intro[id] = t;
+      this._drawBossBar(ctx, game, t, list[k], intro[id], k * BOSS_BAR_STEP);
+    }
+  };
+
+  Hud.prototype._drawBossBar = function (ctx, game, t, e, introT, yOff) {
     var r = rulesOf(game);
     var st = (e.stats) || (r && r.enemies && r.enemies[e.type]) || (cfg().ENEMIES || {})[e.type] || {};
     var name = st.name || enemyName(e.type) || 'Boss';
@@ -1201,10 +1217,10 @@
     var phase = num(e.phase, 1);
     var enraged = !!e.enraged;
     var elite = !!(st.elite || e.type === 'eliteMonarch');
-    var intro = clamp((t - this.bossIntroT) / 0.45, 0, 1);
+    var intro = clamp((t - introT) / 0.45, 0, 1);
     var ease = BB.util && BB.util.easeOutBack ? BB.util.easeOutBack(intro) : intro;
 
-    var w = 600, h = 46, x = 670 - w / 2, y = 124 - (1 - ease) * 40;
+    var w = 600, h = 46, x = 670 - w / 2, y = 124 + (yOff || 0) - (1 - ease) * 40;
     ctx.save();
     ctx.globalAlpha = dying ? clamp(1 - num(e.dyingT, 0) / 1.6, 0, 1) : clamp(intro * 1.5, 0, 1);
     // panel
@@ -1362,7 +1378,7 @@
     var e = t - T.t, life = 1.6;
     if (e > life || game.state !== 'PLAYING') { if (e > life) this.toast = null; return; }
     var a = Math.min(clamp(e / 0.12, 0, 1), clamp((life - e) / 0.35, 0, 1));
-    var y = (findBoss(game) ? 184 : 140) - (1 - clamp(e / 0.2, 0, 1)) * 10;
+    var y = (findBoss(game) ? 132 + findBosses(game).length * BOSS_BAR_STEP : 140) - (1 - clamp(e / 0.2, 0, 1)) * 10;
     ctx.save();
     ctx.globalAlpha = a;
     ctx.font = '900 18px ' + FONT;
@@ -2215,7 +2231,8 @@
       for (var i = 0; i < list.length; i++) if (list[i].id === nid) ns = list[i];
       var sub = m.querySelector('[data-part="playSub"]');
       if (sub) {
-        var verb = ns && ns.cleared ? 'Replay' : (num(pr.cleared, 0) > 0 ? 'Continue' : 'Start');
+        var fresh = num(pr.cleared, 0) <= 0;
+        var verb = ns && ns.cleared ? 'Replay' : (fresh ? 'New game' : 'Continue');
         sub.textContent = ns ? verb + ': Stage ' + (ns.number || ns.level || '') + ' \u00b7 ' + ns.name : 'Start your garden';
       }
       // tab state + badges

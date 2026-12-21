@@ -72,7 +72,8 @@
         first: C.SKY_DEW_FIRST != null ? C.SKY_DEW_FIRST : 3.5,
         min: C.SKY_DEW_MIN != null ? C.SKY_DEW_MIN : 3.0,
         max: C.SKY_DEW_MAX != null ? C.SKY_DEW_MAX : 4.0,
-        maxActive: C.SKY_DEW_MAX_ACTIVE != null ? C.SKY_DEW_MAX_ACTIVE : 6
+        maxActive: C.SKY_DEW_MAX_ACTIVE != null ? C.SKY_DEW_MAX_ACTIVE : 6,
+        value: C.SKY_DEW_VALUE != null ? C.SKY_DEW_VALUE : 10
       },
       dusk: false, boss: null, upgrades: ups, enemyTypes: [], seed: C.RNG_SEED
     };
@@ -125,6 +126,10 @@
       this.runId = null;
       this._startOpts = null;
       this._matchEnded = true;
+      // varySeeds: true in the browser (main.js), so each run picks new lanes and drop spots.
+      // Headless tests leave it false and keep CFG.RNG_SEED, so they stay deterministic.
+      this.varySeeds = false;
+      this.seed = BB.CFG.RNG_SEED;
       this._reset();
       this.state = STATES.MENU;
     }
@@ -180,9 +185,10 @@
       var C = BB.CFG, U = BB.util, r, c;
       this.time = 0;
       this.dew = C.START_DEW;
-      this.rng = U.makeRng(C.RNG_SEED);
-      this._waveRng = U.makeRng((C.RNG_SEED ^ 0x5bd1e995) >>> 0);
-      this._skyRng = U.makeRng((C.RNG_SEED + 0x9e3779b9) >>> 0);
+      var seed = (this.seed >>> 0) || C.RNG_SEED;
+      this.rng = U.makeRng(seed);
+      this._waveRng = U.makeRng((seed ^ 0x5bd1e995) >>> 0);
+      this._skyRng = U.makeRng((seed + 0x9e3779b9) >>> 0);
 
       this.grid = [];
       for (r = 0; r < C.ROWS; r++) {
@@ -247,6 +253,8 @@
       if (this._isEndless()) {
         var cache = this._endlessCache || (this._endlessCache = {});
         if (!cache[i]) {
+          // Keep only the last few waves: an hour-long Endless run must not grow this without bound.
+          for (var k in cache) if (+k < i - 2) delete cache[k];
           cache[i] = BB.Stages && typeof BB.Stages.endlessWave === 'function'
             ? BB.Stages.endlessWave(i + 1, this.rules)
             : { delay: 20, minGap: 8, hpTrigger: 0.4, stagger: 1.5, enemies: ['gloomling', 'gloomling'], endless: true, number: i + 1 };
@@ -281,13 +289,26 @@
     /** start(opts): opts = {stageId}. No opts / no stageId -> classic rules. */
     start(opts) {
       var stageId = opts && opts.stageId ? opts.stageId : null;
+      var fixedSeed = opts && typeof opts.seed === 'number' ? (opts.seed >>> 0) : null;
       this._startOpts = stageId ? { stageId: stageId } : null;
+      if (stageId && fixedSeed != null) this._startOpts.seed = fixedSeed;
       this.rules = buildRules(stageId);
+      if (opts && opts.daily) this.rules.daily = opts.daily;
+      this.seed = fixedSeed != null ? fixedSeed : this._pickSeed(stageId);
       this.runId = newRunId();
       this._matchEnded = false;
       this._reset();
       this.state = STATES.PLAYING;
       this.emit('start', { rules: this.rules, runId: this.runId });
+    }
+
+    /** Seed for a run: fixed (CFG.RNG_SEED) unless varySeeds is on, then mixed from the stage id and a random draw. */
+    _pickSeed(stageId) {
+      var C = BB.CFG;
+      if (!this.varySeeds) return C.RNG_SEED;
+      var h = 2166136261, str = String(stageId || 'classic');
+      for (var i = 0; i < str.length; i++) h = Math.imul(h ^ str.charCodeAt(i), 16777619);
+      return ((h ^ Math.floor(Math.random() * 0x100000000)) >>> 0) || C.RNG_SEED;
     }
 
     /** Same stage again, fresh run. Quitting this way emits no 'matchEnd'. */
@@ -299,6 +320,7 @@
       this._startOpts = null;
       this.rules = buildRules(null);
       this.runId = null;
+      this.seed = BB.CFG.RNG_SEED;
       this._reset();
       this.state = STATES.MENU;
       this.emit('menu', {});
@@ -309,6 +331,7 @@
       var s = this.stats, bk = s.bossKills || {};
       return {
         runId: this.runId, mode: this.rules.mode, stageId: this.rules.stageId, level: this.rules.level, won: !!won,
+        seed: this.seed >>> 0, daily: this.rules.daily || null,
         time: this.time, wavesSurvived: s.wavesSurvived | 0, kills: s.kills | 0, planted: s.planted | 0,
         shoveled: s.shoveled | 0, dewFromDewbloom: s.dewFromDewbloom | 0, sweepersUsed: s.sweepersUsed | 0,
         bossKills: { monarch: bk.monarch | 0, eliteMonarch: bk.eliteMonarch | 0 }
@@ -557,7 +580,7 @@
       var lawnW = C.COLS * C.TILE_W, lawnH = C.ROWS * C.TILE_H;
       var x = C.LAWN_X + 40 + rng() * (lawnW - 80);
       var targetY = C.LAWN_Y + 50 + rng() * (lawnH - 100);
-      var skyVal = C.SKY_DEW_VALUE != null ? C.SKY_DEW_VALUE : 10;
+      var skyVal = sky.value != null ? sky.value : (C.SKY_DEW_VALUE != null ? C.SKY_DEW_VALUE : 10);
       var p = this.spawnPickup(x, C.HUD_H - 30, targetY, skyVal, { sky: true });
       this.emit('dewSpawn', { pickup: p, sky: true });
     }

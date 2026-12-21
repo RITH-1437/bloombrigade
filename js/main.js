@@ -466,6 +466,11 @@
     stage.addEventListener('contextmenu', function (ev) { ev.preventDefault(); });
     window.addEventListener('keydown', onKeyDown);
     document.addEventListener('visibilitychange', onVisibility);
+    // Alt-tab to another window keeps the tab visible: pause on blur too.
+    window.addEventListener('blur', function () {
+      if (game && game.state === 'PLAYING') game.pause();
+      last = 0; acc = 0;
+    });
     window.addEventListener('resize', resize);
     window.addEventListener('orientationchange', resize);
     document.addEventListener('fullscreenchange', resize);
@@ -500,6 +505,7 @@
     // before the HUD does (the victory screen reads BB.Meta.lastResult on 'win').
     if (BB.Meta && typeof BB.Meta.init === 'function') safe('Meta.init', function () { BB.Meta.init(); });
     game = new BB.Game();
+    game.varySeeds = true; // every run rolls new lanes and drop spots (headless tests keep a fixed seed)
     if (BB.Meta && typeof BB.Meta.attach === 'function') safe('Meta.attach', function () { BB.Meta.attach(game); });
     app.game = game;
     app.meta = BB.Meta || null;

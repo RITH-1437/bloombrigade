@@ -170,7 +170,8 @@
       first: r.skyDewFirst != null ? r.skyDewFirst : (CF.SKY_DEW_FIRST != null ? CF.SKY_DEW_FIRST : 3.5),
       min: min,
       max: max,
-      maxActive: r.skyDewMaxActive != null ? r.skyDewMaxActive : (CF.SKY_DEW_MAX_ACTIVE != null ? CF.SKY_DEW_MAX_ACTIVE : 6)
+      maxActive: r.skyDewMaxActive != null ? r.skyDewMaxActive : (CF.SKY_DEW_MAX_ACTIVE != null ? CF.SKY_DEW_MAX_ACTIVE : 6),
+      value: r.skyDewValue != null ? r.skyDewValue : (CF.SKY_DEW_VALUE != null ? CF.SKY_DEW_VALUE : 10)
     };
   }
 

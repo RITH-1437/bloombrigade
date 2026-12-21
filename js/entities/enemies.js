@@ -115,6 +115,11 @@
     emit(game, 'bossSummon', { enemy: e, type: type, rows: used });
   }
 
+  /** A sprout a slam can actually hurt (not arming, not phased out). */
+  function slammable(d) {
+    return !!(d && !d.dead && d.state !== 'DYING' && d.state !== 'PHASED_OUT' && !d.untargetable && d.type !== 'emberGourd');
+  }
+
   /** The occupied tile nearest the boss: its own row first, else a neighbouring row within 3 columns. */
   function pickSlamTile(e, game) {
     var C = BB.CFG;
@@ -122,7 +127,7 @@
     var bc = colOf(e.x), best = null, bestD = Infinity, c, d, dd;
     for (c = 0; c < C.COLS; c++) {
       d = game.defenderAt(e.row, c);
-      if (!d || d.dead) continue;
+      if (!slammable(d)) continue;
       dd = Math.abs(BB.util.colX(c) - e.x);
       if (dd < bestD) { bestD = dd; best = { row: e.row, col: c }; }
     }
@@ -133,7 +138,7 @@
       if (r < 0 || r >= C.ROWS) continue;
       for (c = Math.max(0, bc - SLAM_NEIGHBOUR_COLS); c <= Math.min(C.COLS - 1, bc + SLAM_NEIGHBOUR_COLS); c++) {
         d = game.defenderAt(r, c);
-        if (!d || d.dead) continue;
+        if (!slammable(d)) continue;
         dd = Math.abs(BB.util.colX(c) - e.x) + 1; // +1: own row wins ties (already handled), up before down
         if (dd < bestD) { bestD = dd; best = { row: r, col: c }; }
       }
@@ -197,7 +202,7 @@
         speed: def.speed,
         state: 'WALKING',
         actionState: 'REVEAL',
-        slowT: 0, slowMult: null, burnT: 0, flash: 0, animT: rand(game) * 2, dyingT: 0,
+        slowT: 0, slowMult: null, slowAttackMult: null, burnT: 0, flash: 0, animT: rand(game) * 2, dyingT: 0,
         revealT: REVEAL_TIME, hitJitterT: 0, biteAnticipate: 0, biteLingerT: 0,
         leapT: 0, leapFromX: 0, leapToX: 0, hasLeapt: false,
         target: null, biteT: 0, dead: false,
@@ -241,7 +246,7 @@
 
       var slowed = e.slowT > 0;
       var moveMult = slowed ? (e.slowMult != null ? e.slowMult : C.SLOW_MOVE_MULT) : 1;
-      var biteMult = slowed ? (e.slowMult != null ? e.slowMult : C.SLOW_ATTACK_MULT) : 1;
+      var biteMult = slowed ? (e.slowAttackMult != null ? e.slowAttackMult : C.SLOW_ATTACK_MULT) : 1;
 
       if (e.state === 'LEAPING') {
         e.leapT = Math.min(1, e.leapT + dt / (def.leapDuration || 0.75));
@@ -296,6 +301,7 @@
 
       e.target = null;
       e.biteAnticipate = 0;
+      // By design a phased-out Dewbloom cannot be bitten, so Gloomlings walk on past it (tests/sim.test.js).
       e.state = 'WALKING';
       e.actionState = e.revealT > 0 ? 'REVEAL' : (e.hitJitterT > 0 ? 'HIT' : 'IDLE');
       e.x -= e.speed * moveMult * dt;
@@ -313,11 +319,12 @@
       e.flash = C.HIT_FLASH;
       e.hitJitterT = HIT_JITTER_TIME;
       if (e.state !== 'DYING') e.actionState = 'HIT';
-      var rest = amount;
+      var rest = amount, dealt = 0;
       if (e.armor) {
         var absorbed = Math.min(e.armor.hp, rest);
         e.armor.hp -= absorbed;
         rest -= absorbed;
+        dealt += absorbed;
         if (e.armor.hp <= 0) {
           var kind = e.armor.kind;
           e.armor = null;
@@ -325,10 +332,12 @@
           fx(game, { type: 'armorPop', kind: kind, x: e.x, y: e.y - (e.boss ? 100 * (e.scale || 1) : 100), life: 0.9, vx: 60, vy: -260 });
         }
       }
+      dealt += Math.min(Math.max(0, e.hp), rest);
       e.hp -= rest;
       if (opts.slow && !slowBlocked) {
         e.slowT = typeof opts.slowDuration === 'number' ? opts.slowDuration : C.SLOW_DURATION;
         e.slowMult = typeof opts.slowMult === 'number' ? opts.slowMult : C.SLOW_MOVE_MULT;
+        e.slowAttackMult = typeof opts.slowAttackMult === 'number' ? opts.slowAttackMult : C.SLOW_ATTACK_MULT;
         fx(game, { type: 'frost', x: e.x, y: e.y - 50, life: 0.5 });
       }
       emit(game, 'hit', { enemy: e, metallic: metallic, source: opts.source || 'projectile' });
@@ -338,7 +347,7 @@
       } else if (e.boss) {
         checkPhase(e, def, game);
       }
-      return amount;
+      return dealt;
     },
 
     /** Sweeper vs boss: knock it back instead of dying. Returns true when handled (the boss survives). */
