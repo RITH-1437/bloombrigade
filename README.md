@@ -5,7 +5,7 @@ Bloom Brigade: a garden lane-defense browser game
 
 An original **lane-defense** garden game for the browser (desktop, and phones and tablets in landscape). Plant garden sprouts across five lanes, gather dew, defeat the Mire Monarch boss, unlock upgrades, grow coins in the Coin Garden, and survive Endless waves.
 
-All art, names and sounds are original (see `docs/asset-provenance.md`). There is no build step.
+All art and names are original, and imported audio uses verified CC0-1.0 tracks (see `docs/asset-provenance.md`). There is no build step.
 
 ## Run
 
@@ -24,6 +24,7 @@ Served over http(s) the game is installable (web app manifest) and works offline
 | Right-click / `Esc` | Cancel selection (or close a dialog) |
 | `Esc` / `P` | Pause |
 | `X` or the speed button | Toggle 1x / 2x speed |
+| `F` or the Fullscreen button | Toggle fullscreen |
 | `M` | Mute |
 
 ## Game
@@ -37,6 +38,7 @@ Served over http(s) the game is installable (web app manifest) and works offline
 - **Meta:** coins buy sprout upgrades (3 tiers); daily tasks, milestones and 10 achievements pay coins; the Coin Garden grows coins over time.
   Paid campaign replays are capped per day.
 - **Settings:** music and effect volume, screen shake, reduced motion, colorblind-friendly colours, save code export / import, reset.
+- **Cloud Save (Sign in with Google):** optional Google Sign-In powered by Supabase Auth + Row-Level Security (`public.player_saves`) to sync coins, stages, stars, upgrades, and Coin Garden across devices, with full offline `localStorage` fallback.
 - **Almanac:** stats for every sprout and Gloomling you have met.
 
 ## Roster
@@ -56,15 +58,16 @@ Each lane has one **Sweeper Beetle**, and that beetle is the lane's **house guar
 See `docs/ARCHITECTURE.md` (engine) and `docs/META.md` (progression). In short:
 - `js/config.js`: layout and balance; `js/progression.js`: stages, rewards, upgrades, tasks, achievements
 - `js/game.js`: fixed-step simulation; `js/entities/`: sprout and Gloomling behaviour
-- `js/save.js`, `js/stages.js`, `js/meta.js`: save file, per-match rules, coins and unlocks
+- `js/save.js`, `js/stages.js`, `js/meta.js`, `js/cloud.js`: local save, per-match rules, meta progression, and Google/Supabase cloud sync
 - `js/render.js` (+ `render-lawn.js`, `render-actors.js`): world drawing
 - `js/hud.js` (canvas HUD) and `js/hud-menu.js` (menu, dialogs and result screens)
-- `js/audio.js`: procedural sound effects and music
-- `js/main.js`: loop, high-DPI scaling, input, service worker
+- `js/audio.js`: CC0 local music/SFX (`assets/sounds/`) with procedural Web Audio fallback
+- `js/main.js`: loop, high-DPI scaling, fullscreen, input, service worker
+- `supabase/migrations/20261222_player_saves.sql`: RLS-protected `player_saves` table schema
 
-## Tests
+## Tests & CI
 
-- `node --test tests/`: headless simulation, meta and feature tests (no dependencies).
+- `node --test tests/` (or `npx turbo run test`): **82** headless simulation, meta, feature, and playtest checks (zero external services).
 - `npm install && npx playwright install chromium && npm run test:browser`: browser smoke test at three screen sizes.
 
-Both run in CI (`.github/workflows/ci.yml`). A full project review with a checklist is in `docs/INSPECTION_REPORT.md`.
+Tests run automatically in both **GitHub Actions** (`.github/workflows/ci.yml`) and **Vercel CI** (`turbo.json`). A full project review with a checklist is in `docs/INSPECTION_REPORT.md`.
