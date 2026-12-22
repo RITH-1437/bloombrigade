@@ -79,7 +79,7 @@
     var counters = {};
     COUNTERS.forEach(function (k) { counters[k] = 0; });
     var plots = [];
-    for (var i = 0; i < plotsCount(); i++) plots.push({ plantedAt: null });
+    for (var i = 0; i < plotsCount(); i++) plots.push({ plantedAt: null, crop: null, stage: 0 });
     return {
       version: version(),
       coins: 0,
@@ -89,7 +89,7 @@
       unlockedSprouts: startSprouts(),
       tasks: { day: '', daily: [], milestones: {} },
       counters: counters,
-      coinGarden: { plots: plots },
+      coinGarden: { plots: plots, seeds: {} }, // seeds: packets waiting to be planted, by crop id
       endlessBest: [],
       refunds: { day: '', used: 0 },
       rewardedRuns: [],
@@ -179,11 +179,21 @@
     }
 
     var cg = isObj(src.coinGarden) ? src.coinGarden : {};
+    ((P().GARDEN && P().GARDEN.CROPS) || []).forEach(function (c) {
+      var have = !c.free && isObj(cg.seeds) ? int(cg.seeds[c.id], 0, 999, 0) : 0;
+      if (have > 0) d.coinGarden.seeds[c.id] = have;
+    });
     if (Array.isArray(cg.plots)) {
       for (i = 0; i < d.coinGarden.plots.length; i++) {
         var pl = cg.plots[i];
         if (isObj(pl) && typeof pl.plantedAt === 'number' && isFinite(pl.plantedAt) && pl.plantedAt >= 0) {
-          d.coinGarden.plots[i].plantedAt = pl.plantedAt;
+          var crops = (P().GARDEN && P().GARDEN.CROPS) || [], last = ((P().GARDEN && P().GARDEN.STAGES) || 1) - 1;
+          var known = crops.some(function (c) { return c.id === pl.crop; });
+          var dst = d.coinGarden.plots[i];
+          dst.plantedAt = pl.plantedAt;
+          // Plots saved before crops existed (or with an unknown crop) become the free crop in its last stage: no extra watering.
+          dst.crop = known ? pl.crop : (crops[0] ? crops[0].id : null);
+          dst.stage = known ? int(pl.stage, 0, last, 0) : last;
         }
       }
     }

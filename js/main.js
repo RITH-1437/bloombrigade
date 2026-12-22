@@ -58,7 +58,7 @@
       var help = document.createElement('p');
       help.id = 'sr-help';
       help.className = 'sr-only';
-      help.textContent = 'Keys: 1 to 8 pick a sprout, S picks the shovel, arrow keys move the tile cursor, Enter plants or digs, ' +
+      help.textContent = 'Keys: 1 to 8 pick a sprout, S picks the shovel, Q uses a full Super Bloom on a sprout, arrow keys move the tile cursor, Enter plants or digs, ' +
         'C collects all dew, P pauses, X toggles 2x speed, M mutes.';
       stage.appendChild(help);
       var live = document.createElement('div');
@@ -452,6 +452,21 @@
     game.select(sel && sel.type === 'shovel' ? null : { type: 'shovel' });
   }
 
+  function pickSuper() {
+    if (game.state !== 'PLAYING') return;
+    if (!game.superReady()) { game.emit('denied', { reason: 'charge' }); return; }
+    game.select(game.selected && game.selected.type === 'super' ? null : { type: 'super' });
+  }
+
+  /** Uses the picked tool (sprout card, shovel or Super Bloom) on a tile; a success puts the tool away. */
+  function useTool(row, col) {
+    var sel = game.selected, done = false;
+    if (sel.type === 'shovel') done = game.tryShovel(row, col);
+    else if (sel.type === 'super') done = game.trySuper(row, col);
+    else done = game.tryPlace(row, col, sel.id);
+    if (done) game.select(null);
+  }
+
   function computeHover(pt) {
     if (!pt || game.state !== 'PLAYING' || !game.selected) return null;
     var cell = BB.util.cellAt(pt.x, pt.y);
@@ -461,7 +476,7 @@
       var occ = !!game.defenderAt(cell.row, cell.col);
       return { row: cell.row, col: cell.col, valid: occ, reason: occ ? '' : 'empty' };
     }
-    var chk = game.canPlace(cell.row, cell.col, sel.id);
+    var chk = sel.type === 'super' ? game.canSuper(cell.row, cell.col) : game.canPlace(cell.row, cell.col, sel.id);
     return { row: cell.row, col: cell.col, valid: chk.ok, reason: chk.reason };
   }
 
@@ -492,6 +507,7 @@
     if (hit) {
       if (hit.type === 'card') pickCard(hit.id);
       else if (hit.type === 'shovel') pickShovel();
+      else if (hit.type === 'super') pickSuper();
       else if (hit.type === 'pause') game.togglePause();
       else if (hit.type === 'mute') toggleMute();
       else if (hit.type === 'fullscreen') toggleFullscreen();
@@ -505,11 +521,7 @@
 
     var cell = BB.util.cellAt(pt.x, pt.y), sel = game.selected;
     if (cell && sel) {
-      if (sel.type === 'shovel') {
-        if (game.tryShovel(cell.row, cell.col)) game.select(null);
-      } else if (sel.type === 'card') {
-        if (game.tryPlace(cell.row, cell.col, sel.id)) game.select(null);
-      }
+      useTool(cell.row, cell.col);
     } else if (sel) {
       game.select(null);
     }
@@ -555,8 +567,7 @@
   function actAtKeyCursor() {
     if (!kbCell || game.state !== 'PLAYING') return false;
     var sel = game.selected;
-    if (sel && sel.type === 'shovel') { if (game.tryShovel(kbCell.row, kbCell.col)) game.select(null); }
-    else if (sel && sel.type === 'card') { if (game.tryPlace(kbCell.row, kbCell.col, sel.id)) game.select(null); }
+    if (sel) useTool(kbCell.row, kbCell.col);
     else { var c = BB.util.cellCenter(kbCell.row, kbCell.col); game.tryCollectAt(c.x, c.y); }
     refreshHover();
     return true;
@@ -599,6 +610,7 @@
     if (k === 'm' || k === 'M') { toggleMute(); return; }
     if (k === 'f' || k === 'F') { toggleFullscreen(); return; }
     if (k === 's' || k === 'S') { pickShovel(); refreshHover(); return; }
+    if (k === 'q' || k === 'Q') { pickSuper(); refreshHover(); return; }
     if (k === 'x' || k === 'X') { toggleSpeed(); return; }
     if (k === 'c' || k === 'C') { collectAllDew(); return; }
     var arrows = { ArrowUp: [-1, 0], ArrowDown: [1, 0], ArrowLeft: [0, -1], ArrowRight: [0, 1] };

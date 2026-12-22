@@ -45,7 +45,7 @@ Schema, version 1:
   unlockedSprouts: [ids]                              // starts ['dewbloom','pipPod']; grows on campaign first clears
   tasks: { day: 'YYYY-MM-DD', daily: [{id, progress, claimed}], milestones: { [id]: {claimed} } },
   counters: { monarchKills, gardenHarvests, endlessWavesBest, campaignCleared, specialsCleared, maxTier, dailyWins },  // lifetime values
-  coinGarden: { plots: [ { plantedAt: ms|null } x PLOTS ] },
+  coinGarden: { plots: [ { plantedAt: ms|null (start of the current stage), crop: id|null, stage: 0.. } x PLOTS ], seeds: { cropId: packets } },
   endlessBest: [ { time, waves, date } ]  (sorted by waves desc, then time desc; max PROG.ENDLESS.bestKeep),
   refunds: { day: 'YYYY-MM-DD', used: int },
   rewardedRuns: [runId strings] (keep the last 50),
@@ -117,7 +117,7 @@ with `fromWave <= w`, using a seeded RNG. Every `flagEvery`-th wave is a flag wa
   ```
   report = { runId, mode, stageId, level, won, time, wavesSurvived, kills, planted, shoveled,
              dewFromDewbloom, sweepersUsed, bossKills: {monarch, eliteMonarch},
-             seed, sproutsLost, plantedTypes: {defId: count}, daily: 'YYYY-MM-DD' | null }
+             seed, sproutsLost, plantedTypes: {defId: count}, seeds: {cropId: count}, daily: 'YYYY-MM-DD' | null }
   ```
 
 ## `BB.Meta` (Lane A, js/meta.js): every coin rule, DOM-free
@@ -138,8 +138,9 @@ BB.Meta.refundAll() -> { ok, refunded, reason }  // allowed PROG.REFUND_FREE_PER
 BB.Meta.canRefund() -> bool
 BB.Meta.tasks() -> [{ id, kind:'daily'|'milestone', title, desc, progress, goal, done, claimed, reward }]
 BB.Meta.claimTask(id) -> { ok, coins, reason }  // only when done && !claimed; sets claimed first, writes the save, then adds coins (no double claim)
-BB.Meta.garden(now?) -> { plots: [{ state:'EMPTY'|'GROWING'|'READY', progress 0..1, remaining secs }] }
-BB.Meta.plantGarden(i, now?) / BB.Meta.harvestGarden(i, now?) -> { ok, coins, reason }
+BB.Meta.garden(now?) -> { plots: [{ state:'EMPTY'|'GROWING'|'THIRSTY'|'READY', progress 0..1, remaining secs (this stage), crop, stage, stages, sell }],
+                          crops: [{ id, free, seeds, growSeconds, sell, canPlant }] }
+BB.Meta.plantGarden(i, cropId?, now?) / BB.Meta.waterGarden(i, now?) / BB.Meta.harvestGarden(i, now?) -> { ok, coins, reason }
 BB.Meta.endlessBest() -> [{ time, waves, date }]
 BB.Meta.lastResult -> null | { runId, mode, stageId, stageName, won, coinsEarned, breakdown:[{label, coins}], newSprout|null,
                                 newlyUnlockedStages:[ids], newBest: bool (endless), time, waves, nextStageId }
@@ -173,8 +174,12 @@ Applying a report (once per runId; a runId already in `rewardedRuns` is ignored)
 - **Milestones:** read `counters`, which update from reports and from meta actions (maxTier, gardenHarvests).
 - **Daily rollover:** when the local date changes, the next `init()` or `tasks()` call re-rolls the dailies with a seeded RNG
   (seed from the date string). Unclaimed dailies are lost.
-- **Coin Garden:** the plot is READY when `now − plantedAt >= GROW_SECONDS × 1000`. If `now < plantedAt` (clock moved back), plantedAt = now.
-  Harvesting pays HARVEST_COINS, empties the plot and adds 1 to `gardenHarvests`.
+- **Seed packets:** each match (not classic) rolls 0-2 packets from `GARDEN.DROP_CHANCES`, carried by random Gloomlings (`game.dropSeedFor`).
+  They count as soon as they drop (`report.seeds`), win or lose; quitting or restarting forfeits them.
+- **Coin Garden:** plant a seed (`GARDEN.CROPS`; the first is free, the others use a packet), raise it, sell it. Growth is split into `GARDEN.STAGES` equal stages.
+  When a stage ends the crop is THIRSTY and stops growing until `waterGarden`; after the last stage it is READY and sells for `sell`,
+  which empties the plot and adds 1 to `gardenHarvests`. If `now < plantedAt` (clock moved back), plantedAt = now.
+  Plots from saves without crops load as the free crop in its last stage.
 
 ## Boss (Lane B, js/entities/enemies.js; stats in CFG.ENEMIES)
 - **Monarch:** e.boss = true and `e.phase` 1/2/3, taken from body hp / maxHp against `phases`. Emit 'bossPhase' {enemy, phase} on each change.
@@ -227,8 +232,8 @@ Applying a report (once per runId; a runId already in `rewardedRuns` is ignored)
     (disabled with a reason when locked, maxed or short of coins). Also a "Refund all (free once a day)" button with a confirm step.
   - **Tasks tab:** daily tasks (with "resets at midnight") and milestones, each with a progress bar, reward, and a Claim button
     (on success: a pulse and the coin counter ticking up). Claimed tasks show a ✓.
-  - **Coin Garden tab:** 3 plots drawn with the plot assets; click EMPTY to plant, GROWING shows a countdown, click READY to harvest
-    (+20 coins pops up). Re-render once a second while the tab is open.
+  - **Coin Garden tab:** 3 plots drawn with the plot assets; EMPTY offers the seeds, GROWING shows a countdown, click THIRSTY to water
+    and READY to sell. Re-render once a second while the tab is open.
   - Refresh everything on `BB.Meta.on('change')` and whenever the overlay opens.
 - **In match:**
   - the seed bar shows only the cards in `game.rules.cardOrder` (by index; hotkeys 1..N);

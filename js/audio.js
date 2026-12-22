@@ -29,7 +29,7 @@
     plant: 0.05, denied: 0.12, shovel: 0.1, explode: 0.08, leap: 0.1, sweeper: 0.15, defenderDie: 0.08,
     select: 0.04, flagWarn: 0.5, waveStart: 0.3, finalWave: 0.5, win: 1, lose: 1, pause: 0.1, resume: 0.1, start: 0.3,
     bossPhase: 0.6, bossSummon: 0.4, bossSlamWarn: 0.3, bossSlam: 0.3, bossKnockback: 0.3, bossDefeated: 1.5,
-    bossArrive: 1, coin: 0.06, purchase: 0.15, unlock: 0.8
+    bossArrive: 1, superReady: 0.5, superBloom: 0.3, coin: 0.06, purchase: 0.15, unlock: 0.8
   };
 
   var ctx = null;
@@ -608,6 +608,19 @@
       for (var i = 0; i < notes.length; i++) tone({ type: 'triangle', f0: notes[i], dur: 0.35, vol: 0.1, delay: 1.1 + i * 0.09 });
     },
 
+    superReady: function () {
+      // two rising bells: the meter is full
+      tone({ type: 'triangle', f0: 784, dur: 0.2, vol: 0.09 });
+      tone({ type: 'triangle', f0: 1175, dur: 0.45, vol: 0.09, delay: 0.1 });
+      tone({ type: 'sine', f0: 2350, dur: 0.4, vol: 0.03, delay: 0.1 });
+    },
+    superBloom: function () {
+      // a big upward sweep into a bright chord
+      tone({ type: 'sine', f0: 180, f1: 900, dur: 0.3, vol: 0.16, glideT: 0.26 });
+      noise({ ftype: 'highpass', f0: 3000, dur: 0.4, vol: 0.06, delay: 0.1 });
+      [523, 659, 784, 1047, 1568].forEach(function (f, i) { tone({ type: 'triangle', f0: f, dur: 0.6, vol: 0.07, delay: 0.2 + i * 0.025 }); });
+    },
+
     // ---- meta / menu
     coin: function () {
       // two bright metallic pings, a little sparkle on top
@@ -657,7 +670,7 @@
 
   var EVENTS = ['plant', 'denied', 'shovel', 'select', 'collect', 'dewSpawn', 'shoot', 'hit', 'armorPop', 'enemyDie',
     'bite', 'defenderDie', 'explode', 'leap', 'sweeper', 'flagWarn', 'waveStart', 'finalWave', 'win', 'lose',
-    'pause', 'resume', 'start',
+    'pause', 'resume', 'start', 'superReady', 'superBloom',
     'bossPhase', 'bossSummon', 'bossSlamWarn', 'bossSlam', 'bossKnockback', 'bossDefeated'];
 
   function detach() {

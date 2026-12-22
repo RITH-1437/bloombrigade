@@ -69,6 +69,18 @@
 
     PROJECTILE_SPEED: 420,  // px/s
 
+    // Super Bloom: popping Gloomlings fills a meter; when full, the player supercharges one planted sprout.
+    SUPER: {
+      FIRST: 5, STEP: 3,        // pops for the first Super Bloom, and how many more each later one needs
+      DEW_DROPS: 6,             // Dewbloom: that many drops at once
+      DEW_VALUE: 25,
+      RAPID_TIME: 4,            // Pip Pod, Twin Pod, Frost Thistle: seconds of rapid fire...
+      RAPID_GAP: 0.1,           // ...one seed every RAPID_GAP seconds (divided by the sprout's burstCount)
+      SHELL_MULT: 2,            // Stonecap: healed to this many times its full HP
+      FLASH_TIME: 5, FLASH_MULT: 0.12, FLASH_DAMAGE: 60,  // Lumen Bulb: every Gloomling is dazzled almost to a stop
+      THORN_TIME: 5, THORN_MULT: 2                        // Bramble Mat: thorns along the whole lane, stronger ticks
+    },
+
     RNG_SEED: 1437,
 
     // Card order in the HUD (also hotkeys 1..8)

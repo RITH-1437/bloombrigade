@@ -269,6 +269,7 @@
                     '<div><kbd>C</kbd> collect all dew</div>' +
                     '<div><kbd>X</kbd> speed 1x / 2x</div>' +
                     '<div><kbd>S</kbd> shovel (refund)</div>' +
+                    '<div><kbd>Q</kbd> Super Bloom (when full)</div>' +
                     '<div><kbd>P</kbd> / <kbd>Esc</kbd> pause</div>' +
                     '<div>Click a tile to plant</div>' +
                     '<div>Right-click / <kbd>Esc</kbd> cancel</div>' +
@@ -464,6 +465,7 @@
       else if (act === 'refundYes') this._refund(el);
       else if (act === 'claim') this._claim(id, el);
       else if (act === 'plot') this._plot(parseInt(id, 10), el);
+      else if (act === 'seed') this._seed(id, el);
       else if (act === 'settings' || act === 'almanac') this._openModal(act);
       else if (act === 'fullscreen') { if (BB.app && BB.app.toggleFullscreen) BB.app.toggleFullscreen(); }
       else if (act === 'googleAuth') {
@@ -573,9 +575,9 @@
     if (!plot) return;
     var rect = this._rectOf(el && el.querySelector ? (el.querySelector('.plot-art') || el) : el);
     var res;
-    if (plot.state === 'EMPTY') {
-      res = mcall('plantGarden', i) || { ok: false };
-      if (res.ok) { sfx('plant'); this._pulse('plot:' + i, 'pulse'); } else sfx('denied');
+    if (plot.state === 'THIRSTY') {
+      res = mcall('waterGarden', i) || { ok: false };
+      if (res.ok) { sfx('collect'); this._pulse('plot:' + i, 'pulse'); this._float(rect, 'Watered!', 'coin'); } else sfx('denied');
     } else if (plot.state === 'READY') {
       res = mcall('harvestGarden', i) || { ok: false };
       if (res.ok) {
@@ -587,6 +589,22 @@
       this._pulse('plot:' + i, 'shake');
     }
     this._refreshMenu();
+  };
+
+  // Seed button on an empty plot: id is "plotIndex:cropId".
+  Hud.prototype._seed = function (id, el) {
+    var at = String(id || '').split(':'), i = parseInt(at[0], 10), rect = this._rectOf(el);
+    var res = mcall('plantGarden', i, at[1]) || { ok: false };
+    if (res.ok) {
+      sfx('plant');
+      this._pulse('plot:' + i, 'pulse');
+      this._float(rect, 'Planted!', 'coin');
+    } else {
+      sfx('denied');
+      this._pulse('plot:' + i, 'shake');
+    }
+    this._refreshMenu();
+    if (res.ok) this._focus('[data-act="plot"][data-id="' + i + '"]');
   };
 
   Hud.prototype._setTab = function (id, focus) {
@@ -715,6 +733,8 @@
     if (this.shownScreen === 'MENU') this._refreshMenu();
   };
 
+  function gardenSig(plots) { return plots.map(function (p) { return p.state + p.crop + p.stage; }).join(','); }
+
   // 1 s refresh for the Coin Garden countdowns, only while that tab is on screen.
   Hud.prototype._gardenTimerSync = function () {
     var self = this;
@@ -733,7 +753,7 @@
     if (this.shownScreen !== 'MENU' || this.howtoOpen || this.tab !== 'garden') { this._gardenTimerSync(); return; }
     var g = mcall('garden');
     if (!g || !Array.isArray(g.plots)) return;
-    var sig = g.plots.map(function (p) { return p.state; }).join(',');
+    var sig = gardenSig(g.plots);
     if (sig !== this._gardenSig) { this._refreshMenu(); return; }
     var body = this.screens.MENU && this.screens.MENU.querySelector('[data-part="tabBody"]');
     if (!body) return;
@@ -840,7 +860,7 @@
     set('tasks', ready, 'claim');
     var g = mcall('garden');
     var gr = 0;
-    if (g && g.plots) for (var j = 0; j < g.plots.length; j++) if (g.plots[j].state === 'READY') gr++;
+    if (g && g.plots) for (var j = 0; j < g.plots.length; j++) if (g.plots[j].state === 'READY' || g.plots[j].state === 'THIRSTY') gr++;
     set('garden', gr, 'claim');
     var coins = num(mcall('coins'), 0), buy = 0, ids = cfg().CARD_ORDER || [];
     for (var k = 0; k < ids.length; k++) {
@@ -1067,45 +1087,61 @@
   };
 
   Hud.prototype._htmlGarden = function () {
-    var G = prog().GARDEN || { PLOTS: 3, GROW_SECONDS: 600, HARVEST_COINS: 20 };
-    var g = mcall('garden') || { plots: [] };
-    var plots = Array.isArray(g.plots) ? g.plots : [];
-    this._gardenSig = plots.map(function (p) { return p.state; }).join(',');
-    var ready = 0;
-    for (var r = 0; r < plots.length; r++) if (plots[r].state === 'READY') ready++;
-    var html = secHead('Coin Garden', 'Plant a Dewbloom, come back in ' + fmtTime(G.GROW_SECONDS) + ', harvest +' + G.HARVEST_COINS + ' coins.',
-      ready ? '<span class="ready-n">' + ready + ' ready to harvest!</span>' : '');
+    var g = mcall('garden') || { plots: [], crops: [] };
+    var plots = Array.isArray(g.plots) ? g.plots : [], crops = g.crops || [];
+    this._gardenSig = gardenSig(plots);
+    var ready = 0, thirsty = 0, i;
+    for (i = 0; i < plots.length; i++) { if (plots[i].state === 'READY') ready++; else if (plots[i].state === 'THIRSTY') thirsty++; }
+    var html = secHead('Coin Garden', 'Win seed packets from Gloomlings, plant and water them, then sell the full-grown crop.',
+      ready ? '<span class="ready-n">' + ready + ' ready to sell!</span>' : (thirsty ? '<span class="ready-n is-water">' + thirsty + ' need water</span>' : ''));
     html += '<div class="plots">';
-    for (var i = 0; i < plots.length; i++) {
-      var p = plots[i];
-      var s = String(p.state || 'EMPTY');
-      var key = s === 'READY' ? 'plot-ready' : s === 'GROWING' ? 'plot-sprout' : 'plot-empty';
-      var title, sub, act, bar = pct(num(p.progress, s === 'READY' ? 1 : 0), 1);
-      if (s === 'READY') {
-        title = 'Ready!';
-        sub = '<span class="plot-coins">' + coinIco('sm') + '+' + fmtInt(G.HARVEST_COINS) + ' coins</span>';
-        act = '<span class="plot-act a-harvest">' + coinIco('sm') + 'Harvest</span>';
-      } else if (s === 'GROWING') {
-        title = 'Growing\u2026';
-        sub = '<span class="plot-time" data-plot-time="' + i + '">' + fmtTime(Math.ceil(num(p.remaining, 0))) + ' left</span>';
-        act = '<span class="plot-act a-wait">' + ico('clock') + 'Growing</span>';
-      } else {
-        title = 'Empty plot';
-        sub = '<span class="plot-hint">Click to plant a Dewbloom</span>';
-        act = '<span class="plot-act a-plant">' + ico('sprout') + 'Plant</span>';
-      }
-      html += '<button class="plot s-' + s.toLowerCase() + this._fx('plot:' + i) + '" data-act="plot" data-id="' + i + '"' +
-        (s === 'GROWING' ? ' aria-disabled="true"' : '') + ' title="Plot ' + (i + 1) + ': ' + esc(title) + '">' +
-        '<span class="plot-art">' + imgTag(key, '', 'plot') + (s === 'READY' ? '<span class="sparkle"></span>' : '') + '</span>' +
-        '<span class="plot-title">' + title + '</span>' +
-        '<span class="plot-sub">' + sub + '</span>' +
-        '<span class="plot-bar"><i data-plot-bar="' + i + '" style="width:' + bar + '%"></i></span>' +
-        act + '</button>';
-    }
+    for (i = 0; i < plots.length; i++) html += plots[i].state === 'EMPTY' ? this._htmlSeeds(i, crops) : this._htmlPlot(i, plots[i]);
     html += '</div>';
-    html += '<div class="garden-note">' + coinIco('sm') + '<span>Garden coins buy upgrades only; they never turn into dew in a match. ' +
-      'The plots keep growing while you play or are away.</span></div>';
+    html += '<div class="garden-note">' + coinIco('sm') + '<span>Gloomlings drop up to 2 seed packets per stage. Crops grow while you play; a thirsty crop waits for water and never dies.</span></div>';
     return html;
+  };
+
+  /** Empty plot: choose a seed. */
+  Hud.prototype._htmlSeeds = function (i, crops) {
+    var html = '<div class="plot s-empty' + this._fx('plot:' + i) + '"><span class="plot-title">Choose a seed</span><div class="seeds">';
+    crops.forEach(function (c) {
+      var name = defName(c.id), have = c.free ? 'Free' : (c.seeds ? '\u00d7' + fmtInt(c.seeds) : 'No seeds');
+      html += '<button class="seed" data-act="seed" data-id="' + i + ':' + esc(c.id) + '"' + (c.canPlant ? '' : ' disabled title="Gloomlings drop these seed packets in battle"') +
+        ' aria-label="' + esc('Plot ' + (i + 1) + ': plant ' + name + ', ' + (c.free ? 'free' : c.seeds + ' seeds left') + ', grows in ' +
+          fmtTime(c.growSeconds) + ', sells for ' + c.sell + ' coins') + '">' + defIco(c.id) +
+        '<span class="seed-info"><b>' + esc(name) + '</b><span>' + ico('clock') + fmtTime(c.growSeconds) + '</span></span>' +
+        '<span class="seed-deal"><span class="seed-cost">' + have + '</span><span class="seed-sell">Sells ' + coinIco('sm') + fmtInt(c.sell) + '</span></span></button>';
+    });
+    return html + '</div></div>';
+  };
+
+  /** Planted plot: growing, thirsty or ready to sell. */
+  Hud.prototype._htmlPlot = function (i, p) {
+    var s = p.state, name = esc(defName(p.crop)), title, sub, act;
+    if (s === 'READY') {
+      title = name + ' is full-grown!';
+      sub = '<span class="plot-coins">Worth ' + coinIco('sm') + fmtInt(p.sell) + '</span>';
+      act = '<span class="plot-act a-harvest">' + coinIco('sm') + 'Sell for ' + fmtInt(p.sell) + '</span>';
+    } else if (s === 'THIRSTY') {
+      title = name + ' is thirsty';
+      sub = '<span class="plot-hint">Water it to keep it growing</span>';
+      act = '<span class="plot-act a-water">' + imgTag('pickup-dew', 'drop', 'hide') + 'Water</span>';
+    } else {
+      title = name + ' \u00b7 stage ' + (p.stage + 1) + ' of ' + p.stages;
+      sub = '<span class="plot-time" data-plot-time="' + i + '">' + fmtTime(Math.ceil(num(p.remaining, 0))) + ' left</span>';
+      act = '<span class="plot-act a-wait">' + ico('clock') + (p.stage < p.stages - 1 ? 'Until next water' : 'Until full-grown') + '</span>';
+    }
+    // a seedling first, then the crop itself, bigger at every stage
+    var size = s === 'READY' ? 4 : p.stage + 1;
+    var art = size === 1 ? imgTag('plot-sprout', '', 'plot')
+      : imgTag('plot-empty', '', 'plot') + imgTag('def-' + p.crop, 'crop g' + size, 'hide');
+    return '<button class="plot s-' + s.toLowerCase() + this._fx('plot:' + i) + '" data-act="plot" data-id="' + i + '"' +
+      (s === 'GROWING' ? ' aria-disabled="true"' : '') + ' title="Plot ' + (i + 1) + ': ' + title + '">' +
+      '<span class="plot-art">' + art + (s === 'THIRSTY' ? imgTag('pickup-dew', 'need', 'hide') : '') + (s === 'READY' ? '<span class="sparkle"></span>' : '') + '</span>' +
+      '<span class="plot-title">' + title + '</span>' +
+      '<span class="plot-sub">' + sub + '</span>' +
+      '<span class="plot-bar"><i data-plot-bar="' + i + '" style="width:' + pct(num(p.progress, 0), 1) + '%"></i></span>' +
+      act + '</button>';
   };
 
   // ---------------------------------------------------------------- DOM overlay: result screens
@@ -1240,7 +1276,7 @@
     if (body) {
       body.innerHTML = '<div class="result-grid">' +
         '<div class="rg-col"><div class="stats stats-3">' + statHtml('Time', fmtTime(num(lr.time, time))) + statHtml('Popped', num(s.kills, 0)) +
-          statHtml('Planted', num(s.planted, 0)) + '</div>' + coinsBox(lr) + '</div>' +
+          statHtml('Planted', num(s.planted, 0)) + '</div>' + coinsBox(lr) + seedsBox(lr) + '</div>' +
         '<div class="rg-col">' + right + '</div></div>';
       wireImgs(body);
     }
@@ -1256,6 +1292,15 @@
       setTimeout(function () { var cur = self._result(); if (self.shownScreen === 'WON' && cur && cur.runId === runId) sfx('unlock'); }, 1100);
     }
   };
+
+  /** Seed packets won in this match ('' when none dropped). */
+  function seedsBox(lr) {
+    var ids = Object.keys((lr && lr.seeds) || {});
+    if (!ids.length) return '';
+    return '<div class="seeds-won"><span class="k">' + ico('sprout') + 'Seed packets</span>' + ids.map(function (id) {
+      return '<span class="sw">' + defIco(id) + esc(defName(id)) + ' \u00d7' + fmtInt(lr.seeds[id]) + '</span>';
+    }).join('') + '<span class="sw-hint">Plant them in the Coin Garden</span></div>';
+  }
 
   Hud.prototype._fillLost = function () {
     var scr = this.screens.LOST;
@@ -1287,7 +1332,7 @@
             '<div class="eh-stat"><span class="k">' + ico('clock') + 'Survived</span><b>' + esc(fmtTime(time)) + '</b></div>' +
             '<div class="eh-stat"><span class="k">' + ico('flag') + 'Waves</span><b>' + fmtInt(waves) + '</b></div>' +
             (lr && lr.newBest ? '<span class="badge eh-best">New best!</span>' : '') +
-          '</div>' + (lr ? coinsBox(lr) : '') + '</div>' +
+          '</div>' + (lr ? coinsBox(lr) + seedsBox(lr) : '') + '</div>' +
           '<div class="rg-col"><div class="best-table"><div class="k">' + ico('star') + 'Top runs</div>' +
             (rows ? '<ol>' + rows + '</ol>' : '<div class="cb-none">No runs recorded yet.</div>') + '</div></div></div>';
         wireImgs(body);
@@ -1312,6 +1357,7 @@
       '<div class="panel-inner lost-grid"><div class="lanes" aria-label="Lanes">' + rows5 + '</div><div class="stats">' + this._statsBlock() + '</div></div>';
     if (lr && num(lr.coinsEarned, 0) > 0) inner += coinsBox(lr, 'Coins kept');
     else if (lr) inner += '<div class="lost-tip">' + ico('upgrade') + '<span>Tip: upgrades and a different sprout mix can turn this stage around.</span></div>';
+    inner += seedsBox(lr);
     if (body) { body.innerHTML = inner; wireImgs(body); }
     this._fillButtons(scr, ['<button class="btn btn-big" data-act="replay" data-primary="1">&#8635;&nbsp; Try again</button>'].concat(
       hasMenu ? ['<button class="btn btn-wood" data-act="menu">' + ico('home', 'ico') + 'Menu</button>'] : []));

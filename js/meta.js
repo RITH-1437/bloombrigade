@@ -14,7 +14,8 @@
  *   tasks() entries also carry: stat
  *   refundAll() reasons: 'limit' (free refund used today) | 'none' (nothing to refund; the daily refund is not consumed)
  *   claimTask() reasons: 'unknown' | 'claimed' | 'notDone'
- *   plantGarden() reasons: 'bounds' | 'busy';  harvestGarden() reasons: 'bounds' | 'empty' | 'growing'
+ *   plantGarden() reasons: 'bounds' | 'busy' | 'crop' | 'seeds' (no packet left);  waterGarden(): 'bounds' | 'empty' | 'growing' | 'ready'
+ *   harvestGarden() (sells the crop) reasons: 'bounds' | 'empty' | 'growing' | 'thirsty'
  *   lastResult.newSprout is the sprout id (string) or null.
  */
 (function () {
@@ -568,6 +569,17 @@
     }
     d.counters.monarchKills += Math.max(0, bk.monarch | 0);
 
+    // Seed packets dropped by Gloomlings: kept win or lose.
+    var gotSeeds = {};
+    if (mode !== 'classic' && r.seeds) {
+      G().CROPS.forEach(function (c) {
+        var k = c.free ? 0 : Math.max(0, r.seeds[c.id] | 0);
+        if (!k) return;
+        gotSeeds[c.id] = k;
+        d.coinGarden.seeds[c.id] = Math.min(999, (d.coinGarden.seeds[c.id] | 0) + k);
+      });
+    }
+
     applyTaskProgress(r, now);
     refreshCounters();
 
@@ -589,7 +601,7 @@
 
     Meta.lastResult = {
       runId: r.runId, mode: mode, stageId: r.stageId, stageName: stageName(r.stageId), won: !!r.won,
-      coinsEarned: earned, breakdown: breakdown, newSprout: newSprout, newlyUnlockedStages: newly, newBest: newBest,
+      coinsEarned: earned, breakdown: breakdown, seeds: gotSeeds, newSprout: newSprout, newlyUnlockedStages: newly, newBest: newBest,
       time: +r.time || 0, waves: r.wavesSurvived | 0, nextStageId: nextStageId(),
       stars: r.won && r.stageId && !r.daily ? starsFor(r) : 0, bestStars: (r.stageId && d.stars[r.stageId]) || 0,
       achievements: newAch.map(function (a) { return a.id; }), daily: r.daily || null
@@ -600,9 +612,17 @@
 
   /* ------------------------------------------------------------------ Coin Garden */
 
-  function G() { return P().GARDEN || { PLOTS: 3, GROW_SECONDS: 600, HARVEST_COINS: 20 }; }
+  function G() { return P().GARDEN; }
+  function cropDef(id) {
+    var list = G().CROPS;
+    for (var i = 0; i < list.length; i++) if (list[i].id === id) return list[i];
+    return null;
+  }
 
-  /** Clock-rollback guard: a plantedAt in the future is reset to now. Returns true when something changed. */
+  /**
+   * A plot is { plantedAt, crop, stage }: plantedAt = when the CURRENT stage began (null = empty), stage = 0..STAGES-1.
+   * Clock-rollback guard: a plantedAt in the future is reset to now. Returns true when something changed.
+   */
   function guardPlots(now) {
     var plots = S().coinGarden.plots, changed = false;
     for (var i = 0; i < plots.length; i++) {
@@ -611,46 +631,81 @@
     return changed;
   }
 
+  /** state: EMPTY | GROWING | THIRSTY (water it to go on) | READY (sell it). remaining = seconds left in this stage. */
   function plotView(p, now) {
-    var growMs = G().GROW_SECONDS * 1000;
-    if (p.plantedAt == null) return { state: 'EMPTY', progress: 0, remaining: 0 };
-    var el = now - p.plantedAt;
-    if (el >= growMs) return { state: 'READY', progress: 1, remaining: 0 };
-    return { state: 'GROWING', progress: Math.max(0, el / growMs), remaining: Math.ceil((growMs - el) / 1000) };
+    var n = G().STAGES;
+    if (p.plantedAt == null) return { state: 'EMPTY', progress: 0, remaining: 0, crop: null, stage: 0, stages: n, sell: 0 };
+    var c = cropDef(p.crop) || G().CROPS[0], stage = p.stage | 0;
+    var ms = c.growSeconds * 1000 / n, el = Math.max(0, now - p.plantedAt), done = el >= ms;
+    return {
+      state: !done ? 'GROWING' : (stage >= n - 1 ? 'READY' : 'THIRSTY'),
+      progress: Math.min(1, (stage + Math.min(1, el / ms)) / n),
+      remaining: done ? 0 : Math.ceil((ms - el) / 1000),
+      crop: c.id, stage: stage, stages: n, sell: c.sell
+    };
   }
 
   function garden(now) {
     now = nowMs(now);
     if (guardPlots(now)) BB.Save.write();
-    var plots = S().coinGarden.plots;
+    var d = S();
     return {
-      plots: plots.map(function (p) { return plotView(p, now); }),
-      growSeconds: G().GROW_SECONDS, harvestCoins: G().HARVEST_COINS
+      plots: d.coinGarden.plots.map(function (p) { return plotView(p, now); }),
+      crops: G().CROPS.map(function (c) {
+        var n = d.coinGarden.seeds[c.id] | 0;
+        return { id: c.id, free: !!c.free, seeds: n, growSeconds: c.growSeconds, sell: c.sell, canPlant: !!c.free || n > 0 };
+      })
     };
   }
 
-  function plantGarden(i, now) {
-    now = nowMs(now);
+  function plotAt(i) {
     var plots = S().coinGarden.plots;
-    if (!Number.isInteger(i) || i < 0 || i >= plots.length) return { ok: false, coins: 0, reason: 'bounds' };
-    guardPlots(now);
-    if (plots[i].plantedAt != null) return { ok: false, coins: 0, reason: 'busy' };
-    plots[i].plantedAt = now;
+    return Number.isInteger(i) && i >= 0 && i < plots.length ? plots[i] : null;
+  }
+  function refuse(reason) { return { ok: false, coins: 0, reason: reason }; }
+
+  /** Plants one seed packet. cropId defaults to the free crop, which needs no packet. */
+  function plantGarden(i, cropId, now) {
+    now = nowMs(now);
+    var p = plotAt(i), c = cropId == null ? G().CROPS[0] : cropDef(cropId), d = S();
+    if (!p) return refuse('bounds');
+    if (!c) return refuse('crop');
+    if (p.plantedAt != null) return refuse('busy');
+    if (!c.free) {
+      var seeds = d.coinGarden.seeds;
+      if (!(seeds[c.id] > 0)) return refuse('seeds');
+      seeds[c.id] -= 1;
+      if (!seeds[c.id]) delete seeds[c.id];
+    }
+    p.plantedAt = now; p.crop = c.id; p.stage = 0;
     commit('garden');
     return { ok: true, coins: 0, reason: '' };
   }
 
+  /** Waters a thirsty crop: its next growth stage starts now. */
+  function waterGarden(i, now) {
+    now = nowMs(now);
+    var p = plotAt(i);
+    if (!p) return refuse('bounds');
+    if (guardPlots(now)) BB.Save.write();
+    var v = plotView(p, now);
+    if (v.state !== 'THIRSTY') return refuse(v.state.toLowerCase());
+    p.stage = v.stage + 1; p.plantedAt = now;
+    commit('garden');
+    return { ok: true, coins: 0, reason: '' };
+  }
+
+  /** Sells a full-grown crop and empties the plot. */
   function harvestGarden(i, now) {
     now = nowMs(now);
-    var d = S(), plots = d.coinGarden.plots;
-    if (!Number.isInteger(i) || i < 0 || i >= plots.length) return { ok: false, coins: 0, reason: 'bounds' };
+    var d = S(), p = plotAt(i);
+    if (!p) return refuse('bounds');
     if (guardPlots(now)) BB.Save.write();
-    var v = plotView(plots[i], now);
-    if (v.state === 'EMPTY') return { ok: false, coins: 0, reason: 'empty' };
-    if (v.state !== 'READY') return { ok: false, coins: 0, reason: 'growing' };
-    plots[i].plantedAt = null;
+    var v = plotView(p, now);
+    if (v.state !== 'READY') return refuse(v.state.toLowerCase());
+    p.plantedAt = null; p.crop = null; p.stage = 0;
     d.counters.gardenHarvests += 1;
-    var paid = addCoins(G().HARVEST_COINS);
+    var paid = addCoins(v.sell);
     grantLooseAchievements(now);
     commit('garden');
     return { ok: true, coins: paid, reason: '' };
@@ -805,6 +860,7 @@
 
     garden: garden,
     plantGarden: plantGarden,
+    waterGarden: waterGarden,
     harvestGarden: harvestGarden,
 
     endlessBest: function () { return S().endlessBest.map(function (x) { return { time: x.time, waves: x.waves, date: x.date }; }); },

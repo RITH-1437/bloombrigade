@@ -415,6 +415,8 @@
         }
       }
       emit(game, 'enemyDie', { enemy: e, source: source || 'unknown' });
+      if (game && typeof game.dropSeedFor === 'function') game.dropSeedFor(e);
+      if (game && typeof game.chargeSuper === 'function') game.chargeSuper();
       split(e, game, source);
       if (e.boss) emit(game, 'bossDefeated', { enemy: e, type: e.type, source: source || 'unknown' });
     }

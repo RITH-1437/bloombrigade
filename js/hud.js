@@ -38,6 +38,7 @@
     dew: { x: 18, y: 14, w: 104, h: 90 },
     cardX: 132, cardY: 13, cardW: 82, cardH: 92, cardGap: 8,
     shovel: { x: 676, y: 17, w: 84, h: 84 },
+    super: { x: 46, y: 640, r: 40 }, // round button on the shed wall, clear of every lane
     pause: { x: 774, y: 15, w: 48, h: 42 },
     mute: { x: 774, y: 61, w: 48, h: 42 },
     fullscreen: { x: 830, y: 15, w: 42, h: 42 },
@@ -75,7 +76,10 @@
     blocked: 'Brambles block that tile',
     closed: 'This lane is closed off',
     occupied: 'Something already grows there',
-    enemy: 'A Gloomling is standing there'
+    enemy: 'A Gloomling is standing there',
+    charge: 'Pop more Gloomlings to fill Super Bloom',
+    nosprout: 'Pick one of your sprouts for Super Bloom',
+    nosuper: 'Ember Gourd is about to burst. Pick another sprout'
   };
   var DEF_COLORS = {
     dewbloom: ['#ffe27a', '#f0a830'],
@@ -413,6 +417,7 @@
       if (p === 3) self._toast('The Monarch is enraged!', 'boss');
       else if (p === 2) self._toast('The Monarch starts to slam!', 'boss');
     });
+    on('superReady', function () { self._toast('Super Bloom is ready! Tap it, then tap a sprout', 'good'); });
     on('bossDefeated', function () { self._toast('Boss defeated!', 'good'); });
     on('guardLost', function (d) {
       var row = d && typeof d.row === 'number' ? d.row : -1;
@@ -423,6 +428,7 @@
   };
 
   Hud.prototype._onStart = function () {
+    this.denySuper = -1;
     this.denyCard = {};
     this.denyDew = -1;
     this.denyShovel = -1;
@@ -456,6 +462,9 @@
       if (id) this.denyCard[id] = t;
       this._toast(DENY_TEXT[reason], 'deny');
       if (typeof d.row === 'number' && typeof d.col === 'number') this.denyTile = { row: d.row, col: d.col, t: t, reason: reason };
+    } else if (reason === 'charge' || reason === 'nosprout' || reason === 'nosuper') {
+      this.denySuper = t;
+      this._toast(DENY_TEXT[reason], 'deny');
     } else if (reason === 'empty' || (g.selected && g.selected.type === 'shovel')) {
       this.denyShovel = t;
     }
@@ -493,6 +502,8 @@
   Hud.prototype.hitTest = function (x, y) {
     try {
       if (typeof x !== 'number' || typeof y !== 'number') return null;
+      var B = L.super;
+      if (Math.hypot(x - B.x, y - B.y) <= B.r + 4) return { type: 'super' };
       if (y > 118) return null;
       var order = cardOrder(this.game);
       for (var i = 0; i < order.length; i++) {
@@ -525,6 +536,7 @@
       this._drawDew(ctx, game, t);
       this._drawCards(ctx, game, t);
       this._drawShovel(ctx, game, t);
+      this._drawSuper(ctx, game, t);
       this._drawButtons(ctx, game);
       this._drawWave(ctx, game, t);
       this._drawDenyTile(ctx, game, t);
@@ -916,6 +928,52 @@
     ctx.font = '900 12px ' + FONT;
     ctx.fillStyle = active ? '#4a2810' : '#f6e2b0';
     ctx.fillText(active ? 'Digging' : 'Dig [S]', x + S.w / 2, y + S.h - 12);
+    ctx.restore();
+  };
+
+  /** Super Bloom: a flower whose petals light up one by one as Gloomlings pop; it glows and pulses when full. */
+  Hud.prototype._drawSuper = function (ctx, game, t) {
+    var B = L.super, need = Math.max(1, num(game.superNeed, 1)), frac = clamp(num(game.superCharge, 0) / need, 0, 1);
+    var full = frac >= 1, active = !!(game.selected && game.selected.type === 'super');
+    var hov = this.pointer && Math.hypot(this.pointer.x - B.x, this.pointer.y - B.y) <= B.r + 4;
+    var i, a, pulse = full ? 0.5 + 0.5 * Math.sin(t * 5) : 0;
+    ctx.save();
+    ctx.translate(B.x + this._shake(num(this.denySuper, -1), t), B.y);
+    var s = 1 + pulse * 0.05 + (active ? 0.06 : hov ? 0.03 : 0);
+    ctx.scale(s, s);
+    if (full) {
+      var gl = ctx.createRadialGradient(0, 0, 20, 0, 0, 62);
+      gl.addColorStop(0, 'rgba(255,225,90,' + (0.65 + 0.3 * pulse).toFixed(3) + ')'); gl.addColorStop(1, 'rgba(255,170,60,0)');
+      ctx.fillStyle = gl; ctx.beginPath(); ctx.arc(0, 0, 62, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.fillStyle = 'rgba(30,14,4,0.45)'; ctx.beginPath(); ctx.arc(1, 4, B.r, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = active ? '#ffefad' : full ? '#8a5a24' : '#5a3a1c';
+    ctx.strokeStyle = active || full ? '#ffcf3a' : '#2e1a08'; ctx.lineWidth = active ? 5 : 4;
+    ctx.beginPath(); ctx.arc(0, 0, B.r - 2, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    // charge ring
+    ctx.lineCap = 'round'; ctx.lineWidth = 5;
+    ctx.strokeStyle = 'rgba(0,0,0,0.35)'; ctx.beginPath(); ctx.arc(0, 0, B.r - 8, 0, Math.PI * 2); ctx.stroke();
+    if (frac > 0) {
+      ctx.strokeStyle = full ? '#fff2a0' : '#9be86a';
+      ctx.beginPath(); ctx.arc(0, 0, B.r - 8, -Math.PI / 2, -Math.PI / 2 + frac * Math.PI * 2); ctx.stroke();
+    }
+    ctx.save();
+    ctx.translate(0, -4);
+    if (full) ctx.rotate(Math.sin(t * 2) * 0.2);
+    for (i = 0; i < 6; i++) {
+      a = i / 6 * Math.PI * 2 - Math.PI / 2;
+      ctx.save();
+      ctx.rotate(a);
+      ctx.fillStyle = frac * 6 >= i + 0.99 ? '#ff8fc4' : '#8d745c';
+      ctx.strokeStyle = '#3a1c10'; ctx.lineWidth = 1.8;
+      ctx.beginPath(); ctx.ellipse(12, 0, 8.5, 6, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.restore();
+    }
+    ctx.fillStyle = full ? '#ffe04a' : '#c9ac6a'; ctx.beginPath(); ctx.arc(0, 0, 6.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    ctx.restore();
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.font = '900 12px ' + FONT;
+    strokeText(ctx, full ? (active ? 'Pick!' : 'Super [Q]') : num(game.superCharge, 0) + ' / ' + need, 0, B.r - 9, full ? '#fff6c8' : '#f6e2b0', '#2e1a08', 4);
     ctx.restore();
   };
 
@@ -1520,7 +1578,7 @@
     if (key !== this.hoverKey) { this.hoverKey = key; this.hoverT = t; }
     if (!hit || t - this.hoverT < 0.25) return;
     var C = cfg();
-    var title, body, extra = '', anchorX;
+    var title, body, extra = '', anchorX, y = 126;
     if (hit.type === 'card') {
       var def = defStats(game, hit.id) || {};
       var idx = cardOrder(game).indexOf(hit.id);
@@ -1538,6 +1596,12 @@
       title = 'Dig up   [S]';
       body = 'Remove a sprout and get ' + Math.round(num(C.SHOVEL_REFUND, 0.5) * 100) + '% of its dew back.';
       anchorX = L.shovel.x + L.shovel.w / 2;
+    } else if (hit.type === 'super') {
+      title = 'Super Bloom   [Q]';
+      body = 'Supercharge one sprout: rapid fire, a dew shower, a double shell and more.';
+      extra = game.superReady && game.superReady() ? 'Ready! Tap here, then tap a sprout' : 'Pop ' + (num(game.superNeed, 0) - num(game.superCharge, 0)) + ' more Gloomlings';
+      anchorX = L.super.x;
+      y = L.super.y - L.super.r - 86;
     } else if (hit.type === 'pause') {
       title = 'Pause   [Esc]';
       body = 'Take a breather.';
@@ -1565,7 +1629,6 @@
     var w = Math.max(w1, w2, w3) + 28;
     var h = extra ? 74 : 56;
     var x = clamp(anchorX - w / 2, 8, 1272 - w);
-    var y = 126;
     ctx.fillStyle = 'rgba(0,0,0,0.3)';
     rr(ctx, x + 2, y + 4, w, h, 12);
     ctx.fill();

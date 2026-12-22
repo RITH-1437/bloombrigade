@@ -607,6 +607,13 @@
       }
       return;
     }
+    if (sel && sel.type === 'super') {
+      var okS = h.valid !== false;
+      ctx.fillStyle = okS ? 'rgba(255,220,80,' + (0.3 + 0.15 * pulse).toFixed(3) + ')' : 'rgba(' + pal().bad + ',0.2)';
+      roundRect(ctx, x0 + 3, y0 + 3, c.TILE_W - 6, c.TILE_H - 6, 10); ctx.fill();
+      ctx.strokeStyle = okS ? '#ffe46a' : 'rgba(' + pal().badLine + ',0.95)'; ctx.lineWidth = 4; ctx.stroke();
+      return;
+    }
     if (sel && sel.type === 'card' && sel.id) {
       var valid = h.valid !== false && !occupant && !denied;
       // lane guide

@@ -248,8 +248,11 @@
       this.stats = {
         kills: 0, planted: 0, dewCollected: 0, shoveled: 0, time: 0,
         dewFromDewbloom: 0, sweepersUsed: 0, bossKills: { monarch: 0, eliteMonarch: 0 }, wavesSurvived: 0,
-        sproutsLost: 0, plantedTypes: {}
+        sproutsLost: 0, plantedTypes: {}, seeds: {}
       };
+      this._planSeedDrops(seed);
+      this.superCharge = 0;                 // Super Bloom meter: pops so far...
+      this.superNeed = C.SUPER.FIRST;       // ...out of this many
       this.lostRow = -1;
 
       this._lanes = [];
@@ -350,6 +353,7 @@
         runId: this.runId, mode: this.rules.mode, stageId: this.rules.stageId, level: this.rules.level, won: !!won,
         seed: this.seed >>> 0, daily: this.rules.daily ? this.rules.daily.day : null,
         sproutsLost: s.sproutsLost | 0, plantedTypes: Object.assign({}, s.plantedTypes || {}),
+        seeds: Object.assign({}, s.seeds || {}),
         time: this.time, wavesSurvived: s.wavesSurvived | 0, kills: s.kills | 0, planted: s.planted | 0,
         shoveled: s.shoveled | 0, dewFromDewbloom: s.dewFromDewbloom | 0, sweepersUsed: s.sweepersUsed | 0,
         bossKills: { monarch: bk.monarch | 0, eliteMonarch: bk.eliteMonarch | 0 }
@@ -415,8 +419,9 @@
 
     select(sel) {
       if (sel && sel.type === 'card' && !this.cards[sel.id]) sel = null;
-      if (sel && sel.type !== 'card' && sel.type !== 'shovel') sel = null;
-      this.selected = sel ? (sel.type === 'card' ? { type: 'card', id: sel.id } : { type: 'shovel' }) : null;
+      if (sel && sel.type !== 'card' && sel.type !== 'shovel' && sel.type !== 'super') sel = null;
+      if (sel && sel.type === 'super' && !this.superReady()) sel = null;
+      this.selected = sel ? (sel.type === 'card' ? { type: 'card', id: sel.id } : { type: sel.type }) : null;
       this.emit('select', { selected: this.selected });
     }
 
@@ -503,6 +508,39 @@
       return true;
     }
 
+    /* ---- Super Bloom (CFG.SUPER) */
+
+    superReady() { return this.superCharge >= this.superNeed; }
+
+    /** One pop fills the meter by one. A full meter waits; extra pops are not banked. */
+    chargeSuper() {
+      if (this.superReady()) return;
+      this.superCharge++;
+      if (this.superReady()) this.emit('superReady', {});
+    }
+
+    canSuper(row, col) {
+      if (this.state !== STATES.PLAYING) return { ok: false, reason: 'state' };
+      if (!this.superReady()) return { ok: false, reason: 'charge' };
+      var d = this.defenderAt(row, col);
+      if (!d) return { ok: false, reason: 'nosprout' };
+      if (d.type === 'emberGourd' || d.state === 'PHASED_OUT') return { ok: false, reason: 'nosuper' };
+      return { ok: true, reason: '' };
+    }
+
+    trySuper(row, col) {
+      var chk = this.canSuper(row, col), d = this.defenderAt(row, col);
+      if (!chk.ok || !BB.Defenders.superBloom(d, this)) {
+        this.emit('denied', { reason: chk.reason || 'nosuper', row: row, col: col });
+        return false;
+      }
+      this.superCharge = 0;
+      this.superNeed += BB.CFG.SUPER.STEP;
+      this.addFx({ type: 'super', x: d.x, y: d.y, life: 0.9 });
+      this.emit('superBloom', { def: d, row: row, col: col });
+      return true;
+    }
+
     defenderAt(row, col) {
       if (!this._inBounds(row, col)) return null;
       return this.grid[row][col] || null;
@@ -534,6 +572,43 @@
       return p;
     }
 
+    /* Seed packets for the Coin Garden: 0-2 per match, carried by random Gloomlings. The plan is rolled at the start from the
+     * match seed with its own RNG, so it never disturbs lanes, waves or sky dew. */
+    _planSeedDrops(seed) {
+      var GD = BB.PROG && BB.PROG.GARDEN, plan = (this._seedPlan = {});
+      if (!GD || !GD.DROP_CHANCES || !this.rules || this.rules.mode === 'classic') return;
+      var rng = BB.util.makeRng((seed ^ 0x2545f491) >>> 0), i;
+      var x = rng(), count = 0;
+      while (count < GD.DROP_CHANCES.length - 1 && x >= GD.DROP_CHANCES[count]) { x -= GD.DROP_CHANCES[count]; count++; }
+      var kills = 0, waves = this.rules.waves;
+      if (waves) for (i = 0; i < waves.length; i++) kills += (waves[i].enemies || []).length;
+      else kills = GD.DROP_WITHIN_KILLS;
+      var crops = GD.CROPS.filter(function (c) { return c.dropWeight > 0; });
+      var total = crops.reduce(function (s, c) { return s + c.dropWeight; }, 0);
+      count = Math.min(count, kills);
+      while (count > 0 && crops.length) {
+        var at = 1 + Math.floor(rng() * kills);
+        if (plan[at]) continue; // one packet per Gloomling
+        var w = rng() * total, k = 0;
+        while (k < crops.length - 1 && w >= crops[k].dropWeight) { w -= crops[k].dropWeight; k++; }
+        plan[at] = crops[k].id;
+        count--;
+      }
+    }
+
+    /** Called by the roster after each kill. The packet is the player's from this moment; picking it up is only the flourish. */
+    dropSeedFor(e) {
+      var id = this._seedPlan && this._seedPlan[this.stats.kills];
+      if (!id) return null;
+      delete this._seedPlan[this.stats.kills];
+      this.stats.seeds[id] = (this.stats.seeds[id] | 0) + 1;
+      var C = BB.CFG, x = BB.util.clamp(e.x, C.LAWN_X + 40, C.LAWN_X + C.COLS * C.TILE_W - 40);
+      var p = this.spawnPickup(x, e.y - 50, e.y - 26, 0, { fromDewbloom: false });
+      p.source = 'seed'; p.seedId = id; p.vx = 0;
+      this.emit('seedDrop', { id: id, x: x, y: e.y, pickup: p });
+      return p;
+    }
+
     tryCollectAt(x, y) {
       if (this.state !== STATES.PLAYING) return false;
       var C = BB.CFG, best = null, bestD = C.PICKUP_RADIUS;
@@ -552,6 +627,13 @@
       var C = BB.CFG, T = C.DEW_COUNTER_POS;
       p.state = 'COLLECTING';
       p.fromX = p.x; p.fromY = p.y; p.t = 0; p.alpha = 1;
+      if (p.source === 'seed') { // already counted in stats.seeds
+        p._dur = 0.45;
+        var def = C.DEFENDERS[p.seedId];
+        this.addFx({ type: 'float', x: p.x, y: p.y - 30, life: 1.4, size: 20, text: '+1 ' + (def ? def.name : 'Garden') + ' seed', color: '#c8ff9a' });
+        this.emit('collect', { value: 0, x: p.x, y: p.y, pickup: p, seed: p.seedId });
+        return;
+      }
       p._dur = Math.max(0.12, BB.util.dist(p.x, p.y, T.x, T.y) / C.PICKUP_MAGNET_SPEED);
       // Credited immediately (responsive economy); the flight is visual only.
       this.dew += p.value;
@@ -584,12 +666,14 @@
         } else if (p.state === 'RESTING') {
           p.ttl -= dt;
           p.alpha = U.clamp(p.ttl / FADE_TIME, 0, 1);
-          if (p.ttl <= 0) p.dead = true;
+          if (p.ttl <= 0) { if (p.source === 'seed') this._collect(p); else p.dead = true; }
         } else if (p.state === 'COLLECTING') {
           p.t = Math.min(1, p.t + dt / (p._dur || 0.2));
           var k = U.easeOutCubic(p.t);
-          p.x = U.lerp(p.fromX, T.x, k);
-          p.y = U.lerp(p.fromY, T.y, k);
+          var isSeed = p.source === 'seed'; // packets float up and away; dew flies to its counter
+          p.x = U.lerp(p.fromX, isSeed ? p.fromX : T.x, k);
+          p.y = U.lerp(p.fromY, isSeed ? p.fromY - 90 : T.y, k);
+          if (isSeed) p.alpha = 1 - p.t;
           if (p.t >= 1) p.dead = true;
         }
       }

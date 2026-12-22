@@ -239,6 +239,27 @@
       overlays.push({ color: '#fff7c2', a: pIn * 0.5 });
     }
 
+    // Super Bloom: golden aura while it lasts, pulsing rings on every sprout that could take it while choosing
+    var sup = num(d.superT, 0) > 0;
+    if (sup) {
+      var spb = 1.12 + Math.sin(time * 22) * 0.03;
+      sx *= spb; sy *= spb;
+      soft(ctx, '255,215,80', x, y - 50, 78 + Math.sin(time * 9) * 6, 82, 0.85 * alpha);
+      overlays.push({ color: '#fff0a0', a: 0.22 + 0.12 * Math.sin(time * 14) });
+    } else if (d.shell) overlays.push({ color: '#ffc93c', a: 0.3 });
+    if (game.selected && game.selected.type === 'super' && type !== 'emberGourd') {
+      ctx.strokeStyle = 'rgba(255,228,106,' + (0.65 + 0.35 * Math.sin(time * 6)).toFixed(3) + ')'; ctx.lineWidth = 4;
+      ctx.beginPath(); ctx.ellipse(x, y, 40, 13, 0, 0, Math.PI * 2); ctx.stroke();
+    }
+    if (sup && type === 'brambleMat') {
+      // thorns erupt along the whole lane
+      ctx.fillStyle = '#5d7d2a'; ctx.strokeStyle = '#2a3a12'; ctx.lineWidth = 2;
+      for (var tx = c.LAWN_X + 14; tx < c.LAWN_X + c.COLS * c.TILE_W; tx += 26) {
+        var th = 16 + 14 * Math.abs(Math.sin(time * 7 + tx * 0.11));
+        ctx.beginPath(); ctx.moveTo(tx - 8, y + 2); ctx.lineTo(tx + 3, y - th); ctx.lineTo(tx + 9, y + 2); ctx.closePath(); ctx.fill(); ctx.stroke();
+      }
+    }
+
     // drop shadow
     var shW = type === 'stonecap' ? 36 : 28;
     shadow(ctx, x, y + 1, shW * (1 + swell * 0.2) * (1 - hop * 0.008), 8, alpha * (1 - hop * 0.01));
@@ -618,7 +639,36 @@
   };
 
   // ---------------------------------------------------------------- pickups
+  /** Seed packet dropped by a Gloomling: a paper bag with the crop on its label. */
+  Renderer.prototype._seedPacket = function (ctx, p, time) {
+    var x = num(p.x, 0), y = num(p.y, 0), rest = p.state === 'RESTING';
+    var bob = rest ? Math.sin(num(p.age, 0) * 3.4) * 4 : 0;
+    ctx.globalAlpha = p.state === 'COLLECTING' ? clamp(num(p.alpha, 1), 0, 1) : 1;
+    if (rest) shadow(ctx, x, y + 32, 20, 5, 0.8);
+    soft(ctx, '255,240,140', x, y + bob, 50 + Math.sin(time * 4) * 4, 50 + Math.sin(time * 4) * 4, 0.75);
+    ctx.save();
+    ctx.translate(x, y + bob);
+    ctx.rotate(Math.sin(time * 2.6 + num(p.id, 0)) * 0.1);
+    ctx.lineJoin = 'round'; ctx.lineWidth = 3; ctx.strokeStyle = '#4a2810';
+    ctx.fillStyle = '#f7e3b0'; roundRect(ctx, -20, -25, 40, 52, 5); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#5fb544'; ctx.fillRect(-18.5, -23.5, 37, 11);
+    ctx.fillStyle = 'rgba(255,255,255,0.45)'; ctx.fillRect(-18.5, -23.5, 37, 3);
+    ctx.fillStyle = '#fffdf2'; ctx.beginPath(); ctx.ellipse(0, 7, 15.5, 16, 0, 0, Math.PI * 2); ctx.fill();
+    var img = asset('def-' + p.seedId);
+    if (imgOk(img)) {
+      var h = 29, w = h * (img.naturalWidth || img.width) / (img.naturalHeight || img.height);
+      ctx.drawImage(img, -w / 2, 7 - h / 2, w, h);
+    }
+    ctx.restore();
+    ctx.fillStyle = 'rgba(255,255,255,0.95)';
+    for (var i = 0; i < 3; i++) {
+      var a = time * 2 + i * 2.1;
+      star4(ctx, x + Math.cos(a) * 32, y + bob + Math.sin(a) * 32, 3 + Math.abs(Math.sin(time * 5 + i)) * 3);
+    }
+  };
+
   Renderer.prototype._pickup = function (ctx, p, time) {
+    if (p.source === 'seed') { this._seedPacket(ctx, p, time); return; }
     var x = num(p.x, 0), y = num(p.y, 0);
     var state = p.state || 'FALLING';
     var age = num(p.age, time), ttl = num(p.ttl, 9);
@@ -739,6 +789,27 @@
         for (i = 0; i < 4; i++) {
           a = i * Math.PI / 2 + hash(seed) * 2;
           star4(ctx, x + Math.cos(a) * 44 * pe * ps, y + Math.sin(a) * 38 * pe * ps, 7 * (1 - t) + 1);
+        }
+        break;
+      }
+      case 'flash': { // Lumen Bulb super: light sweeps the whole lawn
+        soft(ctx, '255,246,190', x, y, 200 + 1100 * t, 200 + 800 * t, 0.9 * (1 - t));
+        break;
+      }
+      case 'super': { // Super Bloom: light column, ring and a burst of petals
+        var se = 1 - Math.pow(1 - t, 3), stt = t * life;
+        soft(ctx, '255,235,130', x, y - 60, 70 * (1 - t * 0.5), 150, 0.9 * (1 - t));
+        ctx.strokeStyle = 'rgba(255,225,90,' + (1 - t).toFixed(3) + ')'; ctx.lineWidth = 9 * (1 - t) + 1;
+        ctx.beginPath(); ctx.ellipse(x, y - 4, 20 + 105 * se, 8 + 40 * se, 0, 0, Math.PI * 2); ctx.stroke();
+        for (i = 0; i < 18; i++) {
+          a = i / 18 * Math.PI * 2 + hash(seed + i);
+          var sv = 90 + hash(seed + i * 3) * 130;
+          ctx.save();
+          ctx.translate(x + Math.cos(a) * sv * stt, y - 50 + Math.sin(a) * sv * stt * 0.8 + 90 * stt * stt);
+          ctx.rotate(a + stt * 6);
+          ctx.fillStyle = (i % 3 === 0 ? 'rgba(255,240,150,' : i % 3 === 1 ? 'rgba(255,143,196,' : 'rgba(180,255,140,') + (1 - t * t).toFixed(3) + ')';
+          ctx.beginPath(); ctx.ellipse(0, 0, 8, 4.2, 0, 0, Math.PI * 2); ctx.fill();
+          ctx.restore();
         }
         break;
       }

@@ -1175,6 +1175,44 @@ button:disabled { cursor: default; }
 .a-harvest { color: #5a3200; background: linear-gradient(180deg, #fff09a, #ffc23a); box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.5), 0 3px 0 #b9781b; animation: pulse 1.1s ease-in-out infinite; }
 .plot.s-ready { border-color: #e0a822; box-shadow: 0 3px 0 #b9781b, 0 0 0 4px rgba(255, 216, 90, 0.45), 0 6px 14px rgba(110, 63, 25, 0.3); }
 .plot[aria-disabled="true"] { cursor: default; }
+/* the crop stands in the bed and gets bigger at every growth stage */
+.plot-art img.crop { position: absolute; left: 50%; bottom: 62px; width: auto; height: 58px; transform: translateX(-50%); transform-origin: 50% 100%; animation: crop-sway 3.2s ease-in-out infinite; }
+.plot-art img.crop.g3 { height: 86px; }
+.plot-art img.crop.g4 { height: 118px; }
+@keyframes crop-sway { 0%, 100% { transform: translateX(-50%) rotate(-2.5deg); } 50% { transform: translateX(-50%) rotate(2.5deg); } }
+.s-thirsty .plot-art > img:not(.need) { filter: saturate(0.55) brightness(0.95); }
+.plot-art img.need { position: absolute; right: 26px; top: 14px; width: 44px; height: 44px; animation: pulse 1.1s ease-in-out infinite; }
+.plot.s-thirsty { border-color: #4fa8d8; box-shadow: 0 3px 0 #2f7fa8, 0 0 0 4px rgba(120, 200, 245, 0.45), 0 6px 14px rgba(110, 63, 25, 0.3); }
+.a-water { color: #fff; background: linear-gradient(180deg, #7ccdf5, #2f8fc4); box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.45), 0 3px 0 #1f6188; text-shadow: 0 1px 0 rgba(0, 0, 0, 0.3); animation: pulse 1.1s ease-in-out infinite; }
+.a-water .drop { width: 20px; height: 20px; object-fit: contain; }
+.ready-n.is-water { color: #fff; background: linear-gradient(180deg, #7ccdf5, #2f8fc4); box-shadow: 0 2px 0 #1f6188; }
+.seeds { display: flex; flex-direction: column; gap: 9px; width: 100%; margin-top: 6px; }
+.seed {
+  display: flex; align-items: center; gap: 10px; width: 100%; height: 82px; padding: 6px 12px 6px 8px;
+  border: 2px solid rgba(110, 63, 25, 0.35); border-radius: 14px; font: inherit; color: #4a2810; text-align: left; cursor: pointer;
+  background: linear-gradient(180deg, #ffffff, #eaf6cf); box-shadow: 0 3px 0 rgba(110, 63, 25, 0.3);
+}
+.seed:not(:disabled):hover { filter: brightness(1.04); border-color: #4ea533; }
+.seed:focus { outline: none; }
+.seed:focus-visible { outline: 4px solid var(--gold); outline-offset: 2px; }
+.seed:disabled { cursor: not-allowed; filter: grayscale(0.7); opacity: 0.6; }
+.seed .def-ico { flex: none; width: 54px; height: 58px; }
+.seed .def-ico img { width: 100%; height: 100%; object-fit: contain; }
+.seed-info, .seed-deal { display: flex; flex-direction: column; gap: 3px; font-size: 14px; font-weight: 800; }
+.seed-info { flex: 1; min-width: 0; }
+.seed-info b { font-size: 17px; font-weight: 900; }
+.seed-info > span, .seed-cost, .seed-sell { display: inline-flex; align-items: center; gap: 4px; }
+.seed-info .i { width: 14px; height: 14px; }
+.seed-deal { align-items: flex-end; }
+.seed-cost { font-size: 16px; font-weight: 900; color: #2a6a1d; }
+.seed-sell { color: #8a5a00; }
+.seed:disabled .seed-cost { color: #6e4a28; }
+.seeds-won { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; margin-top: 8px; padding: 7px 12px; border-radius: 12px; font-size: 14px; font-weight: 800; color: #2a5a1d; background: #e6f5cb; box-shadow: inset 0 0 0 2px rgba(78, 165, 51, 0.4); }
+.seeds-won .k, .seeds-won .sw { display: inline-flex; align-items: center; gap: 5px; }
+.seeds-won .i { width: 16px; height: 16px; }
+.seeds-won .def-ico { width: 28px; height: 30px; }
+.seeds-won .def-ico img { width: 100%; height: 100%; object-fit: contain; }
+.sw-hint { font-size: 12px; font-weight: 700; opacity: 0.8; }
 .ready-n { padding: 2px 10px; border-radius: 999px; color: #5a3200; background: linear-gradient(180deg, #fff09a, #ffc23a); box-shadow: 0 2px 0 #b9781b; }
 .garden-note {
   display: flex;
@@ -1362,6 +1400,7 @@ button:disabled { cursor: default; }
 .best-table li .you { padding: 0 8px; border-radius: 999px; font-size: 11px; font-weight: 900; color: #fff; background: #e3573f; }
 
 @media (prefers-reduced-motion: reduce) {
+  .plot-art img.crop, .plot-art img.need, .a-water,
   .ov-screen.is-active, .badge, .menu-hero .sprouts img, .hub-team img, .tab-badge, .a-harvest, .sparkle,
   .task.is-done .btn-claim, .new-sprout, .ns-burst .def-ico, .is-pulse, .is-shake, .chip-coins.is-up, .chip-coins.is-down { animation: none; }
   .fx-float { animation-duration: 0.01s; }

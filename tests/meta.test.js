@@ -222,18 +222,20 @@ test('BB.Meta: tasks prevent double-claim and Coin Garden plants/harvests safely
 
   // Coin Garden lifecycle + clock-rollback safety
   const t0 = 1_700_000_000_000;
-  const pl = BB.Meta.plantGarden(0, t0);
+  const crop = P.GARDEN.CROPS[0], stageMs = crop.growSeconds * 1000 / P.GARDEN.STAGES;
+  const pl = BB.Meta.plantGarden(0, crop.id, t0);
   assert.equal(pl.ok, true);
   assert.equal(BB.Meta.garden(t0 + 1000).plots[0].state, 'GROWING');
   // Clock moved back should not crash or yield negative progress
   const back = BB.Meta.garden(t0 - 5000);
   assert.ok(back.plots[0].progress >= 0);
-  const tReady = t0 + P.GARDEN.GROW_SECONDS * 1000 + 100;
+  let tReady = t0 + stageMs;
+  for (let s = 1; s < P.GARDEN.STAGES; s++) { assert.equal(BB.Meta.waterGarden(0, tReady).ok, true); tReady += stageMs; }
   assert.equal(BB.Meta.garden(tReady).plots[0].state, 'READY');
   const beforeH = BB.Meta.coins();
   const hv = BB.Meta.harvestGarden(0, tReady);
   assert.equal(hv.ok, true);
-  assert.equal(BB.Meta.coins(), beforeH + P.GARDEN.HARVEST_COINS);
+  assert.equal(BB.Meta.coins(), beforeH + crop.sell);
   assert.equal(BB.Meta.garden(tReady).plots[0].state, 'EMPTY');
 });
 
@@ -730,46 +732,118 @@ test('refund: once per local day, "none" does not consume it, resets next day', 
   } finally { resetClock(); }
 });
 
-test('Coin Garden: exact grow time, refusals, clock rollback, harvest once, counters', () => {
+test('Coin Garden: plant, water every stage, sell once; refusals, clock rollback, counters', () => {
   freshMeta();
-  const grow = P.GARDEN.GROW_SECONDS * 1000;
+  const [free, packet] = P.GARDEN.CROPS, n = P.GARDEN.STAGES;
+  const ms = free.growSeconds * 1000 / n;
+  const plot = (t, i = 0) => BB.Meta.garden(t).plots[i];
   const t0 = NOON;
   assert.equal(BB.Meta.harvestGarden(0, t0).reason, 'empty');
-  assert.equal(BB.Meta.plantGarden(3, t0).reason, 'bounds');
-  assert.equal(BB.Meta.plantGarden(-1, t0).reason, 'bounds');
-  assert.equal(BB.Meta.plantGarden(0, t0).ok, true);
-  assert.equal(BB.Meta.plantGarden(0, t0).reason, 'busy');
-  let v = BB.Meta.garden(t0 + grow - 1).plots[0];
+  assert.equal(BB.Meta.waterGarden(0, t0).reason, 'empty');
+  assert.equal(BB.Meta.plantGarden(3, free.id, t0).reason, 'bounds');
+  assert.equal(BB.Meta.plantGarden(-1, free.id, t0).reason, 'bounds');
+  assert.equal(BB.Meta.plantGarden(0, 'nope', t0).reason, 'crop');
+  // other crops need a seed packet from a battle; a report pays its packets once
+  assert.equal(BB.Meta.plantGarden(0, packet.id, t0).reason, 'seeds');
+  const rep = report({ mode: 'campaign', stageId: 'c1', won: false, seeds: { [packet.id]: 1, bogus: 5, [free.id]: 3 } });
+  assert.deepEqual(BB.Meta.applyReport(rep).seeds, { [packet.id]: 1 });
+  assert.equal(BB.Meta.applyReport(rep), null);
+  assert.deepEqual(BB.Save.data.coinGarden.seeds, { [packet.id]: 1 });
+  BB.Save.load();
+  assert.equal(BB.Meta.plantGarden(2, packet.id, t0).ok, true);
+  assert.equal(BB.Meta.plantGarden(1, packet.id, t0).reason, 'seeds', 'the packet is used up');
+  BB.Save.data.coins = 0;
+  // the free seed always works
+  assert.equal(BB.Meta.plantGarden(0, free.id, t0).ok, true);
+  assert.equal(BB.Meta.plantGarden(0, free.id, t0).reason, 'busy');
+  let v = plot(t0 + ms - 1);
   assert.equal(v.state, 'GROWING');
   assert.equal(v.remaining, 1);
-  assert.equal(BB.Meta.harvestGarden(0, t0 + grow - 1).reason, 'growing');
-  assert.equal(BB.Meta.garden(t0 + grow).plots[0].state, 'READY');
-  // clock moved back 1h: plantedAt resets to the earlier time; not ready until a full grow after it
+  assert.equal(BB.Meta.waterGarden(0, t0 + ms - 1).reason, 'growing');
+  // unwatered, it waits forever at the end of the stage
+  v = plot(t0 + ms * 100);
+  assert.equal(v.state, 'THIRSTY');
+  assert.ok(Math.abs(v.progress - 1 / n) < 1e-9);
+  assert.equal(BB.Meta.harvestGarden(0, t0 + ms * 100).reason, 'thirsty');
+  // clock moved back 1h: the stage restarts at the earlier time
   const back = t0 - 3600 * 1000;
-  v = BB.Meta.garden(back).plots[0];
-  assert.equal(v.state, 'GROWING');
-  assert.equal(v.progress, 0);
+  assert.equal(plot(back).progress, 0);
   assert.equal(BB.Save.data.coinGarden.plots[0].plantedAt, back);
-  assert.equal(BB.Meta.harvestGarden(0, back + grow - 1000).reason, 'growing');
-  const c0 = BB.Meta.coins();
-  const h = BB.Meta.harvestGarden(0, back + grow);
-  assert.equal(h.ok, true);
-  assert.equal(h.coins, P.GARDEN.HARVEST_COINS);
-  assert.equal(BB.Meta.harvestGarden(0, back + grow).reason, 'empty');
-  assert.equal(BB.Meta.coins(), c0 + P.GARDEN.HARVEST_COINS);
+  let t = back + ms;
+  for (let s = 1; s < n; s++) {
+    assert.equal(BB.Meta.waterGarden(0, t).ok, true);
+    assert.equal(BB.Meta.waterGarden(0, t).reason, 'growing', 'no double watering');
+    assert.equal(BB.Meta.harvestGarden(0, t + ms - 1).reason, 'growing');
+    t += ms;
+  }
+  assert.equal(plot(t).state, 'READY');
+  assert.equal(BB.Meta.waterGarden(0, t).reason, 'ready');
+  const h = BB.Meta.harvestGarden(0, t);
+  assert.equal(h.coins, free.sell);
+  assert.equal(BB.Meta.harvestGarden(0, t).reason, 'empty');
+  assert.equal(BB.Meta.coins(), free.sell);
   assert.equal(BB.Save.data.counters.gardenHarvests, 1);
-  // setClock drives the default "now"
+  // setClock drives the default "now"; crop and stage survive a reload
   const clk = withClock(t0);
   try {
     assert.equal(BB.Meta.plantGarden(1).ok, true);
-    clk.add(grow);
-    assert.equal(BB.Meta.garden().plots[1].state, 'READY');
-    assert.equal(BB.Meta.harvestGarden(1).ok, true);
+    clk.add(ms);
+    assert.equal(BB.Meta.waterGarden(1).ok, true);
+    BB.Save.load();
+    v = BB.Meta.garden().plots[1];
+    assert.deepEqual([v.state, v.crop, v.stage], ['GROWING', free.id, 1]);
+    assert.equal(BB.Meta.garden().plots[2].crop, packet.id);
   } finally { resetClock(); }
-  // persisted plantedAt survives reload
-  BB.Meta.plantGarden(2, t0);
-  BB.Save.load();
-  assert.equal(BB.Meta.garden(t0 + 1000).plots[2].state, 'GROWING');
+});
+
+test('Seed packets: 0-2 per stage from Gloomlings, sometimes none, all reported even if not picked up', () => {
+  const { g } = freshMeta();
+  const seen = { 0: 0, 1: 0, 2: 0 };
+  let last = null;
+  g.on('matchEnd', (d) => { last = d.report; });
+  // the plan for many matches
+  for (let s = 1; s <= 600; s++) {
+    g.start({ stageId: 'c5', seed: s });
+    g._planSeedDrops(s * 7919);
+    seen[Object.keys(g._seedPlan).length]++;
+  }
+  P.GARDEN.DROP_CHANCES.forEach((c, i) => assert.ok(Math.abs(seen[i] / 600 - c) < 0.08, i + ' packets: ' + seen[i] + '/600'));
+  // a real match: force one packet onto the very last Gloomling, which also ends the match
+  g.start({ stageId: 'c1' });
+  const total = g.rules.waves.reduce((n, w) => n + w.enemies.length, 0);
+  g._seedPlan = { 1: 'pipPod', [total]: 'emberGourd' };
+  let drops = 0;
+  g.on('seedDrop', () => drops++);
+  const dew = g.dew;
+  runToEnd(g, 400);
+  assert.equal(g.state, 'WON');
+  assert.equal(drops, 2);
+  assert.deepEqual(last.seeds, { pipPod: 1, emberGourd: 1 });
+  assert.equal(g.stats.dewCollected, 0, 'packets are never dew');
+  assert.deepEqual(BB.Save.data.coinGarden.seeds, { pipPod: 1, emberGourd: 1 });
+  // clicking a packet collects it without counting it twice
+  g.start({ stageId: 'c1' });
+  g._seedPlan = { 1: 'pipPod' };
+  BB.Enemies.kill(g.spawnEnemy('gloomling', 2), g, 'test');
+  const p = g.pickups.find((q) => q.source === 'seed');
+  assert.ok(g.tryCollectAt(p.x, p.y));
+  assert.deepEqual(g.stats.seeds, { pipPod: 1 });
+  // classic mode has no garden economy
+  g.start();
+  assert.deepEqual(g._seedPlan, {});
+});
+
+test('Coin Garden: crops are worth raising, and plots from older saves still pay out', () => {
+  freshMeta();
+  assert.ok(P.GARDEN.CROPS[0].free, 'a player with no packets can always plant');
+  P.GARDEN.CROPS.forEach((c, i) => {
+    assert.ok(C.DEFENDERS[c.id] && c.sell > 0, c.id);
+    if (i) assert.ok(c.dropWeight > 0 && c.sell > P.GARDEN.CROPS[i - 1].sell, c.id + ' sells for more');
+  });
+  BB.Save.data = BB.Save.sanitize({ version: 1, coins: 7, coinGarden: { plots: [{ plantedAt: 5 }] } });
+  assert.equal(BB.Meta.garden(NOON).plots[0].state, 'READY');
+  assert.equal(BB.Meta.harvestGarden(0, NOON).ok, true);
+  assert.equal(BB.Meta.coins(), 7 + P.GARDEN.CROPS[0].sell);
 });
 
 test('corrupt / hostile saves recover without throwing and repair invariants', () => {

@@ -35,7 +35,8 @@ Served over http(s) the game is installable (web app manifest) and works offline
 - **Special stages:** Dusk Watch, Chokepoint, Banner Gauntlet and the twin-boss Glass Conservatory.
 - **Daily Challenge:** one stage, one twist and one seed per day, the same for everyone.
 - **Endless Survival:** see how many waves you can hold, then save a share card of the run.
-- **Meta:** coins buy sprout upgrades (3 tiers); daily tasks, milestones and 10 achievements pay coins; the Coin Garden grows coins over time.
+- **Super Bloom:** popping Gloomlings fills a meter; when it is full, press Q (or tap the flower) and pick a sprout to supercharge.
+- **Meta:** coins buy sprout upgrades (3 tiers); daily tasks, milestones and 10 achievements pay coins; Gloomlings drop seed packets to plant, water and sell in the Coin Garden.
   Paid campaign replays are capped per day.
 - **Settings:** music and effect volume, screen shake, reduced motion, colorblind-friendly colours, save code export / import, reset.
 - **Cloud Save (Sign in with Google):** optional Google Sign-In powered by Supabase Auth + Row-Level Security (`public.player_saves`) to sync coins, stages, stars, upgrades, and Coin Garden across devices, with full offline `localStorage` fallback.

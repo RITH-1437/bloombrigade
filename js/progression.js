@@ -283,11 +283,24 @@
       { id: 'm-monarch',  title: 'Dethroned',       desc: 'Defeat the Mire Monarch', stat: 'monarchKills', goal: 1, reward: 300 },
       { id: 'm-specials', title: 'Special forces',  desc: 'Clear every special stage', stat: 'specialsCleared', goal: 4, reward: 400, max: true },
       { id: 'm-marsh',    title: 'Mist walker',     desc: 'Clear every Misty Marsh stage', stat: 'campaignCleared', goal: 12, reward: 500, max: true },
-      { id: 'm-garden',   title: 'Coin gardener',   desc: 'Harvest the Coin Garden 5 times', stat: 'gardenHarvests', goal: 5, reward: 80 },
+      { id: 'm-garden',   title: 'Coin gardener',   desc: 'Raise and sell 5 crops in the Coin Garden', stat: 'gardenHarvests', goal: 5, reward: 80 },
       { id: 'm-endless',  title: 'Unbending',       desc: 'Survive 20 waves in one Endless run', stat: 'endlessWavesBest', goal: 20, reward: 250, max: true }
     ],
 
-    GARDEN: { PLOTS: 3, GROW_SECONDS: 600, HARVEST_COINS: 20 },
+    // Coin Garden: plant a seed, raise it through STAGES equal growth stages, sell the full-grown crop.
+    // Between stages the crop is thirsty and stops growing until it is watered (it never dies).
+    // The first crop is free and unlimited, so the garden never gets stuck. The others need seed packets, which Gloomlings
+    // drop in battle: DROP_CHANCES = chance of 0, 1, 2 packets in one match; dropWeight = how common each seed is.
+    // Ids are sprout ids (for the art).
+    GARDEN: {
+      PLOTS: 3, STAGES: 3,
+      DROP_CHANCES: [0.25, 0.45, 0.30], DROP_WITHIN_KILLS: 25, // Endless has no fixed size: its packets come in the first 25 pops
+      CROPS: [
+        { id: 'dewbloom',   free: true,    growSeconds: 300,  sell: 30 },
+        { id: 'pipPod',     dropWeight: 7, growSeconds: 900,  sell: 150 },
+        { id: 'emberGourd', dropWeight: 3, growSeconds: 2700, sell: 500 }
+      ]
+    },
 
     // Stars per stage (campaign and special): 1 = cleared, 2 = no house guard lost, 3 = no guard and no sprout lost.
     STARS: { max: 3 },

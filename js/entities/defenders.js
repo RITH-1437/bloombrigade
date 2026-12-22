@@ -44,6 +44,13 @@
   }
 
   function updateShooter(d, def, dt, game) {
+    if (d.superT > 0) { // Super Bloom: a stream of seeds, target or not
+      var S = BB.CFG.SUPER, gap = S.RAPID_GAP / (def.burstCount || 1);
+      d.superFireT -= dt;
+      while (d.superFireT <= 0) { fire(d, def, game); d.superFireT += gap; }
+      d.state = 'ATTACKING'; d.actionState = 'ATTACK'; d.anticT = 0; d.burstLeft = 0;
+      return;
+    }
     var target = game.firstEnemyAhead ? game.firstEnemyAhead(d.row, d.x) : null;
 
     // Finish an in-progress burst even if the target just died (feels right, wastes at most 1 seed).
@@ -102,14 +109,15 @@
     if (d.tickT > 0) return;
     d.tickT += def.tickInterval || 0.5;
     var lane = game.enemiesInRow ? game.enemiesInRow(d.row) : [];
-    var reach = def.reachX || 46, hit = 0;
+    var sup = d.superT > 0;
+    var reach = sup ? Infinity : def.reachX || 46, hit = 0;
     for (var i = 0; i < lane.length; i++) {
       var e = lane[i];
       if (!e || e.dead || e.state === 'DYING' || e.state === 'LEAPING') continue;
       if (Math.abs(e.x - d.x) > reach) continue;
       var opts = { source: 'bramble', bypassShield: true };
       if (def.slows) { opts.slow = true; opts.slowMult = 0.75; opts.slowDuration = 1; opts.slowAttackMult = 0.75; }
-      BB.Enemies.damage(e, def.tickDamage || 12, game, opts);
+      BB.Enemies.damage(e, (def.tickDamage || 12) * (sup ? BB.CFG.SUPER.THORN_MULT : 1), game, opts);
       hit++;
     }
     if (hit) { d.shootAnim = SHOOT_ANIM; d.actionState = 'ATTACK'; }
@@ -205,7 +213,37 @@
     d.dead = true;
   }
 
+  /** Super Bloom: supercharges one planted sprout. Returns false for sprouts that cannot use it (an armed Ember Gourd). */
+  function superBloom(d, game) {
+    var S = BB.CFG.SUPER, def = statsFor(d.type, game), i;
+    if (SHOOTERS[d.type]) {
+      d.superT = S.RAPID_TIME; d.superFireT = 0;
+    } else if (d.type === 'dewbloom') {
+      for (i = 0; i < S.DEW_DROPS; i++) {
+        var p = game.spawnPickup(d.x, d.y - 60, d.y - 14 - (i % 2) * 26, S.DEW_VALUE, { fromDewbloom: true });
+        p.vx = (i - (S.DEW_DROPS - 1) / 2) * 44; // fan out instead of piling up
+      }
+      d.superT = 0.8; d.pulse = 1; d.genBounceT = 0.26;
+    } else if (d.type === 'stonecap') {
+      d.maxHp = d.hp = def.hp * S.SHELL_MULT;
+      d.stage = 0; d.shell = true; d.superT = 0.8;
+    } else if (d.type === 'lumenBulb') {
+      var list = game.enemies.slice();
+      for (i = 0; i < list.length; i++) {
+        BB.Enemies.damage(list[i], S.FLASH_DAMAGE, game, { source: 'super', bypassShield: true, slow: true,
+          slowMult: S.FLASH_MULT, slowAttackMult: S.FLASH_MULT, slowDuration: S.FLASH_TIME });
+      }
+      d.superT = 1.2;
+      if (game.addFx) game.addFx({ type: 'flash', x: d.x, y: d.y - 54, life: 0.7 });
+    } else if (d.type === 'brambleMat') {
+      d.superT = S.THORN_TIME; d.tickT = 0;
+    } else return false;
+    return true;
+  }
+
   var Defenders = {
+    superBloom: superBloom,
+
     create: function (type, row, col, game) {
       var def = statsFor(type, game);
       if (!def) throw new Error('Unknown defender type: ' + type);
@@ -237,6 +275,7 @@
       if (d.shootAnim > 0) d.shootAnim = Math.max(0, d.shootAnim - dt);
       if (d.revealT > 0) d.revealT = Math.max(0, d.revealT - dt);
       if (d.dropT > 0) d.dropT = Math.max(0, d.dropT - dt);
+      if (d.superT > 0) d.superT = Math.max(0, d.superT - dt);
       if (d.hitJitterT > 0) d.hitJitterT = Math.max(0, d.hitJitterT - dt);
       if (d.state === 'DYING') { d.actionState = 'DIE'; return; }
 

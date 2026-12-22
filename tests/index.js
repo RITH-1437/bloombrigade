@@ -5,3 +5,4 @@ require('./sim.test.js');
 require('./meta.test.js');
 require('./features.test.js');
 require('./playtest.test.js');
+require('./super.test.js');
