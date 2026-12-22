@@ -31,7 +31,9 @@
   var roundRect = K.roundRect;
   var rowY = K.rowY;
   var rulesOf = K.rulesOf;
+  var setting = K.setting;
   var shadow = K.shadow;
+  var soft = K.soft;
   var shovelTarget = K.shovelTarget;
   var star4 = K.star4;
 
@@ -109,7 +111,26 @@
     var w = Math.sin(animT * 2.6 + phase);
     var sy = 1 + w * 0.04, sx = 1 / sy, ox = 0, rot = Math.sin(animT * 1.3 + phase) * 0.025;
     var overlays = [];
-    if (type === 'stonecap') { sy = 1 + w * 0.015; sx = 1 / sy; rot = 0; }
+    // Living idle: stems bend in a shared breeze that rolls across the lawn (roots stay put), plus a small happy hop now and then.
+    var calm = setting('reducedMotion', false);
+    var rooted = type === 'stonecap' || type === 'brambleMat' || type === 'emberGourd';
+    var bend = 0, hop = 0;
+    if (!rooted) {
+      rot *= 0.4;
+      bend = (Math.sin(time * 1.5 - x * 0.009 + row * 0.5) * 0.055 + Math.sin(animT * 3.1 + phase) * 0.018) * (calm ? 0.35 : 1);
+      if (type === 'dewbloom' || type === 'lumenBulb') bend *= 1.4;
+      var hopT = calm ? 1 : ((animT + phase * 1.3) % 5.2) / 0.62;
+      if (hopT < 1 && d.state !== 'PHASED_OUT') {
+        if (hopT < 0.25) sy *= 1 - 0.12 * Math.sin(hopT / 0.25 * Math.PI);            // crouch
+        else if (hopT < 0.75) { hop = Math.sin((hopT - 0.25) / 0.5 * Math.PI) * 9; sy *= 1 + hop * 0.008; }
+        else sy *= 1 - 0.10 * Math.sin((hopT - 0.75) / 0.25 * Math.PI);               // land
+        sx = 1 / sy;
+      }
+      // badly hurt sprouts droop and tremble
+      var hurt = num(d.maxHp, 0) > 0 ? clamp(1 - num(d.hp, 0) / (d.maxHp * 0.4), 0, 1) : 0;
+      if (hurt > 0) { bend = bend * (1 - hurt * 0.6) - hurt * 0.10; sy *= 1 - hurt * 0.06; if (!calm) ox += Math.sin(time * 34 + phase) * 0.9 * hurt; }
+    }
+    if (type === 'stonecap') { sy = 1 + w * 0.022; sx = 1 / sy; rot = Math.sin(animT * 0.9 + phase) * 0.018; }
     if (type === 'brambleMat') { sy = 1 + w * 0.02; sx = 1 / sy; rot = 0; }
     if (type === 'lumenBulb') {
       var lg = ctx.createRadialGradient(x, y - 54, 6, x, y - 54, 58);
@@ -123,13 +144,20 @@
       star4(ctx, x + 22, y - 86, 4.5);
     }
 
-    // REVEAL entrance overshoot (0.2 -> 1.15 -> 1.0 + 0 -> 1 alpha)
-    var revT = num(d.revealT, 0);
+    // REVEAL: drop in stretched, squash flat on landing, wobble back to rest
+    var revT = num(d.dropT, 0);
     if (revT > 0) {
-      var rp = clamp(1 - revT / 0.22, 0, 1);
-      var rScale = rp < 0.7 ? (0.2 + (rp / 0.7) * 0.95) : (1.15 - ((rp - 0.7) / 0.3) * 0.15);
-      sx *= rScale; sy *= rScale;
-      alpha *= clamp(rp * 1.4, 0, 1);
+      var rp = clamp(1 - revT / 0.42, 0, 1);
+      if (rp < 0.35) {
+        var fall = rp / 0.35, grow = 0.55 + 0.45 * fall;
+        hop = (1 - fall * fall) * (calm ? 12 : 52);
+        sx *= grow * 0.88; sy *= grow * 1.14;
+        alpha *= clamp(fall * 2.5, 0, 1);
+      } else {
+        var land = (rp - 0.35) / 0.65, ring = Math.cos(land * Math.PI * 2.5) * (1 - land) * (1 - land);
+        hop = 0;
+        sy *= 1 - ring * 0.32; sx *= 1 + ring * 0.26;
+      }
     }
 
     // Dewbloom generation bounce (1.0 -> 1.18 -> 0.94 -> 1.0)
@@ -153,8 +181,9 @@
     var sa = clamp(num(d.shootAnim, 0) / 0.14, 0, 1);
     if (sa > 0) {
       var lunge = sa > 0.7 ? (sa - 0.7) / 0.3 : 0;
-      ox += lunge * 7 - (1 - lunge) * sa * 5;
-      sx *= (1 + lunge * 0.10 - (1 - lunge) * sa * 0.07);
+      ox += lunge * 9 - (1 - lunge) * sa * 8;
+      bend += lunge * 0.10 - (1 - lunge) * sa * 0.20; // the head whips back while the stem holds
+      sx *= (1 + lunge * 0.12 - (1 - lunge) * sa * 0.10);
       sy = 1 / Math.max(0.75, sx);
     }
 
@@ -173,7 +202,7 @@
       var flick = Math.sin(time * (18 + swell * 40));
       sx = 1 + swell * 0.22 + flick * 0.03 * swell; sy = 1 + swell * 0.16 - flick * 0.025 * swell;
       ox += Math.sin(time * 61) * 2 * swell;
-      rot = 0;
+      rot = 0; hop = 0;
       overlays.push({ color: '#ffe9b0', a: swell * (0.25 + 0.25 * (flick * 0.5 + 0.5)) });
     }
 
@@ -212,7 +241,7 @@
 
     // drop shadow
     var shW = type === 'stonecap' ? 36 : 28;
-    shadow(ctx, x, y + 1, shW * (1 + swell * 0.2), 8, alpha);
+    shadow(ctx, x, y + 1, shW * (1 + swell * 0.2) * (1 - hop * 0.008), 8, alpha * (1 - hop * 0.01));
 
     // dewbloom glow
     var pulse = clamp(num(d.pulse, 0), 0, 1);
@@ -233,8 +262,9 @@
 
     ctx.save();
     ctx.globalAlpha = alpha;
-    ctx.translate(x + ox, y + sinkY);
+    ctx.translate(x + ox, y + sinkY - hop);
     ctx.rotate(rot);
+    if (bend) ctx.transform(1, 0, -bend, 1, 0, 0); // shear from the roots up
     ctx.scale(s * sx, s * sy * (dying ? 1 - (1 - alpha) * 0.3 : 1));
     if (imgOk(img)) this._sprite(ctx, img, key, overlays);
     else this._fallbackDefender(ctx, type);
@@ -303,17 +333,26 @@
     var flash = clamp(num(e.flash, 0) / num(c.HIT_FLASH, 0.12), 0, 1);
     var deathFlash = 0;
 
-    var rot = 0, sx = 1, sy = 1, lift = 0, ox = 0, alpha = 1, sink = 0;
+    var rot = 0, sx = 1, sy = 1, lift = 0, ox = 0, alpha = 1, sink = 0, lean = 0;
+    var calmE = setting('reducedMotion', false);
     if (state === 'WALKING' || state === 'IDLE') {
       var stepW = Math.sin(t * 5.5 + phase);
-      rot = -0.04 + stepW * 0.07; // slight forward lean + walk rock
-      lift = -Math.abs(Math.cos(t * 5.5 + phase)) * 4;
-      sy = 1 + Math.abs(stepW) * 0.04; sx = 1 / sy;
+      // shuffling waddle: rock side to side, squash on each footfall, upper body lagging half a step behind
+      var up = Math.abs(Math.cos(t * 5.5 + phase));
+      rot = -0.03 + stepW * 0.09;
+      lift = -up * 6;
+      sy = 0.94 + up * 0.10; sx = 1 / sy;
+      lean = 0.05 + Math.sin(t * 5.5 + phase - 1.1) * 0.08;
+      if (type === 'banner') { lift *= 1.6; lean *= 1.3; }           // proud march
+      if (e.armor && e.armor.kind === 'shield') { lean = 0.10 + lean * 0.4; rot *= 0.6; } // pushes behind the shield
+      if (calmE) { rot *= 0.5; lean *= 0.4; lift *= 0.6; }
+      // dust under each footfall
+      if (!isBoss && type !== 'hopper' && !calmE && up < 0.35) soft(ctx, '205,190,140', x + 12, y - 2, 15 + (0.35 - up) * 22, 6, 0.45 * (1 - up / 0.35) * spd);
       if (type === 'hopper') { lift = -Math.abs(Math.sin(t * 7 + phase)) * 10; sy = 1 + Math.sin(t * 14 + phase) * 0.06; sx = 1 / sy; rot = -0.08; }
       if (isBoss) { // heavy, lumbering gait
         var bw = Math.sin(t * 3.2 + phase);
         rot = -0.03 + bw * 0.035;
-        lift = -Math.abs(Math.cos(t * 3.2 + phase)) * 3;
+        lift = -Math.abs(Math.cos(t * 3.2 + phase)) * 3; lean = 0.03 + Math.sin(t * 3.2 + phase - 1) * 0.04;
         sy = 1 + Math.abs(bw) * 0.035; sx = 1 / sy;
       }
     } else if (state === 'ATTACKING') {
@@ -366,10 +405,13 @@
           sx = 1.24; sy = 0.80; alpha = 1;
         } else {
           var fp = (dt - 0.14) / 0.86;
-          alpha = 1 - fp * fp;
-          sink = fp * 18;
-          sy = 0.80 - fp * 0.35; sx = 1.24 + fp * 0.20;
-          rot = fp * 0.25;
+          // knocked off its feet: pops up, topples backward and shrinks into the ooze
+          alpha = 1 - fp * fp * fp;
+          lift = -Math.sin(Math.min(1, fp * 1.25) * Math.PI) * (calmE ? 8 : 30);
+          ox = fp * 20;
+          var spring = Math.max(0, 1 - fp * 3);
+          sy = (1.12 - spring * 0.32) * (1 - fp * 0.45); sx = (0.92 + spring * 0.32) * (1 - fp * 0.35);
+          rot = fp * (calmE ? 0.3 : 1.15);
         }
       }
     }
@@ -388,6 +430,9 @@
     if (ehj > 0 && state !== 'DYING') {
       ox += Math.sin(time * 95 + phase) * 3 * clamp(ehj / 0.08, 0, 1);
     }
+
+    // hits shove the upper body backward
+    if (flash > 0 && state !== 'DYING') { lean -= flash * (isBoss ? 0.04 : 0.13); ox += flash * (isBoss ? 1 : 3); }
 
     // boss phase-change flash (renderer-side memory of the last seen phase)
     var pf = 0;
@@ -448,6 +493,7 @@
     ctx.globalAlpha = alpha;
     ctx.translate(x + ox, y + lift + sink);
     ctx.rotate(rot);
+    if (lean) ctx.transform(1, 0, lean, 1, 0, 0); // shear: enemies face left, so positive leans forward
     ctx.scale(s * sx, s * sy);
     if (imgOk(img)) this._sprite(ctx, img, key, overlays);
     else {
@@ -548,6 +594,7 @@
     var gy = rowY(num(p.row, 0));
     shadow(ctx, x, gy, 9, 3, 0.8);
     var key = 'proj-' + type, img = asset(key);
+    soft(ctx, type === 'frost' ? '150,225,255' : '205,255,120', x, y, 24, 20, 0.6);
     if (type === 'frost') {
       // icy trail
       for (var i = 1; i <= 4; i++) {
@@ -555,8 +602,9 @@
         ctx.beginPath(); ctx.arc(x - i * 8, y + Math.sin(time * 20 + i) * 1.5, 5 - i * 0.8, 0, Math.PI * 2); ctx.fill();
       }
     } else {
-      ctx.fillStyle = 'rgba(220,255,190,0.35)';
-      ctx.beginPath(); ctx.ellipse(x - 10, y, 10, 4, 0, 0, Math.PI * 2); ctx.fill();
+      // tapered streak
+      ctx.fillStyle = 'rgba(225,255,170,0.5)';
+      ctx.beginPath(); ctx.moveTo(x, y - 7); ctx.quadraticCurveTo(x - 16, y - 4, x - 36, y); ctx.quadraticCurveTo(x - 16, y + 4, x, y + 7); ctx.closePath(); ctx.fill();
     }
     ctx.translate(x, y);
     if (type === 'frost') ctx.rotate(Math.sin(time * 10 + num(p.id, 0)) * 0.12);
@@ -590,7 +638,9 @@
     ctx.translate(x, y + bob);
     ctx.rotate(state === 'FALLING' ? Math.sin(time * 3 + phase * 6) * 0.12 : 0);
     var img = asset('pickup-dew');
-    ctx.scale(sc, sc);
+    // jelly wobble at rest, stretched while falling
+    var jel = state === 'RESTING' ? Math.cos(age * 6) * 0.06 : (state === 'FALLING' ? 0.09 : 0);
+    ctx.scale(sc * (1 - jel), sc * (1 + jel));
     if (imgOk(img)) {
       var w = img.naturalWidth || img.width, h = img.naturalHeight || img.height;
       ctx.drawImage(img, -w / 2, -h / 2 - 2, w, h);
@@ -655,6 +705,11 @@
       case 'splat': {
         var col = f.color || 'rgba(155,224,90,';
         if (col.charAt(0) === '#') col = hexToRgbaPrefix(col);
+        // impact flash + ring
+        if (t < 0.5) soft(ctx, '255,255,225', x, y, 26, 26, 0.9 * (1 - t * 2));
+        ctx.strokeStyle = 'rgba(255,255,235,' + (0.85 * (1 - t)).toFixed(3) + ')';
+        ctx.lineWidth = 3 * (1 - t) + 0.5;
+        ctx.beginPath(); ctx.arc(x, y, 6 + 20 * (1 - (1 - t) * (1 - t)), 0, Math.PI * 2); ctx.stroke();
         n = 7;
         for (i = 0; i < n; i++) {
           a = -Math.PI * 0.5 + (hash(seed + i) - 0.5) * Math.PI * 1.6;
@@ -664,6 +719,47 @@
         }
         ctx.fillStyle = col + (0.6 * (1 - t)).toFixed(3) + ')';
         ctx.beginPath(); ctx.arc(x, y, 7 * (1 - t) + 2, 0, Math.PI * 2); ctx.fill();
+        break;
+      }
+      case 'pop': { // a Gloomling bursts into ooze
+        var ps = num(f.scale, 1), pe = 1 - Math.pow(1 - t, 3), ptt = t * life;
+        if (t < 0.4) soft(ctx, '235,215,255', x, y, 60 * ps, 60 * ps, 0.85 * (1 - t / 0.4));
+        ctx.strokeStyle = 'rgba(205,165,255,' + (0.8 * (1 - t)).toFixed(3) + ')';
+        ctx.lineWidth = 6 * (1 - t) + 0.5;
+        ctx.beginPath(); ctx.arc(x, y, (12 + 46 * pe) * ps, 0, Math.PI * 2); ctx.stroke();
+        for (i = 0; i < 14; i++) {
+          a = hash(seed + i * 3) * Math.PI * 2;
+          var pv = (70 + hash(seed + i * 5) * 130) * ps;
+          var bx = x + Math.cos(a) * pv * ptt, by = y + Math.sin(a) * pv * ptt - 60 * ptt + 380 * ptt * ptt;
+          var br = (3 + hash(seed + i * 7) * 5) * ps * (1 - t * 0.7);
+          ctx.fillStyle = (i % 4 === 0 ? 'rgba(150,225,150,' : (i % 2 ? 'rgba(122,92,205,' : 'rgba(160,125,235,')) + (1 - t * t).toFixed(3) + ')';
+          ctx.beginPath(); ctx.arc(bx, by, br, 0, Math.PI * 2); ctx.fill();
+        }
+        ctx.fillStyle = 'rgba(255,250,205,' + (1 - t).toFixed(3) + ')';
+        for (i = 0; i < 4; i++) {
+          a = i * Math.PI / 2 + hash(seed) * 2;
+          star4(ctx, x + Math.cos(a) * 44 * pe * ps, y + Math.sin(a) * 38 * pe * ps, 7 * (1 - t) + 1);
+        }
+        break;
+      }
+      case 'plant': { // soil clods and leaves kicked up by a new sprout
+        if (num(f.t, 0) < 0) break; // waits for the sprout to land
+        var ge = 1 - Math.pow(1 - t, 3), gt = t * life;
+        ctx.strokeStyle = 'rgba(235,255,170,' + (0.75 * (1 - t)).toFixed(3) + ')';
+        ctx.lineWidth = 4 * (1 - t) + 0.5;
+        ctx.beginPath(); ctx.ellipse(x, y, 20 + 34 * ge, 7 + 11 * ge, 0, 0, Math.PI * 2); ctx.stroke();
+        for (i = 0; i < 12; i++) {
+          var dir = (i / 11 - 0.5) * 2, up = 90 + hash(seed + i) * 90;
+          var cx0 = x + dir * (16 + 95 * gt), cy0 = y - up * gt + 420 * gt * gt;
+          ctx.save();
+          ctx.translate(cx0, Math.min(cy0, y + 6));
+          ctx.rotate(hash(seed + i * 2) * 6 + gt * 7);
+          ctx.fillStyle = (i % 3 === 0 ? 'rgba(140,215,85,' : 'rgba(112,74,42,') + (1 - t * t).toFixed(3) + ')';
+          ctx.beginPath();
+          if (i % 3 === 0) ctx.ellipse(0, 0, 6, 2.6, 0, 0, Math.PI * 2); else ctx.arc(0, 0, 2 + hash(seed + i * 4) * 2.4, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        }
         break;
       }
       case 'armorPop': {

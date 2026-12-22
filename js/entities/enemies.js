@@ -405,7 +405,7 @@
         fx(game, { type: 'burst', x: e.x, y: e.y - 60 * (e.scale || 1), life: 1.4, r: 160, boss: true });
         if (game && game.addShake) game.addShake(14, 0.6);
       } else {
-        fx(game, { type: 'dust', x: e.x, y: e.y - 32, life: 0.45 });
+        fx(game, { type: 'pop', x: e.x, y: e.y - 44 * (e.scale || 1), life: 0.55, scale: e.scale || 1 });
       }
       if (game && game.stats) {
         game.stats.kills = (game.stats.kills || 0) + 1;

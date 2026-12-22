@@ -217,7 +217,29 @@
     }
   };
 
+  var softCache = {};
+  /** Cached round blob that fades to nothing at its rim ('r,g,b'). Much cheaper than a gradient per draw. */
+  function softBlob(rgb) {
+    if (softCache[rgb]) return softCache[rgb];
+    var cv = makeCanvas(64, 64);
+    if (!cv) return null;
+    var g = cv.getContext('2d'), gr = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+    gr.addColorStop(0, 'rgba(' + rgb + ',1)'); gr.addColorStop(0.45, 'rgba(' + rgb + ',0.62)'); gr.addColorStop(1, 'rgba(' + rgb + ',0)');
+    g.fillStyle = gr; g.fillRect(0, 0, 64, 64);
+    return (softCache[rgb] = cv);
+  }
+  /** Draws a soft blob centred at x,y with radii rx,ry and opacity a. */
+  function soft(ctx, rgb, x, y, rx, ry, a) {
+    var b = a > 0.004 ? softBlob(rgb) : null;
+    if (!b) return;
+    var ga = ctx.globalAlpha;
+    ctx.globalAlpha = ga * clamp(a, 0, 1);
+    ctx.drawImage(b, x - rx, y - ry, rx * 2, ry * 2);
+    ctx.globalAlpha = ga;
+  }
+
   function shadow(ctx, x, y, rx, ry, a) {
+    if (softBlob('18,38,14')) { soft(ctx, '18,38,14', x, y, Math.max(1, rx) * 1.35, Math.max(1, ry) * 1.5, 0.62 * a); return; }
     ctx.save();
     ctx.globalAlpha *= a;
     ctx.fillStyle = 'rgba(20,40,15,0.38)';
@@ -299,6 +321,7 @@
     rulesOf: rulesOf,
     setting: setting,
     shadow: shadow,
+    soft: soft,
     shovelTarget: shovelTarget,
     star4: star4,
     tileDenied: tileDenied

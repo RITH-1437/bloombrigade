@@ -481,6 +481,7 @@
       this.defenders.push(d);
       this.stats.planted++;
       this.stats.plantedTypes[defId] = (this.stats.plantedTypes[defId] || 0) + 1;
+      this.addFx({ type: 'plant', x: d.x, y: d.y, t: -0.14, life: 0.5 });
       this.emit('plant', { def: d, row: row, col: col, id: defId });
       return true;
     }

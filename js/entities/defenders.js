@@ -7,7 +7,8 @@
   var PULSE_RAMP = 1.5;      // Dewbloom glow ramps up over the last 1.5s before producing
   var SHOOT_ANIM = 0.14;     // 40ms lunge + 100ms recoil settle
   var ANTIC_WINDOW = 0.05;   // ultra-fast 50ms plant wind-up
-  var REVEAL_TIME = 0.22;    // 220ms ease-out overshoot entrance
+  var REVEAL_TIME = 0.22;    // 220ms REVEAL action state
+  var DROP_TIME = 0.42;      // drawing only: drop in, squash on landing, settle (never delays an action)
   var HIT_JITTER_TIME = 0.08;// 80ms micro knockback jitter
   var FIRST_SHOT_DELAY = 0.5; // a freshly planted shooter fires this soon after spotting a target
 
@@ -130,6 +131,7 @@
         d.actionState = 'REVEAL';
         d.untargetable = false;
         d.revealT = REVEAL_TIME;
+        d.dropT = DROP_TIME;
         d.phaseInT = 0.35;
         d.phaseT = def.phaseInterval || 11.0;
         if (game && game.addFx) game.addFx({ type: 'dust', x: d.x, y: d.y - 10, life: 0.35 });
@@ -214,7 +216,7 @@
         state: 'IDLE',
         actionState: 'REVEAL',
         animT: rand(game) * 2, flash: 0, shootAnim: 0, pulse: 0,
-        revealT: REVEAL_TIME, anticT: 0, hitJitterT: 0, genBounceT: 0,
+        revealT: REVEAL_TIME, dropT: DROP_TIME, anticT: 0, hitJitterT: 0, genBounceT: 0,
         fuse: 0, stage: 0, dead: false,
         // internal timers
         fireT: FIRST_SHOT_DELAY, burstLeft: 0, burstT: 0,
@@ -234,6 +236,7 @@
       if (d.flash > 0) d.flash = Math.max(0, d.flash - dt);
       if (d.shootAnim > 0) d.shootAnim = Math.max(0, d.shootAnim - dt);
       if (d.revealT > 0) d.revealT = Math.max(0, d.revealT - dt);
+      if (d.dropT > 0) d.dropT = Math.max(0, d.dropT - dt);
       if (d.hitJitterT > 0) d.hitJitterT = Math.max(0, d.hitJitterT - dt);
       if (d.state === 'DYING') { d.actionState = 'DIE'; return; }
 

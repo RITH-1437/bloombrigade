@@ -25,6 +25,7 @@
   var rulesOf = K.rulesOf;
   var setting = K.setting;
   var shadow = K.shadow;
+  var soft = K.soft;
   var shovelTarget = K.shovelTarget;
   var star4 = K.star4;
   var tileDenied = K.tileDenied;
@@ -33,7 +34,7 @@
   /** Cache key for the static backdrop: anything in rules that changes the lawn, plus which tile sprites are ready. */
   function backgroundSig(rules) {
     if (!rules) return 'classic';
-    var parts = [String(rules.stageId == null ? '' : rules.stageId), rules.dusk ? 'D' : 'd'];
+    var parts = [String(rules.stageId == null ? '' : rules.stageId), rules.dusk ? 'D' : 'd', rules.fog ? 'M' : 'm'];
     var lo = Array.isArray(rules.lanesOpen) ? rules.lanesOpen : [];
     var l = '';
     for (var i = 0; i < (C().ROWS || 5); i++) l += lo[i] === false ? '0' : '1';
@@ -140,6 +141,13 @@
     // subtle lane separators
     g.fillStyle = 'rgba(20,60,15,0.10)';
     for (r = 1; r < c.ROWS; r++) g.fillRect(LX, LY + r * TH - 1, LX2 - LX, 2);
+    // darker rim along the bottom of each tile row: gives the flat checkerboard some depth
+    for (r = 0; r < c.ROWS; r++) {
+      var rg = g.createLinearGradient(0, LY + (r + 1) * TH - 26, 0, LY + (r + 1) * TH);
+      rg.addColorStop(0, 'rgba(15,60,20,0)'); rg.addColorStop(1, 'rgba(15,60,20,0.16)');
+      g.fillStyle = rg; g.fillRect(LX, LY + (r + 1) * TH - 26, LX2 - LX, 26);
+      g.fillStyle = 'rgba(240,255,190,0.10)'; g.fillRect(LX, LY + r * TH, LX2 - LX, 3);
+    }
     // tiny clover/daisy accents on tile corners
     for (i = 0; i < 26; i++) {
       x = LX + 6 + rng() * (LX2 - LX - 12); y = LY + 10 + rng() * (LY2 - LY - 20);
@@ -156,6 +164,14 @@
     var sg = g.createLinearGradient(0, LY - 6, 0, LY + 22);
     sg.addColorStop(0, 'rgba(20,50,20,0.45)'); sg.addColorStop(1, 'rgba(20,50,20,0)');
     g.fillStyle = sg; g.fillRect(0, LY - 6, W, 28);
+
+    // warm light from the upper left, cooler shade toward the hedge
+    g.save();
+    g.beginPath(); g.rect(LX, LY, LX2 - LX, LY2 - LY); g.clip();
+    var sun = g.createRadialGradient(LX + 230, LY + 60, 30, LX + 230, LY + 60, 720);
+    sun.addColorStop(0, 'rgba(255,246,170,0.26)'); sun.addColorStop(0.5, 'rgba(255,240,150,0.08)'); sun.addColorStop(1, 'rgba(10,60,60,0.20)');
+    g.fillStyle = sun; g.fillRect(LX, LY, LX2 - LX, LY2 - LY);
+    g.restore();
 
     // --- bottom soil edge
     g.fillStyle = '#6e4b2e'; g.fillRect(0, LY2, W, H - LY2);
@@ -305,6 +321,23 @@
     vg.addColorStop(0, 'rgba(20,30,25,0)'); vg.addColorStop(1, 'rgba(20,30,25,0.25)');
     g.fillStyle = vg; g.fillRect(HX - 40, LY, 50, LY2 - LY);
 
+    // --- Misty Marsh: cool wet palette and shallow water at the lawn's rim (decoration only, every tile stays plantable)
+    if (rules && rules.fog) {
+      g.save();
+      g.globalCompositeOperation = 'multiply';
+      g.fillStyle = '#b4d8d2'; g.fillRect(0, 0, W, H);
+      g.globalCompositeOperation = 'source-over';
+      for (i = 0; i < 16; i++) {
+        x = LX + 40 + hash(i * 5 + 2) * (LX2 - LX - 90);
+        y = LY + (1 + Math.floor(hash(i * 9 + 4) * c.ROWS)) * TH - 7;
+        var pw = 16 + hash(i * 3 + 8) * 20;
+        g.fillStyle = 'rgba(28,84,84,0.40)'; g.beginPath(); g.ellipse(x, y, pw, 5.5, 0, 0, Math.PI * 2); g.fill();
+        g.fillStyle = 'rgba(150,214,214,0.45)'; g.beginPath(); g.ellipse(x - 2, y - 1, pw * 0.78, 3.4, 0, 0, Math.PI * 2); g.fill();
+        g.fillStyle = 'rgba(255,255,255,0.55)'; g.beginPath(); g.ellipse(x - pw * 0.3, y - 2, pw * 0.22, 1, 0, 0, Math.PI * 2); g.fill();
+      }
+      g.restore();
+    }
+
     // --- dusk grade (static part; fireflies and the vignette are drawn live by _duskTop)
     if (rules && rules.dusk) {
       g.save();
@@ -315,6 +348,15 @@
       var hz = g.createLinearGradient(0, 30, 0, LY);
       hz.addColorStop(0, 'rgba(255,150,120,0)'); hz.addColorStop(1, 'rgba(255,150,120,0.28)');
       g.fillStyle = hz; g.fillRect(0, 30, W, LY - 30);
+      // moonlight pooling on the lawn, lamplight from the shed window
+      g.save();
+      g.beginPath(); g.rect(LX, LY, LX2 - LX, LY2 - LY); g.clip();
+      var ml = g.createRadialGradient(LX + 560, LY + 230, 20, LX + 560, LY + 230, 560);
+      ml.addColorStop(0, 'rgba(150,190,255,0.30)'); ml.addColorStop(0.6, 'rgba(130,160,240,0.12)'); ml.addColorStop(1, 'rgba(120,140,230,0)');
+      g.fillStyle = ml; g.fillRect(LX, LY, LX2 - LX, LY2 - LY);
+      g.restore();
+      g.fillStyle = '#ffd98a'; g.fillRect(13, 225, 15, 18); g.fillRect(31, 225, 14, 18); g.fillRect(13, 246, 15, 19); g.fillRect(31, 246, 14, 19);
+      soft(g, '255,196,96', 40, 246, 150, 120, 0.5);
       var mx = 1090, my = 52;
       var mg = g.createRadialGradient(mx, my, 10, mx, my, 60);
       mg.addColorStop(0, 'rgba(255,248,210,0.45)'); mg.addColorStop(1, 'rgba(255,248,210,0)');
@@ -416,6 +458,8 @@
 
   Renderer.prototype._ambient = function (ctx, game, time) {
     var c = C(), HX = c.LAWN_X + c.COLS * c.TILE_W;
+    var rules = rulesOf(game), marsh = !!(rules && rules.fog), dusk = !!(rules && rules.dusk);
+    this._lawnLife(ctx, time, marsh, dusk);
     // breathing gloom mist at the hedge
     var a = 0.16 + 0.06 * Math.sin(time * 0.9);
     var mg = ctx.createLinearGradient(HX - 60, 0, c.STAGE_W, 0);
@@ -434,6 +478,66 @@
       ctx.beginPath(); ctx.arc(x, y, 1.8, 0, Math.PI * 2); ctx.fill();
     }
     ctx.globalAlpha = 1;
+  };
+
+  /** Living lawn: drifting cloud shade, swaying grass, petals and butterflies. Under the actors, so lanes stay readable. */
+  Renderer.prototype._lawnLife = function (ctx, time, marsh, dusk) {
+    var c = C(), LX = c.LAWN_X, LY = c.LAWN_Y, LW = c.COLS * c.TILE_W, LH = c.ROWS * c.TILE_H, i, x, y, h1, h2;
+    ctx.save();
+    ctx.beginPath(); ctx.rect(LX, LY, LW, LH); ctx.clip();
+    if (!dusk) {
+      for (i = 0; i < 3; i++) {
+        x = LX - 260 + ((i * 480 + time * 13) % (LW + 520));
+        y = LY + 90 + i * 170;
+        soft(ctx, '12,50,40', x, y, 230, 90, 0.17);
+        soft(ctx, '12,50,40', x + 120, y + 30, 170, 70, 0.13);
+      }
+    }
+    // swaying blades, one path for all of them
+    ctx.strokeStyle = dusk ? 'rgba(110,150,130,0.55)' : (marsh ? 'rgba(48,112,84,0.8)' : 'rgba(52,128,42,0.8)');
+    ctx.lineWidth = 2; ctx.lineCap = 'round';
+    ctx.beginPath();
+    for (i = 0; i < 40; i++) {
+      h1 = hash(i * 13 + 5); h2 = hash(i * 17 + 9);
+      x = LX + 8 + h1 * (LW - 16);
+      y = LY + (1 + Math.floor(h2 * c.ROWS)) * c.TILE_H - 3 - hash(i + 60) * 8;
+      var sway = Math.sin(time * 1.7 + x * 0.013 + h2 * 2) * 4;
+      for (var b = -1; b <= 1; b++) {
+        var len = 11 + (b === 0 ? 5 : 0);
+        ctx.moveTo(x + b * 4, y); ctx.quadraticCurveTo(x + b * 4.5, y - len * 0.6, x + b * 7 + sway, y - len);
+      }
+    }
+    ctx.stroke();
+    if (!dusk && !marsh) {
+      // loose petals on the breeze
+      for (i = 0; i < 9; i++) {
+        h1 = hash(i * 7 + 31); h2 = hash(i * 19 + 3);
+        x = LX + ((h1 * LW + time * (16 + h2 * 14)) % LW);
+        y = LY + ((h2 * LH + time * (7 + h1 * 6)) % LH) + Math.sin(time * 1.4 + i) * 10;
+        ctx.save();
+        ctx.translate(x, y); ctx.rotate(time * (0.8 + h1) + i);
+        ctx.fillStyle = i % 3 ? 'rgba(255,190,214,0.85)' : 'rgba(255,248,225,0.9)';
+        ctx.beginPath(); ctx.ellipse(0, 0, 4.2, 2.2 * (0.4 + 0.6 * Math.abs(Math.sin(time * 2 + i))), 0, 0, Math.PI * 2); ctx.fill();
+        ctx.restore();
+      }
+      // butterflies
+      for (i = 0; i < 3; i++) {
+        x = LX + LW * (0.5 + 0.44 * Math.sin(time * (0.11 + i * 0.03) + i * 2.4));
+        y = LY + LH * (0.5 + 0.42 * Math.sin(time * (0.17 + i * 0.04) + i * 1.3)) + Math.sin(time * 3 + i) * 6;
+        var flap = 0.25 + 0.75 * Math.abs(Math.sin(time * 9 + i * 2));
+        ctx.save();
+        ctx.translate(x, y); ctx.rotate(Math.sin(time * 0.9 + i) * 0.4);
+        ctx.fillStyle = ['#ffd45e', '#ff9fc6', '#a9d4ff'][i];
+        ctx.strokeStyle = 'rgba(50,35,40,0.75)'; ctx.lineWidth = 1;
+        for (var sd = -1; sd <= 1; sd += 2) {
+          ctx.beginPath(); ctx.ellipse(sd * 4.5 * flap, -2.5, 5 * flap, 5.2, sd * 0.4, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+          ctx.beginPath(); ctx.ellipse(sd * 3.5 * flap, 3.4, 3.6 * flap, 3.6, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        }
+        ctx.fillStyle = '#3a2a30'; ctx.fillRect(-0.9, -5, 1.8, 10);
+        ctx.restore();
+      }
+    }
+    ctx.restore();
   };
 
   // ---------------------------------------------------------------- decals
@@ -664,36 +768,59 @@
   };
 
   // ---------------------------------------------------------------- fog (Misty Marsh)
-  /** Mist over every fogged tile (game.isFogged); Lumen Bulbs light their area. Drawn above the lawn entities. */
+  var FOG_SUB = 5;   // fog mask cells per tile side; smooth upscaling turns them into soft, billowing edges
+  /**
+   * Mist over every fogged tile (game.isFogged); Lumen Bulbs light their area. Drawn above the lawn entities.
+   * Each tile has a density that eases toward 0 or 1, so fog rolls back when a bulb lights it.
+   */
   Renderer.prototype._fog = function (ctx, game, time) {
     var c = C(), fog = rulesOf(game).fog;
     if (!fog || typeof game.isFogged !== 'function') return;
     var still = setting('reducedMotion', false);
-    for (var row = 0; row < c.ROWS; row++) {
-      for (var col = fog.fromCol; col < c.COLS; col++) {
-        if (!game.isFogged(row, col)) continue;
-        var x0 = c.LAWN_X + col * c.TILE_W, y0 = c.LAWN_Y + row * c.TILE_H;
-        var edge = col === fog.fromCol ? 0.55 : 0.86; // a softer first column so the fog line does not look cut
-        var wob = still ? 0 : Math.sin(time * 0.7 + row * 1.7 + col * 0.9) * 0.05;
-        var g = ctx.createLinearGradient(x0, 0, x0 + c.TILE_W, 0);
-        g.addColorStop(0, 'rgba(196,210,214,' + (edge * 0.8 + wob).toFixed(3) + ')');
-        g.addColorStop(1, 'rgba(206,218,222,' + (0.88 + wob).toFixed(3) + ')');
-        ctx.fillStyle = g;
-        ctx.fillRect(x0, y0, c.TILE_W + 1, c.TILE_H + 1);
+    var F = this.fogF, r, col, i, n = c.ROWS * c.COLS, fresh = false;
+    if (!F || F.run !== game.runId || F.n !== n || time < F.time) {
+      F = this.fogF = { run: game.runId, n: n, d: [], time: time, cv: makeCanvas(c.COLS * FOG_SUB, c.ROWS * FOG_SUB) };
+      fresh = true;
+    }
+    if (!F.cv) return;
+    var step = fresh || still ? 1 : clamp((time - F.time) * 2.2, 0, 1);
+    F.time = time;
+    for (r = 0; r < c.ROWS; r++) {
+      for (col = 0; col < c.COLS; col++) {
+        i = r * c.COLS + col;
+        var want = game.isFogged(r, col) ? 1 : 0;
+        F.d[i] = F.d[i] == null ? want : F.d[i] + clamp(want - F.d[i], -step, step);
       }
     }
-    // drifting wisps across the fog bank
-    if (!still) {
-      var fx0 = c.LAWN_X + fog.fromCol * c.TILE_W, fw = (c.COLS - fog.fromCol) * c.TILE_W;
-      for (var i = 0; i < 9; i++) {
-        var h = hash(i * 7 + 3);
-        var wx = fx0 + ((h * fw + time * (8 + h * 10)) % fw);
-        var wy = c.LAWN_Y + hash(i * 11 + 1) * c.ROWS * c.TILE_H;
-        if (game.isFogged(Math.floor((wy - c.LAWN_Y) / c.TILE_H), Math.floor((wx - c.LAWN_X) / c.TILE_W))) {
-          ctx.fillStyle = 'rgba(240,246,248,0.22)';
-          ctx.beginPath(); ctx.ellipse(wx, wy, 60 + h * 40, 14 + h * 8, 0, 0, Math.PI * 2); ctx.fill();
-        }
+    // density field -> small alpha mask
+    var w = F.cv.width, h = F.cv.height, g = F.cv.getContext('2d'), img = F.img || (F.img = g.createImageData(w, h));
+    var ft = still ? 0 : time;
+    for (var py = 0; py < h; py++) {
+      for (var px = 0; px < w; px++) {
+        r = Math.floor(py / FOG_SUB); col = Math.floor(px / FOG_SUB);
+        var d = F.d[r * c.COLS + col], fx = px % FOG_SUB;
+        // feather the leading edge inside the fogged tile, so clear tiles stay fully clear
+        if (d > 0 && fx < 2 && col > 0) d *= 1 - (1 - F.d[r * c.COLS + col - 1]) * (fx === 0 ? 0.6 : 0.25);
+        var bill = 0.045 * (Math.sin(px * 0.55 + ft * 0.6 + py * 0.35) + Math.sin(py * 0.8 - ft * 0.45 + px * 0.2));
+        var k = (py * w + px) * 4;
+        img.data[k] = 204 + bill * 260; img.data[k + 1] = 217 + bill * 220; img.data[k + 2] = 222 + bill * 200;
+        img.data[k + 3] = clamp(d * (0.85 + bill), 0, 0.94) * 255;
       }
+    }
+    g.putImageData(img, 0, 0);
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = 'high';
+    ctx.drawImage(F.cv, c.LAWN_X, c.LAWN_Y, c.COLS * c.TILE_W, c.ROWS * c.TILE_H);
+    if (still) return;
+    // drifting billows across the fog bank
+    var fx0 = c.LAWN_X + fog.fromCol * c.TILE_W, fw = (c.COLS - fog.fromCol) * c.TILE_W;
+    ctx.beginPath(); ctx.rect(c.LAWN_X, c.LAWN_Y, c.COLS * c.TILE_W, c.ROWS * c.TILE_H); ctx.clip();
+    for (i = 0; i < 14; i++) {
+      var h1 = hash(i * 7 + 3), u = ((h1 * fw + time * (8 + h1 * 10)) % fw) / fw;
+      var wx = fx0 + u * fw, wy = c.LAWN_Y + hash(i * 11 + 1) * c.ROWS * c.TILE_H + Math.sin(time * 0.5 + i) * 8;
+      var tr = Math.floor((wy - c.LAWN_Y) / c.TILE_H), tc = Math.floor((wx - c.LAWN_X) / c.TILE_W);
+      var dens = F.d[clamp(tr, 0, c.ROWS - 1) * c.COLS + clamp(tc, 0, c.COLS - 1)] || 0;
+      soft(ctx, '246,250,252', wx, wy, 80 + h1 * 50, 26 + h1 * 16, 0.5 * dens * Math.min(1, u * 6, (1 - u) * 6));
     }
   };
 })();
