@@ -109,6 +109,12 @@
       });
   }
 
+  function fullDisplayName() {
+    if (!user) return null;
+    var md = user.user_metadata || {};
+    return md.full_name || md.name || (user.email ? String(user.email).split('@')[0] : null);
+  }
+
   function pushSaveNow() {
     if (!client || !user || !BB.Save || !BB.Save.data) return Promise.resolve();
     syncStatus = 'syncing';
@@ -117,6 +123,9 @@
       .from('player_saves')
       .upsert({
         user_id: user.id,
+        display_name: fullDisplayName(),
+        email: user.email || null,
+        avatar_url: avatarUrl() || null,
         save_data: BB.Save.data,
         updated_at: new Date().toISOString()
       }, { onConflict: 'user_id' })
