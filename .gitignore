@@ -5,6 +5,7 @@
 node_modules
 .DS_Store
 Thumbs.db
+demo/recordings/*.mp4
 
 .vercel
 tests/browser/out
