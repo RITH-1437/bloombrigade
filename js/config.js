@@ -36,10 +36,10 @@
     START_DEW: 50,
     DEW_VALUE: 25,
     SKY_DEW_VALUE: 10,      // small sky trickle (+10) so Dewblooms (+25) are essential
-    SKY_DEW_FIRST: 5.0,     // first sky water drop at t=5s
-    SKY_DEW_INTERVAL: 5.0,  // nominal sky drop cadence (seconds)
-    SKY_DEW_MIN: 5.0,       // minimum seconds between sky drops
-    SKY_DEW_MAX: 5.0,       // maximum seconds between sky drops
+    SKY_DEW_FIRST: 4.0,     // first sky water drop at t=4s
+    SKY_DEW_INTERVAL: 4.0,  // nominal sky drop cadence (seconds)
+    SKY_DEW_MIN: 4.0,       // minimum seconds between sky drops
+    SKY_DEW_MAX: 4.0,       // maximum seconds between sky drops
     SKY_DEW_MAX_ACTIVE: 6,  // cap uncollected sky drops so long waves cannot flood the lawn
     SKY_DEW_FALL_SPEED: 70, // px/s
     PICKUP_TTL: 9,          // seconds a landed pickup stays before vanishing (fades over last 2s)
