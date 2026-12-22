@@ -277,6 +277,8 @@
                   '</div>' +
                   '<div class="tip">Click or hover dew drops to collect. Five house guards hold the five lanes: the first ' +
                     'breach there spends that lane\u2019s guard, and a second breach in the same lane ends the run.</div>' +
+                  '<div class="tip"><b>Weather</b> rolls in from Stage 2: rain brings dew, sun speeds up shooters, wind slows Gloomlings, storms strike them, ' +
+                    'and the Gloom Tide makes them rush but pays dew for every pop.</div>' +
                   (BB.PROG ? '<div class="tip tip-coins">' + coinIco('sm') + '<span><b>Dew</b> is only for planting during a match. <b>Coins</b> come from ' +
                     'stages, bosses, tasks and the Coin Garden, and buy upgrades that last.</span></div>' : '') +
                 '</div>' +

@@ -263,6 +263,7 @@
 
       var slowed = e.slowT > 0;
       var moveMult = slowed ? (e.slowMult != null ? e.slowMult : C.SLOW_MOVE_MULT) : 1;
+      if (game && game.weatherStat) moveMult *= game.weatherStat('walkMult', 1);
       var biteMult = slowed ? (e.slowAttackMult != null ? e.slowAttackMult : C.SLOW_ATTACK_MULT) : 1;
 
       if (e.state === 'LEAPING') {
@@ -417,6 +418,7 @@
       emit(game, 'enemyDie', { enemy: e, source: source || 'unknown' });
       if (game && typeof game.dropSeedFor === 'function') game.dropSeedFor(e);
       if (game && typeof game.chargeSuper === 'function') game.chargeSuper();
+      if (game && typeof game.weatherPop === 'function') game.weatherPop(e);
       split(e, game, source);
       if (e.boss) emit(game, 'bossDefeated', { enemy: e, type: e.type, source: source || 'unknown' });
     }

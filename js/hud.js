@@ -417,6 +417,10 @@
       if (p === 3) self._toast('The Monarch is enraged!', 'boss');
       else if (p === 2) self._toast('The Monarch starts to slam!', 'boss');
     });
+    on('weatherWarn', function (d) {
+      var w = cfg().WEATHER.TYPES[d.id];
+      self._toast(w.name + ' is coming! ' + w.desc, w.bad ? 'boss' : 'good');
+    });
     on('superReady', function () { self._toast('Super Bloom is ready! Tap it, then tap a sprout', 'good'); });
     on('bossDefeated', function () { self._toast('Boss defeated!', 'good'); });
     on('guardLost', function (d) {
@@ -539,6 +543,7 @@
       this._drawSuper(ctx, game, t);
       this._drawButtons(ctx, game);
       this._drawWave(ctx, game, t);
+      this._drawWeather(ctx, game, t);
       this._drawDenyTile(ctx, game, t);
       this._drawBoss(ctx, game, t);
       this._drawBanner(ctx, game, t);
@@ -1204,6 +1209,50 @@
     }
     var hx = clamp(B.x + prog * B.w, B.x + 10, B.x + B.w - 10);
     drawGloomHead(ctx, hx, B.y + B.h / 2 - 1 + Math.sin(t * 5) * 1.5, 13);
+    ctx.restore();
+  };
+
+  // Small weather glyphs, about 20px across, centred on 0,0.
+  function drawWeatherIcon(ctx, id, t) {
+    var i, a;
+    ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    function cloud(col) {
+      ctx.fillStyle = col;
+      ctx.beginPath(); ctx.arc(-5, -1, 5, 0, Math.PI * 2); ctx.arc(1, -4, 6.5, 0, Math.PI * 2); ctx.arc(7, -1, 4.5, 0, Math.PI * 2); ctx.fill();
+      ctx.fillRect(-6, -1, 13, 5);
+    }
+    if (id === 'sun') {
+      ctx.strokeStyle = '#ffe36a'; ctx.lineWidth = 2.4; ctx.beginPath();
+      for (i = 0; i < 8; i++) { a = i / 8 * Math.PI * 2 + t * 0.6; ctx.moveTo(Math.cos(a) * 8, Math.sin(a) * 8); ctx.lineTo(Math.cos(a) * 11, Math.sin(a) * 11); }
+      ctx.stroke(); ctx.fillStyle = '#ffd23a'; ctx.beginPath(); ctx.arc(0, 0, 5.8, 0, Math.PI * 2); ctx.fill();
+    } else if (id === 'wind' || id === 'gloom') {
+      ctx.strokeStyle = id === 'wind' ? '#dff6ff' : '#e2b8ff'; ctx.lineWidth = 2.6;
+      ctx.beginPath();
+      ctx.moveTo(-10, -4); ctx.lineTo(4, -4); ctx.arc(4, -7, 3, Math.PI / 2, -Math.PI, true);
+      ctx.moveTo(-10, 1); ctx.lineTo(9, 1); ctx.moveTo(-7, 6); ctx.lineTo(4, 6);
+      ctx.stroke();
+    } else {
+      cloud(id === 'storm' ? '#b9b4d6' : '#e8f6ff');
+      if (id === 'storm') { ctx.fillStyle = '#ffe04a'; ctx.beginPath(); ctx.moveTo(2, 3); ctx.lineTo(-4, 10); ctx.lineTo(0, 10); ctx.lineTo(-2, 15); ctx.lineTo(6, 7); ctx.lineTo(2, 7); ctx.closePath(); ctx.fill(); }
+      else { ctx.strokeStyle = '#6fd0ff'; ctx.lineWidth = 2.2; ctx.beginPath(); for (i = -1; i < 2; i++) { ctx.moveTo(i * 5 + 1, 7); ctx.lineTo(i * 5 - 1, 12); } ctx.stroke(); }
+    }
+  }
+
+  /** Weather tag hanging under the wave panel: icon, name and a bar for the time left. */
+  Hud.prototype._drawWeather = function (ctx, game, t) {
+    var w = game.weather, W = cfg().WEATHER, d = w && w.id && W ? W.TYPES[w.id] : null;
+    if (!d || game.state === 'WON' || game.state === 'LOST') return;
+    var on = w.state === 'ON', x = L.wave.x + 100, y = L.wave.y + L.wave.h - 3, bw = 188, bh = 30;
+    ctx.save();
+    if (!on) ctx.globalAlpha = 0.65 + 0.35 * Math.sin(t * 9);
+    ctx.fillStyle = 'rgba(0,0,0,0.3)'; rr(ctx, x + 1, y + 3, bw, bh, 11); ctx.fill();
+    ctx.fillStyle = d.bad ? '#5c2f7d' : '#2f6d8f'; rr(ctx, x, y, bw, bh, 11); ctx.fill();
+    ctx.lineWidth = 3; ctx.strokeStyle = '#4a2810'; ctx.stroke();
+    ctx.save(); ctx.translate(x + 21, y + 13); ctx.scale(0.9, 0.9); drawWeatherIcon(ctx, w.id, t); ctx.restore();
+    ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; ctx.font = '900 14px ' + FONT;
+    strokeText(ctx, on ? d.name : d.name + '...', x + 40, y + 12, '#ffffff', '#24140a', 3);
+    ctx.fillStyle = 'rgba(0,0,0,0.35)'; rr(ctx, x + 40, y + 21, bw - 54, 4, 2); ctx.fill();
+    if (on) { ctx.fillStyle = d.bad ? '#e2b8ff' : '#c6f3ff'; rr(ctx, x + 40, y + 21, Math.max(2, (bw - 54) * clamp(w.t / W.TIME, 0, 1)), 4, 2); ctx.fill(); }
     ctx.restore();
   };
 

@@ -774,6 +774,68 @@
     ctx.restore();
   };
 
+  // ---------------------------------------------------------------- weather
+  /** Active weather over the lawn. Fades in and out; reduced motion keeps only the tint. Kept light so lanes stay readable. */
+  Renderer.prototype._weather = function (ctx, game, time) {
+    var c = C(), w = game.weather, W = c.WEATHER, LX = c.LAWN_X, LY = c.LAWN_Y, i, x, y, h1, h2;
+    var RW = c.STAGE_W, LH = c.ROWS * c.TILE_H, H = LY + LH;
+    var k = clamp(Math.min(W.TIME - w.t, w.t) / 1.2, 0, 1), still = setting('reducedMotion', false);
+    ctx.beginPath(); ctx.rect(0, LY - 8, RW, LH + 8); ctx.clip();
+    var tint = { rain: '60,110,150,0.13', sun: '255,214,90,0.13', wind: '225,245,255,0.07', storm: '26,24,62,0.30', gloom: '96,30,140,0.20' }[w.id].split(',');
+    ctx.fillStyle = 'rgba(' + tint.slice(0, 3).join(',') + ',' + (tint[3] * k).toFixed(3) + ')';
+    ctx.fillRect(0, LY - 8, RW, LH + 8);
+    if (still) return;
+    ctx.globalAlpha = k;
+    ctx.lineCap = 'round';
+    if (w.id === 'rain' || w.id === 'storm') {
+      ctx.strokeStyle = w.id === 'rain' ? 'rgba(190,232,255,0.6)' : 'rgba(190,200,240,0.5)'; ctx.lineWidth = 2;
+      ctx.beginPath();
+      for (i = 0; i < 90; i++) {
+        h1 = hash(i * 3 + 1); h2 = hash(i * 5 + 2);
+        y = LY - 30 + ((h2 * (LH + 60) + time * (620 + h1 * 260)) % (LH + 60));
+        x = ((h1 * (RW + 160) - (y - LY) * 0.18 + RW) % RW);
+        ctx.moveTo(x, y); ctx.lineTo(x - 4, y + 20);
+      }
+      ctx.stroke();
+      ctx.strokeStyle = 'rgba(220,244,255,0.55)'; ctx.lineWidth = 1.5; // splashes
+      for (i = 0; i < 22; i++) {
+        var cyc = time * 1.9 + hash(i + 40), n = Math.floor(cyc), f = cyc - n;
+        ctx.globalAlpha = k * (1 - f);
+        ctx.beginPath(); ctx.ellipse(LX + hash(i * 31 + n * 7) * c.COLS * c.TILE_W, LY + hash(i * 17 + n * 13) * LH, 3 + f * 10, 1 + f * 3.5, 0, 0, Math.PI * 2); ctx.stroke();
+      }
+    } else if (w.id === 'sun') {
+      for (i = 0; i < 5; i++) { // light shafts from the upper left
+        x = 120 + i * 230 + Math.sin(time * 0.4 + i) * 30;
+        ctx.globalAlpha = k * (0.6 + 0.4 * Math.sin(time * 0.9 + i * 1.8));
+        var g = ctx.createLinearGradient(0, LY, 0, H);
+        g.addColorStop(0, 'rgba(255,240,160,0.34)'); g.addColorStop(1, 'rgba(255,240,160,0)');
+        ctx.fillStyle = g;
+        ctx.beginPath(); ctx.moveTo(x, LY - 8); ctx.lineTo(x + 70, LY - 8); ctx.lineTo(x + 330, H); ctx.lineTo(x + 170, H); ctx.closePath(); ctx.fill();
+      }
+      ctx.fillStyle = '#fff3a8';
+      for (i = 0; i < 16; i++) {
+        ctx.globalAlpha = k * (0.4 + 0.4 * Math.sin(time * 2.4 + i * 1.7));
+        star4(ctx, LX + hash(i + 11) * 900, LY + (1 - ((hash(i + 3) + time * 0.04) % 1)) * LH, 5);
+      }
+    } else {
+      // wind blows right (against the Gloomlings); the Gloom Tide flows left with them
+      var wind = w.id === 'wind', dir = wind ? 1 : -1;
+      ctx.strokeStyle = wind ? 'rgba(255,255,255,0.55)' : 'rgba(206,150,255,0.5)'; ctx.lineWidth = 3;
+      for (i = 0; i < 13; i++) {
+        h1 = hash(i * 7 + 5); h2 = hash(i * 11 + 9);
+        var u = (h1 + time * (0.32 + h2 * 0.25)) % 1;
+        x = dir > 0 ? u * (RW + 300) - 150 : RW + 150 - u * (RW + 300);
+        y = LY + 20 + h2 * (LH - 40);
+        ctx.globalAlpha = k * Math.sin(u * Math.PI);
+        ctx.beginPath(); ctx.moveTo(x - 80 * dir, y); ctx.bezierCurveTo(x - 40 * dir, y - 12, x, y + 12, x + 50 * dir, y - 2); ctx.stroke();
+        if (wind) {
+          ctx.save(); ctx.translate(x + 70, y + Math.sin(time * 5 + i) * 12); ctx.rotate(time * 5 + i);
+          ctx.fillStyle = i % 2 ? '#a6dc6a' : '#e8c25a'; ctx.beginPath(); ctx.ellipse(0, 0, 7, 3, 0, 0, Math.PI * 2); ctx.fill(); ctx.restore();
+        } else soft(ctx, '120,50,170', x, y, 110, 34, 0.45);
+      }
+    }
+  };
+
   // ---------------------------------------------------------------- fog (Misty Marsh)
   var FOG_SUB = 5;   // fog mask cells per tile side; smooth upscaling turns them into soft, billowing edges
   /**

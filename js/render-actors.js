@@ -792,6 +792,18 @@
         }
         break;
       }
+      case 'bolt': { // lightning from the top of the lawn to a Gloomling
+        var top = C().LAWN_Y - 8, bp;
+        soft(ctx, '225,225,255', x, y - 40, 110, 110, 0.9 * (1 - t));
+        ctx.lineJoin = 'round'; ctx.globalAlpha = (1 - t) * (t > 0.25 && t < 0.4 ? 0.4 : 1);
+        for (bp = 0; bp < 2; bp++) {
+          ctx.strokeStyle = bp ? '#ffffff' : 'rgba(150,160,255,0.7)'; ctx.lineWidth = bp ? 4 : 12;
+          ctx.beginPath(); ctx.moveTo(x + 30, top);
+          for (i = 1; i < 7; i++) ctx.lineTo(x + 30 * (1 - i / 7) + (hash(seed + i) - 0.5) * 46, top + (y - 40 - top) * i / 7);
+          ctx.lineTo(x, y - 40); ctx.stroke();
+        }
+        break;
+      }
       case 'flash': { // Lumen Bulb super: light sweeps the whole lawn
         soft(ctx, '255,246,190', x, y, 200 + 1100 * t, 200 + 800 * t, 0.9 * (1 - t));
         break;

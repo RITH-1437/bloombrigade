@@ -63,7 +63,7 @@
       }
     }
 
-    if (d.fireT > 0) d.fireT -= dt;
+    if (d.fireT > 0) d.fireT -= dt * (game.weatherStat ? game.weatherStat('fireRate', 1) : 1);
     if (target) {
       d.state = 'ATTACKING';
       d.anticT = (d.fireT > 0 && d.fireT <= ANTIC_WINDOW && d.burstLeft <= 0)

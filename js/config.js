@@ -81,6 +81,20 @@
       THORN_TIME: 5, THORN_MULT: 2                        // Bramble Mat: thorns along the whole lane, stronger ticks
     },
 
+    // Weather: rolls in during a match (every stage but the first), warns, lasts TIME seconds, then the sky clears.
+    WEATHER: {
+      FIRST_MIN: 25, FIRST_MAX: 40,   // seconds until the first one
+      GAP_MIN: 28, GAP_MAX: 45,       // clear sky between two
+      WARN: 3, TIME: 15,
+      TYPES: {
+        rain:  { name: 'Dew Rain',    desc: 'Sky dew falls much faster', skyDewRate: 2.5, weight: 3 },
+        sun:   { name: 'Golden Sun',  desc: 'Shooters fire 30% faster', fireRate: 1.3, weight: 3, notAtDusk: true },
+        wind:  { name: 'Headwind',    desc: 'Gloomlings walk at half speed', walkMult: 0.5, weight: 2 },
+        storm: { name: 'Thunderstorm', desc: 'Lightning strikes Gloomlings', boltEvery: 2.5, boltDamage: 120, weight: 2 },
+        gloom: { name: 'Gloom Tide',  desc: 'Gloomlings rush, but each pop gives 10 dew', walkMult: 1.3, popDew: 10, weight: 2, bad: true }
+      }
+    },
+
     RNG_SEED: 1437,
 
     // Card order in the HUD (also hotkeys 1..8)

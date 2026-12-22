@@ -154,6 +154,7 @@
       this._each(ctx, game.fx, function (f) { self._fx(ctx, f, time); });
       var rules = rulesOf(game);
       if (rules && rules.fog) this._safe(ctx, function () { self._fog(ctx, game, time); });
+      if (game.weather && game.weather.state === 'ON') this._safe(ctx, function () { self._weather(ctx, game, time); });
       if (rules && rules.dusk) this._safe(ctx, function () { self._duskTop(ctx, game, time); });
     } catch (err) {
       this.lastError = err;

@@ -251,6 +251,7 @@
         sproutsLost: 0, plantedTypes: {}, seeds: {}
       };
       this._planSeedDrops(seed);
+      this._resetWeather(seed);
       this.superCharge = 0;                 // Super Bloom meter: pops so far...
       this.superNeed = C.SUPER.FIRST;       // ...out of this many
       this.lostRow = -1;
@@ -508,6 +509,75 @@
       return true;
     }
 
+    /* ---- Weather (CFG.WEATHER). this.weather = { id, state: 'CLEAR'|'WARN'|'ON', t: seconds left in that state } */
+
+    _resetWeather(seed) {
+      var W = BB.CFG.WEATHER, r = this.rules || {};
+      this._wxRng = BB.util.makeRng((seed ^ 0x6a09e667) >>> 0); // its own RNG: lanes, waves and drops stay as they were
+      this._boltT = 0; this._lastWeather = null;
+      this.weather = { id: null, state: 'CLEAR', t: Infinity };
+      // The first stage and the classic level stay simple.
+      if (!W || r.mode === 'classic' || (r.mode === 'campaign' && r.number <= 1)) return;
+      this.weather.t = W.FIRST_MIN + this._wxRng() * (W.FIRST_MAX - W.FIRST_MIN);
+    }
+
+    /** A number from the active weather, or dflt when the sky is clear or this weather does not change it. */
+    weatherStat(key, dflt) {
+      var w = this.weather;
+      if (!w || w.state !== 'ON') return dflt;
+      var v = BB.CFG.WEATHER.TYPES[w.id][key];
+      return v == null ? dflt : v;
+    }
+
+    _pickWeather() {
+      var T = BB.CFG.WEATHER.TYPES, last = this._lastWeather, dusk = !!(this.rules && this.rules.dusk);
+      var ids = Object.keys(T).filter(function (id) { return id !== last && !(dusk && T[id].notAtDusk); });
+      var x = this._wxRng() * ids.reduce(function (s, id) { return s + T[id].weight; }, 0);
+      for (var i = 0; i < ids.length - 1; i++) { x -= T[ids[i]].weight; if (x < 0) break; }
+      return ids[i];
+    }
+
+    _updateWeather(dt) {
+      var W = BB.CFG.WEATHER, w = this.weather;
+      w.t -= dt;
+      if (w.t <= 0) {
+        if (w.state === 'CLEAR') {
+          w.id = this._lastWeather = this._pickWeather(); w.state = 'WARN'; w.t = W.WARN;
+          this.emit('weatherWarn', { id: w.id });
+        } else if (w.state === 'WARN') {
+          w.state = 'ON'; w.t = W.TIME; this._boltT = 1;
+          this.emit('weatherStart', { id: w.id });
+        } else {
+          var was = w.id;
+          w.id = null; w.state = 'CLEAR'; w.t = W.GAP_MIN + this._wxRng() * (W.GAP_MAX - W.GAP_MIN);
+          this.emit('weatherEnd', { id: was });
+        }
+      }
+      var every = this.weatherStat('boltEvery', 0);
+      if (every) {
+        this._boltT -= dt;
+        if (this._boltT <= 0) { this._boltT += every; this._strike(); }
+      }
+    }
+
+    /** Lightning hits one random living Gloomling that has reached the lawn. */
+    _strike() {
+      var C = BB.CFG, right = C.LAWN_X + C.COLS * C.TILE_W;
+      var list = this.enemies.filter(function (e) { return alive(e) && e.x < right; });
+      if (!list.length) return;
+      var e = list[Math.floor(this._wxRng() * list.length)];
+      this.addFx({ type: 'bolt', x: e.x, y: e.y, life: 0.45 });
+      this.emit('thunder', { enemy: e });
+      BB.Enemies.damage(e, this.weatherStat('boltDamage', 0), this, { source: 'lightning', bypassShield: true });
+    }
+
+    weatherPop(e) {
+      var dew = this.weatherStat('popDew', 0);
+      if (!dew) return;
+      this.dew += dew;
+      this.addFx({ type: 'float', x: e.x, y: e.y - 70, life: 0.9, text: '+' + dew, value: dew, color: '#8ce0ff' });
+    }
+
     /* ---- Super Bloom (CFG.SUPER) */
 
     superReady() { return this.superCharge >= this.superNeed; }
@@ -681,7 +751,7 @@
 
     _updateSkyDew(dt) {
       var C = BB.CFG;
-      this._skyT -= dt;
+      this._skyT -= dt * this.weatherStat('skyDewRate', 1);
       if (this._skyT > 0) return;
       var rng = this._skyRng, sky = (this.rules && this.rules.skyDew) || {};
       var minI = sky.min != null ? sky.min : (C.SKY_DEW_MIN != null ? C.SKY_DEW_MIN : 3.0);
@@ -1097,6 +1167,8 @@
         if (P && typeof P.update === 'function') P.update(p, dt, this);
         else p.x += (p.vx || C.PROJECTILE_SPEED) * dt;
       }
+
+      this._updateWeather(dt);
 
       // 8. sweepers, 9. pickups, 10. fx
       this._updateSweepers(dt);

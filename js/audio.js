@@ -29,7 +29,7 @@
     plant: 0.05, denied: 0.12, shovel: 0.1, explode: 0.08, leap: 0.1, sweeper: 0.15, defenderDie: 0.08,
     select: 0.04, flagWarn: 0.5, waveStart: 0.3, finalWave: 0.5, win: 1, lose: 1, pause: 0.1, resume: 0.1, start: 0.3,
     bossPhase: 0.6, bossSummon: 0.4, bossSlamWarn: 0.3, bossSlam: 0.3, bossKnockback: 0.3, bossDefeated: 1.5,
-    bossArrive: 1, superReady: 0.5, superBloom: 0.3, coin: 0.06, purchase: 0.15, unlock: 0.8
+    bossArrive: 1, weatherWarn: 1, thunder: 0.4, superReady: 0.5, superBloom: 0.3, coin: 0.06, purchase: 0.15, unlock: 0.8
   };
 
   var ctx = null;
@@ -608,6 +608,15 @@
       for (var i = 0; i < notes.length; i++) tone({ type: 'triangle', f0: notes[i], dur: 0.35, vol: 0.1, delay: 1.1 + i * 0.09 });
     },
 
+    weatherWarn: function () {
+      // a long soft gust
+      noise({ ftype: 'bandpass', f0: 400, f1: 1400, dur: 1.1, vol: 0.09 });
+      tone({ type: 'sine', f0: 330, f1: 494, dur: 0.7, vol: 0.05, glideT: 0.5 });
+    },
+    thunder: function () {
+      noise({ ftype: 'highpass', f0: 2500, dur: 0.08, vol: 0.12 });
+      noise({ ftype: 'lowpass', f0: 420, f1: 80, dur: 0.8, vol: 0.22, delay: 0.03 });
+    },
     superReady: function () {
       // two rising bells: the meter is full
       tone({ type: 'triangle', f0: 784, dur: 0.2, vol: 0.09 });
@@ -670,7 +679,7 @@
 
   var EVENTS = ['plant', 'denied', 'shovel', 'select', 'collect', 'dewSpawn', 'shoot', 'hit', 'armorPop', 'enemyDie',
     'bite', 'defenderDie', 'explode', 'leap', 'sweeper', 'flagWarn', 'waveStart', 'finalWave', 'win', 'lose',
-    'pause', 'resume', 'start', 'superReady', 'superBloom',
+    'pause', 'resume', 'start', 'superReady', 'superBloom', 'weatherWarn', 'thunder',
     'bossPhase', 'bossSummon', 'bossSlamWarn', 'bossSlam', 'bossKnockback', 'bossDefeated'];
 
   function detach() {

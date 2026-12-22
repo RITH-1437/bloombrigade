@@ -89,6 +89,8 @@ enemiesInRow(row) -> []     lane index rebuilt once per tick (living, non-DYING 
 firstEnemyAhead(row, x, maxX = CFG.TARGET_MAX_X) -> e|null   nearest living enemy with e.x >= x-10 && e.x <= maxX
 enemiesInRect(x0, y0, x1, y1) -> []         living enemies whose (x, y) is inside the rect
 defenderAt(row, col) -> d|null
+weather {id, state 'CLEAR'|'WARN'|'ON', t} / weatherStat(key, dflt)   Weather (CFG.WEATHER), own RNG; none in classic and Stage 1.
+                           Emits 'weatherWarn', 'weatherStart', 'weatherEnd' {id} and 'thunder' {enemy}
 superReady() / canSuper(row, col) -> {ok, reason} / trySuper(row, col) -> bool   Super Bloom (CFG.SUPER): each pop adds 1 to
                            game.superCharge; at game.superNeed the player can supercharge one sprout, then the need grows by STEP.
                            Effects live in BB.Defenders.superBloom. Emits 'superReady' and 'superBloom' {def, row, col}
