@@ -15,6 +15,7 @@ var SHELL = [
   'js/save.js',
   'js/stages.js',
   'js/meta.js',
+  'js/cloud.js',
   'js/assets.js',
   'js/audio.js',
   'js/entities/projectiles.js',

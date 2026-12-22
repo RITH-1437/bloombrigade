@@ -223,6 +223,8 @@
             '<button class="btn btn-wood btn-small" data-act="almanac" title="Almanac">' + ico('book', 'ico') + '<span class="bl">Almanac</span></button>' +
             '<button class="btn btn-wood btn-small" data-act="settings" title="Settings">' + ico('gear', 'ico') + '<span class="bl">Settings</span></button>' +
             '<button class="btn btn-wood btn-small" data-act="fullscreen" data-fs-label="1" title="Fullscreen" hidden>' + ico('expand', 'ico') + '<span class="bl fs-l">Fullscreen</span></button>' +
+            '<button class="btn btn-google btn-small" data-act="googleAuth" data-part="authBtn" title="Sign in with Google to sync your save">' +
+              '<span class="g-dot" aria-hidden="true">G</span><span class="bl" data-part="authLabel">Sign in</span></button>' +
             '<button class="btn btn-dew btn-small" data-act="mute" data-mute-label="1">Sound: On</button>' +
           '</header>' +
           '<div class="panel hub-panel">' +
@@ -464,6 +466,12 @@
       else if (act === 'plot') this._plot(parseInt(id, 10), el);
       else if (act === 'settings' || act === 'almanac') this._openModal(act);
       else if (act === 'fullscreen') { if (BB.app && BB.app.toggleFullscreen) BB.app.toggleFullscreen(); }
+      else if (act === 'googleAuth') {
+        if (BB.Cloud) {
+          if (BB.Cloud.getUser()) BB.Cloud.signOut();
+          else BB.Cloud.signInWithGoogle();
+        }
+      }
       else if (act === 'closeModal') this.closeModal();
       else if (act === 'toggleSet') this._toggleSetting(id);
       else if (act === 'copyCode') this._copyCode();

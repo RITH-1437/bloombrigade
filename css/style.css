@@ -1646,3 +1646,42 @@ body.needs-landscape #rotate-guard { display: flex; }
   .modal-card .btn-row { margin-top: 10px; }
 }
 .ov-scale { container: ui / size; }
+
+
+/* ------------------------------------------------------------------ Google Sign-In Button */
+.btn-google {
+  --b-top: #ffffff;
+  --b-bot: #eef2f6;
+  --b-edge: #5d6b7a;
+  --b-text: #2c3540;
+  text-shadow: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+.btn-google .g-dot {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  font-size: 13px;
+  font-weight: 900;
+  color: #ffffff;
+  background: conic-gradient(#ea4335 0 90deg, #4285f4 90deg 180deg, #34a853 180deg 270deg, #fbbc05 270deg 360deg);
+  flex: 0 0 auto;
+}
+.btn-google.is-signed {
+  --b-top: #e8f8e4;
+  --b-bot: #cdeec4;
+  --b-edge: #2f6e22;
+  --b-text: #1e461a;
+}
+.btn-google .g-ava {
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 1.5px solid #2f6e22;
+}
