@@ -485,7 +485,7 @@ test('full level with a reasonable board reaches WON; hitboxes stay in-lane', ()
   assert.equal(g.stats.kills, C.WAVES.reduce((s, w) => s + w.enemies.length, 0));
 });
 
-test('sky-sun spawns strictly once every 3-4s with active cap and decoupled plant dew', () => {
+test('sky-sun spawns strictly once every 5s with active cap and decoupled plant dew', () => {
   const g = newGame();
   noWaves(g);
   const skyTimes = [];
@@ -494,16 +494,16 @@ test('sky-sun spawns strictly once every 3-4s with active cap and decoupled plan
     if (ev && ev.sky) skyTimes.push(g.time);
   });
   run(g, 36, (gg) => {
-    // Collect sky pickups intermittently so we see >6 drops over 36s and verify strict 3-4s spacing
+    // Collect sky pickups intermittently so we see >=7 drops over 36s and verify strict 5s spacing
     const activeSky = gg.pickups.filter((p) => !p.dead && p.source === 'sky' && p.state !== 'COLLECTING');
     if (activeSky.length > maxActiveSky) maxActiveSky = activeSky.length;
     if (activeSky.length > 0 && Math.floor(gg.time) % 5 === 0) gg.tryCollectAt(activeSky[0].x, activeSky[0].y);
   });
-  assert.ok(skyTimes.length >= 8, `expected >=8 sky drops in 36s, got ${skyTimes.length}`);
-  assert.ok(skyTimes[0] >= 3.0 - STEP && skyTimes[0] <= 4.0 + STEP, `first drop at ${skyTimes[0]}`);
+  assert.ok(skyTimes.length >= 7, `expected >=7 sky drops in 36s, got ${skyTimes.length}`);
+  assert.ok(skyTimes[0] >= C.SKY_DEW_MIN - STEP - 1e-6 && skyTimes[0] <= C.SKY_DEW_MAX + STEP + 1e-6, `first drop at ${skyTimes[0]}`);
   for (let i = 1; i < skyTimes.length; i++) {
     const gap = skyTimes[i] - skyTimes[i - 1];
-    assert.ok(gap >= C.SKY_DEW_MIN - STEP && gap <= C.SKY_DEW_MAX + STEP, `sky gap ${gap} out of [3, 4]s`);
+    assert.ok(gap >= C.SKY_DEW_MIN - STEP - 1e-6 && gap <= C.SKY_DEW_MAX + STEP + 1e-6, `sky gap ${gap} out of [${C.SKY_DEW_MIN}, ${C.SKY_DEW_MAX}]s`);
   }
   assert.ok(maxActiveSky <= C.SKY_DEW_MAX_ACTIVE, `active sky ${maxActiveSky} exceeded cap ${C.SKY_DEW_MAX_ACTIVE}`);
 
@@ -642,11 +642,11 @@ test('economy gating: Sunflower-first start, +10 sky vs +25 Dewbloom, and 0-dew 
   assert.equal(sky.value, C.SKY_DEW_VALUE);
   assert.equal(plant.value, C.DEFENDERS.dewbloom.produceValue);
 
-  // Anti-softlock recovery: 0 dew and 0 Dewblooms recovers to >=50 via sky drops within 22s
+  // Anti-softlock recovery: 0 dew and 0 Dewblooms recovers to >=50 via 5s sky drops within 27s
   const g2 = newGame();
   noWaves(g2);
   g2.dew = 0;
-  run(g2, 22, (gg) => {
+  run(g2, 27, (gg) => {
     for (const p of gg.pickups) {
       if (!p.dead && (p.state === 'FALLING' || p.state === 'RESTING')) gg.tryCollectAt(p.x, p.y);
     }
