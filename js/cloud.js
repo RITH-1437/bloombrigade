@@ -93,14 +93,14 @@
           emit();
           return;
         }
-        if (res.data && res.data.save_data) {
+        if (res.data && res.data.save_data && Object.keys(res.data.save_data).length > 0) {
           applyCloudSave(res.data.save_data);
+          syncStatus = 'synced';
+          emit();
         } else {
-          // First login for this user: upload current local save
-          schedulePush();
+          // First login (or empty trigger row): upload current local save immediately
+          return pushSaveNow();
         }
-        syncStatus = 'synced';
-        emit();
       })
       .catch(function () {
         pulling = false;
@@ -116,7 +116,9 @@
   }
 
   function pushSaveNow() {
-    if (!client || !user || !BB.Save || !BB.Save.data) return Promise.resolve();
+    if (!client || !user || !BB.Save) return Promise.resolve();
+    var data = BB.Save.data || (typeof BB.Save.load === 'function' ? BB.Save.load() : null);
+    if (!data) return Promise.resolve();
     syncStatus = 'syncing';
     emit();
     return client
@@ -126,7 +128,7 @@
         display_name: fullDisplayName(),
         email: user.email || null,
         avatar_url: avatarUrl() || null,
-        save_data: BB.Save.data,
+        save_data: data,
         updated_at: new Date().toISOString()
       }, { onConflict: 'user_id' })
       .then(function (res) {
