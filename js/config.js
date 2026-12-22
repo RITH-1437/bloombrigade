@@ -90,12 +90,12 @@
         blurb: 'Shoots seeds down its lane.'
       },
       stonecap: {
-        name: 'Stonecap', cost: 50, cooldown: 25, initialCooldown: 10, hp: 4000,
+        name: 'Stonecap', cost: 50, cooldown: 8, initialCooldown: 5, hp: 4000,
         damageStages: [0.66, 0.33], // below 66% -> crack1 sprite, below 33% -> crack2 sprite
         blurb: 'Tough blocker. Cracks as it wears.'
       },
       emberGourd: {
-        name: 'Ember Gourd', cost: 150, cooldown: 45, initialCooldown: 20, hp: 9999,
+        name: 'Ember Gourd', cost: 150, cooldown: 9, initialCooldown: 8, hp: 9999,
         fuse: 1.1, radiusTilesX: 1.5, radiusTilesY: 1.5, damage: 1800,
         plantUnderFoes: true,    // a blast: may be planted right under a Gloomling
         shakeMag: 14, shakeTime: 0.45, decalLife: 14,
@@ -113,7 +113,7 @@
       },
       // Misty Marsh sprouts (campaign area 2)
       lumenBulb: {
-        name: 'Lumen Bulb', cost: 75, cooldown: 15, initialCooldown: 5, hp: 300,
+        name: 'Lumen Bulb', cost: 75, cooldown: 8, initialCooldown: 5, hp: 300,
         lightRadius: 1,          // clears fog in a (2r+1) x (2r+1) tile square around it
         boostFireMult: 0.85,     // shooters on the 8 neighbouring tiles fire 15% faster
         blurb: 'Lights up fog and makes shooters next to it fire faster.'

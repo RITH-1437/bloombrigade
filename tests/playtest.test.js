@@ -145,3 +145,13 @@ test('saves from before the fixes still load unchanged', () => {
   g.start({ stageId: 'c3' });
   assert.equal(g.rules.defenders.dewbloom.produceInterval, 11, 'tier 2 Dewbloom drops every 11s');
 });
+
+test('pacing: every campaign and special stage gives time to prepare before and between waves', () => {
+  for (const st of BB.PROG.CAMPAIGN.concat(BB.PROG.SPECIALS)) {
+    st.waves.forEach((w, i) => {
+      const at = st.id + ' wave ' + (i + 1);
+      assert.ok(w.delay >= 25, at + ' delay ' + w.delay);
+      if (i > 0) assert.ok(w.minGap >= 15 && w.minGap <= w.delay, at + ' minGap ' + w.minGap);
+    });
+  }
+});

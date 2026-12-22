@@ -11,9 +11,22 @@
       MON = 'monarch', ELITE = 'eliteMonarch';
   var AREA1 = ['dewbloom', 'pipPod', 'stonecap', 'frostThistle', 'emberGourd', 'twinPod'];
 
+  // Difficulty pacing for every campaign and special stage: multiplies the times written in the W(...) entries below.
+  // Higher = more time to plant. (Endless has its own timings in ENDLESS.)
+  var PACING = {
+    first: 1.75,   // wait before wave 1 (20s -> 30s, after trim)
+    delay: 1.5,    // longest wait between waves (22s -> 28s, after trim)
+    minGap: 2,     // shortest wait when a wave is popped early (10s -> 15s, after trim)
+    stagger: 1.5,  // time between Gloomlings inside one wave
+    trim: 5        // seconds taken off each of the three waits above, after multiplying
+  };
+
   /** One wave entry (same format as CFG.WAVES): W(delay, minGap, hpTrigger, stagger, enemies, {flag, final, boss}). */
   function W(delay, minGap, hpTrigger, stagger, enemies, flags) {
-    var w = { delay: delay, minGap: minGap, hpTrigger: hpTrigger, stagger: stagger };
+    var first = minGap === 0; // only the opening wave has no minGap
+    var w = { delay: delay * (first ? PACING.first : PACING.delay) - PACING.trim,
+      minGap: first ? 0 : minGap * PACING.minGap - PACING.trim,
+      hpTrigger: hpTrigger, stagger: stagger * PACING.stagger };
     if (flags) for (var k in flags) if (flags[k]) w[k] = true;
     w.enemies = enemies;
     return w;
@@ -241,8 +254,8 @@
         tiers: [ { fireInterval: 1.334 }, { fireInterval: 1.218 }, { fireInterval: 1.102 } ] },
       stonecap: { labels: ['+20% HP', '+40% HP', '+60% HP'],
         tiers: [ { hp: 4800 }, { hp: 5600 }, { hp: 6400 } ] },
-      emberGourd: { labels: ['+20% blast damage', 'Wider blast (5 tiles wide)', 'Cooldown 45s -> 35s'],
-        tiers: [ { damage: 2160 }, { damage: 2160, radiusTilesX: 2.5 }, { damage: 2160, radiusTilesX: 2.5, cooldown: 35 } ] },
+      emberGourd: { labels: ['+20% blast damage', 'Wider blast (5 tiles wide)', 'Cooldown 9s -> 7s'],
+        tiers: [ { damage: 2160 }, { damage: 2160, radiusTilesX: 2.5 }, { damage: 2160, radiusTilesX: 2.5, cooldown: 7 } ] },
       frostThistle: { labels: ['Slow 55% speed, 9s', 'Slow 40% speed, 10s', 'Slow 35% speed, 12s'],
         tiers: [ { slowMult: 0.45, slowDuration: 9 }, { slowMult: 0.40, slowDuration: 10 }, { slowMult: 0.35, slowDuration: 12 } ] },
       twinPod: { labels: ['Fires 8% faster', 'Fires 16% faster', 'Three seeds per volley'],
