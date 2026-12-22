@@ -7,3 +7,4 @@ require('./features.test.js');
 require('./playtest.test.js');
 require('./super.test.js');
 require('./weather.test.js');
+require('./bosses.test.js');

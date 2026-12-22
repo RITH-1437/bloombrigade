@@ -180,8 +180,11 @@ Applying a report (once per runId; a runId already in `rewardedRuns` is ignored)
   When a stage ends the crop is THIRSTY and stops growing until `waterGarden`; after the last stage it is READY and sells for `sell`,
   which empties the plot and adds 1 to `gardenHarvests`. If `now < plantedAt` (clock moved back), plantedAt = now.
   Plots from saves without crops load as the free crop in its last stage.
+  `buyPlot()` adds a pot for good (`GARDEN.PLOT_COSTS`, up to 6); `buyAndPlant(i, crop)` buys one seed for `seedCost` and plants it.
 
 ## Boss (Lane B, js/entities/enemies.js; stats in CFG.ENEMIES)
+- **Several bosses in a stage:** put `boss: true` on each boss wave and tune it with `bossMult {hp, armor}`. The last boss of the final wave must be the
+  strongest (`BB.Stages.bossList(stage)` gives each boss's power). Each stage boss gets `bossNo`, `bossTotal`, `finalBoss`; 'bossSpawn' {enemy, number, total, final}.
 - **Monarch:** e.boss = true and `e.phase` 1/2/3, taken from body hp / maxHp against `phases`. Emit 'bossPhase' {enemy, phase} on each change.
 - **Summon:** every `summonEvery` s, spawn `summonCount` × `summonType`, into its own row and the nearest open neighbouring rows, at x = e.x + 40.
   Emit 'bossSummon' and add fx {type:'summon', x, y}.

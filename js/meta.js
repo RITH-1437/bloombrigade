@@ -131,7 +131,10 @@
       var parts = [];
       if (newEnemies.length) parts.push('New foe' + (newEnemies.length > 1 ? 's' : '') + ': ' + newEnemies.map(enemyName).join(', ') + '.');
       if (st.rules && st.rules.fog) parts.push('Fog hides the right side of the lawn.');
-      if (st.boss) parts.push('Final battle against the ' + enemyName(st.boss) + '.');
+      if (st.boss) {
+        var nb = BB.Stages.bossList(st).length;
+        parts.push((nb > 1 ? nb + ' bosses. The last and strongest is the ' : 'Final battle against the ') + enemyName(st.boss) + '.');
+      }
       if (st.unlocks) parts.push('Clear it to unlock ' + defName(st.unlocks) + '.');
       desc = parts.join(' ');
     }
@@ -139,7 +142,7 @@
       id: st.id, name: st.name, kind: 'campaign', number: i + 1, level: st.level,
       unlocked: isStageUnlocked(st.id), cleared: !!d.stageProgress.cleared[st.id],
       badge: st.boss ? 'Boss' : (st.badge || ''), desc: desc,
-      sprouts: (st.sprouts || []).slice(), newEnemies: newEnemies, boss: st.boss || null,
+      sprouts: (st.sprouts || []).slice(), newEnemies: newEnemies, boss: st.boss || null, bosses: BB.Stages.bossList(st).length,
       requiresName: prev ? prev.name : null, requiresNumber: prev ? i : null,
       unlocks: st.unlocks || null, best: d.stageProgress.best[st.id] || null,
       stars: d.stars[st.id] | 0, area: st.area || 1, fog: !!(st.rules && st.rules.fog)
@@ -155,7 +158,7 @@
       id: st.id, name: st.name, kind: 'special', number: null, level: st.level,
       unlocked: isStageUnlocked(st.id), cleared: (d.specialClears[st.id] | 0) > 0, clears: d.specialClears[st.id] | 0,
       badge: st.badge || '', desc: st.desc || '',
-      sprouts: orderedUnlocked(), newEnemies: roster, boss: st.boss || null,
+      sprouts: orderedUnlocked(), newEnemies: roster, boss: st.boss || null, bosses: BB.Stages.bossList(st).length,
       requiresName: req ? req.name : null, requiresNumber: reqIdx, unlocks: null,
       best: d.stageProgress.best[st.id] || null, stars: d.stars[st.id] | 0
     };
@@ -653,9 +656,42 @@
       plots: d.coinGarden.plots.map(function (p) { return plotView(p, now); }),
       crops: G().CROPS.map(function (c) {
         var n = d.coinGarden.seeds[c.id] | 0;
-        return { id: c.id, free: !!c.free, seeds: n, growSeconds: c.growSeconds, sell: c.sell, canPlant: !!c.free || n > 0 };
-      })
+        return { id: c.id, free: !!c.free, seeds: n, growSeconds: c.growSeconds, sell: c.sell, canPlant: !!c.free || n > 0,
+          seedCost: c.seedCost || 0, canBuy: c.seedCost > 0 && d.coins >= c.seedCost };
+      }),
+      maxPlots: G().PLOTS + G().PLOT_COSTS.length,
+      nextPlotCost: nextPlotCost() // null when every pot is bought
     };
+  }
+
+  function nextPlotCost() {
+    var cost = G().PLOT_COSTS[S().coinGarden.plots.length - G().PLOTS];
+    return cost == null ? null : cost;
+  }
+
+  /** Buys one more pot, for good. reasons: 'max' | 'coins' */
+  function buyPlot() {
+    var d = S(), cost = nextPlotCost();
+    if (cost == null) return refuse('max');
+    if (!(d.coins >= cost)) return refuse('coins');
+    d.coins -= cost;
+    d.coinGarden.plots.push({ plantedAt: null, crop: null, stage: 0 });
+    commit('garden');
+    return { ok: true, coins: -cost, reason: '' };
+  }
+
+  /** Buys one seed and plants it right away. Same reasons as plantGarden, plus 'coins'. */
+  function buyAndPlant(i, cropId, now) {
+    var p = plotAt(i), c = cropDef(cropId), d = S();
+    if (!p) return refuse('bounds');
+    if (!c || !(c.seedCost > 0)) return refuse('crop');
+    if (p.plantedAt != null) return refuse('busy');
+    if (!(d.coins >= c.seedCost)) return refuse('coins');
+    d.coins -= c.seedCost;
+    d.coinGarden.seeds[c.id] = (d.coinGarden.seeds[c.id] | 0) + 1;
+    var res = plantGarden(i, cropId, now);
+    res.coins = -c.seedCost;
+    return res;
   }
 
   function plotAt(i) {
@@ -860,6 +896,8 @@
 
     garden: garden,
     plantGarden: plantGarden,
+    buyPlot: buyPlot,
+    buyAndPlant: buyAndPlant,
     waterGarden: waterGarden,
     harvestGarden: harvestGarden,
 

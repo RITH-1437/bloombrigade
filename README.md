@@ -32,12 +32,13 @@ Served over http(s) the game is installable (web app manifest) and works offline
 - **Campaign:** 12 stages in two areas. *Sunny Garden* (stages 1–6, ending with the Mire Monarch boss) and *Misty Marsh*
   (stages 7–12), where fog hides the far side of the lawn until a Lumen Bulb lights it.
 - **Stars:** clear a stage for 1 star, keep every house guard for 2, and lose no sprout for 3. New stars pay bonus coins.
-- **Special stages:** Dusk Watch, Chokepoint, Banner Gauntlet and the twin-boss Glass Conservatory.
+- **Special stages:** Dusk Watch, Chokepoint, Banner Gauntlet and the triple-boss Glass Conservatory.
+- **Bosses:** stages 6 and 10 and Chokepoint send two; stage 12, Banner Gauntlet and Glass Conservatory send three. One comes halfway, the rest in the last wave, and the last boss is always the strongest.
 - **Daily Challenge:** one stage, one twist and one seed per day, the same for everyone.
 - **Endless Survival:** see how many waves you can hold, then save a share card of the run.
 - **Weather:** rain, sun, headwind, thunderstorms and the Gloom Tide roll in from Stage 2 and change the rules for 15 seconds.
 - **Super Bloom:** popping Gloomlings fills a meter; when it is full, press Q (or tap the flower) and pick a sprout to supercharge.
-- **Meta:** coins buy sprout upgrades (3 tiers); daily tasks, milestones and 10 achievements pay coins; Gloomlings drop seed packets to plant, water and sell in the Coin Garden.
+- **Meta:** coins buy sprout upgrades (3 tiers); daily tasks, milestones and 10 achievements pay coins; Gloomlings drop seed packets to plant, water and sell in the Coin Garden, where coins also buy seeds and up to 3 more pots.
   Paid campaign replays are capped per day.
 - **Settings:** music and effect volume, screen shake, reduced motion, colorblind-friendly colours, save code export / import, reset.
 - **Cloud Save (Sign in with Google):** optional Google Sign-In powered by Supabase Auth + Row-Level Security (`public.player_saves`) to sync coins, stages, stars, upgrades, and Coin Garden across devices, with full offline `localStorage` fallback.

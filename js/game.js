@@ -252,6 +252,8 @@
       };
       this._planSeedDrops(seed);
       this._resetWeather(seed);
+      this._bossNo = 0; // bosses sent so far, of _bossTotal in this stage
+      this._bossTotal = BB.Stages && this.rules ? BB.Stages.bossList(this.rules).length : 0;
       this.superCharge = 0;                 // Super Bloom meter: pops so far...
       this.superNeed = C.SUPER.FIRST;       // ...out of this many
       this.lostRow = -1;
@@ -953,9 +955,15 @@
       var list = w.enemies || [];
       for (var k = 0; k < list.length; k++) {
         var type = list[k], st = this._stats(type);
-        var mult = w.endless ? ((st && st.boss) ? w.bossMult : w.mult) || null : null;
+        var isBoss = !!(st && st.boss);
+        var mult = (isBoss ? w.bossMult : w.mult) || null;
         total += effHpOfStats(st, mult);
-        wd.queue.push({ type: type, row: this._pickRow(), at: k * (w.stagger || 0), mult: mult });
+        var it = { type: type, row: this._pickRow(), at: k * (w.stagger || 0), mult: mult };
+        if (isBoss && !w.endless) {
+          it.bossNo = ++this._bossNo;
+          it.finalBoss = !!w.final && this._bossNo === this._bossTotal; // the last and strongest one
+        }
+        wd.queue.push(it);
       }
       wd.lastHp = total;
       wd.since = 0;
@@ -973,7 +981,14 @@
       for (var i = 0; i < q.length; i++) {
         var it = q[i];
         it.at -= dt;
-        if (it.at <= 0) this.spawnEnemy(it.type, it.row, it.mult ? { mult: it.mult } : undefined);
+        if (it.at <= 0) {
+          var e = this.spawnEnemy(it.type, it.row, it.mult ? { mult: it.mult } : undefined);
+          if (it.bossNo) {
+            e.bossNo = it.bossNo; e.bossTotal = this._bossTotal; e.finalBoss = it.finalBoss;
+            if (e.finalBoss && this._bossTotal > 1) e.scale *= 1.12; // looks the part
+            this.emit('bossSpawn', { enemy: e, number: e.bossNo, total: e.bossTotal, final: e.finalBoss });
+          }
+        }
         else q[w++] = it;
       }
       q.length = w;

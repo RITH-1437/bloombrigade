@@ -122,6 +122,49 @@
       default: return null;
     }
   }
+  // Every number a player may want to compare for one sprout. Read from the real match rules, so it always matches play.
+  function sproutStats(id, tier) {
+    var up = {}; up[id] = tier;
+    var s = BB.Stages.buildRules('endless', { upgrades: up, unlockedSprouts: [id] }).defenders[id];
+    var rows = [];
+    function r1(v) { return String(Math.round(v * 10) / 10); }
+    function r2(v) { return String(Math.round(v * 100) / 100); }
+    function add(label, v, text, lowIsGood) { rows.push({ label: label, v: v, text: text, low: !!lowIsGood }); }
+    if (s.hp < 9999) add('Health', s.hp, fmtInt(s.hp));
+    if (s.fireInterval) {
+      var seeds = s.burstCount || 1, dps = s.damage * seeds / s.fireInterval;
+      add('Damage per second', dps, r1(dps));
+      add('Damage per seed', s.damage, fmtInt(s.damage));
+      add('Seeds per volley', seeds, String(seeds));
+      add('Fires every', s.fireInterval, r2(s.fireInterval) + 's', true);
+    }
+    if (id === 'frostThistle') {
+      add('Chilled Gloomlings move at', s.slowMult, Math.round(s.slowMult * 100) + '% speed', true);
+      add('Chill lasts', s.slowDuration, r1(s.slowDuration) + 's');
+    }
+    if (s.produceInterval) {
+      add('Dew per minute', s.produceValue * 60 / s.produceInterval, fmtInt(Math.round(s.produceValue * 60 / s.produceInterval)));
+      add('Dew per drop', s.produceValue, String(s.produceValue));
+      add('Drops every', s.produceInterval, r1(s.produceInterval) + 's', true);
+    }
+    if (s.fuse) {
+      add('Blast damage', s.damage, fmtInt(s.damage));
+      add('Blast width', s.radiusTilesX, Math.round(s.radiusTilesX * 2) + ' tiles');
+    }
+    if (s.lightRadius) {
+      var side = s.lightRadius * 2 + 1;
+      add('Neighbours\u2019 firing wait', s.boostFireMult, '\u2212' + Math.round((1 - s.boostFireMult) * 100) + '%', true);
+      add('Lights up', side, side + '\u00d7' + side + ' tiles');
+    }
+    if (s.tickDamage) {
+      add('Thorn damage per second', s.tickDamage / s.tickInterval, r1(s.tickDamage / s.tickInterval));
+      add('Slows Gloomlings', s.slows ? 1 : 0, s.slows ? 'Yes' : 'No');
+    }
+    add('Regrows in', s.cooldown, r1(s.cooldown) + 's', true);
+    add('Dew cost', s.cost, String(s.cost), true);
+    return rows;
+  }
+
   function upgradeDeltas(id, tier) {
     var U = (prog().UPGRADES || {})[id];
     var base = (cfg().DEFENDERS || {})[id] || {};
@@ -462,11 +505,13 @@
       else if (act === 'back') { this._setHowto(false, true); }
       else if (act === 'tab') { this._setTab(id, false); sfx('select'); }
       else if (act === 'buy') this._buy(id, el);
+      else if (act === 'upgInfo') { this.upgId = id; this._openModal('upgrade'); sfx('select'); }
       else if (act === 'refund') { this.refundConfirm = true; this._renderTab(); this._focus('[data-act="refundNo"]'); }
       else if (act === 'refundNo') { this.refundConfirm = false; this._renderTab(); this._focus('[data-act="refund"]'); }
       else if (act === 'refundYes') this._refund(el);
       else if (act === 'claim') this._claim(id, el);
       else if (act === 'plot') this._plot(parseInt(id, 10), el);
+      else if (act === 'buyPlot') this._buyPlot(el);
       else if (act === 'seed') this._seed(id, el);
       else if (act === 'settings' || act === 'almanac') this._openModal(act);
       else if (act === 'fullscreen') { if (BB.app && BB.app.toggleFullscreen) BB.app.toggleFullscreen(); }
@@ -543,6 +588,12 @@
       this._pulse('upg:' + id, 'shake');
     }
     this._refreshMenu();
+    if (this.modal === 'upgrade') {
+      this._renderModal(); // now compares the new tier with the one after it
+      var m = this.overlay.querySelector('[data-part="modalCard"]');
+      var f = m && (m.querySelector('[data-act="buy"]:not(:disabled)') || m.querySelector('[data-act="closeModal"]'));
+      if (f) f.focus({ preventScroll: true });
+    }
   };
 
   Hud.prototype._refund = function (el) {
@@ -593,14 +644,33 @@
     this._refreshMenu();
   };
 
-  // Seed button on an empty plot: id is "plotIndex:cropId".
+  Hud.prototype._buyPlot = function (el) {
+    var rect = this._rectOf(el), res = mcall('buyPlot') || { ok: false };
+    var n = ((mcall('garden') || {}).plots || []).length;
+    if (res.ok) {
+      sfx('purchase');
+      this._pulse('plot:' + (n - 1), 'pulse');
+      this._float(rect, 'New pot!', 'coin');
+    } else sfx('denied');
+    this._refreshMenu();
+    if (!res.ok) return;
+    var pots = this.overlay.querySelectorAll('.ov-screen.is-active .plots > .plot'), pot = pots[n - 1];
+    if (pot) {
+      pot.scrollIntoView({ block: 'nearest' });
+      var seed = pot.querySelector('.seed');
+      if (seed) seed.focus({ preventScroll: true });
+    }
+  };
+
+  // Seed button on an empty plot: id is "plotIndex:cropId". Uses a packet, or buys the seed when there is none.
   Hud.prototype._seed = function (id, el) {
     var at = String(id || '').split(':'), i = parseInt(at[0], 10), rect = this._rectOf(el);
-    var res = mcall('plantGarden', i, at[1]) || { ok: false };
+    var crop = ((mcall('garden') || {}).crops || []).filter(function (c) { return c.id === at[1]; })[0];
+    var res = mcall(crop && !crop.canPlant ? 'buyAndPlant' : 'plantGarden', i, at[1]) || { ok: false };
     if (res.ok) {
       sfx('plant');
       this._pulse('plot:' + i, 'pulse');
-      this._float(rect, 'Planted!', 'coin');
+      this._float(rect, res.coins < 0 ? coinIco('sm') + ' \u2212' + fmtInt(-res.coins) : 'Planted!', 'coin');
     } else {
       sfx('denied');
       this._pulse('plot:' + i, 'shake');
@@ -949,7 +1019,7 @@
       prevSprouts = st.sprouts || [];
       var foes = (st.newEnemies || []).filter(function (id) { return !((cfg().ENEMIES || {})[id] || {}).boss; }).slice(0, 2);
       var newRow = st.boss
-        ? '<span class="sc-new sc-boss">' + ico('crown') + '<span class="nm">Boss: ' + esc(enemyName(st.boss)) + '</span></span>'
+        ? '<span class="sc-new sc-boss">' + ico('crown') + '<span class="nm">' + (st.bosses > 1 ? st.bosses + ' bosses' : 'Boss: ' + esc(enemyName(st.boss))) + '</span></span>'
         : (foes.length ? '<span class="sc-new"><span class="k">New:</span>' + foes.map(function (id) { return foeIco(id); }).join('') +
           '<span class="nm">' + esc(enemyName(foes[0])) + '</span></span>' : '<span class="sc-new"><span class="k">Foes:</span><span class="nm">Gloomlings</span></span>');
       var reward = st.unlocks && !st.cleared
@@ -966,7 +1036,7 @@
         '<span class="sc-sprouts">' + sprouts + '</span>' + newRow + reward + foot + '</button>';
     }
     html += '</div>';
-    html += secHead('Special stages', '5 waves, a boss on wave 5, twisted rules. Uses every sprout you have unlocked.');
+    html += secHead('Special stages', '5 waves, up to 3 bosses with the strongest last, twisted rules. Uses every sprout you have unlocked.');
     html += '<div class="special-row">';
     for (var p = 0; p < spec.length; p++) {
       var sp = spec[p];
@@ -982,7 +1052,7 @@
         (sp.cleared ? '<span class="sc-state s-done">' + ico('check') + '</span>' : lk ? '<span class="sc-state s-lock">' + ico('lock') + '</span>' : '') + '</span>' +
         '<span class="sp-name">' + esc(sp.name) + (sp.cleared ? starsHtml(sp.stars, 'sp-stars') : '') + '</span>' +
         '<span class="sp-desc">' + esc(sp.desc || '') + '</span>' +
-        (sp.boss ? '<span class="sp-boss">' + foeIco(sp.boss, 'sm') + '<span>Wave 5 boss: <b>' + esc(enemyName(sp.boss)) + '</b></span></span>' : '') +
+        (sp.boss ? '<span class="sp-boss">' + foeIco(sp.boss, 'sm') + '<span>' + (sp.bosses > 1 ? sp.bosses + ' bosses, last: ' : 'Wave 5 boss: ') + '<b>' + esc(enemyName(sp.boss)) + '</b></span></span>' : '') +
         spFoot + '</button>';
     }
     html += this._htmlDaily();
@@ -1047,10 +1117,11 @@
           ico('upgrade', 'ico') + 'Tier ' + (tier + 1) + '<span class="cost">' + coinIco('sm') + fmtInt(cost) + '</span></button>' +
           (short ? '<span class="upg-why w-coins" title="Need ' + fmtInt(cost - coins) + ' more coins">Need ' + fmtInt(cost - coins) + '</span>' : '');
       }
-      html += '<div class="' + cls + '" data-key="upg:' + esc(id) + '">' +
+      html += '<div class="' + cls + '" data-key="upg:' + esc(id) + '" data-act="upgInfo" data-id="' + esc(id) + '" title="See before and after">' +
         '<div class="upg-art">' + defIco(id, 'xl') + '<span class="pips" title="Tier ' + tier + ' of ' + max + '">' + pips + '</span></div>' +
         '<div class="upg-main">' +
-          '<div class="upg-top"><span class="upg-name">' + esc(info.name || defName(id)) + '</span><span class="upg-tier">Tier ' + tier + '/' + max + '</span></div>' +
+          '<div class="upg-top"><span class="upg-name">' + esc(info.name || defName(id)) + '</span><span class="upg-tier">Tier ' + tier + '/' + max + '</span>' +
+            '<button class="upg-more" data-act="upgInfo" data-id="' + esc(id) + '" aria-label="' + esc((info.name || defName(id)) + ': compare stats') + '">i</button></div>' +
           '<div class="upg-line" title="' + esc(now) + '"><span class="k">Now</span><span class="v">' + esc(now) + '</span></div>' +
           (next ? '<div class="upg-line l-next" title="' + esc(next) + '"><span class="k">Next</span><span class="v">' + esc(next) + '</span></div>' : '') +
           (deltas.length ? '<div class="upg-deltas">' + deltas.slice(0, 2).map(function (d) { return '<span>' + esc(d) + '</span>'; }).join('') + '</div>' : '') +
@@ -1092,14 +1163,19 @@
     var g = mcall('garden') || { plots: [], crops: [] };
     var plots = Array.isArray(g.plots) ? g.plots : [], crops = g.crops || [];
     this._gardenSig = gardenSig(plots);
+    var coins = num(mcall('coins'), 0), cost = g.nextPlotCost, potBuy = '<span>Pots ' + plots.length + '/' + num(g.maxPlots, plots.length) + '</span>';
+    if (cost != null) {
+      potBuy += '<button class="btn btn-small btn-buy" data-act="buyPlot"' + (coins < cost ? ' disabled title="Need ' + fmtInt(cost - coins) + ' more coins"' : '') +
+        '>Buy a pot<span class="cost">' + coinIco('sm') + fmtInt(cost) + '</span></button>';
+    }
     var ready = 0, thirsty = 0, i;
     for (i = 0; i < plots.length; i++) { if (plots[i].state === 'READY') ready++; else if (plots[i].state === 'THIRSTY') thirsty++; }
-    var html = secHead('Coin Garden', 'Win seed packets from Gloomlings, plant and water them, then sell the full-grown crop.',
-      ready ? '<span class="ready-n">' + ready + ' ready to sell!</span>' : (thirsty ? '<span class="ready-n is-water">' + thirsty + ' need water</span>' : ''));
+    var html = secHead('Coin Garden', 'Win or buy seeds, plant and water them, then sell the full-grown crop.',
+      (ready ? '<span class="ready-n">' + ready + ' ready to sell!</span>' : (thirsty ? '<span class="ready-n is-water">' + thirsty + ' need water</span>' : '')) + potBuy);
     html += '<div class="plots">';
     for (i = 0; i < plots.length; i++) html += plots[i].state === 'EMPTY' ? this._htmlSeeds(i, crops) : this._htmlPlot(i, plots[i]);
     html += '</div>';
-    html += '<div class="garden-note">' + coinIco('sm') + '<span>Gloomlings drop up to 2 seed packets per stage. Crops grow while you play; a thirsty crop waits for water and never dies.</span></div>';
+    html += '<div class="garden-note">' + coinIco('sm') + '<span>Gloomlings drop up to 2 free seed packets per stage. Crops grow while you play; a thirsty crop waits for water and never dies.</span></div>';
     return html;
   };
 
@@ -1107,9 +1183,9 @@
   Hud.prototype._htmlSeeds = function (i, crops) {
     var html = '<div class="plot s-empty' + this._fx('plot:' + i) + '"><span class="plot-title">Choose a seed</span><div class="seeds">';
     crops.forEach(function (c) {
-      var name = defName(c.id), have = c.free ? 'Free' : (c.seeds ? '\u00d7' + fmtInt(c.seeds) : 'No seeds');
-      html += '<button class="seed" data-act="seed" data-id="' + i + ':' + esc(c.id) + '"' + (c.canPlant ? '' : ' disabled title="Gloomlings drop these seed packets in battle"') +
-        ' aria-label="' + esc('Plot ' + (i + 1) + ': plant ' + name + ', ' + (c.free ? 'free' : c.seeds + ' seeds left') + ', grows in ' +
+      var name = defName(c.id), have = c.free ? 'Free' : (c.seeds ? '\u00d7' + fmtInt(c.seeds) : 'Buy ' + coinIco('sm') + fmtInt(c.seedCost)), can = c.canPlant || c.canBuy;
+      html += '<button class="seed" data-act="seed" data-id="' + i + ':' + esc(c.id) + '"' + (can ? '' : ' disabled title="Not enough coins. Gloomlings also drop these seed packets in battle"') +
+        ' aria-label="' + esc('Plot ' + (i + 1) + ': plant ' + name + ', ' + (c.free ? 'free' : c.seeds ? c.seeds + ' seeds left' : 'buy the seed for ' + c.seedCost + ' coins') + ', grows in ' +
           fmtTime(c.growSeconds) + ', sells for ' + c.sell + ' coins') + '">' + defIco(c.id) +
         '<span class="seed-info"><b>' + esc(name) + '</b><span>' + ico('clock') + fmtTime(c.growSeconds) + '</span></span>' +
         '<span class="seed-deal"><span class="seed-cost">' + have + '</span><span class="seed-sell">Sells ' + coinIco('sm') + fmtInt(c.sell) + '</span></span></button>';
@@ -1403,7 +1479,8 @@
     var was = this.modal;
     this.modal = null;
     if (m) { m.hidden = true; m.querySelector('[data-part="modalCard"]').innerHTML = ''; }
-    var back = this.overlay && this.overlay.querySelector('.ov-screen.is-active [data-act="' + was + '"]');
+    var back = this.overlay && this.overlay.querySelector('.ov-screen.is-active ' +
+      (was === 'upgrade' ? '.upg-more[data-id="' + this.upgId + '"]' : '[data-act="' + was + '"]'));
     if (back && back.focus) { try { back.focus({ preventScroll: true }); } catch (e) { /* ignore */ } }
     return !!was;
   };
@@ -1412,8 +1489,40 @@
     var card = this.overlay && this.overlay.querySelector('[data-part="modalCard"]');
     if (!card || !this.modal) return;
     card.className = 'panel modal-card modal-' + this.modal;
-    card.innerHTML = this.modal === 'almanac' ? this._htmlAlmanac() : this._htmlSettings();
+    card.innerHTML = this.modal === 'almanac' ? this._htmlAlmanac() : this.modal === 'upgrade' ? this._htmlUpgradeInfo(this.upgId) : this._htmlSettings();
     wireImgs(card);
+  };
+
+  /** Upgrade details: every stat now and after the next tier (at max tier: base against now), plus the three tiers. */
+  Hud.prototype._htmlUpgradeInfo = function (id) {
+    var info = mcall('upgradeInfo', id);
+    var tier = info.tier, isMax = tier >= info.maxTier, coins = num(mcall('coins'), 0);
+    var a = sproutStats(id, isMax ? 0 : tier), b = sproutStats(id, isMax ? tier : tier + 1);
+    var nameOf = function (t) { return t ? 'Tier ' + t : 'Base'; };
+    var rows = a.map(function (r, i) {
+      var n = b[i], same = r.text === n.text;
+      var good = r.low ? n.v < r.v : n.v > r.v;
+      var pc = !same && r.v && r.text.indexOf('%') < 0 ? Math.round((n.v / r.v - 1) * 100) : 0;
+      return '<tr class="' + (same ? 'is-same' : good ? 'is-up' : 'is-down') + '"><th scope="row">' + esc(r.label) + '</th><td>' + esc(r.text) + '</td>' +
+        '<td class="arr" aria-hidden="true">' + (same ? '' : '\u2192') + '</td><td class="aft">' + (same ? '<span class="nc">no change</span>' : esc(n.text)) +
+        (pc ? '<span class="pc">' + (pc > 0 ? '+' : '\u2212') + Math.abs(pc) + '%</span>' : '') + '</td></tr>';
+    }).join('');
+    var tiers = info.labels.map(function (l, i) {
+      var st = i < tier ? 'done' : i === tier && !info.locked ? 'next' : '';
+      return '<li class="' + st + '"><b>' + (st === 'done' ? ico('check') : '') + 'Tier ' + (i + 1) + '</b><span>' + esc(l) + '</span>' +
+        '<span class="tc">' + (st === 'done' ? 'Owned' : coinIco('sm') + fmtInt(info.costs[i])) + '</span></li>';
+    }).join('');
+    var buy;
+    if (info.locked) buy = '<span class="ud-note">' + ico('lock') + 'Unlocks after ' + esc(info.unlockStageName || 'a campaign stage') + '</span>';
+    else if (isMax) buy = '<span class="ud-note">' + ico('star') + 'Max tier reached</span>';
+    else buy = (info.canBuy ? '' : '<span class="ud-note">Need ' + fmtInt(info.nextCost - coins) + ' more coins</span>') +
+      '<button class="btn btn-small btn-buy" data-act="buy" data-id="' + esc(id) + '"' + (info.canBuy ? ' data-focus-first="1"' : ' disabled') + '>' + ico('upgrade', 'ico') +
+      'Upgrade to Tier ' + (tier + 1) + '<span class="cost">' + coinIco('sm') + fmtInt(info.nextCost) + '</span></button>';
+    return '<h2>' + defIco(id, 'lg') + esc(info.name) + '<span class="ud-tier">Tier ' + tier + ' / ' + info.maxTier + '</span></h2>' +
+      '<div class="ud-grid"><div class="panel-inner"><table class="ud-table"><thead><tr><th scope="col">Stat</th><th scope="col">' + (isMax ? 'Base' : 'Now (' + nameOf(tier) + ')') +
+      '</th><th></th><th scope="col">' + (isMax ? 'Now (' : 'After (') + nameOf(isMax ? tier : tier + 1) + ')</th></tr></thead><tbody>' + rows + '</tbody></table></div>' +
+      '<div class="panel-inner"><h3>All tiers</h3><ol class="ud-tiers">' + tiers + '</ol></div></div>' +
+      '<div class="btn-row">' + buy + '<button class="btn btn-small btn-wood" data-act="closeModal"' + (info.canBuy ? '' : ' data-focus-first="1"') + '>Close</button></div>';
   };
 
   Hud.prototype._htmlSettings = function () {

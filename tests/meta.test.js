@@ -311,10 +311,10 @@ test('Endless mode: deterministic endlessWave, loss pays capped coins and update
   assert.equal(best[0].waves, 4);
 });
 
-test('Endgame special (s-conservatory): dusk, center blocked pillars, and twin-boss wave 5', () => {
+test('Endgame special (s-conservatory): dusk, center blocked pillars, and two bosses in wave 5', () => {
   const { g } = freshMeta();
   const st = BB.Stages.get('s-conservatory');
-  assert.ok(st && st.badge === 'Twin Boss');
+  assert.ok(st && st.badge === 'Triple Boss');
   g.start({ stageId: 's-conservatory' });
   assert.equal(g.rules.dusk, true);
   assert.equal(g.rules.blocked.length, 2);
@@ -384,7 +384,7 @@ test('every campaign stage: cardOrder = stage sprouts, spawned roster within sta
     const spawns = recordSpawns(g);
     runToEnd(g, 600);
     assert.equal(g.state, 'WON', st.id + ' ends');
-    const allowed = new Set(st.enemies.concat(st.enemies.includes('monarch') ? ['gloomling'] : []));
+    const allowed = new Set(st.enemies.concat(st.boss ? ['gloomling'] : []));
     for (const s of spawns) assert.ok(allowed.has(s.type), st.id + ' spawned ' + s.type);
     if (st.boss) assert.ok(spawns.some((s) => s.type === st.boss), st.id + ' spawns its boss');
   }
@@ -986,11 +986,11 @@ test('Monarch defeat in a real c6 match: bossDefeated, counters, bossKill paid o
   });
   assert.ok(boss, 'monarch spawned in c6');
   assert.equal(g.state, 'WON');
-  assert.equal(defeated.length, 1);
+  assert.equal(defeated.length, 2, 'the Elite Monarch of wave 3 and the Monarch');
   assert.deepEqual(phases, [2, 3]);
   assert.equal(g.stats.bossKills.monarch, 1);
   const lr = BB.Meta.lastResult;
-  assert.equal(lr.coinsEarned, P.REWARDS.campaignFirst[6] + P.REWARDS.bossKill.monarch);
+  assert.equal(lr.coinsEarned, P.REWARDS.campaignFirst[6] + P.REWARDS.bossKill.monarch + P.REWARDS.bossKill.eliteMonarch);
   assert.equal(BB.Meta.coins(), c0 + lr.coinsEarned);
   assert.equal(BB.Save.data.counters.monarchKills, 1);
   assert.equal(BB.Meta.tasks().find((t) => t.id === 'm-monarch').done, true);
@@ -1019,4 +1019,34 @@ test('dew never leaks into coins; game never writes the save', () => {
   assert.equal(storage.getItem(P.SAVE_KEY), raw, 'no save writes during a match');
   assert.equal(BB.Meta.coins(), 0);
   assert.ok(!('dew' in JSON.parse(raw)));
+});
+
+test('Coin Garden: coins buy extra pots (kept after a reload) and seeds, never on credit', () => {
+  freshMeta();
+  const M = BB.Meta, G = P.GARDEN, max = G.PLOTS + G.PLOT_COSTS.length;
+  BB.Save.data.coins = G.PLOT_COSTS[0] - 1;
+  assert.equal(M.buyPlot().reason, 'coins');
+  assert.equal(M.garden(NOON).plots.length, G.PLOTS);
+  BB.Save.data.coins = G.PLOT_COSTS.reduce((a, b) => a + b, 0) + 10;
+  G.PLOT_COSTS.forEach((c) => { assert.equal(M.garden(NOON).nextPlotCost, c); assert.equal(M.buyPlot().ok, true); });
+  assert.equal(M.coins(), 10);
+  assert.equal(M.buyPlot().reason, 'max');
+  assert.equal(M.garden(NOON).nextPlotCost, null);
+  assert.equal(M.plantGarden(max - 1, G.CROPS[0].id, NOON).ok, true);
+  BB.Save.load();
+  assert.equal(M.garden(NOON).plots.length, max, 'pots survive a reload');
+  assert.equal(M.garden(NOON).plots[max - 1].state, 'GROWING');
+  assert.equal(BB.Save.sanitize({ version: 1, coinGarden: { plots: new Array(50).fill({}) } }).coinGarden.plots.length, max);
+
+  const crop = G.CROPS[1];
+  assert.equal(M.buyAndPlant(0, crop.id, NOON).reason, 'coins');
+  BB.Save.data.coins = crop.seedCost;
+  assert.equal(M.buyAndPlant(max - 1, crop.id, NOON).reason, 'busy');
+  assert.equal(M.buyAndPlant(0, G.CROPS[0].id, NOON).reason, 'crop', 'the free seed is never charged');
+  assert.equal(M.coins(), crop.seedCost, 'refusals cost nothing');
+  assert.equal(M.buyAndPlant(0, crop.id, NOON).ok, true);
+  assert.equal(M.coins(), 0);
+  assert.equal(M.garden(NOON).plots[0].crop, crop.id);
+  // a bought seed earns less than a dropped one, but still more than the free crop
+  G.CROPS.slice(1).forEach((c) => assert.ok(c.sell - c.seedCost > G.CROPS[0].sell * c.growSeconds / G.CROPS[0].growSeconds, c.id));
 });

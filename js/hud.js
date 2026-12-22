@@ -405,6 +405,10 @@
       var waves = (r && Array.isArray(r.waves) ? r.waves : null) || cfg().WAVES || [];
       self.warnFinal = !!((d && d.final) || (!isEndless(self.game) && idx >= 0 && waves[idx] && waves[idx].final));
     });
+    on('flagWarn', function (d) { // the banner names a boss that comes with the next wave
+      var ws = (rulesOf(self.game) || {}).waves;
+      self.warnBoss = !!(d && ws && ws[d.index] && ws[d.index].boss);
+    });
     on('finalWave', function () { self.warnFinal = true; });
     on('start', function () { self._onStart(); self._sync(true); });
     on('pause', function () { self._sync(true); });
@@ -412,6 +416,10 @@
     on('win', function () { self._sync(true); });
     on('lose', function () { self._sync(true); });
     on('menu', function () { self._sync(true); self._refreshMenu(); });
+    on('bossSpawn', function (d) {
+      if (!(d.total > 1)) return;
+      self._toast(d.final ? 'Final boss! The strongest one is here!' : 'Boss ' + d.number + ' of ' + d.total + ': ' + enemyName(d.enemy.type), 'boss');
+    });
     on('bossPhase', function (d) {
       var p = d && d.phase;
       if (p === 3) self._toast('The Monarch is enraged!', 'boss');
@@ -1314,7 +1322,7 @@
     ctx.restore();
   };
 
-  // The living bosses (stats.boss / e.boss): fighting ones first, then the one nearest the house. At most 2 bars.
+  // The living bosses (stats.boss / e.boss): fighting ones first, then the final boss, then the one nearest the house. At most 2 bars.
   function findBosses(game) {
     var list = game && Array.isArray(game.enemies) ? game.enemies : [];
     var out = [];
@@ -1326,7 +1334,7 @@
     }
     out.sort(function (a, b) {
       var da = a.state === 'DYING' ? 1 : 0, db = b.state === 'DYING' ? 1 : 0;
-      return da - db || num(a.x, 0) - num(b.x, 0);
+      return da - db || (b.finalBoss ? 1 : 0) - (a.finalBoss ? 1 : 0) || num(a.x, 0) - num(b.x, 0);
     });
     return out.slice(0, 2);
   }
@@ -1414,6 +1422,8 @@
     fitText(ctx, name, 128, 16, '900');
     strokeText(ctx, name, x + 50, y + 16, '#fff4d6', '#1a0a20', 4);
     var sub = dying ? 'Defeated!' : enraged ? 'ENRAGED' : armor ? 'Crowned: no slow' : (phases.length > 1 ? 'Phase ' + phase : 'Crown broken');
+    fitText(ctx, sub, 128, 11, '800');
+    if (!dying && e.bossTotal > 1) sub = (e.finalBoss ? 'FINAL' : e.bossNo + '/' + e.bossTotal) + ' \u00b7 ' + (armor ? 'no slow' : sub);
     fitText(ctx, sub, 128, 11, '800');
     ctx.fillStyle = enraged ? '#ff9a7a' : armor ? '#ffd85a' : '#cfe8ff';
     ctx.fillText(sub, x + 50, y + 33);
@@ -1559,7 +1569,7 @@
     var alpha = Math.min(aIn, clamp(warn / 0.4, 0, 1));
     var final = !isEndless(game) && (this.warnFinal || !!wave.isFinal);
     var rb = rulesOf(game);
-    var text = final ? (rb && rb.boss ? 'The boss approaches!' : 'Final swarm!') : 'A big swarm is coming!';
+    var text = final ? (rb && rb.boss ? 'The final boss approaches!' : 'Final swarm!') : this.warnBoss ? 'A boss is coming!' : 'A big swarm is coming!';
     var cx = num(C.LAWN_X, 220) + (num(C.COLS, 9) * num(C.TILE_W, 100)) / 2;
     var cy = num(C.LAWN_Y, 130) + (num(C.ROWS, 5) * num(C.TILE_H, 114)) / 2;
     var pulse = 1 + Math.sin(t * 7) * 0.035;

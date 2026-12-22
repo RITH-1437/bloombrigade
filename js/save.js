@@ -184,6 +184,9 @@
       if (have > 0) d.coinGarden.seeds[c.id] = have;
     });
     if (Array.isArray(cg.plots)) {
+      // pots bought with coins: keep them, up to the most that can be bought
+      var most = plotsCount() + ((P().GARDEN && P().GARDEN.PLOT_COSTS) || []).length;
+      while (d.coinGarden.plots.length < Math.min(cg.plots.length, most)) d.coinGarden.plots.push({ plantedAt: null, crop: null, stage: 0 });
       for (i = 0; i < d.coinGarden.plots.length; i++) {
         var pl = cg.plots[i];
         if (isObj(pl) && typeof pl.plantedAt === 'number' && isFinite(pl.plantedAt) && pl.plantedAt >= 0) {

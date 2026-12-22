@@ -258,7 +258,7 @@
     var E = P().ENDLESS || {};
     return {
       mode: kind, kind: kind, stageId: def.id, stageName: def.name, level: level, number: number,
-      badge: def.badge || (def.final ? 'Boss' : ''), desc: def.desc || '',
+      badge: def.badge || (def.boss ? 'Boss' : ''), desc: def.desc || '',
       cardOrder: cardOrder,
       defenders: d.defenders,
       enemies: buildEnemies(level),
@@ -328,7 +328,20 @@
     };
   }
 
+  /** Every boss a stage sends, in order: [{wave (0-based), type, power (hp + crown)}]. */
+  function bossList(def) {
+    var E = C().ENEMIES, out = [];
+    ((def && def.waves) || []).forEach(function (w, i) {
+      (w.enemies || []).forEach(function (t) {
+        var s = E[t], m = w.bossMult || {};
+        if (s && s.boss) out.push({ wave: i, type: t, power: s.hp * (m.hp || 1) + (s.armor ? s.armor.hp * (m.armor || 1) : 0) });
+      });
+    });
+    return out;
+  }
+
   BB.Stages = {
+    bossList: bossList,
     get: get,
     kindOf: kindOf,
     get campaign() { return campaign(); },

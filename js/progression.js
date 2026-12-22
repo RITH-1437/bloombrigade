@@ -21,13 +21,16 @@
     trim: 5        // seconds taken off each of the three waits above, after multiplying
   };
 
-  /** One wave entry (same format as CFG.WAVES): W(delay, minGap, hpTrigger, stagger, enemies, {flag, final, boss}). */
+  /** One wave entry (same format as CFG.WAVES): W(delay, minGap, hpTrigger, stagger, enemies, {flag, final, boss, bossMult}).
+   *  boss: true on every wave that brings a boss. bossMult {hp, armor} makes that wave's bosses weaker or stronger.
+   *  Stages with several bosses: one in the middle wave, normal waves around it, the rest in the last wave.
+   *  Rule for every stage: the last boss of the last wave is the strongest one (checked in tests/bosses.test.js). */
   function W(delay, minGap, hpTrigger, stagger, enemies, flags) {
     var first = minGap === 0; // only the opening wave has no minGap
     var w = { delay: delay * (first ? PACING.first : PACING.delay) - PACING.trim,
       minGap: first ? 0 : minGap * PACING.minGap - PACING.trim,
       hpTrigger: hpTrigger, stagger: stagger * PACING.stagger };
-    if (flags) for (var k in flags) if (flags[k]) w[k] = true;
+    if (flags) for (var k in flags) if (flags[k]) w[k] = flags[k];
     w.enemies = enemies;
     return w;
   }
@@ -88,11 +91,11 @@
         ] },
       { id: 'c6', name: 'Mire Throne', level: 6, final: true, boss: MON,
         sprouts: ['dewbloom', 'pipPod', 'stonecap', 'frostThistle', 'emberGourd', 'twinPod'], unlocks: 'lumenBulb',
-        enemies: [G, CAP, BAN, HOP, POT, MON],
+        enemies: [G, CAP, BAN, HOP, POT, ELITE, MON],
         waves: [
           W(20, 0, 0, 1.8, [CAP, G, HOP]),
           W(22, 10, 0.4, 1.6, [POT, G, CAP]),
-          W(24, 12, 0.35, 0.9, [BAN, G, CAP, HOP, G, POT], { flag: true }),
+          W(24, 12, 0.35, 0.9, [BAN, G, CAP, HOP, ELITE], { flag: true, boss: true, bossMult: { hp: 0.7, armor: 0.7 } }),
           W(22, 10, 0.4, 1.4, [CAP, POT, HOP, G, CAP]),
           W(30, 14, 0.3, 1.2, [MON, BAN, G, CAP, POT, HOP, G], { flag: true, final: true, boss: true })
         ] },
@@ -129,16 +132,16 @@
           W(22, 10, 0.4, 1.3, [CAP, POT, SPL, G]),
           W(26, 12, 0.3, 0.8, [BAN, SHD, SPL, POT, HOP, CAP, G], { flag: true, final: true })
         ] },
-      { id: 'c10', area: 2, name: 'Lily Narrows', level: 10, sprouts: AREA1.concat(['lumenBulb', 'brambleMat']), unlocks: null,
+      { id: 'c10', area: 2, name: 'Lily Narrows', level: 10, boss: ELITE, sprouts: AREA1.concat(['lumenBulb', 'brambleMat']), unlocks: null,
         rules: { fog: { fromCol: 4 }, lanesOpen: [true, true, true, true, false] },
-        enemies: [G, CAP, BAN, HOP, POT, SHD, SPL, DROP],
+        enemies: [G, CAP, BAN, HOP, POT, SHD, SPL, DROP, ELITE],
         waves: [
           W(20, 0, 0, 1.6, [G, SHD, G]),
           W(22, 10, 0.4, 1.5, [SPL, CAP, HOP]),
-          W(24, 12, 0.35, 0.9, [BAN, SHD, SPL, G, CAP], { flag: true }),
+          W(24, 12, 0.35, 0.9, [BAN, SHD, SPL, G, ELITE], { flag: true, boss: true, bossMult: { hp: 0.7, armor: 0.7 } }),
           W(22, 10, 0.4, 1.3, [POT, SPL, SHD, HOP]),
           W(22, 10, 0.4, 1.2, [SHD, SHD, CAP, SPL, G]),
-          W(26, 12, 0.3, 0.8, [BAN, POT, SPL, SHD, HOP, CAP, SPL, G], { flag: true, final: true })
+          W(26, 12, 0.3, 0.8, [BAN, SPL, SHD, HOP, CAP, G, ELITE], { flag: true, final: true, boss: true, bossMult: { hp: 1.4, armor: 1.4 } })
         ] },
       { id: 'c11', area: 2, name: "Wisp Hollow", level: 11, sprouts: AREA1.concat(['lumenBulb', 'brambleMat']), unlocks: null,
         rules: { fog: { fromCol: 4 }, dusk: true, skyDewMin: 4.5, skyDewMax: 5.5, skyDewValue: 15 },
@@ -158,9 +161,9 @@
         waves: [
           W(20, 0, 0, 1.6, [SHD, SPL, G]),
           W(22, 10, 0.4, 1.4, [POT, HOP, SPL, CAP]),
-          W(24, 12, 0.35, 0.9, [BAN, SHD, SPL, POT, HOP, G], { flag: true }),
-          W(24, 12, 0.35, 1.2, [ELITE, SHD, SPL, CAP, G]),
-          W(30, 14, 0.3, 1.1, [MON, ELITE, BAN, SHD, SPL, POT, HOP], { flag: true, final: true, boss: true })
+          W(24, 12, 0.35, 0.9, [BAN, SHD, SPL, HOP, G, ELITE], { flag: true, boss: true, bossMult: { hp: 0.7, armor: 0.7 } }),
+          W(24, 12, 0.35, 1.2, [POT, SHD, SPL, CAP, G]),
+          W(30, 14, 0.3, 1.1, [ELITE, BAN, SHD, SPL, HOP, MON], { flag: true, final: true, boss: true })
         ] }
     ],
 
@@ -171,7 +174,7 @@
     ],
 
     // Special stages: unlocked when `requires` (a campaign stage id) is cleared. They use every sprout the
-    // player has unlocked so far. 5 waves, wave 5 has a boss.
+    // player has unlocked so far. 5 waves; the strongest boss is always in wave 5, some stages send others first.
     SPECIALS: [
       { id: 's-dusk', name: 'Dusk Watch', badge: 'Low dew', requires: 'c2', level: 3, boss: ELITE,
         desc: 'Night falls: sky dew drips only every 7-9s. Dewblooms are your lifeline.',
@@ -189,29 +192,29 @@
         waves: [
           W(20, 0, 0, 1.6, [G, CAP, G]),
           W(22, 10, 0.4, 1.4, [CAP, HOP, G]),
-          W(22, 10, 0.4, 1.2, [POT, G, CAP, G]),
+          W(22, 10, 0.4, 1.2, [ELITE, G, CAP], { boss: true, bossMult: { hp: 0.6, armor: 0.6 } }),
           W(22, 10, 0.4, 1.0, [HOP, CAP, POT, G, G]),
-          W(28, 14, 0.3, 0.9, [ELITE, BAN, CAP, POT, G, HOP], { flag: true, final: true, boss: true })
+          W(28, 14, 0.3, 0.9, [BAN, CAP, POT, G, HOP, ELITE], { flag: true, final: true, boss: true, bossMult: { hp: 1.2, armor: 1.2 } })
         ] },
       { id: 's-gauntlet', name: 'Banner Gauntlet', badge: 'Boss rush', requires: 'c6', level: 7, boss: MON,
-        desc: 'Armored swarm after armored swarm, then the Mire Monarch itself.',
+        desc: 'Armored swarms with a boss halfway, then two more at the end. The Mire Monarch comes last, and strongest.',
         rules: {},
         waves: [
           W(18, 0, 0, 1.0, [BAN, CAP, CAP, G, CAP], { flag: true }),
           W(22, 10, 0.4, 1.0, [BAN, POT, CAP, G, POT], { flag: true }),
-          W(22, 10, 0.4, 0.9, [BAN, POT, HOP, CAP, POT, G], { flag: true }),
+          W(22, 10, 0.4, 0.9, [BAN, POT, HOP, CAP, ELITE], { flag: true, boss: true, bossMult: { hp: 0.7, armor: 0.7 } }),
           W(22, 10, 0.4, 0.9, [BAN, POT, POT, CAP, HOP, CAP, G], { flag: true }),
-          W(30, 14, 0.3, 1.0, [MON, BAN, POT, CAP, HOP, POT], { flag: true, final: true, boss: true })
+          W(30, 14, 0.3, 1.0, [ELITE, BAN, CAP, HOP, POT, MON], { flag: true, final: true, boss: true })
         ] },
-      { id: 's-conservatory', name: 'Glass Conservatory', badge: 'Twin Boss', requires: 'c6', level: 8, boss: MON,
-        desc: 'Dusk conservatory with center pillars. Survive an Elite Vanguard and the Mire Monarch.',
+      { id: 's-conservatory', name: 'Glass Conservatory', badge: 'Triple Boss', requires: 'c6', level: 8, boss: MON,
+        desc: 'Dusk conservatory with center pillars. Survive two Elite Monarchs, then the Mire Monarch.',
         rules: { dusk: true, skyDewMin: 3.5, skyDewMax: 4.5, skyDewMaxActive: 4, skyDewValue: 15, blocked: [[1, 4], [3, 4]] },
         waves: [
           W(18, 0, 0, 1.4, [CAP, G, HOP]),
           W(20, 10, 0.4, 1.2, [POT, CAP, HOP, G]),
-          W(22, 10, 0.4, 1.0, [BAN, POT, CAP, HOP, CAP, POT], { flag: true }),
-          W(24, 12, 0.35, 1.0, [ELITE, POT, HOP, CAP, G]),
-          W(30, 14, 0.3, 1.1, [MON, ELITE, BAN, POT, HOP, CAP], { flag: true, final: true, boss: true })
+          W(22, 10, 0.4, 1.0, [BAN, POT, CAP, HOP, ELITE], { flag: true, boss: true, bossMult: { hp: 0.7, armor: 0.7 } }),
+          W(24, 12, 0.35, 1.0, [POT, HOP, CAP, POT, G]),
+          W(30, 14, 0.3, 1.1, [ELITE, BAN, POT, HOP, CAP, MON], { flag: true, final: true, boss: true })
         ] }
     ],
 
@@ -294,11 +297,12 @@
     // Ids are sprout ids (for the art).
     GARDEN: {
       PLOTS: 3, STAGES: 3,
+      PLOT_COSTS: [300, 700, 1500],   // coins for the 4th, 5th and 6th pot
       DROP_CHANCES: [0.25, 0.45, 0.30], DROP_WITHIN_KILLS: 25, // Endless has no fixed size: its packets come in the first 25 pops
       CROPS: [
         { id: 'dewbloom',   free: true,    growSeconds: 300,  sell: 30 },
-        { id: 'pipPod',     dropWeight: 7, growSeconds: 900,  sell: 150 },
-        { id: 'emberGourd', dropWeight: 3, growSeconds: 2700, sell: 500 }
+        { id: 'pipPod',     dropWeight: 7, seedCost: 50, growSeconds: 900,  sell: 150 },
+        { id: 'emberGourd', dropWeight: 3, seedCost: 200, growSeconds: 2700, sell: 500 }
       ]
     },
 
