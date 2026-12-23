@@ -220,7 +220,7 @@ test('Water permission: only some Gloomlings may cross water', () => {
   const g = freshWaterGame('s-pool'); // water in rows 1..3, cols 3..5; rows 0 and 4 are dry
   for (const id of Object.keys(C.ENEMIES)) {
     assert.equal(g.canWalkWater(id), WALKERS.includes(id), id);
-    assert.equal(g.canEnterLane(id, 2), WALKERS.includes(id), id + ' in a water lane');
+    assert.equal(g.canEnterLane(id, 2), WALKERS.includes(id) || id === 'puffer', id + ' in a water lane');
     assert.equal(g.canEnterLane(id, 0), true, id + ' in a dry lane');
     if (!g.canWalkWater(id)) assert.equal(g.canWalkWater(C.ENEMIES[id].waterForm || 'paddler'), true, id + ' water form');
   }
@@ -287,10 +287,38 @@ test('Water permission: full runs of every water stage never break it, never sta
         }
       }
       assert.equal(g.state, 'WON', id + ' seed ' + seed);
-      const land = [...types].filter((t) => !g.canWalkWater(t));
+      const land = [...types].filter((t) => !g.canCrossWater(t));
       assert.equal(land.some((t) => t !== 'gloomling'), id !== 's-flood', id + ' land roster: ' + land);
       assert.ok(['paddler', 'shellback', 'skimmer'].every((t) => types.has(t)), id + ' sends every water walker');
       assert.ok(wetRows.size >= 3, id + ' uses its water lanes');
     }
   }
+});
+
+test('Fly vs walk: a Puffball flies over the pool dry, sinks if popped there, and never waits at the bank', () => {
+  const X = (c) => C.LAWN_X + c * C.TILE_W;
+  const g = freshWaterGame('s-pool');
+  assert.equal(g.canWalkWater('puffer'), false);
+  assert.equal(g.canCrossWater('puffer'), true);
+  assert.equal(freshWaterGame('s-flood').spawnEnemy('puffer', 2).type, 'puffer', 'not replaced on a flooded stage');
+
+  const fly = g.spawnEnemy('puffer', 2, { x: X(6.1) });
+  let wet = false;
+  for (let i = 0; i < 20 / STEP && fly.x > X(2.9); i++) { g.update(STEP); wet = wet || fly.inWater; }
+  assert.ok(fly.x <= X(2.9) && !wet && !fly.dead, 'crossed the pool in the air');
+  BB.Enemies.damage(fly, fly.armor.hp, g);
+  g.update(STEP);
+  assert.equal(fly.state, 'WALKING', 'popped past the pool it walks on');
+
+  let splashes = 0;
+  g.on('splash', () => { splashes++; });
+  const over = g.spawnEnemy('puffer', 2, { x: X(4.5) });
+  BB.Enemies.damage(over, over.armor.hp, g);
+  g.update(STEP);
+  assert.equal(over.state, 'DYING', 'popped over the pool it sinks');
+  const bank = g.spawnEnemy('puffer', 2, { x: X(6.3) });
+  BB.Enemies.damage(bank, bank.armor.hp, g);
+  run(g, 5);
+  assert.ok(bank.dead, 'popped before the pool it sinks on reaching it');
+  assert.equal(splashes, 2);
 });

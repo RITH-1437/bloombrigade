@@ -29,7 +29,7 @@
  *  - stats.wavesSurvived: waves started before the current one, plus the current one once it is fully cleared;
  *    = wave total on a win.
  *  - spawnEnemy into a closed lane is redirected to the nearest open lane.
- *  - Water permission: canWalkWater(type) reads the enemy's waterWalk flag; canEnterLane(type, row, x) is false when water lies
+ *  - Water permission: canWalkWater(type) reads the enemy's waterWalk flag, canCrossWater(type) also allows fliers; canEnterLane(type, row, x) is false when water lies
  *    ahead and the type may not cross it. Every spawn goes through it: wave rows, spawnEnemy redirects, boss summons.
  *    If no open lane is allowed, the type is replaced by its waterForm, so a wave never loses an enemy.
  *  - Conveyor stages (rules.conveyor = {every, first, max, start, mix}): no dew and no cards. game.belt = [{id, pos}] fills up by
@@ -171,6 +171,12 @@
       return !!(st && st.waterWalk);
     }
 
+    /** Can this type get over water at all: on foot, or in the air like a Puffball? */
+    canCrossWater(type) {
+      var st = this._stats(type);
+      return !!(st && (st.waterWalk || st.flyWhileArmored));
+    }
+
     /** Is there water in this row to the left of x (anywhere in the row when x is omitted)? */
     waterAhead(row, x) {
       var C = BB.CFG;
@@ -182,7 +188,7 @@
 
     /** May this enemy type walk this lane from x to the house? */
     canEnterLane(type, row, x) {
-      return this.laneOpen(row) && (this.canWalkWater(type) || !this.waterAhead(row, x));
+      return this.laneOpen(row) && (this.canCrossWater(type) || !this.waterAhead(row, x));
     }
 
     /** The type itself if it may walk this lane, else the water walker that takes its place. */
@@ -191,7 +197,7 @@
     }
 
     _waterForm(type) {
-      if (this.canWalkWater(type)) return type;
+      if (this.canCrossWater(type)) return type;
       var st = this._stats(type);
       return (st && st.waterForm) || 'paddler';
     }

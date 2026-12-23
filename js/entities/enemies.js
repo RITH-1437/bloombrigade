@@ -254,6 +254,13 @@
     }
   }
 
+  /** A Puffball whose puff popped cannot swim: over the pool, or once it walks up to it, it goes under (so it never waits at the bank). */
+  function sinks(e, def) { return !!def.flyWhileArmored && !e.flying && !e.waterWalk; }
+  function sink(e, game) {
+    emit(game, 'splash', { row: e.row, x: e.x, y: e.y, enemy: e });
+    Enemies.kill(e, game, 'water');
+  }
+
   /** Boulder Brute: at half HP it throws a small Gloomling over the front sprouts (once). */
   function maybeThrow(e, def, game) {
     if (!def.throwType || e.threw || !game || !game.spawnEnemy || e.hp > e.maxHp * (def.throwAt || 0.5)) return;
@@ -335,7 +342,8 @@
       var moveMult = slowed ? (e.slowMult != null ? e.slowMult : C.SLOW_MOVE_MULT) : 1;
       if (game && game.weatherStat) moveMult *= game.weatherStat('walkMult', 1);
       var col = Math.floor((e.x - C.LAWN_X) / C.TILE_W);
-      e.inWater = !!(game && typeof game.isWater === 'function' && e.state !== 'LEAPING' && game.isWater(e.row, col));
+      e.inWater = !!(game && typeof game.isWater === 'function' && e.state !== 'LEAPING' && !e.flying && game.isWater(e.row, col));
+      if (e.inWater && sinks(e, def)) { sink(e, game); return; }
       if (e.inWater && !e.boss) {
         moveMult *= (game.rules && typeof game.rules.current === 'number' && game.rules.current > 0) ? game.rules.current : 1;
       }
@@ -401,7 +409,8 @@
       e.actionState = e.revealT > 0 ? 'REVEAL' : (e.hitJitterT > 0 ? 'HIT' : 'IDLE');
       var nx = e.x - e.speed * moveMult * dt;
       // Water permission: a land Gloomling stops at the bank. Spawning keeps it out of water lanes, so this is a safety net.
-      e.atBank = !e.waterWalk && !!(game && typeof game.isWater === 'function' && game.isWater(e.row, colOf(nx)));
+      e.atBank = !e.waterWalk && !e.flying && !!(game && typeof game.isWater === 'function' && game.isWater(e.row, colOf(nx)));
+      if (e.atBank && sinks(e, def)) { sink(e, game); return; }
       if (!e.atBank) e.x = nx;
     },
 

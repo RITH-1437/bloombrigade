@@ -230,7 +230,7 @@
           W(30, 14, 0.3, 1.1, [ELITE, BAN, POT, HOP, CAP, MON], { flag: true, final: true, boss: true })
         ] },
       { id: 's-pool', type: 'water', name: 'Split Current', badge: 'Water pool', requires: 'c3', level: 4, boss: ELITE,
-        desc: 'A pool cuts through the middle lanes. Only water-walking Gloomlings cross it; the rest take the dry lanes. Float Lily Rafts or plant Reed Lancers.',
+        desc: 'A pool cuts through the middle lanes. Only water walkers cross it; the rest take the dry lanes. Float Lily Rafts or plant Reed Lancers.',
         rules: { water: { rows: [1, 2, 3], cols: [3, 4, 5] }, current: 0.85 },
         waves: [
           W(20, 0, 0, 2.0, [G, PAD]),
@@ -246,7 +246,7 @@
           W(18, 0, 0, 1.6, [PAD, PAD, SKM]),
           W(22, 10, 0.4, 1.4, [SHB, PAD, SKM, PAD]),
           W(24, 12, 0.35, 1.0, [PAD, SHB, SKM, ELITE], { flag: true, boss: true, bossMult: { hp: 0.7, armor: 0.7 } }),
-          W(24, 12, 0.35, 1.2, [SHB, SKM, SHB, SHB, PAD]),
+          W(24, 12, 0.35, 1.2, [SHB, SKM, SHB, SHB, PUF]),
           W(30, 14, 0.3, 1.1, [PAD, SHB, SKM, SHB, PAD, MON], { flag: true, final: true, boss: true })
         ] },
       { id: 's-monsoon', type: 'water', name: 'Low-Dew Monsoon', badge: 'Monsoon', requires: 'c6', level: 8, boss: MON,
@@ -254,7 +254,7 @@
         rules: { dusk: true, skyDewMin: 6, skyDewMax: 8, skyDewFirst: 5, skyDewValue: 25, wildWeather: true, water: { rows: [1, 2, 3], cols: [2, 3, 4, 5] }, current: 1.15 },
         waves: [
           W(20, 0, 0, 1.6, [CAP, PAD, SKM]),
-          W(22, 10, 0.4, 1.4, [POT, SHB, PAD, HOP]),
+          W(22, 10, 0.4, 1.4, [POT, SHB, PAD, PUF]),
           W(24, 12, 0.35, 1.0, [BAN, POT, SHB, SKM, ELITE], { flag: true, boss: true, bossMult: { hp: 0.7, armor: 0.7 } }),
           W(24, 12, 0.35, 1.1, [POT, SKM, SHB, SHB, PAD]),
           W(30, 14, 0.3, 1.1, [ELITE, BAN, SHB, SKM, POT, MON], { flag: true, final: true, boss: true })

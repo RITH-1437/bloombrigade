@@ -60,7 +60,7 @@
     paddler: 'Floats across ponds in a swim ring.',
     shellback: 'A paddler under a hard shell. Slow and tough.',
     skimmer: 'Darts over the water on long legs. Fast.',
-    puffer: 'Floats over sprouts until its puffball is popped.',
+    puffer: 'Floats over sprouts and ponds until its puff pops.',
     grump: 'Reads in peace. Break the paper and it charges.',
     brute: 'Smashes sprouts and throws a Dropling when hurt.',
     monarch: 'BOSS. Crowned, summons help, slams sprouts and enrages when hurt.',
@@ -1600,7 +1600,7 @@
     try { types = fn.call(game); } catch (e) { types = null; }
     if (!Array.isArray(types) || !types.length) return;
     var shown = types.slice(0, 5);
-    var rw = rulesOf(game), hasWater = !!(rw && rw.water && rw.water.length && typeof game.canWalkWater === 'function');
+    var rw = rulesOf(game), hasWater = !!(rw && rw.water && rw.water.length && typeof game.canCrossWater === 'function');
     var x = 14, y = 122, h = 30;
     var w = 54 + shown.length * 24;
     ctx.save();
@@ -1638,7 +1638,7 @@
         drawGloomHead(ctx, ix + 11, iy + 11, 8);
       }
       // blue drop = this one can cross the water
-      if (hasWater && game.canWalkWater(id)) {
+      if (hasWater && game.canCrossWater(id)) {
         var dx = ix + 18, dy = iy + 17;
         ctx.beginPath();
         ctx.moveTo(dx, dy - 7);

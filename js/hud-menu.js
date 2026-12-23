@@ -2021,7 +2021,7 @@
       var facts = ['HP ' + fmtInt(e.hp)];
       if (e.armor) facts.push((e.armor.kind === 'shield' ? 'Shield ' : e.armor.kind === 'crown' ? 'Crown ' : 'Armor ') + fmtInt(e.armor.hp));
       facts.push('Speed ' + Math.round(e.speed));
-      facts.push(e.waterWalk ? 'Crosses water' : 'Land only');
+      facts.push(e.waterWalk ? 'Crosses water' : e.flyWhileArmored ? 'Flies over water' : 'Land only');
       if (e.boss) facts.push('Boss');
       return '<div class="al-item' + (open ? '' : ' is-locked') + (e.boss ? ' is-boss' : '') + '">' + foeIco(id, 'lg') +
         '<div class="al-text"><div class="al-name">' + (open ? esc(e.name || id) : '???') + '</div>' +

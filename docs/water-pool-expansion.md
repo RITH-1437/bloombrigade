@@ -23,5 +23,6 @@
   - Enemies and boss slams hit the **top mounted plant first**. If the mounted plant dies, the `lilyRaft` underneath survives intact (can be replanted on, or chewed next if left empty).
   - Super Bloom on a mounted tile targets the top plant; on an empty `lilyRaft` it refuses (`reason: 'nosuper'`).
 - **Water permission:** only enemy types with `waterWalk: true` may enter water (`game.canWalkWater(type)`, `game.canEnterLane(type, row, x)`). Every spawn is checked: land types go to a dry lane, or become their `waterForm` when no lane is dry.
+- **Fly vs. walk:** a Puffball (`flyWhileArmored`) crosses water in the air (`game.canCrossWater(type)`). Popped over the pool, or on the near bank, it sinks with a `'splash'`.
 - **Wading & Current:**
   - Non-boss enemies walking over water tiles set `e.inWater = true`, display water ripples/bobbing, and respect optional `rules.current` speed scaling (skipped while Hoppers are airborne in `LEAPING`).

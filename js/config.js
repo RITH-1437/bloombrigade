@@ -195,7 +195,7 @@
       skimmer:   { name: 'Skimmer Gloomling', hp: 300, speed: 32, biteDamage: 50, biteInterval: 0.5, armor: null, waterWalk: true },
       // Special-stage and Endless Gloomlings
       puffer:    { name: 'Puffball Gloomling', hp: 200, speed: 26, groundSpeed: 17, biteDamage: 50, biteInterval: 0.5,
-                   armor: { kind: 'puff', hp: 140 }, flyWhileArmored: true, scale: 0.75, waterForm: 'paddler' }, // drifts over sprouts until the puff pops
+                   armor: { kind: 'puff', hp: 140 }, flyWhileArmored: true, scale: 0.75 }, // drifts over sprouts and water until the puff pops; popped at the water it sinks
       grump:     { name: 'Grumpy Gloomling', hp: 260, speed: 17, biteDamage: 50, biteInterval: 0.5,
                    armor: { kind: 'paper', hp: 160 }, rageSpeedMult: 2.2, waterForm: 'skimmer' },   // losing the paper makes it run
       brute:     { name: 'Boulder Brute', hp: 1800, speed: 12, biteDamage: 1200, biteInterval: 2.2, armor: null, scale: 1.55,
