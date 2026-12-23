@@ -30,7 +30,7 @@
     select: 0.04, flagWarn: 0.5, waveStart: 0.3, finalWave: 0.5, win: 1, lose: 1, pause: 0.1, resume: 0.1, start: 0.3,
     bossPhase: 0.6, bossSummon: 0.4, bossSlamWarn: 0.3, bossSlam: 0.3, bossKnockback: 0.3, bossDefeated: 1.5,
     bossArrive: 1, weatherWarn: 1, thunder: 0.4, superReady: 0.5, superBloom: 0.3, coin: 0.06, purchase: 0.15, unlock: 0.8,
-    mutatorOn: 0.08, blessingOffer: 0.5, blessingPick: 0.3, splash: 0.08,
+    mutatorOn: 0.08, blessingOffer: 0.5, blessingPick: 0.3, splash: 0.08, clop: 0.1,
     contractComplete: 0.3, laneDanger: 1.2
   };
 
@@ -706,6 +706,12 @@
       noise({ ftype: 'bandpass', f0: 1900, f1: 720, dur: 0.19, vol: 0.16, q: 1.4, attack: 0.008, pan: pan });
       noise({ ftype: 'highpass', f0: 2600, dur: 0.11, vol: 0.06, delay: 0.02, attack: 0.006, pan: pan });
     },
+    clop: function (d) {
+      // hollow coconut-shell hoofbeat: "clip" then a lower "clop"
+      var pan = panFromX(d && d.x), b = rnd(0.94, 1.06);
+      tone({ type: 'sine', f0: 920 * b, f1: 640 * b, dur: 0.045, vol: 0.09, attack: 0.002, pan: pan });
+      tone({ type: 'sine', f0: 610 * b, f1: 420 * b, dur: 0.06, vol: 0.1, delay: 0.085, attack: 0.002, pan: pan });
+    },
     contractComplete: function () {
       // bright celebratory brass/bell triad fanfare (G5 -> B5 -> D6 -> G6 with crisp harmonic sparkle)
       var notes = [784, 988, 1175, 1568];
@@ -754,7 +760,7 @@
     'bite', 'defenderDie', 'explode', 'leap', 'sweeper', 'flagWarn', 'waveStart', 'finalWave', 'win', 'lose',
     'pause', 'resume', 'start', 'superReady', 'superBloom', 'weatherWarn', 'thunder',
     'bossPhase', 'bossSummon', 'bossSlamWarn', 'bossSlam', 'bossKnockback', 'bossDefeated',
-    'blessingOffer', 'blessingPick', 'splash'];
+    'blessingOffer', 'blessingPick', 'splash', 'clop'];
 
   function detach() {
     if (!attachedGame || !handlers) return;

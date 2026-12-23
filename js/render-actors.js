@@ -430,6 +430,8 @@
     return num(st && st.scale, 1.5);
   }
 
+  function armorOn(e) { return !!(e.armor && e.armor.kind); }
+
   Renderer.prototype._enemy = function (ctx, e, game, time) {
     var c = C();
     var type = e.type || 'gloomling';
@@ -475,6 +477,10 @@
       if (e.flying) { // drifting under its puffball
         lift = -16 + (calmE ? 0 : Math.sin(t * 2.2 + phase) * 4); // low, so the top lane stays clear of the HUD sx = sy = 1; lean = 0;
         rot = calmE ? 0 : Math.sin(t * 1.6 + phase) * 0.07;
+      }
+      if (type === 'trotter' && armorOn(e)) { // rocking canter, low trot between bursts
+        var gk = e.galloping ? 1 : 0.35, gw = Math.sin(animT * (e.galloping ? 14 : 6) + phase);
+        lift = -Math.abs(gw) * (calmE ? 5 : 15) * gk; rot = gw * (calmE ? 0.03 : 0.11) * gk; lean = 0.06; sx = sy = 1;
       }
       if (type === 'brute') { // slow, heavy stomp
         rot = -0.02 + Math.sin(t * 3 + phase) * 0.04; lift = -Math.abs(Math.cos(t * 3 + phase)) * 4;
@@ -1222,6 +1228,23 @@
           var sp2 = 120 + hash(seed + 80 + i) * 120;
           ctx.fillStyle = 'rgba(92,62,36,' + (1 - t).toFixed(3) + ')';
           ctx.beginPath(); ctx.arc(gx + Math.cos(a) * sp2 * tt4, gy + Math.sin(a) * sp2 * tt4 + 520 * tt4 * tt4, 3.5, 0, Math.PI * 2); ctx.fill();
+        }
+        break;
+      }
+      case 'splash': {
+        // someone goes in or comes out of the water: rings and droplets
+        ctx.strokeStyle = 'rgba(225,248,255,' + (0.9 * (1 - t)).toFixed(3) + ')'; ctx.lineWidth = 3 * (1 - t) + 1;
+        ctx.save(); ctx.translate(x, y); ctx.scale(1, 0.32);
+        ctx.beginPath(); ctx.arc(0, 0, 18 + 44 * t, 0, Math.PI * 2); ctx.stroke();
+        ctx.beginPath(); ctx.arc(0, 0, 8 + 28 * t, 0, Math.PI * 2); ctx.stroke();
+        ctx.restore();
+        ctx.fillStyle = 'rgba(190,236,250,' + (1 - t).toFixed(3) + ')';
+        for (i = 0; i < 14; i++) {
+          a = -Math.PI / 2 + (hash(seed + i) - 0.5) * 2.2;
+          var spv = 120 + hash(seed + 20 + i) * 150, st1 = t * life;
+          var sdy = y - 6 + Math.sin(a) * spv * st1 + 480 * st1 * st1;
+          if (sdy > y + 4) continue;
+          ctx.beginPath(); ctx.arc(x + Math.cos(a) * spv * st1, sdy, 3.5, 0, Math.PI * 2); ctx.fill();
         }
         break;
       }

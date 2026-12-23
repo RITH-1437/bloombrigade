@@ -3,7 +3,7 @@
  * - Art (assets/*.svg): cache first; bump VERSION when art changes so the old cache is dropped.
  * tests/features.test.js checks that SHELL lists every script in index.html and every sprite in js/assets.js.
  */
-var VERSION = 'bb-v5';
+var VERSION = 'bb-v7';
 var SHELL = [
   './',
   'index.html',
@@ -35,6 +35,7 @@ var SHELL = [
   'assets/en-gloomling.svg', 'assets/en-hopper.svg', 'assets/en-banner.svg', 'assets/en-monarch.svg',
   'assets/en-splitter.svg', 'assets/en-dropling.svg', 'assets/en-paddler.svg', 'assets/en-skimmer.svg', 'assets/armor-shell.svg',
   'assets/en-puffer.svg', 'assets/en-grump.svg', 'assets/en-brute.svg', 'assets/armor-puff.svg', 'assets/armor-paper.svg',
+  'assets/en-trotter.svg', 'assets/armor-hobby.svg',
   'assets/armor-cap.svg', 'assets/armor-pot.svg', 'assets/armor-crown.svg', 'assets/armor-shield.svg',
   'assets/proj-seed.svg', 'assets/proj-frost.svg', 'assets/pickup-dew.svg', 'assets/sweeper.svg', 'assets/icon-shovel.svg',
   'assets/favicon.svg', 'assets/coin.svg', 'assets/tile-blocked.svg', 'assets/lane-closed.svg',

@@ -60,9 +60,10 @@
     paddler: 'Floats across ponds in a swim ring.',
     shellback: 'A paddler under a hard shell. Slow and tough.',
     skimmer: 'Darts over the water on long legs. Fast.',
-    puffer: 'Floats over sprouts until its puffball is popped.',
+    puffer: 'Floats over sprouts and ponds until its puff pops.',
     grump: 'Reads in peace. Break the paper and it charges.',
     brute: 'Smashes sprouts and throws a Dropling when hurt.',
+    trotter: 'Gallops in bursts until its hobby-horse breaks.',
     monarch: 'BOSS. Crowned, summons help, slams sprouts and enrages when hurt.',
     eliteMonarch: 'Mini-boss of the special stages. Crowned and calls in Gloomlings.'
   };
@@ -79,6 +80,7 @@
     puffer: { body: 'en-puffer', armor: 'armor-puff' },
     grump: { body: 'en-grump', armor: 'armor-paper', held: true },
     brute: { body: 'en-brute' },
+    trotter: { body: 'en-trotter', armor: 'armor-hobby', held: true },
     hopper: { body: 'en-hopper' },
     banner: { body: 'en-banner' },
     monarch: { body: 'en-monarch', armor: 'armor-crown' },
@@ -440,7 +442,16 @@
       self.warnBoss = !!(d && ws && ws[d.index] && ws[d.index].boss);
     });
     on('finalWave', function () { self.warnFinal = true; });
-    on('start', function () { self._onStart(); self._sync(true); });
+    on('start', function () {
+      self._onStart(); self._sync(true);
+      var r = rulesOf(self.game), P = BB.PROG || {};
+      if (!r || !r.category || r.category === 'normal') return;
+      var pick = function (list, id) { return (list || []).filter(function (o) { return o.id === id; })[0]; };
+      var cat = pick(P.STAGE_CATEGORIES, r.category), type = pick(P.STAGE_TYPES, r.type);
+      if (cat) self._toast(cat.name + ': ' + (r.daily ? 'Daily Challenge' : type ? type.name : r.stageName), r.category === 'boss' ? 'boss' : 'good');
+    });
+    on('ambush', function () { self._toast('Ambush! They are surfacing inside the pool!', 'boss'); });
+    on('skyDry', function () { self._toast('The sky has run dry. Only Dewblooms make dew now!', 'boss'); });
     on('pause', function () { self._sync(true); });
     on('resume', function () { self._sync(true); });
     on('win', function () { self._sync(true); });
@@ -1600,7 +1611,7 @@
     try { types = fn.call(game); } catch (e) { types = null; }
     if (!Array.isArray(types) || !types.length) return;
     var shown = types.slice(0, 5);
-    var rw = rulesOf(game), hasWater = !!(rw && rw.water && rw.water.length && typeof game.canWalkWater === 'function');
+    var rw = rulesOf(game), hasWater = !!(rw && rw.water && rw.water.length && typeof game.canCrossWater === 'function');
     var x = 14, y = 122, h = 30;
     var w = 54 + shown.length * 24;
     ctx.save();
@@ -1638,7 +1649,7 @@
         drawGloomHead(ctx, ix + 11, iy + 11, 8);
       }
       // blue drop = this one can cross the water
-      if (hasWater && game.canWalkWater(id)) {
+      if (hasWater && game.canCrossWater(id)) {
         var dx = ix + 18, dy = iy + 17;
         ctx.beginPath();
         ctx.moveTo(dx, dy - 7);

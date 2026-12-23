@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="100" height="110" viewBox="0 0 100 110">
+  <!-- Clip-Clop Gloomling: original eager yellow-lime slime rider with a riding cap and neckerchief, faces left. Bloom Brigade, CC0. -->
+  <g stroke="#24132f" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round">
+    <path d="M80 73 C86 66 92 65 97 67 C94 70 93 72 95 75 C90 75 86 77 82 79 Z" fill="#c9443f"/>
+    <path d="M80 75 C86 77 90 81 92 87 C87 86 85 87 83 90 C81 85 79 81 78 78 Z" fill="#ff6f5e"/>
+    <path d="M34 59 C28 57 20 57 14 58 C10 61 11 68 17 68 C26 67 30 68 35 69 Z" fill="#a3ad2a"/><circle cx="14" cy="63" r="6" fill="#a3ad2a"/>
+    <path d="M27 80 C21 87 20 92 20 98 L36 99 C36 94 39 90 44 87 Z" fill="#a3ad2a"/>
+    <path d="M58 87 C63 90 66 94 66 99 L82 98 C82 91 81 86 77 80 Z" fill="#a3ad2a"/>
+    <path d="M19 95 C19 99 18 100 15 101 C11 103 9 105 10 107 C16 109 30 109 36 107 L37 95 Z" fill="#8a4f2a"/>
+    <path d="M65 95 C65 99 64 100 61 101 C57 103 55 105 56 107 C62 109 77 109 83 107 L83 95 Z" fill="#8a4f2a"/>
+    <path d="M22 78 C18 68 20 56 21 44 C23 24 36 13 52 13 C70 13 81 27 81 46 C81 60 84 68 81 78 C76 92 27 92 22 78 Z" fill="#dce545"/>
+    <path d="M81 46 C81 60 84 68 81 78 C78 86 66 89 55 89 C68 82 71 70 70 58 C69 46 72 36 76 29 C79 34 81 40 81 46 Z" fill="#aeb82e" stroke="none"/>
+    <path d="M22 78 C18 68 20 56 21 44 C23 24 36 13 52 13 C70 13 81 27 81 46 C81 60 84 68 81 78 C76 92 27 92 22 78 Z" fill="none"/>
+    <path d="M24.5 50 C24 55 23.5 60 23.5 64" fill="none" stroke="#f7ffb0" stroke-width="3"/>
+    <circle cx="66" cy="54" r="3.4" fill="#f1f78e" stroke="none"/><circle cx="60" cy="63" r="2.2" fill="#f1f78e" stroke="none"/>
+    <path d="M21 69 C38 76 64 76 81 68 C83 72 83 76 81 79 C64 87 38 87 22 79 C20 76 20 72 21 69 Z" fill="#ff6f5e"/>
+    <path d="M81 68 C83 72 83 76 81 79 C76 82 71 83.5 66 84 C69 81 70 77 69 72.5 C74 71 78 70 81 68 Z" fill="#c9443f" stroke="none"/>
+    <path d="M21 69 C38 76 64 76 81 68 C83 72 83 76 81 79 C64 87 38 87 22 79 C20 76 20 72 21 69 Z" fill="none"/>
+    <circle cx="60" cy="79" r="1.8" fill="#fff3d6" stroke="none"/><circle cx="69" cy="77" r="1.8" fill="#fff3d6" stroke="none"/>
+    <path d="M20 38 C21 20 34 9 52 9 C70 9 81 21 83 38 C64 31 40 31 20 38 Z" fill="#3f63c4"/>
+    <path d="M83 38 C79 36.5 75 35.5 71 34.7 C71 25 67 16 60 10 C73 13 81 23 83 38 Z" fill="#2b4694" stroke="none"/>
+    <path d="M50 10 C45 16 43 24 43 32 M57 10 C63 16 66 24 67 33" fill="none" stroke="#2b4694" stroke-width="2.2"/>
+    <path d="M28 26 C31 20 36 16 42 14" fill="none" stroke="#b7c9ff"/>
+    <path d="M20 38 C21 20 34 9 52 9 C70 9 81 21 83 38 C64 31 40 31 20 38 Z" fill="none"/>
+    <circle cx="53" cy="8.5" r="3" fill="#ffb03b" stroke-width="2.6"/>
+    <path d="M23 34 C14 35 8 38 6 43 C18 44 34 42 47 35 C39 32 31 32 23 34 Z" fill="#5b80e0"/>
+    <ellipse cx="36" cy="51" rx="6" ry="7" fill="#efff7a"/><ellipse cx="53" cy="49" rx="5.5" ry="6.5" fill="#efff7a"/>
+    <circle cx="34" cy="51.5" r="2.8" fill="#24132f" stroke="none"/><circle cx="51" cy="49.5" r="2.6" fill="#24132f" stroke="none"/>
+    <path d="M30 62 C37 64 46 63 53 59 C52 71 34 74 30 62 Z" fill="#2b1236"/>
+    <path d="M36 63.3 L38 66.5 L40 63.2 M45 62.3 L47 65.5 L49 61" fill="#fff" stroke-width="1.5"/>
+    <path d="M50 72 C40 68 30 66 22 67 C16 69 17 77 23 77 C32 77 41 80 49 83 Z" fill="#dce545"/>
+    <circle cx="21" cy="72" r="8" fill="#dce545"/><path d="M14.5 69.5 L20 70 M14.5 74.5 L20 75" fill="none" stroke-width="2.2"/>
+  </g>
+</svg>

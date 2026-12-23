@@ -195,11 +195,14 @@
       skimmer:   { name: 'Skimmer Gloomling', hp: 300, speed: 32, biteDamage: 50, biteInterval: 0.5, armor: null, waterWalk: true },
       // Special-stage and Endless Gloomlings
       puffer:    { name: 'Puffball Gloomling', hp: 200, speed: 26, groundSpeed: 17, biteDamage: 50, biteInterval: 0.5,
-                   armor: { kind: 'puff', hp: 140 }, flyWhileArmored: true, scale: 0.75, waterForm: 'paddler' }, // drifts over sprouts until the puff pops
+                   armor: { kind: 'puff', hp: 140 }, flyWhileArmored: true, scale: 0.75 }, // drifts over sprouts and water until the puff pops; popped at the water it sinks
       grump:     { name: 'Grumpy Gloomling', hp: 260, speed: 17, biteDamage: 50, biteInterval: 0.5,
                    armor: { kind: 'paper', hp: 160 }, rageSpeedMult: 2.2, waterForm: 'skimmer' },   // losing the paper makes it run
       brute:     { name: 'Boulder Brute', hp: 1800, speed: 12, biteDamage: 1200, biteInterval: 2.2, armor: null, scale: 1.55,
                    throwAt: 0.5, throwType: 'dropling', throwTiles: 3, waterForm: 'shellback' },    // throws a Dropling ahead at half HP
+      trotter:   { name: 'Clip-Clop Gloomling', hp: 220, speed: 28, groundSpeed: 17, biteDamage: 50, biteInterval: 0.5,
+                   armor: { kind: 'hobby', hp: 170 }, waterForm: 'skimmer',          // rides until its hobby-horse breaks
+                   gait: { on: 0.9, off: 0.7, fast: 1.75, slow: 0.35, step: 0.22 } }, // gallops for `on` s, trots for `off` s; a hoofbeat every `step` s
       // Bosses (see docs/META.md "Boss"). Bosses are NOT scaled by stage level (they are tuned directly).
       monarch:   { name: 'Mire Monarch', boss: true, waterWalk: true, hp: 5000, speed: 11, biteDamage: 200, biteInterval: 1.0,
                    armor: { kind: 'crown', hp: 2000, metallic: true }, slowImmuneWhileArmored: true,

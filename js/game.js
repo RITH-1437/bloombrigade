@@ -29,7 +29,7 @@
  *  - stats.wavesSurvived: waves started before the current one, plus the current one once it is fully cleared;
  *    = wave total on a win.
  *  - spawnEnemy into a closed lane is redirected to the nearest open lane.
- *  - Water permission: canWalkWater(type) reads the enemy's waterWalk flag; canEnterLane(type, row, x) is false when water lies
+ *  - Water permission: canWalkWater(type) reads the enemy's waterWalk flag, canCrossWater(type) also allows fliers; canEnterLane(type, row, x) is false when water lies
  *    ahead and the type may not cross it. Every spawn goes through it: wave rows, spawnEnemy redirects, boss summons.
  *    If no open lane is allowed, the type is replaced by its waterForm, so a wave never loses an enemy.
  *  - Conveyor stages (rules.conveyor = {every, first, max, start, mix}): no dew and no cards. game.belt = [{id, pos}] fills up by
@@ -171,6 +171,12 @@
       return !!(st && st.waterWalk);
     }
 
+    /** Can this type get over water at all: on foot, or in the air like a Puffball? */
+    canCrossWater(type) {
+      var st = this._stats(type);
+      return !!(st && (st.waterWalk || st.flyWhileArmored));
+    }
+
     /** Is there water in this row to the left of x (anywhere in the row when x is omitted)? */
     waterAhead(row, x) {
       var C = BB.CFG;
@@ -182,16 +188,31 @@
 
     /** May this enemy type walk this lane from x to the house? */
     canEnterLane(type, row, x) {
-      return this.laneOpen(row) && (this.canWalkWater(type) || !this.waterAhead(row, x));
+      return this.laneOpen(row) && (this.canCrossWater(type) || !this.waterAhead(row, x)) && !this._chimneyAhead(type, row, x);
+    }
+
+    /** Stages with rules.chimneysBlock: chimneys wall a lane off for everyone but fliers and bosses. */
+    _chimneyAhead(type, row, x) {
+      var C = BB.CFG, r = this.rules, st = this._stats(type);
+      if (!r || !r.chimneysBlock || !st || st.boss || st.flyWhileArmored) return false;
+      return r.blocked.some(function (t) { return t[0] === row && (x == null || C.LAWN_X + t[1] * C.TILE_W < x); });
+    }
+
+    /** Ambush stages: where a water walker of the current wave surfaces (the far edge of the pool), or null for the lawn edge. */
+    _ambushX(type, row) {
+      var C = BB.CFG, r = this.rules, st = this._stats(type);
+      if (!r || !r.ambush || this.wave.index < r.ambush.fromWave || !st || !st.waterWalk || st.boss) return null;
+      for (var c = C.COLS - 1; c >= 0; c--) if (this.isWater(row, c)) return C.LAWN_X + (c + 0.5) * C.TILE_W;
+      return null;
     }
 
     /** The type itself if it may walk this lane, else the water walker that takes its place. */
     typeForLane(type, row, x) {
-      return this.canEnterLane(type, row, x) ? type : this._waterForm(type);
+      return this.canCrossWater(type) || !this.waterAhead(row, x) ? type : this._waterForm(type);
     }
 
     _waterForm(type) {
-      if (this.canWalkWater(type)) return type;
+      if (this.canCrossWater(type)) return type;
       var st = this._stats(type);
       return (st && st.waterForm) || 'paddler';
     }
@@ -320,6 +341,7 @@
       this._planSeedDrops(seed);
       this._resetWeather(seed);
       this._resetBelt(seed);
+      this._sizeRng = U.makeRng((seed ^ 0x1f83d9ab) >>> 0);
       this._bossNo = 0; // bosses sent so far, of _bossTotal in this stage
       this._bossTotal = BB.Stages && this.rules ? BB.Stages.bossList(this.rules).length : 0;
       this.superCharge = 0;                 // Super Bloom meter: pops so far...
@@ -337,6 +359,8 @@
 
       var sky = rules.skyDew || {};
       this._skyT = sky.first != null ? sky.first : C.SKY_DEW_FIRST;
+      this._skyDrops = 0;
+      this._ambushed = false;
       this._resetWaves();
     }
 
@@ -980,6 +1004,8 @@
     _updateSkyDew(dt) {
       var C = BB.CFG;
       if (this.rules && this.rules.noSkyDew) return;
+      var total = (this.rules && this.rules.skyDew && this.rules.skyDew.total) || 0;
+      if (total && this._skyDrops >= total) return;
       this._skyT -= dt * this.weatherStat('skyDewRate', 1);
       if (this._skyT > 0) return;
       var rng = this._skyRng, sky = (this.rules && this.rules.skyDew) || {};
@@ -1000,6 +1026,8 @@
       var skyVal = sky.value != null ? sky.value : (C.SKY_DEW_VALUE != null ? C.SKY_DEW_VALUE : 10);
       var p = this.spawnPickup(x, C.HUD_H - 30, targetY, skyVal, { sky: true });
       this.emit('dewSpawn', { pickup: p, sky: true });
+      this._skyDrops++;
+      if (total && this._skyDrops === total) this.emit('skyDry', {});
     }
 
     /* ------------------------------------------------------------------ fx */
@@ -1092,6 +1120,7 @@
       if (e.x == null) e.x = C.ENEMY_SPAWN_X;
       if (e.y == null) e.y = U.rowY(row);
       if (opts && opts.mult) this._applyMult(e, opts.mult);
+      if (this.rules && this.rules.oddSizes && !this._isBoss(e)) this._oddSize(e, this.rules.oddSizes);
       this.enemies.push(e);
       return e;
     }
@@ -1108,6 +1137,15 @@
       }
       if (sm !== 1 && typeof e.speed === 'number') e.speed *= sm;
       e.waveMult = { hp: hm, armor: am, speed: sm };
+    }
+
+    /** Silly stages: a random size. Big ones are tough and slow, small ones weak and quick. */
+    _oddSize(e, r) {
+      var k = r.min + this._sizeRng() * (r.max - r.min), was = e.waveMult || { hp: 1, armor: 1, speed: 1 };
+      var tough = Math.pow(k, 1.5);
+      this._applyMult(e, { hp: tough, armor: tough, speed: 1 / k });
+      e.waveMult = { hp: was.hp * tough, armor: was.armor * tough, speed: was.speed / k };
+      e.scale = Math.min(2, (e.scale || 1) * k);
     }
 
     /** Nearest open row; with a type, the nearest one that type may walk (-1 if there is none). */
@@ -1352,7 +1390,14 @@
         var it = q[i];
         it.at -= dt;
         if (it.at <= 0) {
-          var e = this.spawnEnemy(it.type, it.row, it.mult ? { mult: it.mult } : undefined);
+          var so = it.mult ? { mult: it.mult } : {}, ax = this._ambushX(it.type, it.row);
+          if (ax != null) so.x = ax;
+          var e = this.spawnEnemy(it.type, it.row, so);
+          if (ax != null) {
+            this.addFx({ type: 'splash', x: e.x, y: e.y, life: 0.7 });
+            this.emit('splash', { enemy: e, row: e.row, x: e.x, y: e.y });
+            if (!this._ambushed) { this._ambushed = true; this.emit('ambush', { enemy: e }); }
+          }
           if (it.bossNo) {
             e.bossNo = it.bossNo; e.bossTotal = this._bossTotal; e.finalBoss = it.finalBoss;
             if (e.finalBoss && this._bossTotal > 1) e.scale *= 1.12; // looks the part

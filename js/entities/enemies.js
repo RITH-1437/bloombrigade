@@ -243,15 +243,32 @@
 
   /** The armor just broke: a Puffball drops to the ground, a Grumpy Gloomling loses its temper. */
   function onArmorLost(e, def, game) {
-    if (e.flying) {
-      e.flying = false;
-      if (def.groundSpeed) e.speed = def.groundSpeed * ((e.waveMult && e.waveMult.speed) || 1);
-    }
+    e.flying = e.galloping = false;
+    if (def.groundSpeed) e.speed = def.groundSpeed * ((e.waveMult && e.waveMult.speed) || 1);
     if (def.rageSpeedMult && !e.raging) {
       e.raging = true;
       e.speed *= def.rageSpeedMult;
       emit(game, 'rage', { enemy: e });
     }
+  }
+
+  /** A Puffball whose puff popped cannot swim: over the pool, or once it walks up to it, it goes under (so it never waits at the bank). */
+  function sinks(e, def) { return !!def.flyWhileArmored && !e.flying && !e.waterWalk; }
+  function sink(e, game) {
+    emit(game, 'splash', { row: e.row, x: e.x, y: e.y, enemy: e });
+    if (game && game.addFx) game.addFx({ type: 'splash', x: e.x, y: e.y, life: 0.7 });
+    Enemies.kill(e, game, 'water');
+  }
+
+  /** Clip-Clop Gloomling: gallops in bursts while its hobby-horse holds. Returns the speed multiplier. */
+  function gaitMult(e, def, dt, game) {
+    var g = def.gait;
+    if (!g || !e.armor) return 1;
+    var was = e.gaitT;
+    e.gaitT = (was + dt) % (g.on + g.off);
+    e.galloping = e.gaitT < g.on;
+    if (e.galloping && Math.floor(e.gaitT / g.step) !== Math.floor(was / g.step)) emit(game, 'clop', { enemy: e, x: e.x });
+    return e.galloping ? g.fast : g.slow;
   }
 
   /** Boulder Brute: at half HP it throws a small Gloomling over the front sprouts (once). */
@@ -292,6 +309,7 @@
         leapT: 0, leapFromX: 0, leapToX: 0, hasLeapt: false,
         inWater: false, waterWalk: !!def.waterWalk, atBank: false,
         flying: !!(def.flyWhileArmored && def.armor), raging: false, threw: false,
+        gaitT: 0, galloping: false,
         target: null, biteT: 0, dead: false,
         boss: !!def.boss, elite: !!def.elite, scale: def.scale || 1, phase: 1, enraged: false
       };
@@ -335,7 +353,8 @@
       var moveMult = slowed ? (e.slowMult != null ? e.slowMult : C.SLOW_MOVE_MULT) : 1;
       if (game && game.weatherStat) moveMult *= game.weatherStat('walkMult', 1);
       var col = Math.floor((e.x - C.LAWN_X) / C.TILE_W);
-      e.inWater = !!(game && typeof game.isWater === 'function' && e.state !== 'LEAPING' && game.isWater(e.row, col));
+      e.inWater = !!(game && typeof game.isWater === 'function' && e.state !== 'LEAPING' && !e.flying && game.isWater(e.row, col));
+      if (e.inWater && sinks(e, def)) { sink(e, game); return; }
       if (e.inWater && !e.boss) {
         moveMult *= (game.rules && typeof game.rules.current === 'number' && game.rules.current > 0) ? game.rules.current : 1;
       }
@@ -399,9 +418,14 @@
       // By design a phased-out Dewbloom cannot be bitten, so Gloomlings walk on past it (tests/sim.test.js).
       e.state = 'WALKING';
       e.actionState = e.revealT > 0 ? 'REVEAL' : (e.hitJitterT > 0 ? 'HIT' : 'IDLE');
+      moveMult *= gaitMult(e, def, dt, game);
+      // Moving walkways (rules.laneSpeed, one multiplier per lane) carry everyone on foot except bosses.
+      var walkway = game && game.rules && game.rules.laneSpeed;
+      if (walkway && !e.boss && !e.flying) moveMult *= walkway[e.row] || 1;
       var nx = e.x - e.speed * moveMult * dt;
       // Water permission: a land Gloomling stops at the bank. Spawning keeps it out of water lanes, so this is a safety net.
-      e.atBank = !e.waterWalk && !!(game && typeof game.isWater === 'function' && game.isWater(e.row, colOf(nx)));
+      e.atBank = !e.waterWalk && !e.flying && !!(game && typeof game.isWater === 'function' && game.isWater(e.row, colOf(nx)));
+      if (e.atBank && sinks(e, def)) { sink(e, game); return; }
       if (!e.atBank) e.x = nx;
     },
 

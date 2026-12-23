@@ -572,6 +572,7 @@
       var opts = (muts.length || seed) ? mcall('startOptions', id, extra) : mcall('startOptions', id);
       if (!opts) { sfx('denied'); return false; }
       g.start(opts);
+      this.stageCat = BB.Stages.categoryOf(BB.Stages.get(id)); // the menu reopens on this page
       return true;
     }
     if (typeof g.restart === 'function' && !rulesOf(g)) g.restart(); else g.start();
@@ -588,6 +589,7 @@
     var g = this.game, opts = mcall('dailyStartOptions');
     if (!g || !opts) { sfx('denied'); return false; }
     g.start(opts);
+    this.stageCat = 'sandbox';
     return true;
   };
 
@@ -630,6 +632,7 @@
       else if (act === 'mute') { this.toggleMute(); }
       else if (act === 'howto') { this._setHowto(true, true); }
       else if (act === 'back') { this._setHowto(false, true); }
+      else if (act === 'cat') { this.stageCat = id; this._renderTab(true); sfx('select'); }
       else if (act === 'tab') { this._setTab(id, false); sfx('select'); }
       else if (act === 'buy') this._buy(id, el);
       else if (act === 'upgInfo') { this.upgId = id; this._openModal('upgrade'); sfx('select'); }
@@ -1167,7 +1170,7 @@
     set('upgrades', buy, 'buy');
   };
 
-  Hud.prototype._renderTab = function () {
+  Hud.prototype._renderTab = function (toTop) {
     var m = this.screens.MENU;
     var body = m && m.querySelector('[data-part="tabBody"]');
     if (!body || !meta()) return;
@@ -1177,7 +1180,7 @@
     else if (this.tab === 'garden') html = this._htmlGarden();
     else html = this._htmlStages();
     // keep scroll position and keyboard focus across re-renders of the same tab
-    var same = body.getAttribute('data-tab') === this.tab;
+    var same = !toTop && body.getAttribute('data-tab') === this.tab;
     var st = same ? body.scrollTop : 0;
     var ae = window.document.activeElement, fk = null;
     if (ae && body.contains(ae) && ae.getAttribute) fk = [ae.getAttribute('data-act'), ae.getAttribute('data-id')];
@@ -1207,6 +1210,9 @@
     if (b.indexOf('boss') >= 0) return 'b-boss';
     if (b.indexOf('income') >= 0) return 'b-stand';
     if (b.indexOf('mini') >= 0) return 'b-mini';
+    if (b.indexOf('city') >= 0) return 'b-city';
+    if (b.indexOf('stampede') >= 0) return 'b-clop';
+    if (b.indexOf('silly') >= 0) return 'b-silly';
     return 'b-plain';
   }
   function stageRef(num0, name) { return (num0 ? 'Stage ' + num0 + ' \u00b7 ' : '') + (name || ''); }
@@ -1265,14 +1271,22 @@
   Hud.prototype._htmlStages = function () {
     var list = mcall('stageList') || [];
     var nid = mcall('nextStageId');
-    var camp = [], spec = [], endless = null;
+    var camp = [], spec = [], endless = null, cat = this.stageCat || 'normal';
     for (var i = 0; i < list.length; i++) {
       var s = list[i];
       if (s.kind === 'campaign') camp.push(s);
-      else if (s.kind === 'special') spec.push(s);
+      else if (s.kind === 'special' && s.category === cat) spec.push(s);
       else if (s.kind === 'endless') endless = s;
     }
-    var html = this._htmlMutatorBar();
+    var CAT = null;
+    var html = this._htmlMutatorBar() + '<div class="cat-tabs" role="tablist" aria-label="Stage categories">' + (prog().STAGE_CATEGORIES || []).map(function (k) {
+      if (k.id === cat) CAT = k;
+      var mine = list.filter(function (x) { return x.category === k.id && x.kind !== 'endless'; });
+      var won = mine.filter(function (x) { return x.cleared; }).length;
+      return '<button class="cat-tab c-' + k.id + (k.id === cat ? ' is-on' : '') + '" type="button" role="tab" data-act="cat" data-id="' + k.id + '" aria-selected="' + (k.id === cat) + '">' +
+        esc(k.name) + (mine.length ? '<span class="cat-n">' + (won === mine.length ? ico('check') : '') + won + ' / ' + mine.length + '</span>' : '') + '</button>';
+    }).join('') + '</div>';
+    if (cat !== 'normal') camp = [];
     var prevSprouts = [], curArea = null, AREAS = prog().AREAS || [];
     var rl = mcall('replaysLeft');
     var replayNote = rl && isFinite(rl.cap) ? ico('replay') + 'Paid replays today: ' + rl.left + ' / ' + rl.cap : '';
@@ -1292,7 +1306,7 @@
       }
       var locked = !st.unlocked;
       var isNext = st.id === nid && !st.cleared;
-      var cls = 'stage-card' + (st.cleared ? ' is-cleared' : '') + (locked ? ' is-locked' : '') + (isNext ? ' is-next' : '') + (st.boss ? ' is-boss' : '');
+      var cls = 'stage-card' + (st.cleared ? ' is-cleared' : '') + (locked ? ' is-locked' : '') + (isNext ? ' is-next' : '') + (st.boss ? ' is-boss' : '') + (st.milestone ? ' is-milestone' : '');
       var sprouts = (st.sprouts || []).map(function (id) {
         var fresh = c > 0 && prevSprouts.indexOf(id) < 0;
         return defIco(id, fresh ? 'is-new' : '', defName(id) + (fresh ? ' (new in this stage)' : ''));
@@ -1311,24 +1325,25 @@
         : st.cleared ? '<span class="sc-foot f-done">' + ico('check') + 'Replay' + (st.best && st.best.time != null ? '<span class="best-t">Best ' + esc(fmtTime(st.best.time)) + '</span>' : '') + '</span>'
         : '<span class="sc-foot f-play">' + ico('play') + 'Play</span>';
       html += '<button class="' + cls + '" data-act="stage" data-id="' + esc(st.id) + '"' + (locked ? ' disabled aria-disabled="true"' : '') +
-        ' title="' + esc('Stage ' + n + ': ' + st.name + (st.desc ? ' \u2014 ' + st.desc : '')) + '">' +
+        ' title="' + esc('Stage ' + n + ': ' + st.name + (st.milestone ? ' (milestone)' : '') + (st.desc ? ' \u2014 ' + st.desc : '')) + '">' +
         '<span class="sc-top"><span class="sc-num">' + (st.cleared ? ico('check') : n) + '</span><span class="sc-name">' + esc(st.name) + '</span>' +
         (st.mutatorBest > 0 ? '<span class="mut-best sc-mut" title="Cleared with ' + st.mutatorBest + (st.mutatorBest === 1 ? ' mutator' : ' mutators') + '">&#9889;' + st.mutatorBest + '</span>' : '') + '</span>' +
         (st.cleared ? starsHtml(st.stars, 'sc-stars') : '') +
         '<span class="sc-sprouts">' + sprouts + '</span>' + newRow + reward + foot + '</button>';
     }
-    html += '</div>';
+    if (cat === 'normal') return html + '</div>';
+    html += secHead(esc(CAT ? CAT.name : 'Stages'), esc(CAT ? CAT.desc : ''));
     var TYPES = prog().STAGE_TYPES || [];
     var typeAt = function (s) { for (var ti = 0; ti < TYPES.length; ti++) if (TYPES[ti].id === s.type) return ti; return TYPES.length; };
     spec = spec.map(function (s, i) { return { s: s, i: i }; }).sort(function (a, b) { return typeAt(a.s) - typeAt(b.s) || a.i - b.i; })
       .map(function (o) { return o.s; });
-    html += secHead('Special stages', '5 waves, up to 3 bosses with the strongest last, and a twist for every type.');
-    html += '<div class="special-row">';
+    html += '<div class="special-row' + (cat === 'sandbox' ? ' sandbox' : ' by-type') + '">';
     for (var p = 0; p < spec.length; p++) {
       var sp = spec[p];
       if (!p || spec[p - 1].type !== sp.type) {
         var T = TYPES[typeAt(sp)] || { name: 'More stages', desc: '' };
-        html += '<div class="type-head"><b>' + esc(T.name) + '</b><span>' + esc(T.desc) + '</span></div>';
+        var span = Math.min(3, spec.filter(function (x) { return x.type === sp.type; }).length);
+        html += (p ? '</div>' : '') + '<div class="type-group n' + span + '"><div class="type-head" title="' + esc(T.desc) + '"><b>' + esc(T.name) + '</b><span>' + esc(T.desc) + '</span></div>';
       }
       var lk = !sp.unlocked;
       var spCls = 'sp-card' + (lk ? ' is-locked' : '') + (sp.cleared ? ' is-cleared' : '') + ' ' + badgeClass(sp.badge);
@@ -1346,7 +1361,7 @@
         (sp.boss ? '<span class="sp-boss">' + foeIco(sp.boss, 'sm') + '<span>' + (sp.bosses > 1 ? sp.bosses + ' bosses, last: ' : 'Wave 5 boss: ') + '<b>' + esc(enemyName(sp.boss)) + '</b></span></span>' : '') +
         spFoot + '</button>';
     }
-    html += '<div class="type-head"><b>Survival &amp; Daily</b><span>A new daily twist, and waves that never stop.</span></div>';
+    if (cat !== 'sandbox') return html + (spec.length ? '</div>' : '') + '</div>';
     html += this._htmlDaily();
     // Endless card: the button plus the best runs beside it
     var best = mcall('endlessBest') || [];
@@ -2021,7 +2036,7 @@
       var facts = ['HP ' + fmtInt(e.hp)];
       if (e.armor) facts.push((e.armor.kind === 'shield' ? 'Shield ' : e.armor.kind === 'crown' ? 'Crown ' : 'Armor ') + fmtInt(e.armor.hp));
       facts.push('Speed ' + Math.round(e.speed));
-      facts.push(e.waterWalk ? 'Crosses water' : 'Land only');
+      facts.push(e.waterWalk ? 'Crosses water' : e.flyWhileArmored ? 'Flies over water' : 'Land only');
       if (e.boss) facts.push('Boss');
       return '<div class="al-item' + (open ? '' : ' is-locked') + (e.boss ? ' is-boss' : '') + '">' + foeIco(id, 'lg') +
         '<div class="al-text"><div class="al-name">' + (open ? esc(e.name || id) : '???') + '</div>' +

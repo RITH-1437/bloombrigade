@@ -165,6 +165,42 @@ test('Boulder Brute: flattens a sprout per hit and throws one Dropling ahead at 
   assert.ok(small[0].x < e.x - 2 * C.TILE_W && small[0].state === 'WALKING');
 });
 
+test('Modern City: express lanes carry walkers faster, slow lanes slower, bosses and fliers ignore them', () => {
+  const g = quiet('s-city'), ls = g.rules.laneSpeed;
+  const dist = (type, row) => { const e = at(g.spawnEnemy(type, row), 8), x = e.x; run(g, 1); e.dead = true; return x - e.x; };
+  const fast = ls.findIndex((v) => v > 1), slow = ls.findIndex((v) => v < 1);
+  assert.ok(Math.abs(dist('gloomling', fast) / dist('gloomling', slow) - ls[fast] / ls[slow]) < 1e-6);
+  for (const t of ['monarch', 'puffer']) assert.ok(Math.abs(dist(t, fast) - dist(t, slow)) < 1e-6, t);
+});
+
+test('Clip-Clop: rides in bursts with hoofbeats, and walks once the hobby-horse breaks', () => {
+  const g = quiet('s-clop'), e = at(g.spawnEnemy('trotter', 2), 8.5);
+  let clops = 0; const steps = new Set();
+  g.on('clop', () => { clops++; });
+  let x = e.x;
+  run(g, 1.6, () => { steps.add(((x - e.x) / STEP / e.speed).toFixed(2)); x = e.x; });
+  const gait = C.ENEMIES.trotter.gait;
+  assert.deepEqual([...steps].sort(), [gait.slow.toFixed(2), gait.fast.toFixed(2)]);
+  assert.ok(clops >= 3);
+  BB.Enemies.damage(e, e.armor.hp, g);
+  assert.equal(e.speed, g.rules.enemies.trotter.groundSpeed);
+  clops = 0; x = e.x;
+  run(g, 1);
+  assert.equal(clops, 0);
+  assert.ok(Math.abs((x - e.x) - e.speed) < 0.01);
+});
+
+test('Silly Season: random sizes per seed; bigger means tougher and slower; bosses keep their size', () => {
+  const sizes = (seed) => { const g = game('s-silly', { seed }); return Array.from({ length: 30 }, () => g.spawnEnemy('gloomling', 2)); };
+  const a = sizes(5).sort((p, q) => p.scale - q.scale), r = BB.PROG.SPECIALS.find((s) => s.id === 's-silly').rules.oddSizes;
+  assert.ok(a[0].scale >= r.min && a[29].scale <= r.max && a[29].scale > a[0].scale * 1.5);
+  assert.ok(a[29].maxHp > a[0].maxHp && a[29].speed < a[0].speed && a[29].hp === a[29].maxHp);
+  assert.equal(sizes(5).map((e) => e.scale).join(), sizes(5).map((e) => e.scale).join());
+  const boss = game('s-silly').spawnEnemy('eliteMonarch', 2);
+  assert.equal(boss.maxHp, C.ENEMIES.eliteMonarch.hp);
+  assert.equal(boss.scale, C.ENEMIES.eliteMonarch.scale);
+});
+
 test('Boulder Brute killed in one blow throws nothing', () => {
   const g = quiet('c5'), e = at(g.spawnEnemy('brute', 2), 6);
   BB.Enemies.damage(e, 1e6, g);

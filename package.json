@@ -5,6 +5,7 @@
   "description": "Bloom Brigade: an original lane-defense garden game for the browser. No build step; serve the folder.",
   "scripts": {
     "test": "node --test tests/",
+    "validate": "node scripts/validate-stages.cjs",
     "test:browser": "node tests/browser/smoke.mjs"
   },
   "devDependencies": {
