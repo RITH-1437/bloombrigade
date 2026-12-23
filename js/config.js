@@ -171,29 +171,43 @@
       }
     },
 
+    // Water permission: only types with waterWalk: true may enter water tiles (checked by game.canWalkWater / canEnterLane).
+    // The others keep to dry lanes; on a stage with no dry lane they are replaced by their waterForm (default: paddler).
     ENEMIES: {
-      gloomling: { name: 'Gloomling', hp: 200, speed: 19, biteDamage: 50, biteInterval: 0.5, armor: null },
+      gloomling: { name: 'Gloomling', hp: 200, speed: 19, biteDamage: 50, biteInterval: 0.5, armor: null, waterForm: 'paddler' },
       capped:    { name: 'Acorn-Cap Gloomling', hp: 200, speed: 19, biteDamage: 50, biteInterval: 0.5,
-                   armor: { kind: 'cap', hp: 370 } },
+                   armor: { kind: 'cap', hp: 370 }, waterForm: 'paddler' },
       potted:    { name: 'Pot-Helm Gloomling', hp: 200, speed: 19, biteDamage: 50, biteInterval: 0.5,
-                   armor: { kind: 'pot', hp: 1100, metallic: true } },
+                   armor: { kind: 'pot', hp: 1100, metallic: true }, waterForm: 'shellback' },
       hopper:    { name: 'Hopper', hp: 340, speed: 38, speedAfterLeap: 19, biteDamage: 50, biteInterval: 0.5,
-                   leapDuration: 0.75, armor: null },
-      banner:    { name: 'Banner Gloomling', hp: 220, speed: 24, biteDamage: 50, biteInterval: 0.5, armor: null },
+                   leapDuration: 0.75, armor: null, waterForm: 'skimmer' },
+      banner:    { name: 'Banner Gloomling', hp: 220, speed: 24, biteDamage: 50, biteInterval: 0.5, armor: null, waterForm: 'paddler' },
       // Misty Marsh Gloomlings (campaign area 2)
       shielded:  { name: 'Shield Gloomling', hp: 200, speed: 17, biteDamage: 50, biteInterval: 0.5,
-                   armor: { kind: 'shield', hp: 800, frontOnly: true } }, // frontOnly: blasts and thorns go around it
+                   armor: { kind: 'shield', hp: 800, frontOnly: true }, waterForm: 'shellback' }, // frontOnly: blasts and thorns go around it
       splitter:  { name: 'Splitter Gloomling', hp: 380, speed: 17, biteDamage: 50, biteInterval: 0.5, armor: null,
-                   splitInto: 'dropling', splitCount: 2 },
+                   splitInto: 'dropling', splitCount: 2, waterForm: 'paddler' },
       dropling:  { name: 'Dropling', hp: 70, speed: 34, biteDamage: 25, biteInterval: 0.5, armor: null, scale: 0.62, spawnOnly: true },
+      // Water walkers (water pool stages)
+      paddler:   { name: 'Paddle Gloomling', hp: 260, speed: 19, biteDamage: 50, biteInterval: 0.5, armor: null, waterWalk: true },
+      shellback: { name: 'Shellback Gloomling', hp: 200, speed: 17, biteDamage: 50, biteInterval: 0.5, waterWalk: true,
+                   armor: { kind: 'shell', hp: 800 } },
+      skimmer:   { name: 'Skimmer Gloomling', hp: 300, speed: 32, biteDamage: 50, biteInterval: 0.5, armor: null, waterWalk: true },
+      // Special-stage and Endless Gloomlings
+      puffer:    { name: 'Puffball Gloomling', hp: 200, speed: 26, groundSpeed: 17, biteDamage: 50, biteInterval: 0.5,
+                   armor: { kind: 'puff', hp: 140 }, flyWhileArmored: true, scale: 0.75, waterForm: 'paddler' }, // drifts over sprouts until the puff pops
+      grump:     { name: 'Grumpy Gloomling', hp: 260, speed: 17, biteDamage: 50, biteInterval: 0.5,
+                   armor: { kind: 'paper', hp: 160 }, rageSpeedMult: 2.2, waterForm: 'skimmer' },   // losing the paper makes it run
+      brute:     { name: 'Boulder Brute', hp: 1800, speed: 12, biteDamage: 1200, biteInterval: 2.2, armor: null, scale: 1.55,
+                   throwAt: 0.5, throwType: 'dropling', throwTiles: 3, waterForm: 'shellback' },    // throws a Dropling ahead at half HP
       // Bosses (see docs/META.md "Boss"). Bosses are NOT scaled by stage level (they are tuned directly).
-      monarch:   { name: 'Mire Monarch', boss: true, hp: 5000, speed: 11, biteDamage: 200, biteInterval: 1.0,
+      monarch:   { name: 'Mire Monarch', boss: true, waterWalk: true, hp: 5000, speed: 11, biteDamage: 200, biteInterval: 1.0,
                    armor: { kind: 'crown', hp: 2000, metallic: true }, slowImmuneWhileArmored: true,
                    phases: [1.0, 0.6, 0.3],           // phase 1 from 100%, phase 2 below 60%, phase 3 (enrage) below 30% of body hp
                    summonEvery: 12, summonCount: 2, summonType: 'gloomling',
                    slamEvery: 9, slamWarn: 1.0,       // phase >= 2: telegraphed tile slam, destroys the sprout on that tile
                    enrageSpeedMult: 1.6, sweeperKnockback: 100, scale: 1.6 },
-      eliteMonarch: { name: 'Elite Monarch', boss: true, elite: true, hp: 2500, speed: 12, biteDamage: 120, biteInterval: 1.0,
+      eliteMonarch: { name: 'Elite Monarch', boss: true, elite: true, waterWalk: true, hp: 2500, speed: 12, biteDamage: 120, biteInterval: 1.0,
                    armor: { kind: 'crown', hp: 800, metallic: true }, slowImmuneWhileArmored: true,
                    phases: [1.0], summonEvery: 14, summonCount: 1, summonType: 'gloomling',
                    slamEvery: 0, slamWarn: 1.0, enrageSpeedMult: 1, sweeperKnockback: 100, scale: 1.35 }

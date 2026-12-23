@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="100" height="110" viewBox="0 0 100 110">
+  <!-- Skimmer Gloomling: original low slime on four springy strider legs with a swept fin, faces left. Bloom Brigade, CC0. -->
+  <g stroke="#24132f" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round">
+    <g fill="none">
+      <path d="M44 72 C34 78 33 90 32 103 M62 72 C69 78 69 90 69 103" stroke-width="8"/>
+      <path d="M44 72 C34 78 33 90 32 103 M62 72 C69 78 69 90 69 103" stroke="#3a37a8" stroke-width="3.5"/>
+    </g>
+    <ellipse cx="32" cy="105" rx="7.5" ry="2.6" fill="#e07f1c"/><ellipse cx="69" cy="105" rx="7.5" ry="2.6" fill="#e07f1c"/>
+    <path d="M38 34 C44 18 66 12 92 15 C85 19 83 23 86 28 C78 28 76 33 79 39 C74 42 70 46 66 48 Z" fill="#ff9a2b"/>
+    <path d="M52 34 C60 25 70 20 82 18.5 M62 39 C67 33 72 30 78 28" fill="none" stroke="#ffe15c" stroke-width="3"/>
+    <path d="M17 58 C15 42 26 30 41 30 C56 30 66 41 78 46 C86 49 92 47 97 41 C98 56 88 70 72 75 C56 80 36 81 26 75 C20 71 18 65 17 58 Z" fill="#6a5cf0"/>
+    <path d="M97 41 C98 56 88 70 72 75 C60 79 46 80.5 36 79 C54 75 66 66 71 52 C72 49 73 47 74 44.5 C84 50 92 47 97 41 Z" fill="#473bb8" stroke="none"/>
+    <path d="M17 58 C15 42 26 30 41 30 C56 30 66 41 78 46 C86 49 92 47 97 41 C98 56 88 70 72 75 C56 80 36 81 26 75 C20 71 18 65 17 58 Z" fill="none"/>
+    <path d="M24 42 C28 37 34 34.5 41 34.5" fill="none" stroke="#c9c4ff"/>
+    <circle cx="62" cy="54" r="3.4" fill="#9d93ff" stroke="none"/><circle cx="58" cy="64" r="2.2" fill="#9d93ff" stroke="none"/>
+    <path d="M23 43.5 L34 46 M43 45 L52 41.5" fill="none"/>
+    <ellipse cx="29" cy="52" rx="5.5" ry="6" fill="#efff7a"/><ellipse cx="46" cy="50.5" rx="5" ry="5.5" fill="#efff7a"/>
+    <circle cx="27" cy="53" r="2.5" fill="#24132f" stroke="none"/><circle cx="44" cy="51.5" r="2.3" fill="#24132f" stroke="none"/>
+    <path d="M23 64 C29 67 39 67 46 62 C43 73 28 74 23 64 Z" fill="#2b1236"/>
+    <path d="M29 65.8 L31 69 L33 66.2 M37 65.8 L39 68.5 L40.5 65" fill="#fff" stroke-width="1.5"/>
+    <g fill="none">
+      <path d="M32 77 C20 70 10 80 10 103 M72 73 C84 66 90 80 90 103" stroke-width="8"/>
+      <path d="M32 77 C20 70 10 80 10 103 M72 73 C84 66 90 80 90 103" stroke="#8a7dff" stroke-width="3.5"/>
+    </g>
+    <ellipse cx="10" cy="105" rx="7.5" ry="2.6" fill="#ff9a2b"/><ellipse cx="90" cy="105" rx="7.5" ry="2.6" fill="#ff9a2b"/>
+  </g>
+</svg>

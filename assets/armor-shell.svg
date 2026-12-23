@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="76" height="52" viewBox="0 0 76 52">
+  <!-- Mossy domed shell helmet with a pale rim: original. Bloom Brigade, CC0. -->
+  <g stroke="#24132f" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round">
+    <path d="M10 43 C10 18 20 5 37 5 C54 5 64 18 64 43 Z" fill="#7a9a3c"/>
+    <path d="M64 43 C64 24 58 11 46 6.5 C52 17 54 29 53 43 Z" fill="#55702a" stroke="none"/>
+    <path d="M28 16 L45 16 L51 28 L45 40 L28 40 L22 28 Z" fill="#9a6b3a" stroke-width="2.4"/>
+    <path d="M45 16 L51 28 L45 40 L38 40 C43 32 43 24 40 16 Z" fill="#7a5029" stroke="none"/>
+    <path d="M28 16 L45 16 L51 28 L45 40 L28 40 L22 28 Z" fill="none" stroke-width="2.4"/>
+    <path d="M28 16 L24 9 M45 16 L49 9 M22 28 L11 29 M51 28 L63 29" fill="none" stroke-width="2.4"/>
+    <path d="M16 24 C18 18 20 15 23 12.5" fill="none" stroke="#d9efa0" stroke-width="3"/>
+    <path d="M29 21 L27 27" fill="none" stroke="#d6a56c" stroke-width="3"/>
+    <path d="M10 43 C10 18 20 5 37 5 C54 5 64 18 64 43 Z" fill="none"/>
+    <path d="M6 41 L68 41 C71 41 71 49 68 49 L6 49 C3 49 3 41 6 41 Z" fill="#f3e6bd"/>
+    <path d="M5 46 L69 46 C69 48 69 49 68 49 L6 49 C5 49 5 48 5 46 Z" fill="#cdb885" stroke="none"/>
+    <path d="M6 41 L68 41 C71 41 71 49 68 49 L6 49 C3 49 3 41 6 41 Z" fill="none"/>
+  </g>
+</svg>

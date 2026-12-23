@@ -57,6 +57,12 @@
     shielded: 'Holds a plank shield that stops seeds. Blasts and thorns go around it.',
     splitter: 'Bursts into two quick Droplings when popped.',
     dropling: 'A tiny, quick drop left behind by a Splitter.',
+    paddler: 'Floats across ponds in a swim ring.',
+    shellback: 'A paddler under a hard shell. Slow and tough.',
+    skimmer: 'Darts over the water on long legs. Fast.',
+    puffer: 'Floats over sprouts until its puffball is popped.',
+    grump: 'Reads in peace. Break the paper and it charges.',
+    brute: 'Smashes sprouts and throws a Dropling when hurt.',
     monarch: 'BOSS. Crowned, summons help, slams sprouts and enrages when hurt.',
     eliteMonarch: 'Mini-boss of the special stages. Crowned and calls in Gloomlings.'
   };
@@ -64,9 +70,15 @@
     gloomling: { body: 'en-gloomling' },
     capped: { body: 'en-gloomling', armor: 'armor-cap' },
     potted: { body: 'en-gloomling', armor: 'armor-pot' },
-    shielded: { body: 'en-gloomling', armor: 'armor-shield' },
+    shielded: { body: 'en-gloomling', armor: 'armor-shield', held: true }, // held: carried in front, not worn
     splitter: { body: 'en-splitter' },
     dropling: { body: 'en-dropling' },
+    paddler: { body: 'en-paddler' },
+    shellback: { body: 'en-paddler', armor: 'armor-shell' },
+    skimmer: { body: 'en-skimmer' },
+    puffer: { body: 'en-puffer', armor: 'armor-puff' },
+    grump: { body: 'en-grump', armor: 'armor-paper', held: true },
+    brute: { body: 'en-brute' },
     hopper: { body: 'en-hopper' },
     banner: { body: 'en-banner' },
     monarch: { body: 'en-monarch', armor: 'armor-crown' },
@@ -118,6 +130,14 @@
     return r && r.upgrades ? Math.max(0, Math.min(3, num(r.upgrades[id], 0))) : 0;
   }
   function isEndless(g) { var r = rulesOf(g); return !!(r && r.mode === 'endless'); }
+  function isConveyor(g) {
+    return !!(g && ((typeof g.isConveyor === 'function' && g.isConveyor()) || (g.rules && g.rules.conveyor)));
+  }
+  function beltItemId(item) {
+    if (!item) return null;
+    if (typeof item === 'string') return item;
+    return item.id || item.type || item.defId || null;
+  }
   // BB.Meta, only when it looks usable (every call is still wrapped in try/catch).
   function meta() {
     var M = BB.Meta;
@@ -527,16 +547,42 @@
     return { x: L.cardX + i * (w + gap), y: L.cardY, w: w, h: L.cardH };
   };
 
+  // Up to 8 conveyor belt slots laid out cleanly from L.dew.x (18) to L.shovel.x - 10 (w = 648).
+  Hud.prototype._beltRect = function (pos) {
+    var slotW = 74, slotH = 88, gap = 6;
+    var trackX = L.dew.x;
+    var trackW = (L.shovel.x - 10) - trackX;
+    var padX = Math.floor((trackW - (8 * slotW + 7 * gap)) / 2);
+    var p = typeof pos === 'number' && isFinite(pos) ? pos : 0;
+    return {
+      x: trackX + padX + p * (slotW + gap),
+      y: L.tray.y + Math.floor((L.tray.h - slotH) / 2),
+      w: slotW,
+      h: slotH
+    };
+  };
+
   Hud.prototype.hitTest = function (x, y) {
     try {
       if (typeof x !== 'number' || typeof y !== 'number') return null;
       var B = L.super;
       if (Math.hypot(x - B.x, y - B.y) <= B.r + 4) return { type: 'super' };
       if (y > 118) return null;
-      var order = cardOrder(this.game);
-      for (var i = 0; i < order.length && i < 10; i++) {
-        var r = this._cardRect(i);
-        if (inRect(x, y, { x: r.x - 3, y: r.y - 8, w: r.w + 6, h: r.h + 10 })) return { type: 'card', id: order[i] };
+      if (isConveyor(this.game)) {
+        var belt = Array.isArray(this.game.belt) ? this.game.belt : [];
+        for (var bi = 0; bi < belt.length; bi++) {
+          var item = belt[bi];
+          if (!item) continue;
+          var bp = typeof item.pos === 'number' && isFinite(item.pos) ? item.pos : bi;
+          var br = this._beltRect(bp);
+          if (inRect(x, y, { x: br.x - 3, y: br.y - 8, w: br.w + 6, h: br.h + 10 })) return { type: 'belt', slot: bi };
+        }
+      } else {
+        var order = cardOrder(this.game);
+        for (var i = 0; i < order.length && i < 10; i++) {
+          var r = this._cardRect(i);
+          if (inRect(x, y, { x: r.x - 3, y: r.y - 8, w: r.w + 6, h: r.h + 10 })) return { type: 'card', id: order[i] };
+        }
       }
       if (inRect(x, y, L.shovel)) return { type: 'shovel' };
       if (inRect(x, y, L.pause)) return { type: 'pause' };
@@ -561,13 +607,18 @@
       ctx.textBaseline = 'alphabetic';
       ctx.textAlign = 'left';
       this._drawTray(ctx);
-      this._drawDew(ctx, game, t);
-      this._drawCards(ctx, game, t);
+      if (isConveyor(game)) {
+        this._drawBelt(ctx, game, t);
+      } else {
+        this._drawDew(ctx, game, t);
+        this._drawCards(ctx, game, t);
+      }
       this._drawShovel(ctx, game, t);
       this._drawSuper(ctx, game, t);
       this._drawButtons(ctx, game);
       this._drawWave(ctx, game, t);
       this._drawWavePreview(ctx, game);
+      this._drawGuardMargin(ctx, game, t);
       this._drawWeather(ctx, game, t);
       this._drawMutatorBadge(ctx, game);
       this._drawDenyTile(ctx, game, t);
@@ -922,6 +973,255 @@
       ctx.fillText(i === 9 ? '0' : String(i + 1), x + 9, y + 10);
       ctx.restore();
     }
+  };
+
+  Hud.prototype._drawBelt = function (ctx, game, t) {
+    var trackX = L.dew.x;
+    var trackW = (L.shovel.x - 10) - trackX;
+    var trackY = L.tray.y + 7;
+    var trackH = L.tray.h - 14;
+    var colPlant = !!(game.rules && game.rules.columnPlant);
+
+    // Recessed dark-metal / wood conveyor track
+    ctx.save();
+    var casing = ctx.createLinearGradient(0, trackY, 0, trackY + trackH);
+    casing.addColorStop(0, '#5a3a22');
+    casing.addColorStop(0.5, '#3b2414');
+    casing.addColorStop(1, '#26170c');
+    ctx.fillStyle = casing;
+    rr(ctx, trackX, trackY, trackW, trackH, 11);
+    ctx.fill();
+
+    // Inner moving rubber belt surface
+    var bx = trackX + 5, by = trackY + 6, bw = trackW - 10, bh = trackH - 12;
+    var beltBg = ctx.createLinearGradient(0, by, 0, by + bh);
+    beltBg.addColorStop(0, '#232120');
+    beltBg.addColorStop(0.5, '#36322f');
+    beltBg.addColorStop(1, '#1e1c1b');
+    ctx.fillStyle = beltBg;
+    rr(ctx, bx, by, bw, bh, 7);
+    ctx.fill();
+
+    // Animated belt slats sliding leftward (t * 48 % 24)
+    ctx.save();
+    rr(ctx, bx, by, bw, bh, 7);
+    ctx.clip();
+    var shift = (t * 48) % 24;
+    for (var sx = bx - 24 - shift; sx < bx + bw + 24; sx += 24) {
+      ctx.fillStyle = 'rgba(0,0,0,0.45)';
+      ctx.fillRect(sx, by, 3, bh);
+      ctx.fillStyle = 'rgba(255,228,180,0.08)';
+      ctx.fillRect(sx + 3, by, 2, bh);
+      // subtle directional tread mark
+      ctx.strokeStyle = 'rgba(201,136,44,0.13)';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(sx + 15, by + bh * 0.34);
+      ctx.lineTo(sx + 10, by + bh * 0.5);
+      ctx.lineTo(sx + 15, by + bh * 0.66);
+      ctx.stroke();
+    }
+    // Inner top/bottom shadow on the trough
+    var topSh = ctx.createLinearGradient(0, by, 0, by + 12);
+    topSh.addColorStop(0, 'rgba(0,0,0,0.5)');
+    topSh.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = topSh;
+    ctx.fillRect(bx, by, bw, 12);
+    var botSh = ctx.createLinearGradient(0, by + bh - 10, 0, by + bh);
+    botSh.addColorStop(0, 'rgba(0,0,0,0)');
+    botSh.addColorStop(1, 'rgba(0,0,0,0.45)');
+    ctx.fillStyle = botSh;
+    ctx.fillRect(bx, by + bh - 10, bw, 10);
+    ctx.restore();
+
+    // Brass / iron rails and corner rivets
+    ctx.strokeStyle = '#c9882c';
+    ctx.lineWidth = 2.5;
+    rr(ctx, trackX + 1, trackY + 1, trackW - 2, trackH - 2, 10);
+    ctx.stroke();
+    ctx.strokeStyle = '#2a1608';
+    ctx.lineWidth = 1.5;
+    rr(ctx, bx, by, bw, bh, 7);
+    ctx.stroke();
+    var rivets = [
+      [trackX + 10, trackY + 4], [trackX + trackW - 10, trackY + 4],
+      [trackX + 10, trackY + trackH - 4], [trackX + trackW - 10, trackY + trackH - 4]
+    ];
+    ctx.fillStyle = '#f2b84b';
+    for (var ri = 0; ri < rivets.length; ri++) {
+      ctx.beginPath();
+      ctx.arc(rivets[ri][0], rivets[ri][1], 1.9, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Small "BELT" or "5-LANE COLUMN" brass tag on the left rail
+    var tag = colPlant ? '5-LANE COLUMN' : 'BELT';
+    var railX = L.tray.x + 8;
+    var railY = trackY + trackH / 2;
+    ctx.save();
+    ctx.translate(railX, railY);
+    ctx.rotate(-Math.PI / 2);
+    var tw = colPlant ? trackH - 8 : 48, th = 14;
+    var tg = ctx.createLinearGradient(0, -th / 2, 0, th / 2);
+    tg.addColorStop(0, '#f2b84b');
+    tg.addColorStop(1, '#b86d1a');
+    ctx.fillStyle = tg;
+    rr(ctx, -tw / 2, -th / 2, tw, th, 6);
+    ctx.fill();
+    ctx.lineWidth = 1.5;
+    ctx.strokeStyle = '#4a2810';
+    ctx.stroke();
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    fitText(ctx, tag, tw - 8, 9.5, '900');
+    ctx.fillStyle = '#2e1604';
+    ctx.fillText(tag, 0, 0.5);
+    ctx.restore();
+    ctx.restore();
+
+    // Draw conveyor packets
+    var belt = Array.isArray(game.belt) ? game.belt : [];
+    var sel = game.selected;
+    var hov = this.pointer ? this.hitTest(this.pointer.x, this.pointer.y) : null;
+    ctx.save();
+    rr(ctx, trackX - 4, L.tray.y - 16, trackW + 8, L.tray.h + 26, 10);
+    ctx.clip();
+    for (var i = 0; i < belt.length; i++) {
+      var item = belt[i];
+      var id = beltItemId(item);
+      if (!id) continue;
+      var def = defStats(game, id) || { name: id, cost: 0 };
+      var tier = tierOf(game, id);
+      var pos = typeof item.pos === 'number' && isFinite(item.pos) ? item.pos : i;
+      var r = this._beltRect(pos);
+      var selected = !!(sel && sel.type === 'belt' && sel.slot === i);
+      var hovered = !!(hov && hov.type === 'belt' && hov.slot === i);
+      var dStart = this.denyCard[id] != null ? this.denyCard[id] : -1;
+      var shx = this._shake(dStart, t);
+      var denying = dStart >= 0 && t - dStart < DENY_TIME;
+      var lift = selected ? -7 : hovered ? -3 : 0;
+      var x = r.x + shx, y = r.y + lift, w = r.w, h = r.h;
+
+      ctx.save();
+      ctx.fillStyle = 'rgba(0,0,0,0.5)';
+      rr(ctx, r.x + 2, r.y + 4, w, h, 11);
+      ctx.fill();
+      if (selected) {
+        ctx.shadowColor = 'rgba(255,224,90,0.95)';
+        ctx.shadowBlur = 20;
+      }
+      var bg = ctx.createLinearGradient(0, y, 0, y + h);
+      bg.addColorStop(0, '#fff8e2');
+      bg.addColorStop(1, '#efd08a');
+      ctx.fillStyle = bg;
+      rr(ctx, x, y, w, h, 11);
+      ctx.fill();
+      ctx.shadowBlur = 0;
+      ctx.shadowColor = 'transparent';
+
+      // art window
+      var ax = x + 5, ay = y + 5, aw = w - 10, ah = 48;
+      var ag = ctx.createLinearGradient(0, ay, 0, ay + ah);
+      ag.addColorStop(0, '#c9eeaa');
+      ag.addColorStop(1, '#86c862');
+      ctx.fillStyle = ag;
+      rr(ctx, ax, ay, aw, ah, 8);
+      ctx.fill();
+      ctx.save();
+      rr(ctx, ax, ay, aw, ah, 8);
+      ctx.clip();
+      ctx.fillStyle = '#5aa83e';
+      ctx.beginPath();
+      ctx.ellipse(ax + aw / 2, ay + ah + 2, aw * 0.5, 9, 0, Math.PI, 0);
+      ctx.fill();
+      var img = getImg('def-' + id);
+      if (img) drawFit(ctx, img, ax + 2, ay + 2, aw - 4, ah - 3);
+      else drawDefFallback(ctx, id, ax + 5, ay + 3, aw - 10, ah - 3);
+      ctx.restore();
+      ctx.lineWidth = 1.5;
+      ctx.strokeStyle = 'rgba(60,110,40,0.7)';
+      rr(ctx, ax, ay, aw, ah, 8);
+      ctx.stroke();
+
+      // upgrade tier pips
+      if (tier > 0) {
+        for (var p = 0; p < tier; p++) {
+          var px = ax + aw - 7 - p * 9, py = ay + 7;
+          ctx.fillStyle = '#ffd85a';
+          ctx.strokeStyle = '#7a4a1f';
+          ctx.lineWidth = 1.3;
+          ctx.beginPath();
+          for (var k = 0; k < 10; k++) {
+            var ang = -Math.PI / 2 + (k * Math.PI) / 5, rad = k % 2 ? 2 : 4.5;
+            ctx.lineTo(px + Math.cos(ang) * rad, py + Math.sin(ang) * rad);
+          }
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
+        }
+      }
+
+      // sprout name
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      fitText(ctx, def.name || id, w - 8, 11.5, '800');
+      ctx.fillStyle = '#3b2412';
+      ctx.fillText(def.name || id, x + w / 2, y + 61);
+
+      // FREE pill
+      var fw = 48, fh = 16, fx0 = x + w / 2 - fw / 2, fy0 = y + h - fh - 4;
+      ctx.fillStyle = '#d6f5c2';
+      rr(ctx, fx0, fy0, fw, fh, 8);
+      ctx.fill();
+      ctx.lineWidth = 1.5;
+      ctx.strokeStyle = '#3c8a2c';
+      ctx.stroke();
+      ctx.font = '900 10.5px ' + FONT;
+      ctx.fillStyle = '#1f5a14';
+      ctx.fillText('FREE', x + w / 2, fy0 + fh / 2 + 0.5);
+
+      // outer card border
+      ctx.lineWidth = selected ? 4 : 3;
+      ctx.strokeStyle = selected ? '#ffcf3a' : denying ? '#c43d2a' : '#8a5a1e';
+      rr(ctx, x, y, w, h, 11);
+      ctx.stroke();
+
+      if (selected || hovered) {
+        ctx.save();
+        rr(ctx, x, y, w, h, 11);
+        ctx.clip();
+        var sh = ctx.createLinearGradient(x, y, x + w, y + h);
+        sh.addColorStop(0, 'rgba(255,255,255,0)');
+        sh.addColorStop(0.45, 'rgba(255,255,255,0.32)');
+        sh.addColorStop(0.55, 'rgba(255,255,255,0)');
+        ctx.fillStyle = sh;
+        ctx.fillRect(x, y, w, h);
+        ctx.restore();
+      }
+      if (denying) {
+        ctx.fillStyle = 'rgba(227,87,63,' + (0.4 * (1 - (t - dStart) / DENY_TIME)) + ')';
+        rr(ctx, x, y, w, h, 11);
+        ctx.fill();
+      }
+
+      // hotkey badge 1..8
+      if (i < 8) {
+        ctx.fillStyle = selected ? '#ffcf3a' : '#4a2810';
+        ctx.beginPath();
+        ctx.arc(x + 9, y + 9, 9.5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.lineWidth = 2;
+        ctx.strokeStyle = '#fff4d6';
+        ctx.stroke();
+        ctx.font = '900 11.5px ' + FONT;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillStyle = selected ? '#4a2810' : '#fff4d6';
+        ctx.fillText(String(i + 1), x + 9, y + 9.5);
+      }
+      ctx.restore();
+    }
+    ctx.restore();
   };
 
   Hud.prototype._drawShovel = function (ctx, game, t) {
@@ -1300,6 +1600,7 @@
     try { types = fn.call(game); } catch (e) { types = null; }
     if (!Array.isArray(types) || !types.length) return;
     var shown = types.slice(0, 5);
+    var rw = rulesOf(game), hasWater = !!(rw && rw.water && rw.water.length && typeof game.canWalkWater === 'function');
     var x = 14, y = 122, h = 30;
     var w = 54 + shown.length * 24;
     ctx.save();
@@ -1331,10 +1632,107 @@
       if (bodyImg) {
         drawFit(ctx, bodyImg, ix, iy, 22, 22);
         var armorImg = art.armor ? getImg(art.armor) : null;
-        if (armorImg) drawFit(ctx, armorImg, ix + 3, iy - 2, 16, 12);
+        if (armorImg && art.held) drawFit(ctx, armorImg, ix - 1, iy + 9, 11, 12);
+        else if (armorImg) drawFit(ctx, armorImg, ix + 3, iy - 2, 16, 12);
       } else {
         drawGloomHead(ctx, ix + 11, iy + 11, 8);
       }
+      // blue drop = this one can cross the water
+      if (hasWater && game.canWalkWater(id)) {
+        var dx = ix + 18, dy = iy + 17;
+        ctx.beginPath();
+        ctx.moveTo(dx, dy - 7);
+        ctx.quadraticCurveTo(dx + 5, dy - 1, dx + 4, dy + 2);
+        ctx.arc(dx, dy + 2, 4, 0, Math.PI);
+        ctx.quadraticCurveTo(dx - 5, dy - 1, dx, dy - 7);
+        ctx.closePath();
+        ctx.fillStyle = '#2f9fe8'; ctx.fill();
+        ctx.lineWidth = 1.5; ctx.strokeStyle = '#ffffff'; ctx.stroke();
+      }
+    }
+    ctx.restore();
+  };
+
+  /** Compact guard-margin indicator on the bottom-left shed wall (above Super Bloom) when guards are lost or disabled. */
+  Hud.prototype._drawGuardMargin = function (ctx, game, t) {
+    if (game.state !== 'PLAYING') return;
+    var r = rulesOf(game);
+    var rows = num(cfg().ROWS, 5);
+    var openLanes = 0;
+    for (var i = 0; i < rows; i++) {
+      var open = typeof game.laneOpen === 'function' ? !!game.laneOpen(i)
+        : !(r && Array.isArray(r.lanesOpen) && r.lanesOpen[i] === false);
+      if (open) openLanes++;
+    }
+    var noGuards = !!(r && r.noGuards);
+    var guards = typeof game.guardsLeft === 'function'
+      ? Math.max(0, Math.floor(num(game.guardsLeft(), openLanes)))
+      : (noGuards ? 0 : openLanes);
+    if (!(guards < openLanes || noGuards)) return;
+
+    var cb = !!mcall('setting', 'colorblind');
+    var rm = !!mcall('setting', 'reducedMotion');
+    var zero = guards <= 0;
+    var label = zero ? 'No Guards' : '\ud83d\udee1 ' + guards + '/' + openLanes;
+    var x = 10, y = 556, w = 92, h = 28;
+    var pulse = zero && !rm ? 0.5 + 0.5 * Math.sin(t * 6) : 0;
+
+    ctx.save();
+    ctx.fillStyle = 'rgba(0,0,0,0.38)';
+    rr(ctx, x + 1, y + 3, w, h, h / 2);
+    ctx.fill();
+
+    var bg = ctx.createLinearGradient(0, y, 0, y + h);
+    if (zero) {
+      if (cb) {
+        bg.addColorStop(0, '#ffd47a');
+        bg.addColorStop(1, '#d97214');
+      } else {
+        bg.addColorStop(0, '#ff8d7a');
+        bg.addColorStop(1, '#c4302a');
+      }
+    } else {
+      if (cb) {
+        bg.addColorStop(0, '#fff2a6');
+        bg.addColorStop(1, '#e09618');
+      } else {
+        bg.addColorStop(0, '#ffe394');
+        bg.addColorStop(1, '#d97a1c');
+      }
+    }
+    ctx.fillStyle = bg;
+    rr(ctx, x, y, w, h, h / 2);
+    ctx.fill();
+
+    ctx.lineWidth = 2.5;
+    if (zero) {
+      ctx.strokeStyle = cb ? '#5a2a04' : '#5a100c';
+    } else {
+      ctx.strokeStyle = '#5a2d08';
+    }
+    ctx.stroke();
+
+    if (pulse > 0) {
+      ctx.strokeStyle = cb
+        ? 'rgba(255,232,140,' + (0.35 + 0.45 * pulse).toFixed(3) + ')'
+        : 'rgba(255,190,170,' + (0.35 + 0.45 * pulse).toFixed(3) + ')';
+      ctx.lineWidth = 2;
+      rr(ctx, x - 2, y - 2, w + 4, h + 4, (h + 4) / 2);
+      ctx.stroke();
+    }
+
+    ctx.fillStyle = 'rgba(255,255,255,0.35)';
+    rr(ctx, x + 8, y + 2.5, w - 16, 3, 1.5);
+    ctx.fill();
+
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    fitText(ctx, label, w - 14, 13, '900');
+    if (zero) {
+      strokeText(ctx, label, x + w / 2, y + h / 2 + 0.5, '#fffaf0', cb ? '#4a2004' : '#4a0c08', 3);
+    } else {
+      ctx.fillStyle = '#3b1c04';
+      ctx.fillText(label, x + w / 2, y + h / 2 + 0.5);
     }
     ctx.restore();
   };
@@ -1789,13 +2187,30 @@
       this.hoverKey = null;
       return;
     }
-    var key = hit.type + ':' + (hit.id || '');
+    var key = hit.type + ':' + (hit.id != null ? hit.id : (hit.slot != null ? hit.slot : ''));
     if (key !== this.hoverKey) { this.hoverKey = key; this.hoverT = t; }
     if (t - this.hoverT < 0.16) return;
     var C = cfg();
     var title, body, extra = '', extraCol = '#1d6a8f', badge = '', hotkey = '';
     var anchorX = 0, y = 126, besideSuper = false;
-    if (hit.type === 'card') {
+    if (hit.type === 'belt') {
+      var belt = Array.isArray(game.belt) ? game.belt : [];
+      var bItem = belt[hit.slot];
+      if (!bItem) { this.hoverKey = null; return; }
+      var bId = beltItemId(bItem);
+      var bDef = defStats(game, bId) || {};
+      var bTier = tierOf(game, bId);
+      var bPos = typeof bItem.pos === 'number' && isFinite(bItem.pos) ? bItem.pos : hit.slot;
+      var colPlant = !!(game.rules && game.rules.columnPlant);
+      title = bDef.name || bId;
+      badge = bTier > 0 ? 'T' + bTier : '';
+      hotkey = hit.slot >= 0 && hit.slot < 8 ? '[' + (hit.slot + 1) + ']' : '';
+      extra = 'FREE \u00b7 Conveyor packet' + (colPlant ? ' \u00b7 Plants full 5-lane column!' : '');
+      extraCol = '#23661a';
+      body = bDef.blurb || ((C.DEFENDERS || {})[bId] || {}).blurb || '';
+      var br = this._beltRect(bPos);
+      anchorX = br.x + br.w / 2;
+    } else if (hit.type === 'card') {
       var def = defStats(game, hit.id) || {};
       var idx = cardOrder(game).indexOf(hit.id);
       var card = (game.cards || {})[hit.id] || {};
@@ -2173,6 +2588,7 @@
     fmtInt: fmtInt,
     fmtTime: fmtTime,
     getImg: getImg,
+    isConveyor: isConveyor,
     isEndless: isEndless,
     mcall: mcall,
     meta: meta,

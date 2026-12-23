@@ -76,15 +76,20 @@
   var SPRITE_SCALE = { defender: 0.9, enemy: 0.95, sweeper: 0.68, pickup: 0.8, proj: 1 };
   var ENEMY_KEY = { gloomling: 'en-gloomling', capped: 'en-gloomling', potted: 'en-gloomling', hopper: 'en-hopper', banner: 'en-banner',
                     shielded: 'en-gloomling', splitter: 'en-splitter', dropling: 'en-dropling',
+                    paddler: 'en-paddler', shellback: 'en-paddler', skimmer: 'en-skimmer',
+                    puffer: 'en-puffer', grump: 'en-grump', brute: 'en-brute',
                     monarch: 'en-monarch', eliteMonarch: 'en-monarch' };
   var BOSS_TYPES = { monarch: 1, eliteMonarch: 1 };
   // Head anchor (feet-relative, in sprite units) where the armor's bottom rim sits, plus head center x offset.
   var HEAD = { 'en-gloomling': { y: -74, x: 1 }, 'en-banner': { y: -74, x: 1 }, 'en-hopper': { y: -88, x: 4 }, 'en-monarch': { y: -116, x: -1 },
-               'en-splitter': { y: -80, x: 2 }, 'en-dropling': { y: -78, x: 0 } };
-  var ARMOR_ANCHOR = { 'armor-cap': { cx: 32, by: 41 }, 'armor-pot': { cx: 37, by: 49 }, 'armor-crown': { cx: 40, by: 56 }, 'armor-shield': { cx: 26, by: 74 } };
-  var ARMOR_KEY = { cap: 'armor-cap', pot: 'armor-pot', crown: 'armor-crown', shield: 'armor-shield' };
+               'en-splitter': { y: -80, x: 2 }, 'en-dropling': { y: -78, x: 0 },
+               'en-paddler': { y: -74, x: 1 }, 'en-skimmer': { y: -78, x: -4 },
+               'en-puffer': { y: -96, x: 0 }, 'en-grump': { y: -74, x: 1 }, 'en-brute': { y: -84, x: 0 } };
+  var ARMOR_ANCHOR = { 'armor-cap': { cx: 32, by: 41 }, 'armor-pot': { cx: 37, by: 49 }, 'armor-crown': { cx: 40, by: 56 }, 'armor-shield': { cx: 26, by: 74 }, 'armor-shell': { cx: 37, by: 49 },
+                       'armor-puff': { cx: 38, by: 82 }, 'armor-paper': { cx: 26, by: 58 } };
+  var ARMOR_KEY = { cap: 'armor-cap', pot: 'armor-pot', crown: 'armor-crown', shield: 'armor-shield', shell: 'armor-shell', puff: 'armor-puff', paper: 'armor-paper' };
   // A front shield is held in front of the body (feet-relative sprite units), not worn on the head.
-  var SHIELD_POS = { x: -34, y: -6 };
+  var HELD_POS = { shield: { x: -34, y: -6 }, paper: { x: -34, y: -24 } };
   // The boss sprite is authored larger (150x170); e.scale is relative to a regular 110px-tall Gloomling.
   var BOSS_BASE_H = 110;
   var ELITE_TINT = '#1c0838';   // elite = a darker 'midnight' Monarch with an emerald ground aura
@@ -304,7 +309,7 @@
     FONT: FONT,
     HEAD: HEAD,
     Renderer: Renderer,
-    SHIELD_POS: SHIELD_POS,
+    HELD_POS: HELD_POS,
     SPRITE_SCALE: SPRITE_SCALE,
     asset: asset,
     clamp: clamp,

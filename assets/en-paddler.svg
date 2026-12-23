@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="100" height="110" viewBox="0 0 100 110">
+  <!-- Paddle Gloomling: original sea-green slime in a striped swim ring with webbed feet, faces left. Bloom Brigade, CC0. -->
+  <g stroke="#24132f" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round">
+    <path d="M80 44 C86 40 92 40 97 43 C94 47 94 50 97 54 C93 55 92 58 94 63 C88 64 83 62 80 58 Z" fill="#ffb03b"/>
+    <path d="M40 57 C30 53 18 53 10 57 L4 54 L5 60 L2 64 L8 66 L10 71 L16 66 C24 64 33 66 40 66 Z" fill="#12645f"/>
+    <path d="M36 92 L34 100 C28 101 21 103 17 107 C24 109 40 109 47 107 L48 92 Z" fill="#ffb03b"/>
+    <path d="M60 92 L59 100 C53 101 48 103 45 107 C52 109 68 109 75 107 L73 92 Z" fill="#ffb03b"/>
+    <path d="M28 102 L25 106 M37 102 L36 106 M56 102 L53 106 M65 102 L64 106" fill="none" stroke-width="2"/>
+    <path d="M12 74 C20 64 82 64 90 74 L88 86 L14 86 Z" fill="#c9443f"/>
+    <path d="M22 92 C21 76 18 60 20 44 C22 24 36 12 52 12 C70 12 82 26 82 46 C82 64 80 78 81 92 Z" fill="#1f9a8c"/>
+    <path d="M82 46 C82 64 80 78 81 92 L68 92 C72 82 71 74 70 60 C69 46 72 34 76 28 C80 33 82 39 82 46 Z" fill="#14716c" stroke="none"/>
+    <path d="M22 92 C21 76 18 60 20 44 C22 24 36 12 52 12 C70 12 82 26 82 46 C82 64 80 78 81 92 Z" fill="none"/>
+    <path d="M21 42 C23 24 36 12 52 12 C70 12 82 26 82 44 C80 50 76 50 75 44 C73 54 67 55 66 44 C63 49 59 49 58 40 C55 47 50 47 48 38 C45 44 41 44 39 38 C35 44 30 46 28 40 C26 47 21 48 21 42 Z" fill="#b4f2dc"/>
+    <path d="M30 24 C36 18 44 15 52 15" fill="none" stroke="#ffffff"/>
+    <circle cx="70" cy="62" r="2.4" fill="#58cdb8" stroke="none"/><circle cx="62" cy="58" r="3.4" fill="#58cdb8" stroke="none"/>
+    <path d="M24 59 C23 63 23 66 23.5 70" fill="none" stroke="#6fdcc8" stroke-width="3"/>
+    <ellipse cx="32" cy="51" rx="6" ry="7" fill="#efff7a"/><ellipse cx="49" cy="49" rx="5.5" ry="6.5" fill="#efff7a"/>
+    <circle cx="30" cy="52" r="2.6" fill="#24132f" stroke="none"/><circle cx="47" cy="50" r="2.4" fill="#24132f" stroke="none"/>
+    <path d="M25 65 C31 62 40 62 46 64 C42 72 31 73 25 65 Z" fill="#2b1236"/>
+    <path d="M31 63.5 L33 67 L35 63.2" fill="#fff" stroke-width="1.5"/><path d="M39 63.2 L41 66.5 L42.5 63.5" fill="#fff" stroke-width="1.5"/>
+    <path d="M10 72 Q51 88 92 72 C99 74 99 85 90 88 Q51 108 12 88 C3 85 3 74 10 72 Z" fill="#fff3d6"/>
+    <path d="M21.5 75.9 Q28 78 34.6 78.7 Q32 88 35.4 96.4 Q29 95 22.9 92.8 Q18 84 21.5 75.9 Z M46.1 79.9 Q53 80.2 59.2 79.7 Q62 89 58.8 97.6 Q52 98.3 46.3 97.9 Q43 89 46.1 79.9 Z M70.7 78.2 Q78 77 83.8 74.9 Q87 83 82.2 91.6 Q76 94.5 69.7 95.7 Q73 87 70.7 78.2 Z" fill="#ff6f5e" stroke="none"/>
+    <path d="M7 84 Q10 87 12 88 Q51 108 90 88 Q93 87 95 84 Q90 86 87 86.5 Q51 101 15 86.5 Q10 86 7 84 Z" fill="#24132f" fill-opacity="0.22" stroke="none"/>
+    <path d="M13 77 Q28 83 44 84" fill="none" stroke="#ffffff" stroke-width="3"/>
+    <path d="M10 72 Q51 88 92 72 C99 74 99 85 90 88 Q51 108 12 88 C3 85 3 74 10 72 Z" fill="none"/>
+    <path d="M73 61 C65 62 59 69 56 76 L50 78.5 L55 82 L53 88 L60 86 L65 89 L67 82 C71 78 77 77 79 71 C80 65 78 61 73 61 Z" fill="#1f9a8c"/>
+  </g>
+</svg>

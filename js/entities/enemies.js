@@ -144,7 +144,8 @@
     var rows = summonRows(e, game), used = [], x = e.x + 40;
     for (var i = 0; i < count; i++) {
       var r = rows[i % rows.length];
-      var s = game.spawnEnemy(type, r, { x: x });
+      // land-only help is swapped for a water walker when water still lies ahead in that lane
+      var s = game.spawnEnemy(game.typeForLane ? game.typeForLane(type, r, x) : type, r, { x: x });
       if (s) s.x = x;
       used.push(r);
       fx(game, { type: 'summon', x: x, y: BB.util.rowY(r), life: 0.8, row: r });
@@ -240,6 +241,35 @@
     emit(game, 'split', { enemy: e, type: def.splitInto, count: n });
   }
 
+  /** The armor just broke: a Puffball drops to the ground, a Grumpy Gloomling loses its temper. */
+  function onArmorLost(e, def, game) {
+    if (e.flying) {
+      e.flying = false;
+      if (def.groundSpeed) e.speed = def.groundSpeed * ((e.waveMult && e.waveMult.speed) || 1);
+    }
+    if (def.rageSpeedMult && !e.raging) {
+      e.raging = true;
+      e.speed *= def.rageSpeedMult;
+      emit(game, 'rage', { enemy: e });
+    }
+  }
+
+  /** Boulder Brute: at half HP it throws a small Gloomling over the front sprouts (once). */
+  function maybeThrow(e, def, game) {
+    if (!def.throwType || e.threw || !game || !game.spawnEnemy || e.hp > e.maxHp * (def.throwAt || 0.5)) return;
+    e.threw = true;
+    var C = BB.CFG, opts = { x: e.x };
+    if (e.waveMult) opts.mult = e.waveMult;
+    var s = game.spawnEnemy(def.throwType, e.row, opts);
+    if (!s) return;
+    s.state = 'LEAPING';
+    s.leapT = 0;
+    s.leapFromX = e.x;
+    s.leapToX = safeLeapLandingX(game, e.row, Math.max(C.LAWN_X + C.TILE_W * 0.5, e.x - C.TILE_W * (def.throwTiles || 3)));
+    if (s.leapToX > e.x) s.leapToX = e.x;
+    emit(game, 'throw', { enemy: e, thrown: s });
+  }
+
   /* ------------------------------------------------------------------ module */
 
   var Enemies = {
@@ -260,7 +290,8 @@
         slowT: 0, slowMult: null, slowAttackMult: null, burnT: 0, flash: 0, animT: rand(game) * 2, dyingT: 0,
         revealT: REVEAL_TIME, hitJitterT: 0, biteAnticipate: 0, biteLingerT: 0,
         leapT: 0, leapFromX: 0, leapToX: 0, hasLeapt: false,
-        inWater: false,
+        inWater: false, waterWalk: !!def.waterWalk, atBank: false,
+        flying: !!(def.flyWhileArmored && def.armor), raging: false, threw: false,
         target: null, biteT: 0, dead: false,
         boss: !!def.boss, elite: !!def.elite, scale: def.scale || 1, phase: 1, enraged: false
       };
@@ -324,7 +355,7 @@
         return;
       }
 
-      var target = findTarget(e, game);
+      var target = e.flying ? null : findTarget(e, game); // a floating Puffball passes over sprouts
       if (target) {
         if (def.leapDuration && !e.hasLeapt && !e.boss) {
           e.state = 'LEAPING';
@@ -368,7 +399,10 @@
       // By design a phased-out Dewbloom cannot be bitten, so Gloomlings walk on past it (tests/sim.test.js).
       e.state = 'WALKING';
       e.actionState = e.revealT > 0 ? 'REVEAL' : (e.hitJitterT > 0 ? 'HIT' : 'IDLE');
-      e.x -= e.speed * moveMult * dt;
+      var nx = e.x - e.speed * moveMult * dt;
+      // Water permission: a land Gloomling stops at the bank. Spawning keeps it out of water lanes, so this is a safety net.
+      e.atBank = !e.waterWalk && !!(game && typeof game.isWater === 'function' && game.isWater(e.row, colOf(nx)));
+      if (!e.atBank) e.x = nx;
     },
 
     /** Returns the damage actually dealt (armor + body).
@@ -394,6 +428,7 @@
         if (e.armor.hp <= 0) {
           var kind = e.armor.kind;
           e.armor = null;
+          onArmorLost(e, def, game);
           emit(game, 'armorPop', { enemy: e, kind: kind });
           fx(game, { type: 'armorPop', kind: kind, x: e.x, y: e.y - (e.boss ? 100 * (e.scale || 1) : 100), life: 0.9, vx: 60, vy: -260 });
         }
@@ -412,6 +447,8 @@
         Enemies.kill(e, game, opts.source || 'projectile');
       } else if (e.boss) {
         checkPhase(e, def, game);
+      } else {
+        maybeThrow(e, def, game);
       }
       return dealt;
     },

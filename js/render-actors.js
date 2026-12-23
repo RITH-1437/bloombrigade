@@ -18,7 +18,7 @@
   var FONT = K.FONT;
   var HEAD = K.HEAD;
   var Renderer = K.Renderer;
-  var SHIELD_POS = K.SHIELD_POS;
+  var HELD_POS = K.HELD_POS;
   var SPRITE_SCALE = K.SPRITE_SCALE;
   var asset = K.asset;
   var clamp = K.clamp;
@@ -101,6 +101,16 @@
       ctx.stroke();
     }
     ctx.restore();
+  }
+
+  /** How deep in the pool x is: 0 on the bank .. 1 once 24px past the shoreline (eases a swimmer in and out). */
+  function waterDepth(game, row, x) {
+    var c = C(), col = Math.floor((x - c.LAWN_X) / c.TILE_W);
+    if (!isWaterTile(game, row, col)) return 0;
+    var into = x - (c.LAWN_X + col * c.TILE_W), d = 24;
+    if (!isWaterTile(game, row, col - 1)) d = Math.min(d, into);
+    if (!isWaterTile(game, row, col + 1)) d = Math.min(d, c.TILE_W - into);
+    return clamp(d / 24, 0, 1);
   }
 
   function isMountType(type) {
@@ -460,8 +470,16 @@
       if (e.armor && e.armor.kind === 'shield') { lean = 0.10 + lean * 0.4; rot *= 0.6; } // pushes behind the shield
       if (calmE) { rot *= 0.5; lean *= 0.4; lift *= 0.6; }
       // dust under each footfall (skip when wading in water)
-      if (!isBoss && type !== 'hopper' && !e.inWater && !calmE && up < 0.35) soft(ctx, '205,190,140', x + 12, y - 2, 15 + (0.35 - up) * 22, 6, 0.45 * (1 - up / 0.35) * spd);
+      if (!isBoss && type !== 'hopper' && !e.flying && !e.inWater && !calmE && up < 0.35) soft(ctx, '205,190,140', x + 12, y - 2, 15 + (0.35 - up) * 22, 6, 0.45 * (1 - up / 0.35) * spd);
       if (type === 'hopper') { lift = -Math.abs(Math.sin(t * 7 + phase)) * 10; sy = 1 + Math.sin(t * 14 + phase) * 0.06; sx = 1 / sy; rot = -0.08; }
+      if (e.flying) { // drifting under its puffball
+        lift = -16 + (calmE ? 0 : Math.sin(t * 2.2 + phase) * 4); // low, so the top lane stays clear of the HUD sx = sy = 1; lean = 0;
+        rot = calmE ? 0 : Math.sin(t * 1.6 + phase) * 0.07;
+      }
+      if (type === 'brute') { // slow, heavy stomp
+        rot = -0.02 + Math.sin(t * 3 + phase) * 0.04; lift = -Math.abs(Math.cos(t * 3 + phase)) * 4;
+        lean = 0.03; sy = 1 + Math.abs(Math.sin(t * 3 + phase)) * 0.03; sx = 1 / sy;
+      }
       if (isBoss) { // heavy, lumbering gait
         var bw = Math.sin(t * 3.2 + phase);
         rot = -0.03 + bw * 0.035;
@@ -646,12 +664,19 @@
     if (burning) overlays.push({ color: '#2a1408', a: 0.55 });
     if (slowed) overlays.push({ color: '#6fc6ff', a: 0.42 });
     if (isBoss && e.enraged && state !== 'DYING') overlays.push({ color: cbE ? '#ff9f1c' : '#ff2a1a', a: calmE ? 0.2 : (0.16 + 0.16 * ap) });
+    if (e.raging && state !== 'DYING') overlays.push({ color: cbE ? '#ff9f1c' : '#ff2a1a', a: calmE ? 0.25 : 0.2 + 0.14 * ap });
     if (flash > 0) overlays.push({ color: '#ffffff', a: flash * 0.7 });
     if (pf > 0) overlays.push({ color: '#fff6e0', a: pf * 0.6 });
     if (deathFlash > 0) overlays.push({ color: '#ffffff', a: deathFlash });
 
     ctx.save();
     ctx.globalAlpha = alpha;
+    // Paddlers float: everything below the swim ring is under the waterline. Skimmers stand on the surface.
+    var depth = e.waterWalk && !isBoss && type !== 'skimmer' && e.inWater ? waterDepth(game, row, x) : 0;
+    if (depth > 0) {
+      ctx.beginPath(); ctx.rect(x - 110, y - 220, 220, 220 + 4); ctx.clip();
+      sink += depth * 20;
+    }
     ctx.translate(x + ox, y + lift + sink);
     ctx.rotate(rot);
     if (lean) ctx.transform(1, 0, lean, 1, 0, 0); // shear: enemies face left, so positive leans forward
@@ -673,7 +698,8 @@
       var metal = armor.kind === 'pot' || armor.kind === 'crown' || !!armor.metallic;
       var dmg = armor.maxHp ? 1 - clamp(num(armor.hp, 0) / armor.maxHp, 0, 1) : 0;
       ctx.save();
-      if (armor.kind === 'shield') ctx.translate(SHIELD_POS.x, SHIELD_POS.y); // held in front, at the feet
+      var held = HELD_POS[armor.kind];
+      if (held) ctx.translate(held.x, held.y); // held in front of the body
       else ctx.translate(head.x, head.y + 2);
       var wob = flash > 0 ? Math.sin(time * 55) * 0.18 * flash : 0;
       ctx.rotate(wob - dmg * (isBoss ? 0.12 : 0.22));

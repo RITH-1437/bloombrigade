@@ -1012,8 +1012,14 @@
   };
 
   // ---------------------------------------------------------------- hover / placement preview
+  /** The picked tool; a conveyor packet previews like the sprout card it holds. */
+  function pickedTool(game) {
+    var sel = game.selected, item = sel && sel.type === 'belt' && game.belt ? game.belt[sel.slot] : null;
+    return item ? { type: 'card', id: item.id } : sel;
+  }
+
   Renderer.prototype._hover = function (ctx, game, time) {
-    var h = game.hover, sel = game.selected;
+    var h = game.hover, sel = pickedTool(game);
     if (!h || h.row == null || h.col == null) return;
     var c = C(), row = h.row | 0, col = h.col | 0;
     if (row < 0 || row >= c.ROWS || col < 0 || col >= c.COLS) return;
@@ -1193,7 +1199,121 @@
       else if (game && game.sweepers && game.sweepers[r] && game.sweepers[r].state === 'USED') state = 'LOST';
       this._guardPost(ctx, gx, rowY(r), r, state, time);
     }
+    this._drawLaneDanger(ctx, game);
     if (typeof this._mounts === 'function') this._mounts(ctx, game, time);
+  };
+
+  /**
+   * Unguarded lane breach warning VFX: when a lane's house guard is lost and a living Gloomling
+   * enters the left 2 columns of that lane, draw a left-edge danger gradient glow and a crisp
+   * warning chevron/exclamation on the patio edge. Respects colorblind and reducedMotion settings.
+   */
+  Renderer.prototype._drawLaneDanger = function (ctx, game) {
+    if (!game || game.state !== 'PLAYING') return;
+    if (typeof game.guardLost !== 'function') return;
+    var c = C(), rules = rulesOf(game), rows = c.ROWS || 5;
+    var houseX = num(c.HOUSE_X, 150);
+    var lawnX = num(c.LAWN_X, 220), lawnY = num(c.LAWN_Y, 130);
+    var tw = num(c.TILE_W, 100), th = num(c.TILE_H, 114);
+    var gx = num(c.HOUSE_GUARD_X, 118);
+    var warnX = lawnX + tw * 2;
+    var glowEndX = lawnX + tw * 0.9;
+    var span = Math.max(1, warnX - houseX);
+    var time = num(game.time, 0);
+    var still = setting('reducedMotion', false);
+    var cb = setting('colorblind', false);
+    var rgb = cb ? '255,154,31' : '255,56,56';
+    var hex = cb ? '#ff9a1f' : '#ff3838';
+    var darkRim = cb ? '#3a1f05' : '#3a0b0b';
+
+    for (var r = 0; r < rows; r++) {
+      var open = (typeof game.laneOpen === 'function') ? game.laneOpen(r) : laneOpen(rules, r);
+      if (!open || !game.guardLost(r)) continue;
+      var list = (typeof game.enemiesInRow === 'function') ? game.enemiesInRow(r) : null;
+      if (!Array.isArray(list) || !list.length) continue;
+
+      var minX = Infinity;
+      for (var i = 0; i < list.length; i++) {
+        var e = list[i];
+        if (!e || e.dead || e.state === 'DYING' || (typeof e.hp === 'number' && e.hp <= 0)) continue;
+        if (typeof e.x === 'number' && isFinite(e.x) && e.x < warnX && e.x < minX) minX = e.x;
+      }
+      if (!isFinite(minX)) continue;
+
+      var u = clamp(1 - (minX - houseX) / span, 0, 1);
+      var pulse = still ? 0.78 : (0.55 + 0.45 * Math.sin(time * (4.2 + u * 4.5) + r * 0.9));
+      var y0 = lawnY + r * th;
+      var cy = y0 + th * 0.52;
+
+      ctx.save();
+      // Left-edge horizontal danger gradient glow from HOUSE_X to LAWN_X + TILE_W * 0.9
+      var baseA = clamp((0.22 + 0.34 * u) * pulse, 0.14, 0.62);
+      var grad = ctx.createLinearGradient(houseX, 0, glowEndX, 0);
+      grad.addColorStop(0, 'rgba(' + rgb + ',' + baseA.toFixed(3) + ')');
+      grad.addColorStop(0.45, 'rgba(' + rgb + ',' + (baseA * 0.48).toFixed(3) + ')');
+      grad.addColorStop(1, 'rgba(' + rgb + ',0)');
+      ctx.fillStyle = grad;
+      ctx.fillRect(houseX, y0 + 2, glowEndX - houseX, th - 4);
+
+      // Crisp left-edge warning bar at HOUSE_X
+      ctx.fillStyle = 'rgba(' + rgb + ',' + clamp(baseA * 1.45, 0.35, 0.92).toFixed(3) + ')';
+      ctx.fillRect(houseX, y0 + 4, 4, th - 8);
+
+      // Warning badge (triangle + exclamation) and left-pointing chevron on the patio edge at HOUSE_GUARD_X
+      var badgeAlpha = clamp(0.72 + 0.28 * pulse, 0.72, 1);
+      var nudge = still ? 0 : Math.sin(time * (6 + u * 4) + r) * 2.5;
+      ctx.globalAlpha = badgeAlpha;
+
+      // Soft halo behind warning icon
+      var halo = ctx.createRadialGradient(gx, cy, 2, gx, cy, 24);
+      halo.addColorStop(0, 'rgba(' + rgb + ',0.45)');
+      halo.addColorStop(1, 'rgba(' + rgb + ',0)');
+      ctx.fillStyle = halo;
+      ctx.beginPath();
+      ctx.arc(gx, cy, 24, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Warning triangle with crisp dark outline
+      ctx.lineJoin = 'round';
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(gx, cy - 14);
+      ctx.lineTo(gx + 14, cy + 11);
+      ctx.lineTo(gx - 14, cy + 11);
+      ctx.closePath();
+      ctx.fillStyle = hex;
+      ctx.fill();
+      ctx.strokeStyle = darkRim;
+      ctx.lineWidth = 2.6;
+      ctx.stroke();
+
+      // Crisp white exclamation mark inside triangle
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 2.6;
+      ctx.beginPath();
+      ctx.moveTo(gx, cy - 6);
+      ctx.lineTo(gx, cy + 2);
+      ctx.stroke();
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath();
+      ctx.arc(gx, cy + 6.5, 1.7, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Left-pointing warning chevron beside the badge toward the house edge
+      var cx = gx + 21 + nudge;
+      ctx.strokeStyle = darkRim;
+      ctx.lineWidth = 4.6;
+      ctx.beginPath();
+      ctx.moveTo(cx + 5, cy - 7);
+      ctx.lineTo(cx - 2, cy);
+      ctx.lineTo(cx + 5, cy + 7);
+      ctx.stroke();
+      ctx.strokeStyle = hex;
+      ctx.lineWidth = 2.4;
+      ctx.stroke();
+
+      ctx.restore();
+    }
   };
 
   Renderer.prototype._guardPost = function (ctx, x, y, row, state, time) {

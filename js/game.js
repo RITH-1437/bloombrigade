@@ -29,6 +29,12 @@
  *  - stats.wavesSurvived: waves started before the current one, plus the current one once it is fully cleared;
  *    = wave total on a win.
  *  - spawnEnemy into a closed lane is redirected to the nearest open lane.
+ *  - Water permission: canWalkWater(type) reads the enemy's waterWalk flag; canEnterLane(type, row, x) is false when water lies
+ *    ahead and the type may not cross it. Every spawn goes through it: wave rows, spawnEnemy redirects, boss summons.
+ *    If no open lane is allowed, the type is replaced by its waterForm, so a wave never loses an enemy.
+ *  - Conveyor stages (rules.conveyor = {every, first, max, start, mix}): no dew and no cards. game.belt = [{id, pos}] fills up by
+ *    itself; place with canPlaceBelt / tryPlaceBelt(row, col, slot). rules.columnPlant plants the whole column at once.
+ *  - Last Stand stages: rules.waveDew is paid at the start of every wave after the first; there is no other income.
  *  - 'matchEnd' {report} is emitted exactly once per run, just before 'win'/'lose'. 'menu' is emitted by toMenu().
  *  - 'start' payload: {rules, runId}.
  */
@@ -159,6 +165,43 @@
       return !!(this._waterSet && this._waterSet[row + ',' + col]);
     }
 
+    /** Permission check: may this enemy type enter water tiles? */
+    canWalkWater(type) {
+      var st = this._stats(type);
+      return !!(st && st.waterWalk);
+    }
+
+    /** Is there water in this row to the left of x (anywhere in the row when x is omitted)? */
+    waterAhead(row, x) {
+      var C = BB.CFG;
+      for (var c = 0; c < C.COLS; c++) {
+        if (this.isWater(row, c) && (x == null || C.LAWN_X + c * C.TILE_W < x)) return true;
+      }
+      return false;
+    }
+
+    /** May this enemy type walk this lane from x to the house? */
+    canEnterLane(type, row, x) {
+      return this.laneOpen(row) && (this.canWalkWater(type) || !this.waterAhead(row, x));
+    }
+
+    /** The type itself if it may walk this lane, else the water walker that takes its place. */
+    typeForLane(type, row, x) {
+      return this.canEnterLane(type, row, x) ? type : this._waterForm(type);
+    }
+
+    _waterForm(type) {
+      if (this.canWalkWater(type)) return type;
+      var st = this._stats(type);
+      return (st && st.waterForm) || 'paddler';
+    }
+
+    /** The type a wave really sends: itself if any open lane allows it, else its water form. */
+    _waveType(type) {
+      for (var i = 0; i < this._openRows.length; i++) if (this.canEnterLane(type, this._openRows[i])) return type;
+      return this._waterForm(type);
+    }
+
     isRoof() {
       return !!(this.rules && this.rules.roof);
     }
@@ -256,7 +299,7 @@
       if (!this._openRows.length) for (r = 0; r < C.ROWS; r++) this._openRows.push(r);
 
       this.cards = {};
-      var order = rules.cardOrder || C.CARD_ORDER;
+      var order = rules.conveyor ? [] : (rules.cardOrder || C.CARD_ORDER);
       for (var i = 0; i < order.length; i++) {
         var id = order[i], d = this._defStats(id);
         if (!d) continue;
@@ -276,6 +319,7 @@
       };
       this._planSeedDrops(seed);
       this._resetWeather(seed);
+      this._resetBelt(seed);
       this._bossNo = 0; // bosses sent so far, of _bossTotal in this stage
       this._bossTotal = BB.Stages && this.rules ? BB.Stages.bossList(this.rules).length : 0;
       this.superCharge = 0;                 // Super Bloom meter: pops so far...
@@ -408,6 +452,8 @@
       return {
         runId: this.runId, mode: this.rules.mode, stageId: this.rules.stageId, level: this.rules.level, won: !!won,
         seed: this.seed >>> 0, daily: this.rules.daily ? this.rules.daily.day : null,
+        isWater: !!(this.rules && (Array.isArray(this.rules.water) ? this.rules.water.length > 0 : this.rules.water)),
+        isRoof: !!(this.rules && this.rules.roof),
         mutators: (this.rules && Array.isArray(this.rules.mutators)) ? this.rules.mutators.slice() : [],
         mutatorBonus: (this.rules && typeof this.rules.mutatorBonus === 'number') ? this.rules.mutatorBonus : 0,
         blessings: (this.blessings || []).slice(),
@@ -478,9 +524,11 @@
 
     select(sel) {
       if (sel && sel.type === 'card' && !this.cards[sel.id]) sel = null;
-      if (sel && sel.type !== 'card' && sel.type !== 'shovel' && sel.type !== 'super') sel = null;
+      if (sel && sel.type === 'belt' && !this.belt[sel.slot]) sel = null;
+      if (sel && sel.type !== 'card' && sel.type !== 'belt' && sel.type !== 'shovel' && sel.type !== 'super') sel = null;
       if (sel && sel.type === 'super' && !this.superReady()) sel = null;
-      this.selected = sel ? (sel.type === 'card' ? { type: 'card', id: sel.id } : { type: sel.type }) : null;
+      this.selected = !sel ? null : sel.type === 'card' ? { type: 'card', id: sel.id }
+        : sel.type === 'belt' ? { type: 'belt', slot: sel.slot } : { type: sel.type };
       this.emit('select', { selected: this.selected });
     }
 
@@ -494,6 +542,15 @@
       if (!this._inBounds(row, col)) return { ok: false, reason: 'bounds' };
       var def = this._defStats(defId), card = this.cards[defId];
       if (!def || !card) return { ok: false, reason: 'unknown' };
+      var tile = this._tileCheck(row, col, defId, def);
+      if (!tile.ok) return tile;
+      if (this.dew < def.cost) return { ok: false, reason: 'dew' };
+      if (card.cooldownLeft > 0) return { ok: false, reason: 'cooldown' };
+      return { ok: true, reason: '' };
+    }
+
+    /** Does this tile accept this sprout? (terrain, mounts, occupancy; not dew or cooldown) */
+    _tileCheck(row, col, defId, def) {
       if (!this.laneOpen(row)) return { ok: false, reason: 'closed' };
       if (this.isBlocked(row, col)) return { ok: false, reason: 'blocked' };
       var onWater = this.isWater(row, col);
@@ -530,8 +587,6 @@
       // A Gloomling standing on the tile blocks planting (no dew or cooldown is spent). Sprouts that are meant to go
       // under Gloomlings (Ember Gourd's blast, Bramble Mat's ground thorns) set plantUnderFoes and skip this check.
       if (!def.plantUnderFoes && this.enemyOnTile(row, col)) return { ok: false, reason: 'enemy' };
-      if (this.dew < def.cost) return { ok: false, reason: 'dew' };
-      if (card.cooldownLeft > 0) return { ok: false, reason: 'cooldown' };
       return { ok: true, reason: '' };
     }
 
@@ -540,7 +595,7 @@
       var C = BB.CFG, x0 = C.LAWN_X + col * C.TILE_W, x1 = x0 + C.TILE_W;
       for (var i = 0; i < this.enemies.length; i++) {
         var e = this.enemies[i];
-        if (!e || e.dead || e.state === 'DYING' || e.row !== row) continue;
+        if (!e || e.dead || e.state === 'DYING' || e.row !== row || e.flying) continue;
         if (e.x >= x0 && e.x < x1) return e;
       }
       return null;
@@ -552,8 +607,18 @@
         this.emit('denied', { reason: chk.reason, row: row, col: col, id: defId });
         return false;
       }
-      var U = BB.util, def = this._defStats(defId), card = this.cards[defId];
-      var d;
+      var def = this._defStats(defId), card = this.cards[defId];
+      // Commit atomically (all checks passed above, nothing can fail past this point).
+      this.dew -= def.cost;
+      card.cooldownTotal = def.cooldown;
+      card.cooldownLeft = def.cooldown;
+      this._plant(row, col, defId, def);
+      return true;
+    }
+
+    /** Puts a sprout on a tile that passed _tileCheck. */
+    _plant(row, col, defId, def) {
+      var U = BB.util, d;
       if (BB.Defenders && typeof BB.Defenders.create === 'function') {
         d = BB.Defenders.create(defId, row, col, this);
       }
@@ -568,10 +633,6 @@
       if (d.col == null) d.col = col;
       if (d.x == null) d.x = U.colX(col);
       if (d.y == null) d.y = U.rowY(row);
-      // Commit atomically (all checks passed above, nothing can fail past this point).
-      this.dew -= def.cost;
-      card.cooldownTotal = def.cooldown;
-      card.cooldownLeft = def.cooldown;
       var onWater = this.isWater(row, col);
       if (def.roofOnly || def.mount) {
         this.mounts[row][col] = d;
@@ -588,6 +649,65 @@
       if (onWater) this.emit('splash', { row: row, col: col, x: d.x, y: d.y, def: d });
       this.addFx({ type: 'plant', x: d.x, y: d.y, t: -0.14, life: 0.5 });
       this.emit('plant', { def: d, row: row, col: col, id: defId });
+      return d;
+    }
+
+    /* ---- Conveyor belt (rules.conveyor) */
+
+    isConveyor() { return !!(this.rules && this.rules.conveyor); }
+
+    _resetBelt(seed) {
+      var cv = this.rules && this.rules.conveyor;
+      this.belt = [];
+      this._beltBag = [];
+      this._beltNext = cv ? (cv.start || []).slice() : [];
+      this._beltT = cv ? cv.first : 0;
+      this._beltRng = BB.util.makeRng((seed ^ 0x510e527f) >>> 0); // its own stream: lanes and drops stay as they were
+    }
+
+    /** Next packet: the fixed opening first, then a shuffled bag of the mix, so no sprout is ever starved for long. */
+    _drawBelt() {
+      if (this._beltNext.length) return this._beltNext.shift();
+      var bag = this._beltBag, mix = this.rules.conveyor.mix;
+      if (!bag.length) for (var id in mix) for (var k = 0; k < mix[id]; k++) bag.push(id);
+      return bag.splice(Math.floor(this._beltRng() * bag.length), 1)[0];
+    }
+
+    _updateBelt(dt) {
+      var cv = this.rules && this.rules.conveyor, belt = this.belt, i;
+      if (!cv) return;
+      for (i = 0; i < belt.length; i++) belt[i].pos = Math.max(i, belt[i].pos - 2.5 * dt); // slots per second
+      if (belt.length >= cv.max) return; // a full belt waits
+      this._beltT -= dt;
+      if (this._beltT > 0) return;
+      this._beltT += cv.every;
+      var last = belt.length ? belt[belt.length - 1].pos + 1 : 0;
+      belt.push({ id: this._drawBelt(), pos: Math.max(cv.max, last) });
+    }
+
+    canPlaceBelt(row, col, slot) {
+      if (this.state !== STATES.PLAYING) return { ok: false, reason: 'state' };
+      if (!this._inBounds(row, col)) return { ok: false, reason: 'bounds' };
+      var item = this.belt[slot], def = item && this._defStats(item.id);
+      if (!def) return { ok: false, reason: 'unknown' };
+      return this._tileCheck(row, col, item.id, def);
+    }
+
+    /** Plants belt packet `slot` for free; with rules.columnPlant also on every other lane of that column that accepts it. */
+    tryPlaceBelt(row, col, slot) {
+      var chk = this.canPlaceBelt(row, col, slot), item = this.belt[slot];
+      if (!chk.ok) {
+        this.emit('denied', { reason: chk.reason, row: row, col: col, id: item && item.id });
+        return false;
+      }
+      var def = this._defStats(item.id);
+      this.belt.splice(slot, 1);
+      this._plant(row, col, item.id, def);
+      if (this.rules.columnPlant) {
+        for (var r = 0; r < BB.CFG.ROWS; r++) {
+          if (r !== row && this._tileCheck(r, col, item.id, def).ok) this._plant(r, col, item.id, def);
+        }
+      }
       return true;
     }
 
@@ -598,12 +718,12 @@
       if (!d) { this.emit('denied', { reason: 'empty', row: row, col: col }); return false; }
       var C = BB.CFG, def = this._defStats(d.type);
       var cost = def ? def.cost : 0;
-      var refund = Math.floor(cost * C.SHOVEL_REFUND / 5) * 5;
+      var refund = this.isConveyor() ? 0 : Math.floor(cost * C.SHOVEL_REFUND / 5) * 5; // belt packets were free
       this.removeDefender(d);
       this.dew += refund;
       this.stats.shoveled++;
       this.addFx({ type: 'dust', x: d.x, y: d.y, life: 0.5 });
-      this.addFx({ type: 'float', x: d.x, y: d.y - 70, life: 0.9, text: '+' + refund, value: refund });
+      if (refund > 0) this.addFx({ type: 'float', x: d.x, y: d.y - 70, life: 0.9, text: '+' + refund, value: refund });
       this.emit('shovel', { def: d, refund: refund, row: row, col: col });
       return true;
     }
@@ -617,7 +737,7 @@
       this.weather = { id: null, state: 'CLEAR', t: Infinity };
       var wild = !!r.wildWeather;
       // The first stage and the classic level stay simple (unless wildWeather mutator is active).
-      if (!W || (!wild && (r.mode === 'classic' || (r.mode === 'campaign' && r.number <= 1)))) return;
+      if (!W || (!wild && r.noWeather) || (!wild && (r.mode === 'classic' || (r.mode === 'campaign' && r.number <= 1)))) return;
       var mult = wild ? 0.5 : 1;
       this.weather.t = (W.FIRST_MIN + this._wxRng() * (W.FIRST_MAX - W.FIRST_MIN)) * mult;
     }
@@ -859,6 +979,7 @@
 
     _updateSkyDew(dt) {
       var C = BB.CFG;
+      if (this.rules && this.rules.noSkyDew) return;
       this._skyT -= dt * this.weatherStat('skyDewRate', 1);
       if (this._skyT > 0) return;
       var rng = this._skyRng, sky = (this.rules && this.rules.skyDew) || {};
@@ -949,7 +1070,12 @@
     spawnEnemy(type, row, opts) {
       var C = BB.CFG, U = BB.util;
       row = U.clamp(row | 0, 0, C.ROWS - 1);
-      if (!this.laneOpen(row)) row = this._nearestOpenRow(row);
+      var atX = opts && typeof opts.x === 'number' ? opts.x : null;
+      if (!this.canEnterLane(type, row, atX)) {
+        var allowed = this._nearestOpenRow(row, type, atX);
+        if (allowed < 0) { type = this._waterForm(type); allowed = this._nearestOpenRow(row); }
+        row = allowed;
+      }
       var e = null;
       if (BB.Enemies && typeof BB.Enemies.create === 'function') e = BB.Enemies.create(type, row, this, opts);
       if (!e) {
@@ -984,9 +1110,11 @@
       e.waveMult = { hp: hm, armor: am, speed: sm };
     }
 
-    _nearestOpenRow(row) {
-      var open = this._openRows, best = open[0], bd = Infinity;
+    /** Nearest open row; with a type, the nearest one that type may walk (-1 if there is none). */
+    _nearestOpenRow(row, type, x) {
+      var open = this._openRows, best = type ? -1 : open[0], bd = Infinity;
       for (var i = 0; i < open.length; i++) {
+        if (type && !this.canEnterLane(type, open[i], x)) continue;
         var d = Math.abs(open[i] - row);
         if (d < bd) { bd = d; best = open[i]; }
       }
@@ -1044,8 +1172,8 @@
       if (!w || !Array.isArray(w.enemies)) return [];
       var seen = {}, out = [];
       for (var i = 0; i < w.enemies.length; i++) {
-        var id = w.enemies[i];
-        if (typeof id === 'string' && !seen[id]) {
+        var id = typeof w.enemies[i] === 'string' ? this._waveType(w.enemies[i]) : null;
+        if (id && !seen[id]) {
           seen[id] = true;
           out.push(id);
           if (out.length >= 5) break;
@@ -1155,9 +1283,20 @@
 
     /* ------------------------------------------------------------------ wave director */
 
-    /** Seeded row pick among OPEN lanes, avoiding the same row twice in a row when possible. */
-    _pickRow() {
-      var wd = this._wd, rng = this._waveRng, open = this._openRows, n = open.length;
+    /** Open rows this type may use. Water walkers (bosses aside) keep to the water lanes when the stage has any. */
+    _rowsFor(type) {
+      var self = this, st = this._stats(type);
+      var rows = this._openRows.filter(function (r) { return self.canEnterLane(type, r); });
+      if (st && st.waterWalk && !st.boss) {
+        var wet = rows.filter(function (r) { return self.waterAhead(r); });
+        if (wet.length) return wet;
+      }
+      return rows.length ? rows : this._openRows;
+    }
+
+    /** Seeded row pick among the OPEN lanes this type may walk, avoiding the same row twice in a row when possible. */
+    _pickRow(type) {
+      var wd = this._wd, rng = this._waveRng, open = type ? this._rowsFor(type) : this._openRows, n = open.length;
       var k = Math.floor(rng() * n);
       if (n > 1 && open[k] === wd.lastRow) {
         k = (k + 1 + Math.floor(rng() * (n - 1))) % n;
@@ -1181,11 +1320,11 @@
       var total = 0;
       var list = w.enemies || [];
       for (var k = 0; k < list.length; k++) {
-        var type = list[k], st = this._stats(type);
+        var type = this._waveType(list[k]), st = this._stats(type);
         var isBoss = !!(st && st.boss);
         var mult = (isBoss ? w.bossMult : w.mult) || null;
         total += effHpOfStats(st, mult);
-        var it = { type: type, row: this._pickRow(), at: k * (w.stagger || 0), mult: mult };
+        var it = { type: type, row: this._pickRow(type), at: k * (w.stagger || 0), mult: mult };
         if (isBoss && !w.endless) {
           it.bossNo = ++this._bossNo;
           it.finalBoss = !!w.final && this._bossNo === this._bossTotal; // the last and strongest one
@@ -1200,6 +1339,10 @@
       if (this.stats.wavesSurvived < i) this.stats.wavesSurvived = i;
       this.emit('waveStart', { index: i, flag: !!w.flag, final: !!w.final, boss: !!w.boss, endless: !!w.endless, number: i + 1 });
       if (w.final) this.emit('finalWave', { index: i });
+      if (i > 0 && this.rules.waveDew) {
+        this.dew += this.rules.waveDew;
+        this.addFx({ type: 'float', x: BB.CFG.LAWN_X + 150, y: BB.CFG.LAWN_Y + 40, life: 1.8, size: 26, text: '+' + this.rules.waveDew + ' dew', color: '#8ce0ff' });
+      }
       this._flushSpawnQueue(0);
     }
 
@@ -1386,6 +1529,7 @@
 
       // 2. sky dew, 3. waves, 4. lane index
       this._updateSkyDew(dt);
+      this._updateBelt(dt);
       this._updateWaves(dt);
       if (this._isEndless() && !this.blessingDraft && this.stats.wavesSurvived >= this._nextBlessingWave) {
         var bEvery = (BB.PROG && BB.PROG.ENDLESS && BB.PROG.ENDLESS.blessingEvery) || 5;

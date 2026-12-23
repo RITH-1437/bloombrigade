@@ -11,6 +11,8 @@
  *
  * Additions to docs/META.md (extra rules fields): kind ('campaign'|'special'|'endless'|'classic'), number (campaign 1..N),
  * badge, desc, enemyTypes (the stage roster, for HUD/menu), seed (Endless RNG seed).
+ * Stage types (PROG.STAGE_TYPES) add: conveyor {every, first, max, start, mix} | null, columnPlant, waveDew, noSkyDew, noWeather.
+ * Stage data may also set rules.ban [sprout ids], rules.cooldownMult and rules.foeMods {hp, armor, speed, scale} (bosses exempt).
  * Endless wave entries carry: endless:true, number (1-based), boss (elite wave), mult {hp, armor, speed} (applied to normal
  * enemies at spawn by game.js) and bossMult {hp, armor, speed} (applied to the Elite Monarch).
  */
@@ -96,6 +98,7 @@
     if (s.armor && typeof s.armor.hp === 'number') s.armor.hp = Math.round(s.armor.hp * arM);
     if (typeof s.speed === 'number') s.speed = s.speed * spM;
     if (typeof s.speedAfterLeap === 'number') s.speedAfterLeap = s.speedAfterLeap * spM;
+    if (typeof s.groundSpeed === 'number') s.groundSpeed = s.groundSpeed * spM;
     return s;
   }
 
@@ -209,6 +212,27 @@
     };
   }
 
+  function conveyorFrom(r) {
+    if (!r || !r.conveyor) return null;
+    var cv = clone(r.conveyor), DEF = C().DEFENDERS, mix = {};
+    for (var id in cv.mix) if (DEF[id] && cv.mix[id] > 0) mix[id] = cv.mix[id];
+    return { every: cv.every || 6, first: cv.first != null ? cv.first : 1, max: Math.min(8, cv.max || 8),
+      start: (cv.start || []).filter(function (s) { return !!DEF[s]; }), mix: mix };
+  }
+
+  function applyFoeMods(enemies, m) {
+    if (!m) return enemies;
+    Object.keys(enemies).forEach(function (id) {
+      var e = enemies[id];
+      if (e.boss) return;
+      e.hp = Math.round(e.hp * (m.hp || 1));
+      if (e.armor) e.armor.hp = Math.round(e.armor.hp * (m.armor || m.hp || 1));
+      ['speed', 'speedAfterLeap', 'groundSpeed'].forEach(function (k) { if (e[k]) e[k] *= m.speed || 1; });
+      e.scale = (e.scale || 1) * (m.scale || 1);
+    });
+    return enemies;
+  }
+
   /** rules.fog = {fromCol}: columns >= fromCol are hidden under fog (render only; Lumen Bulbs light it). */
   function fogFrom(r) {
     var CF = C();
@@ -227,7 +251,7 @@
     var CF = C();
     function each(fn) { Object.keys(rules.enemies || {}).forEach(function (id) { if (!rules.enemies[id].boss) fn(rules.enemies[id]); }); }
     if (mod === 'tough') each(function (e) { e.hp = Math.round(e.hp * 1.25); if (e.armor) e.armor.hp = Math.round(e.armor.hp * 1.25); });
-    else if (mod === 'fast') each(function (e) { e.speed *= 1.15; if (e.speedAfterLeap) e.speedAfterLeap *= 1.15; });
+    else if (mod === 'fast') each(function (e) { e.speed *= 1.15; if (e.speedAfterLeap) e.speedAfterLeap *= 1.15; if (e.groundSpeed) e.groundSpeed *= 1.15; });
     else if (mod === 'dry') { rules.skyDew.min *= 1.6; rules.skyDew.max *= 1.6; }
     else if (mod === 'rich') { rules.startDew = 200; each(function (e) { e.hp = Math.round(e.hp * 1.15); }); }
     else if (mod === 'fog') rules.fog = { fromCol: Math.max(3, Math.min(CF.COLS - 1, rules.fog ? Math.min(rules.fog.fromCol, 4) : 4)) };
@@ -274,6 +298,7 @@
         each(function (e) {
           e.speed *= 1.2;
           if (e.speedAfterLeap) e.speedAfterLeap *= 1.2;
+          if (e.groundSpeed) e.groundSpeed *= 1.2;
         });
       } else if (id === 'scarceSky') {
         if (rules.skyDew) {
@@ -281,6 +306,9 @@
           rules.skyDew.max *= 1.5;
           rules.skyDew.first *= 1.5;
         }
+        // stages without sky dew lose some of their own supply instead, so the bonus is still earned
+        if (rules.conveyor) rules.conveyor.every *= 1.25;
+        if (rules.waveDew) { rules.startDew = Math.round(rules.startDew * 0.8 / 25) * 25; rules.waveDew = Math.round(rules.waveDew * 0.8 / 25) * 25; }
       } else if (id === 'glassHouse') {
         rules.noGuards = true;
       } else if (id === 'overbloom') {
@@ -352,7 +380,15 @@
     var cardOrder;
     if (kind === 'campaign') cardOrder = (def.sprouts || []).filter(function (id) { return !!CF.DEFENDERS[id]; });
     else cardOrder = orderedSprouts(unlocked);
-    if (!cardOrder.length) cardOrder = ['dewbloom', 'pipPod'];
+    var conveyor = conveyorFrom(r);
+    if (conveyor) cardOrder = CF.CARD_ORDER.filter(function (id) { return !!conveyor.mix[id]; }); // the belt brings its own sprouts
+    if (Array.isArray(r.ban)) cardOrder = cardOrder.filter(function (id) { return r.ban.indexOf(id) < 0; });
+    if (typeof r.cooldownMult === 'number') Object.keys(d.defenders).forEach(function (id) {
+      var s = d.defenders[id];
+      s.cooldown *= r.cooldownMult;
+      s.initialCooldown = (s.initialCooldown || 0) * r.cooldownMult;
+    });
+    if (!cardOrder.length) cardOrder = Array.isArray(r.ban) ? ['pipPod'] : ['dewbloom', 'pipPod'];
 
     if (water.length > 0) {
       ['lilyRaft', 'reedLancer'].forEach(function (id) {
@@ -375,8 +411,13 @@
       badge: def.badge || (def.boss ? 'Boss' : ''), desc: def.desc || '',
       cardOrder: cardOrder,
       defenders: d.defenders,
-      enemies: buildEnemies(level),
+      enemies: applyFoeMods(buildEnemies(level), r.foeMods),
       waves: waves,
+      conveyor: conveyor,
+      columnPlant: !!(conveyor && r.columnPlant),
+      waveDew: r.waveDew | 0,
+      noSkyDew: !!(conveyor || r.noSkyDew),
+      noWeather: !!r.noWeather,
       lanesOpen: lanesFrom(r),
       blocked: blockedFrom(r),
       water: water,

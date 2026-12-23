@@ -20,6 +20,7 @@
   var speed = 1, acc = 0, last = 0, running = false, ready = false;
   var pointer = null;           // last pointer position in logical coords (or null when outside)
   var draggingCard = null;      // card id currently being dragged from the seed bar (or null)
+  var draggingBelt = null;      // belt slot index currently being dragged from the conveyor (or null)
   var audioInited = false;
   var logged = {};
 
@@ -462,6 +463,14 @@
     game.select({ type: 'card', id: id });
   }
 
+  function pickBelt(slot) {
+    if (!game || game.state !== 'PLAYING') return;
+    if (!game.belt || !game.belt[slot]) return;
+    var sel = game.selected;
+    if (sel && sel.type === 'belt' && sel.slot === slot) { game.select(null); return; }
+    game.select({ type: 'belt', slot: slot });
+  }
+
   function pickShovel() {
     if (game.state !== 'PLAYING') return;
     var sel = game.selected;
@@ -474,23 +483,35 @@
     game.select(game.selected && game.selected.type === 'super' ? null : { type: 'super' });
   }
 
-  /** Uses the picked tool (sprout card, shovel or Super Bloom) on a tile; a success puts the tool away. */
+  /** Uses the picked tool (sprout card, belt packet, shovel or Super Bloom) on a tile; a success puts the tool away. */
   function useTool(row, col) {
     var sel = game.selected, done = false;
     if (sel.type === 'shovel') done = game.tryShovel(row, col);
     else if (sel.type === 'super') done = game.trySuper(row, col);
+    else if (sel.type === 'belt') done = typeof game.tryPlaceBelt === 'function' ? game.tryPlaceBelt(row, col, sel.slot) : false;
     else done = game.tryPlace(row, col, sel.id);
     if (done) game.select(null);
   }
 
   function computeHover(pt) {
     if (!pt || game.state !== 'PLAYING' || !game.selected) return null;
+    var sel = game.selected;
+    if (sel.type === 'belt' && game.belt && !game.belt[sel.slot]) {
+      game.select(null);
+      return null;
+    }
     var cell = BB.util.cellAt(pt.x, pt.y);
     if (!cell) return null;
-    var sel = game.selected;
     if (sel.type === 'shovel') {
       var occ = !!game.defenderAt(cell.row, cell.col);
       return { row: cell.row, col: cell.col, valid: occ, reason: occ ? '' : 'empty' };
+    }
+    if (sel.type === 'belt') {
+      if (typeof game.canPlaceBelt === 'function') {
+        var bchk = game.canPlaceBelt(cell.row, cell.col, sel.slot);
+        return { row: cell.row, col: cell.col, valid: !!(bchk && bchk.ok), reason: (bchk && bchk.reason) || '' };
+      }
+      return { row: cell.row, col: cell.col, valid: false, reason: '' };
     }
     var chk = sel.type === 'super' ? game.canSuper(cell.row, cell.col) : game.canPlace(cell.row, cell.col, sel.id);
     return { row: cell.row, col: cell.col, valid: chk.ok, reason: chk.reason };
@@ -522,12 +543,19 @@
     var hit = hud && typeof hud.hitTest === 'function' ? safe('hud.hitTest', function () { return hud.hitTest(pt.x, pt.y); }) : null;
     if (hit) {
       if (hit.type === 'card') {
+        draggingBelt = null;
         pickCard(hit.id);
         var curSel = game.selected;
         draggingCard = (curSel && curSel.type === 'card' && curSel.id === hit.id) ? hit.id : null;
       }
-      else if (hit.type === 'shovel') { draggingCard = null; pickShovel(); }
-      else if (hit.type === 'super') { draggingCard = null; pickSuper(); }
+      else if (hit.type === 'belt') {
+        draggingCard = null;
+        pickBelt(hit.slot);
+        var bSel = game.selected;
+        draggingBelt = (bSel && bSel.type === 'belt' && bSel.slot === hit.slot) ? hit.slot : null;
+      }
+      else if (hit.type === 'shovel') { draggingCard = null; draggingBelt = null; pickShovel(); }
+      else if (hit.type === 'super') { draggingCard = null; draggingBelt = null; pickSuper(); }
       else if (hit.type === 'pause') game.togglePause();
       else if (hit.type === 'mute') toggleMute();
       else if (hit.type === 'fullscreen') toggleFullscreen();
@@ -563,6 +591,23 @@
   }
 
   function onPointerUp(ev) {
+    if (draggingBelt !== null) {
+      var beltSlot = draggingBelt;
+      draggingBelt = null;
+      if (!ready || view.needsLandscape || !game || game.state !== 'PLAYING') return;
+      var bSel = game.selected;
+      if (!bSel || bSel.type !== 'belt' || bSel.slot !== beltSlot) return;
+      var bpt = toLogical(ev);
+      if (!bpt) return;
+      pointer = bpt;
+      setHudPointer(bpt);
+      var bcell = BB.util.cellAt(bpt.x, bpt.y);
+      if (bcell) {
+        useTool(bcell.row, bcell.col);
+        refreshHover();
+      }
+      return;
+    }
     if (!draggingCard) return;
     var cardId = draggingCard;
     draggingCard = null;
@@ -582,6 +627,7 @@
 
   function onPointerCancel() {
     draggingCard = null;
+    draggingBelt = null;
   }
 
   /** 1x -> 2x -> 3x -> 1x game speed (HUD button / X key). */
@@ -664,8 +710,12 @@
       if (actAtKeyCursor()) { ev.preventDefault(); return; }
     }
     if ((k >= '1' && k <= '9') || k === '0') {
-      var order = (game.rules && game.rules.cardOrder) || CFG.CARD_ORDER;
       var idx = k === '0' ? 9 : parseInt(k, 10) - 1;
+      if (game.isConveyor && game.isConveyor()) {
+        if (idx >= 0 && idx < 8) { pickBelt(idx); refreshHover(); }
+        return;
+      }
+      var order = (game.rules && game.rules.cardOrder) || CFG.CARD_ORDER;
       var id = order[idx];
       if (id) { pickCard(id); refreshHover(); }
     }

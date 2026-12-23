@@ -73,7 +73,7 @@
   function foeIco(id, cls) {
     var art = ENEMY_ART[id] || { body: 'en-gloomling' };
     return '<span class="foe-ico' + (art.elite ? ' is-elite' : '') + (cls ? ' ' + cls : '') + '" title="' + esc(enemyName(id)) + '">' +
-      imgTag(art.body, '', 'foe', enemyName(id)) + (art.armor ? imgTag(art.armor, 'f-armor', 'hide') : '') + '</span>';
+      imgTag(art.body, '', 'foe', enemyName(id)) + (art.armor ? imgTag(art.armor, 'f-armor' + (art.held ? ' is-held' : ''), 'hide') : '') + '</span>';
   }
   function onImgError() {
     var fb = this.getAttribute('data-fb') || '';
@@ -223,9 +223,9 @@
     var self = this;
     var starters = ((prog().CAMPAIGN || [])[0] || {}).sprouts || [];
 
-    function icon(key, armorKey) {
+    function icon(key, armorKey, held) {
       return '<span class="r-icon"><img alt="" src="' + esc(assetSrc(key)) + '">' +
-        (armorKey ? '<img class="r-armor" alt="" src="' + esc(assetSrc(armorKey)) + '">' : '') + '</span>';
+        (armorKey ? '<img class="r-armor' + (held ? ' is-held' : '') + '" alt="" src="' + esc(assetSrc(armorKey)) + '">' : '') + '</span>';
     }
     var defHtml = order.map(function (id) {
       var d = defs[id] || {};
@@ -237,7 +237,7 @@
     var foeHtml = Object.keys(enemies).map(function (id) {
       var e = enemies[id] || {};
       var art = ENEMY_ART[id] || { body: 'en-gloomling' };
-      return '<div class="r-item' + (e.boss ? ' is-boss' : '') + (art.elite ? ' is-elite' : '') + '">' + icon(art.body, art.armor) + '<div class="r-text"><div class="r-name">' + esc(e.name || id) +
+      return '<div class="r-item' + (e.boss ? ' is-boss' : '') + (art.elite ? ' is-elite' : '') + '">' + icon(art.body, art.armor, art.held) + '<div class="r-text"><div class="r-name">' + esc(e.name || id) +
         (e.boss ? '<span class="r-tag r-boss">Boss</span>' : '') + '</div><div class="r-blurb">' + esc(ENEMY_BLURBS[id] || '') + '</div></div></div>';
     }).join('');
     var heroSprites = ['def-dewbloom', 'def-pipPod', 'def-stonecap', 'def-frostThistle', 'def-twinPod'].map(function (k) {
@@ -637,6 +637,7 @@
       else if (act === 'refundNo') { this.refundConfirm = false; this._renderTab(); this._focus('[data-act="refund"]'); }
       else if (act === 'refundYes') this._refund(el);
       else if (act === 'claim') this._claim(id, el);
+      else if (act === 'claimContract') this._claimContract(id, el);
       else if (act === 'plot') this._plot(parseInt(id, 10), el);
       else if (act === 'buyPlot') this._buyPlot(el);
       else if (act === 'seed') this._seed(id, el);
@@ -764,6 +765,23 @@
     } else {
       sfx('denied');
       this._pulse('task:' + id, 'shake');
+    }
+    this._refreshMenu();
+  };
+
+  Hud.prototype._claimContract = function (id, el) {
+    var rect = this._rectOf(el);
+    var res = mcall('claimContract', id) || { ok: false };
+    if (res.ok) {
+      try {
+        if (BB.Audio && BB.Audio.play) BB.Audio.play('contractComplete');
+        else sfx('coin');
+      } catch (e) { sfx('coin'); }
+      this._pulse('ct:' + id, 'pulse');
+      this._float(rect, coinIco('sm') + ' +' + fmtInt(res.coins), 'coin');
+    } else {
+      sfx('denied');
+      this._pulse('ct:' + id, 'shake');
     }
     this._refreshMenu();
   };
@@ -1134,6 +1152,8 @@
     var tasks = mcall('tasks') || [];
     var ready = 0;
     for (var i = 0; i < tasks.length; i++) if (tasks[i].done && !tasks[i].claimed) ready++;
+    var cts = mcall('contracts') || [];
+    for (var c = 0; c < cts.length; c++) if (cts[c] && cts[c].done && !cts[c].claimed) ready++;
     set('tasks', ready, 'claim');
     var g = mcall('garden');
     var gr = 0;
@@ -1181,9 +1201,12 @@
     b = String(b || '').toLowerCase();
     if (b.indexOf('pool') >= 0 || b.indexOf('water') >= 0 || b.indexOf('flood') >= 0 || b.indexOf('monsoon') >= 0) return 'b-pool';
     if (b.indexOf('roof') >= 0 || b.indexOf('rooftop') >= 0) return 'b-roof';
+    if (b.indexOf('conveyor') >= 0 || b.indexOf('column') >= 0 || b.indexOf('belt') >= 0) return 'b-belt';
     if (b.indexOf('dew') >= 0 || b.indexOf('dusk') >= 0) return 'b-dusk';
     if (b.indexOf('lane') >= 0 || b.indexOf('choke') >= 0) return 'b-split';
     if (b.indexOf('boss') >= 0) return 'b-boss';
+    if (b.indexOf('income') >= 0) return 'b-stand';
+    if (b.indexOf('mini') >= 0) return 'b-mini';
     return 'b-plain';
   }
   function stageRef(num0, name) { return (num0 ? 'Stage ' + num0 + ' \u00b7 ' : '') + (name || ''); }
@@ -1295,10 +1318,18 @@
         '<span class="sc-sprouts">' + sprouts + '</span>' + newRow + reward + foot + '</button>';
     }
     html += '</div>';
-    html += secHead('Special stages', '5 waves, up to 3 bosses with the strongest last, twisted rules. Uses every sprout you have unlocked.');
+    var TYPES = prog().STAGE_TYPES || [];
+    var typeAt = function (s) { for (var ti = 0; ti < TYPES.length; ti++) if (TYPES[ti].id === s.type) return ti; return TYPES.length; };
+    spec = spec.map(function (s, i) { return { s: s, i: i }; }).sort(function (a, b) { return typeAt(a.s) - typeAt(b.s) || a.i - b.i; })
+      .map(function (o) { return o.s; });
+    html += secHead('Special stages', '5 waves, up to 3 bosses with the strongest last, and a twist for every type.');
     html += '<div class="special-row">';
     for (var p = 0; p < spec.length; p++) {
       var sp = spec[p];
+      if (!p || spec[p - 1].type !== sp.type) {
+        var T = TYPES[typeAt(sp)] || { name: 'More stages', desc: '' };
+        html += '<div class="type-head"><b>' + esc(T.name) + '</b><span>' + esc(T.desc) + '</span></div>';
+      }
       var lk = !sp.unlocked;
       var spCls = 'sp-card' + (lk ? ' is-locked' : '') + (sp.cleared ? ' is-cleared' : '') + ' ' + badgeClass(sp.badge);
       var spFoot = lk ? '<span class="sc-foot f-lock" title="Clear ' + esc(stageRef(sp.requiresNumber, sp.requiresName || 'the campaign')) + ' first">' + ico('lock') +
@@ -1315,6 +1346,7 @@
         (sp.boss ? '<span class="sp-boss">' + foeIco(sp.boss, 'sm') + '<span>' + (sp.bosses > 1 ? sp.bosses + ' bosses, last: ' : 'Wave 5 boss: ') + '<b>' + esc(enemyName(sp.boss)) + '</b></span></span>' : '') +
         spFoot + '</button>';
     }
+    html += '<div class="type-head"><b>Survival &amp; Daily</b><span>A new daily twist, and waves that never stop.</span></div>';
     html += this._htmlDaily();
     // Endless card: the button plus the best runs beside it
     var best = mcall('endlessBest') || [];
@@ -1417,10 +1449,39 @@
     }
     var html = secHead('Daily tasks', 'Progress adds up across every match today.', ico('clock') + 'Resets at midnight (in ' + untilMidnight() + ')');
     html += '<div class="task-grid">' + (daily.length ? daily.map(card).join('') : '<div class="empty-note">No daily tasks today.</div>') + '</div>';
+    html += this._htmlContracts();
     html += secHead('Milestones', 'One-time rewards for big achievements.');
     html += '<div class="task-grid">' + miles.map(card).join('') + '</div>';
     html += this._htmlAchievements();
     return html;
+  };
+
+  Hud.prototype._htmlContracts = function () {
+    var list = mcall('contracts') || [];
+    if (!Array.isArray(list) || !list.length) return '';
+    var doneCount = 0;
+    for (var i = 0; i < list.length; i++) if (list[i] && list[i].done) doneCount++;
+    var self = this;
+    var cards = list.map(function (c) {
+      if (!c) return '';
+      var state = c.claimed ? ' is-claimed' : c.done ? ' is-ready' : '';
+      var act = c.claimed
+        ? '<span class="claimed">' + ico('check') + 'Claimed</span>'
+        : c.done
+          ? '<button class="btn btn-small btn-claim" type="button" data-act="claimContract" data-id="' + esc(c.id) + '">Claim</button>'
+          : '<span class="ct-status">Active</span>';
+      return '<div class="ct-card' + state + self._fx('ct:' + c.id) + '" data-key="ct:' + esc(c.id) + '">' +
+        '<div class="ct-top">' +
+          '<span class="ct-tag">' + esc(c.tag || 'Contract') + '</span>' +
+          '<span class="ct-title">' + esc(c.title || c.id) + '</span>' +
+          '<span class="reward">' + coinIco('sm') + fmtInt(c.reward) + '</span>' +
+        '</div>' +
+        '<div class="ct-desc">' + esc(c.desc || '') + '</div>' +
+        '<div class="ct-foot">' + act + '</div>' +
+      '</div>';
+    }).join('');
+    return secHead('&#9889; Challenge Contracts', 'One-time tactical challenges completed on stage victory.', doneCount + ' / ' + list.length) +
+      '<div class="ct-list">' + cards + '</div>';
   };
 
   Hud.prototype._htmlGarden = function () {
@@ -1612,6 +1673,7 @@
         return '<span class="ns-chip">' + esc(this._stageLabel(id)) + '</span>';
       }, this).join('') + '</div>';
     }
+    right += contractsWonBox(lr);
     if (!right) {
       right = '<div class="tip-card">' + ico('upgrade') + '<div><b>Spend your coins</b><span>Visit Upgrades in the menu to make your sprouts stronger for the next stage.</span></div></div>';
     }
@@ -1634,6 +1696,19 @@
       setTimeout(function () { var cur = self._result(); if (self.shownScreen === 'WON' && cur && cur.runId === runId) sfx('unlock'); }, 1100);
     }
   };
+
+  /** Newly completed Challenge Contracts callout on the Victory screen ('' when none). */
+  function contractsWonBox(lr) {
+    if (!lr || !Array.isArray(lr.completedContracts) || !lr.completedContracts.length) return '';
+    var rows = lr.completedContracts.map(function (c) {
+      if (!c) return '';
+      return '<div class="ct-win-row">' +
+        '<span class="ct-win-title">&#9889; Contract Completed: <b>' + esc(c.title || c.id) + '</b></span>' +
+        '<span class="ct-win-rew">(+' + fmtInt(num(c.reward, 0)) + ' coins in Tasks)</span>' +
+      '</div>';
+    }).join('');
+    return rows ? '<div class="ct-win-banner">' + rows + '</div>' : '';
+  }
 
   /** Active mutators summary chips on Victory / Defeat screens ('' when none were active). */
   function mutatorTagsBox(lr) {
@@ -1946,6 +2021,7 @@
       var facts = ['HP ' + fmtInt(e.hp)];
       if (e.armor) facts.push((e.armor.kind === 'shield' ? 'Shield ' : e.armor.kind === 'crown' ? 'Crown ' : 'Armor ') + fmtInt(e.armor.hp));
       facts.push('Speed ' + Math.round(e.speed));
+      facts.push(e.waterWalk ? 'Crosses water' : 'Land only');
       if (e.boss) facts.push('Boss');
       return '<div class="al-item' + (open ? '' : ' is-locked') + (e.boss ? ' is-boss' : '') + '">' + foeIco(id, 'lg') +
         '<div class="al-text"><div class="al-name">' + (open ? esc(e.name || id) : '???') + '</div>' +

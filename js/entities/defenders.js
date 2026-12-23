@@ -125,7 +125,7 @@
     var reach = sup ? Infinity : def.reachX || 46, hit = 0;
     for (var i = 0; i < lane.length; i++) {
       var e = lane[i];
-      if (!e || e.dead || e.state === 'DYING' || e.state === 'LEAPING') continue;
+      if (!e || e.dead || e.state === 'DYING' || e.state === 'LEAPING' || e.flying) continue;
       if (Math.abs(e.x - d.x) > reach) continue;
       var opts = { source: 'bramble', bypassShield: true };
       if (def.slows) { opts.slow = true; opts.slowMult = 0.75; opts.slowDuration = 1; opts.slowAttackMult = 0.75; }

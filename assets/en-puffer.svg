@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="100" height="110" viewBox="0 0 100 110">
+  <!-- Puffball Gloomling: original light pink slime with a fluffy tuft and raised arms, faces left. Bloom Brigade, CC0. -->
+  <g stroke-width="3.5" stroke="#24132f" stroke-linejoin="round" stroke-linecap="round">
+    <path d="M37 90 L36 99 C31 100 27 103 26 106 C31 109 42 109 47 106 L48 92 Z" fill="#c94f8c"/>
+    <path d="M55 92 L55 99 C51 100 48 103 47 106 C52 109 64 109 68 105 L67 90 Z" fill="#c94f8c"/>
+    <path d="M50 28 C66 28 75 40 75 54 C76 66 80 74 77 84 C73 94 62 97 50 97 C38 97 27 94 23 84 C20 74 24 66 25 54 C25 40 34 28 50 28 Z" fill="#ff9ccb"/>
+    <path d="M75 54 C76 66 80 74 77 84 C73 94 62 97 51 97 C63 90 67 76 65 60 C64 50 66 42 69 37 C73 42 75 48 75 54 Z" fill="#e0699f" stroke="none"/>
+    <path d="M50 28 C66 28 75 40 75 54 C76 66 80 74 77 84 C73 94 62 97 50 97 C38 97 27 94 23 84 C20 74 24 66 25 54 C25 40 34 28 50 28 Z" fill="none"/>
+    <path d="M26 47 C21 42 24 35 30 35 C30 28 38 25 43 28 C47 22 56 22 59 28 C65 25 72 29 71 35 C77 36 79 43 74 47 C71 51 66 50 64 46 C61 50 55 50 53 45 C49 49 44 48 42 44 C39 49 33 49 31 46 C30 48 28 48.5 26 47 Z" fill="#fff6e6"/>
+    <path d="M33 38 C35 33 39 32 43 33" fill="none" stroke="#ffffff"/><path d="M57 34 C61 32 65 33 66 37 M50 32 C52 30 54 30 55 32" fill="none" stroke="#e3c9bd" stroke-width="2.4"/>
+    <path d="M27 77 C26.5 81 27.5 84 30 87" fill="none" stroke="#ffd3e8" stroke-width="3"/>
+    <circle cx="61" cy="76" r="3.4" fill="#ffc4e0" stroke="none"/><circle cx="55" cy="85" r="2.2" fill="#ffc4e0" stroke="none"/>
+    <ellipse cx="38" cy="58" rx="6" ry="6.5" fill="#efff7a"/><ellipse cx="55" cy="57" rx="5.5" ry="6" fill="#efff7a"/>
+    <circle cx="36" cy="59" r="2.6" fill="#24132f" stroke="none"/><circle cx="53" cy="58" r="2.4" fill="#24132f" stroke="none"/>
+    <path d="M35 71 C40 68 48 68 53 70 C50 78 39 79 35 71 Z" fill="#2b1236"/>
+    <path d="M40 69.5 L42 73 L44 69.2" fill="#fff" stroke-width="1.5"/>
+    <g fill="none">
+      <path d="M24 68 C5 54 11 21 41 15 M76 68 C95 54 89 21 59 15" stroke-width="11.5"/>
+      <path d="M24 68 C5 54 11 21 41 15" stroke="#ff9ccb" stroke-width="5"/><path d="M76 68 C95 54 89 21 59 15" stroke="#e0699f" stroke-width="5"/>
+    </g>
+    <path d="M59 8 C65 8 67 13 65 18 C62 22 55 22 51 19 L50 10 C53 7 56 7 59 8 Z" fill="#e0699f"/>
+    <path d="M41 8 C35 8 33 13 35 18 C38 22 47 22 52 19 L53 10 C49 7 44 7 41 8 Z" fill="#ff9ccb"/>
+    <path d="M46 12.5 L52 12.5 M46 16.2 L52 16.2" fill="none" stroke-width="2"/>
+  </g>
+</svg>

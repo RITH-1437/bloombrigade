@@ -39,3 +39,22 @@
 - **Verification / Build Status:**
   - `node --check` across all `js/**/*.js` and `sw.js`: **PASS** (0 syntax errors).
   - `npm test` (`node --test tests/`): **PASS — 107/107 tests passing** (0 failures, 2.53s, covering Endless 5-wave blessing drafts, all 6 blessing effects, `nextWavePreview()`, sprout telemetry, `BB.Save.merge`, and PWA audio precaching).
+
+
+## Loop 3 — 2026-12-24
+- **Loop #:** 3
+- **Checks & Fixes:**
+  - Audited expanded baseline (Stages 1–12 + Water Pool + Rooftop + Endless Blessings + Mutators, 115/115 baseline tests).
+  - Audited `reedLancer` in `js/entities/defenders.js` (`SHOOTERS`, `superBloom`, `rapidRoots`/`frostBite` parity) and `pickBlessing('ironBark')` in `js/game.js` (confirmed single-pass scaling across `this.defenders` with no double-scaling on `lilyRaft`/`planterPot` mounts).
+  - Fixed `buildReport(won)` stage archetype detection in `js/game.js` (`isWater` checks non-empty `rules.water` array so land stages with `[]` are not misclassified; added `isRoof`).
+- **UI/UX Improvements:**
+  - Added a high-contrast **Guard Margin Indicator** pill (`🛡 N/M` or `No Guards`, `colorblind` & `reducedMotion` safe) on the bottom-left shed wall in `js/hud.js` whenever house guards are spent or `No Guards` is active.
+  - Added a dedicated **⚡ Challenge Contracts** section inside the Tasks tab (`js/hud-menu.js`, `css/style.css`) with tag pills, coin reward chips, `Claim` buttons, Tasks tab unread badge integration, and a Victory screen `.ct-win-banner` callout for newly completed contracts.
+- **Enhanced Feature *(existing)*:**
+  - Added **Unguarded Lane Breach Warning VFX** in `js/render-lawn.js` (`_drawLaneDanger`): pulsing left-edge lane danger gradient + patio-edge warning triangle/chevron whenever a living Gloomling enters the left 2 columns of a lane whose House Guard is `LOST` (`colorblind` & `reducedMotion` safe).
+  - Added procedural `contractComplete` celebratory fanfare and `laneDanger` double-pulse heartbeat cues in `js/audio.js`.
+- **New Feature Implemented *(net-new)*:**
+  - **Challenge Contracts (`BB.PROG.CONTRACTS`):** 6 post-Stage-12 tactical challenge contracts (`ct-no-gourd`, `ct-minimal`, `ct-water-dry`, `ct-roof-clean`, `ct-mutator-duo`, `ct-no-guards`) in `js/progression.js`, evaluated on wins in `js/meta.js` (`BB.Meta.contracts()`, `BB.Meta.claimContract()`, `lastResult.completedContracts`), and persisted with backwards-compatible sanitization + cloud union-merge in `js/save.js`.
+- **Verification / Build Status:**
+  - `node --check` across all `js/**/*.js` and `sw.js`: **PASS** (0 syntax errors).
+  - `npm test` (`node --test tests/`): **PASS — 119/119 tests passing** (0 failures, 3.40s, including 4 new Loop 3 test suites in `tests/contracts.test.js`).

@@ -19,7 +19,9 @@
     // Misty Marsh update
     'def-lumenBulb', 'def-brambleMat', 'en-splitter', 'en-dropling', 'armor-shield',
     // Water Pool update
-    'def-lilyRaft', 'def-reedLancer',
+    'def-lilyRaft', 'def-reedLancer', 'en-paddler', 'en-skimmer', 'armor-shell',
+    // Stage types update
+    'en-puffer', 'en-grump', 'en-brute', 'armor-puff', 'armor-paper',
     // Rooftop update
     'def-planterPot'
   ];

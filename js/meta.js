@@ -157,7 +157,7 @@
     var seen = {}, roster = [];
     (st.waves || []).forEach(function (w) { (w.enemies || []).forEach(function (t) { if (!seen[t]) { seen[t] = true; roster.push(t); } }); });
     return {
-      id: st.id, name: st.name, kind: 'special', number: null, level: st.level,
+      id: st.id, name: st.name, kind: 'special', type: st.type || '', number: null, level: st.level,
       unlocked: isStageUnlocked(st.id), cleared: (d.specialClears[st.id] | 0) > 0, clears: d.specialClears[st.id] | 0,
       badge: st.badge || '', desc: st.desc || '',
       sprouts: orderedUnlocked(), newEnemies: roster, boss: st.boss || null, bosses: BB.Stages.bossList(st).length,
@@ -446,6 +446,46 @@
     });
   }
 
+  /* ------------------------------------------------------------------ contracts */
+
+  function contractMet(rule, report) {
+    if (!report || !report.won) return false;
+    switch (rule) {
+      case 'noGourd': return !((report.plantedTypes && report.plantedTypes.emberGourd) > 0);
+      case 'lean10': return (report.planted | 0) <= 10;
+      case 'waterClean': return !!report.isWater && (report.sweepersUsed | 0) === 0;
+      case 'roofFlawless': return !!report.isRoof && (report.sproutsLost | 0) === 0;
+      case 'mutator2': return Array.isArray(report.mutators) && report.mutators.length >= 2;
+      case 'noGuardsWin': return Array.isArray(report.mutators) && report.mutators.indexOf('glassHouse') >= 0;
+      default: return false;
+    }
+  }
+
+  function contracts() {
+    var d = S(), map = d.contracts || {};
+    return (P().CONTRACTS || []).map(function (c) {
+      var st = map[c.id];
+      return {
+        id: c.id, title: c.title, tag: c.tag || '', desc: c.desc || '',
+        reward: c.reward || 0, done: !!(st && st.done), claimed: !!(st && st.claimed)
+      };
+    });
+  }
+
+  function claimContract(id, now) {
+    var d = S(), c = find(P().CONTRACTS || [], id);
+    if (!c) return { ok: false, coins: 0, reason: 'unknown' };
+    if (!d.contracts) d.contracts = {};
+    var st = d.contracts[id];
+    if (st && st.claimed) return { ok: false, coins: 0, reason: 'claimed' };
+    if (!st || !st.done) return { ok: false, coins: 0, reason: 'notDone' };
+    st.claimed = true;
+    var paid = addCoins(c.reward || 0);
+    grantLooseAchievements(now);
+    commit('contract');
+    return { ok: true, coins: paid, reason: '' };
+  }
+
   /* ------------------------------------------------------------------ daily challenge */
 
   function dailyInfo(now) {
@@ -630,6 +670,15 @@
       earned += addCoins(line.coins);
     });
 
+    if (!d.contracts) d.contracts = {};
+    var completedContracts = [];
+    (P().CONTRACTS || []).forEach(function (c) {
+      if (d.contracts[c.id] && d.contracts[c.id].done) return;
+      if (!contractMet(c.rule, r)) return;
+      d.contracts[c.id] = { done: true, claimed: false };
+      completedContracts.push({ id: c.id, title: c.title, reward: c.reward || 0 });
+    });
+
     d.rewardedRuns.push(r.runId);
     if (d.rewardedRuns.length > MAX_RUNS) d.rewardedRuns.splice(0, d.rewardedRuns.length - MAX_RUNS);
 
@@ -642,7 +691,8 @@
       time: +r.time || 0, waves: r.wavesSurvived | 0, nextStageId: nextStageId(),
       stars: r.won && r.stageId && !r.daily ? starsFor(r) : 0, bestStars: (r.stageId && d.stars[r.stageId]) || 0,
       achievements: newAch.map(function (a) { return a.id; }), daily: r.daily || null,
-      mutators: muts.slice(), mutatorBonus: mutBonus
+      mutators: muts.slice(), mutatorBonus: mutBonus,
+      completedContracts: completedContracts
     };
     commit('report');
     return Meta.lastResult;
@@ -968,6 +1018,9 @@
 
     achievements: achievements,
     checkAchievements: function (now) { var ch = grantLooseAchievements(now); if (ch) commit('achievement'); return ch; },
+
+    contracts: contracts,
+    claimContract: claimContract,
 
     daily: dailyInfo,
     dailyStartOptions: dailyStartOptions,

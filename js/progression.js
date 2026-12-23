@@ -8,6 +8,8 @@
 
   var G = 'gloomling', CAP = 'capped', POT = 'potted', HOP = 'hopper', BAN = 'banner',
       SHD = 'shielded', SPL = 'splitter', DROP = 'dropling',
+      PAD = 'paddler', SHB = 'shellback', SKM = 'skimmer', // water walkers
+      PUF = 'puffer', GRU = 'grump', BRU = 'brute',
       MON = 'monarch', ELITE = 'eliteMonarch';
   var AREA1 = ['dewbloom', 'pipPod', 'stonecap', 'frostThistle', 'emberGourd', 'twinPod'];
 
@@ -173,10 +175,21 @@
       { id: 2, name: 'Misty Marsh', desc: 'Fog hides the far side of the lawn. Light it with Lumen Bulbs.' }
     ],
 
+    // Special stage types, in menu order. Every special stage has one of these as `type`.
+    STAGE_TYPES: [
+      { id: 'night',    name: 'Night Watch',   desc: 'Little dew falls after dark.' },
+      { id: 'water',    name: 'Water Gardens', desc: 'Only water-walking Gloomlings cross the pool.' },
+      { id: 'roof',     name: 'Rooftops',      desc: 'Plant in Planter Pots, around the chimneys.' },
+      { id: 'siege',    name: 'Sieges',        desc: 'Tight lanes and boss rushes.' },
+      { id: 'conveyor', name: 'Conveyor Belt', desc: 'No dew: the belt brings free sprouts. Plant what you get.' },
+      { id: 'stand',    name: 'Last Stand',    desc: 'One big pile of dew and no income. Build first, then hold.' },
+      { id: 'mini',     name: 'Mini-games',    desc: 'Short stages with one silly rule.' }
+    ],
+
     // Special stages: unlocked when `requires` (a campaign stage id) is cleared. They use every sprout the
     // player has unlocked so far. 5 waves; the strongest boss is always in wave 5, some stages send others first.
     SPECIALS: [
-      { id: 's-dusk', name: 'Dusk Watch', badge: 'Low dew', requires: 'c2', level: 3, boss: ELITE,
+      { id: 's-dusk', type: 'night', name: 'Dusk Watch', badge: 'Low dew', requires: 'c2', level: 3, boss: ELITE,
         desc: 'Night falls: sky dew drips only every 7-9s. Dewblooms are your lifeline.',
         rules: { skyDewMin: 7, skyDewMax: 9, skyDewFirst: 6, skyDewValue: 25, dusk: true },
         waves: [
@@ -186,7 +199,7 @@
           W(24, 12, 0.4, 1.4, [CAP, BAN, G, G]),
           W(28, 14, 0.3, 1.0, [ELITE, G, CAP, G, CAP], { flag: true, final: true, boss: true })
         ] },
-      { id: 's-choke', name: 'Chokepoint', badge: 'Split lanes', requires: 'c4', level: 5, boss: ELITE,
+      { id: 's-choke', type: 'siege', name: 'Chokepoint', badge: 'Split lanes', requires: 'c4', level: 5, boss: ELITE,
         desc: 'Brambles close two lanes and block tiles. Walls and bursts win here.',
         rules: { lanesOpen: [false, true, true, true, false], blocked: [[1, 3], [3, 3], [2, 6], [1, 7], [3, 7]] },
         waves: [
@@ -196,7 +209,7 @@
           W(22, 10, 0.4, 1.0, [HOP, CAP, POT, G, G]),
           W(28, 14, 0.3, 0.9, [BAN, CAP, POT, G, HOP, ELITE], { flag: true, final: true, boss: true, bossMult: { hp: 1.2, armor: 1.2 } })
         ] },
-      { id: 's-gauntlet', name: 'Banner Gauntlet', badge: 'Boss rush', requires: 'c6', level: 7, boss: MON,
+      { id: 's-gauntlet', type: 'siege', name: 'Banner Gauntlet', badge: 'Boss rush', requires: 'c6', level: 7, boss: MON,
         desc: 'Armored swarms with a boss halfway, then two more at the end. The Mire Monarch comes last, and strongest.',
         rules: {},
         waves: [
@@ -206,7 +219,7 @@
           W(22, 10, 0.4, 0.9, [BAN, POT, POT, CAP, HOP, CAP, G], { flag: true }),
           W(30, 14, 0.3, 1.0, [ELITE, BAN, CAP, HOP, POT, MON], { flag: true, final: true, boss: true })
         ] },
-      { id: 's-conservatory', name: 'Glass Conservatory', badge: 'Triple Boss', requires: 'c6', level: 8, boss: MON,
+      { id: 's-conservatory', type: 'night', name: 'Glass Conservatory', badge: 'Triple Boss', requires: 'c6', level: 8, boss: MON,
         desc: 'Dusk conservatory with center pillars. Survive two Elite Monarchs, then the Mire Monarch.',
         rules: { dusk: true, skyDewMin: 3.5, skyDewMax: 4.5, skyDewMaxActive: 4, skyDewValue: 15, blocked: [[1, 4], [3, 4]] },
         waves: [
@@ -216,37 +229,37 @@
           W(24, 12, 0.35, 1.0, [POT, HOP, CAP, POT, G]),
           W(30, 14, 0.3, 1.1, [ELITE, BAN, POT, HOP, CAP, MON], { flag: true, final: true, boss: true })
         ] },
-      { id: 's-pool', name: 'Split Current', badge: 'Water pool', requires: 'c3', level: 4, boss: ELITE,
-        desc: 'A rushing water pool cuts through the middle lanes. Float Lily Rafts or plant Reed Lancers directly on the water.',
+      { id: 's-pool', type: 'water', name: 'Split Current', badge: 'Water pool', requires: 'c3', level: 4, boss: ELITE,
+        desc: 'A pool cuts through the middle lanes. Only water-walking Gloomlings cross it; the rest take the dry lanes. Float Lily Rafts or plant Reed Lancers.',
         rules: { water: { rows: [1, 2, 3], cols: [3, 4, 5] }, current: 0.85 },
         waves: [
-          W(20, 0, 0, 2.0, [G, G]),
-          W(22, 10, 0.4, 1.8, [CAP, G, G]),
-          W(22, 10, 0.4, 1.6, [G, CAP, HOP, G]),
-          W(24, 12, 0.4, 1.4, [CAP, BAN, HOP, G, G]),
-          W(28, 14, 0.3, 1.0, [BAN, CAP, HOP, G, CAP, ELITE], { flag: true, final: true, boss: true })
+          W(20, 0, 0, 2.0, [G, PAD]),
+          W(22, 10, 0.4, 1.8, [CAP, PAD, G]),
+          W(22, 10, 0.4, 1.6, [PAD, CAP, SKM, G]),
+          W(24, 12, 0.4, 1.4, [CAP, BAN, SKM, PAD, G]),
+          W(28, 14, 0.3, 1.0, [BAN, PAD, SKM, SHB, CAP, ELITE], { flag: true, final: true, boss: true })
         ] },
-      { id: 's-flood', name: 'Flooded Gauntlet', badge: 'Flooded boss', requires: 'c6', level: 7, boss: MON,
-        desc: 'A wide river floods every lane. Hold the banks and rafts against an Elite Monarch, then the Mire Monarch.',
+      { id: 's-flood', type: 'water', name: 'Flooded Gauntlet', badge: 'Flooded boss', requires: 'c6', level: 7, boss: MON,
+        desc: 'A wide river floods every lane, so only water walkers come. Hold the banks and rafts against an Elite Monarch, then the Mire Monarch.',
         rules: { water: { rows: [0, 1, 2, 3, 4], cols: [3, 4, 5] }, current: 1.1 },
         waves: [
-          W(18, 0, 0, 1.6, [CAP, G, G]),
-          W(22, 10, 0.4, 1.4, [POT, CAP, HOP, G]),
-          W(24, 12, 0.35, 1.0, [BAN, CAP, HOP, G, ELITE], { flag: true, boss: true, bossMult: { hp: 0.7, armor: 0.7 } }),
-          W(24, 12, 0.35, 1.2, [POT, HOP, CAP, POT, G]),
-          W(30, 14, 0.3, 1.1, [BAN, POT, HOP, CAP, G, MON], { flag: true, final: true, boss: true })
+          W(18, 0, 0, 1.6, [PAD, PAD, SKM]),
+          W(22, 10, 0.4, 1.4, [SHB, PAD, SKM, PAD]),
+          W(24, 12, 0.35, 1.0, [PAD, SHB, SKM, ELITE], { flag: true, boss: true, bossMult: { hp: 0.7, armor: 0.7 } }),
+          W(24, 12, 0.35, 1.2, [SHB, SKM, SHB, SHB, PAD]),
+          W(30, 14, 0.3, 1.1, [PAD, SHB, SKM, SHB, PAD, MON], { flag: true, final: true, boss: true })
         ] },
-      { id: 's-monsoon', name: 'Low-Dew Monsoon', badge: 'Monsoon', requires: 'c6', level: 8, boss: MON,
+      { id: 's-monsoon', type: 'water', name: 'Low-Dew Monsoon', badge: 'Monsoon', requires: 'c6', level: 8, boss: MON,
         desc: 'Dusk storm over a flooded garden: scarce sky dew and wild weather. Dewblooms on rafts are vital.',
         rules: { dusk: true, skyDewMin: 6, skyDewMax: 8, skyDewFirst: 5, skyDewValue: 25, wildWeather: true, water: { rows: [1, 2, 3], cols: [2, 3, 4, 5] }, current: 1.15 },
         waves: [
-          W(20, 0, 0, 1.6, [CAP, G, HOP]),
-          W(22, 10, 0.4, 1.4, [POT, CAP, G, HOP]),
-          W(24, 12, 0.35, 1.0, [BAN, POT, CAP, HOP, ELITE], { flag: true, boss: true, bossMult: { hp: 0.7, armor: 0.7 } }),
-          W(24, 12, 0.35, 1.1, [POT, HOP, CAP, POT, G]),
-          W(30, 14, 0.3, 1.1, [ELITE, BAN, POT, HOP, CAP, MON], { flag: true, final: true, boss: true })
+          W(20, 0, 0, 1.6, [CAP, PAD, SKM]),
+          W(22, 10, 0.4, 1.4, [POT, SHB, PAD, HOP]),
+          W(24, 12, 0.35, 1.0, [BAN, POT, SHB, SKM, ELITE], { flag: true, boss: true, bossMult: { hp: 0.7, armor: 0.7 } }),
+          W(24, 12, 0.35, 1.1, [POT, SKM, SHB, SHB, PAD]),
+          W(30, 14, 0.3, 1.1, [ELITE, BAN, SHB, SKM, POT, MON], { flag: true, final: true, boss: true })
         ] },
-      { id: 's-roof', name: 'Sunlit Eaves', badge: 'Rooftop', requires: 'c4', level: 5, boss: ELITE,
+      { id: 's-roof', type: 'roof', name: 'Sunlit Eaves', badge: 'Rooftop', requires: 'c4', level: 5, boss: ELITE,
         desc: 'Battle high above the house! Place Planter Pots on roof tiles so your sprouts can grow around brick chimneys.',
         rules: { roof: true, blocked: [[1, 4], [3, 4], [2, 6]] },
         waves: [
@@ -256,15 +269,57 @@
           W(24, 12, 0.35, 1.2, [POT, CAP, HOP, G, G]),
           W(28, 14, 0.3, 1.0, [BAN, CAP, POT, HOP, G, ELITE], { flag: true, final: true, boss: true, bossMult: { hp: 1.25, armor: 1.25 } })
         ] },
-      { id: 's-chimney', name: 'Chimney Crown', badge: 'Roof boss', requires: 'c6', level: 9, boss: MON,
+      { id: 's-chimney', type: 'roof', name: 'Chimney Crown', badge: 'Roof boss', requires: 'c6', level: 9, boss: MON,
         desc: 'A dusk rooftop siege above the house. Guard the skylights around four chimneys against three bosses.',
         rules: { roof: true, dusk: true, blocked: [[0, 3], [4, 3], [1, 6], [3, 6]] },
         waves: [
           W(20, 0, 0, 1.6, [CAP, G, HOP]),
-          W(22, 10, 0.4, 1.4, [POT, CAP, HOP, G]),
+          W(22, 10, 0.4, 1.4, [POT, CAP, PUF, G]),
           W(24, 12, 0.35, 1.0, [BAN, POT, CAP, HOP, ELITE], { flag: true, boss: true, bossMult: { hp: 0.7, armor: 0.7 } }),
-          W(24, 12, 0.35, 1.1, [POT, HOP, CAP, POT, G]),
+          W(24, 12, 0.35, 1.1, [POT, PUF, CAP, PUF, G]),
           W(30, 14, 0.3, 1.1, [ELITE, BAN, POT, HOP, CAP, MON], { flag: true, final: true, boss: true })
+        ] },
+      { id: 's-belt', type: 'conveyor', name: 'Seed Conveyor', badge: 'Conveyor', requires: 'c4', level: 4, boss: ELITE,
+        desc: 'Free sprouts roll in on a belt. No dew, no choice: plant what comes before the belt fills up.',
+        rules: { noWeather: true, conveyor: { every: 5.5, first: 1, start: ['pipPod', 'pipPod', 'stonecap', 'pipPod', 'pipPod'],
+          mix: { pipPod: 5, twinPod: 2, frostThistle: 2, stonecap: 3, emberGourd: 2 } } },
+        waves: [
+          W(20, 0, 0, 2.0, [G, CAP]),
+          W(22, 10, 0.4, 1.6, [CAP, GRU, G]),
+          W(22, 10, 0.4, 1.4, [GRU, CAP, HOP, G]),
+          W(24, 12, 0.35, 1.2, [CAP, GRU, PUF, HOP, G, CAP]),
+          W(28, 14, 0.3, 1.0, [BAN, GRU, CAP, PUF, HOP, CAP, ELITE], { flag: true, final: true, boss: true })
+        ] },
+      { id: 's-column', type: 'conveyor', name: 'Column Crew', badge: 'Column belt', requires: 'c6', level: 8, boss: MON,
+        desc: 'Each packet plants a whole column, one sprout in every lane. The swarms are just as big.',
+        rules: { noWeather: true, columnPlant: true, conveyor: { every: 13, first: 1, max: 6, start: ['pipPod', 'stonecap', 'pipPod'],
+          mix: { pipPod: 4, frostThistle: 1, stonecap: 2, emberGourd: 2 } } },
+        waves: [
+          W(20, 0, 0, 0.8, [G, CAP, G, CAP, G]),
+          W(22, 10, 0.4, 0.8, [GRU, CAP, POT, GRU, CAP, G]),
+          W(24, 12, 0.35, 0.8, [BAN, POT, PUF, GRU, CAP, HOP, ELITE], { flag: true, boss: true, bossMult: { hp: 0.8, armor: 0.8 } }),
+          W(24, 12, 0.35, 0.8, [BRU, POT, PUF, CAP, GRU, HOP, POT]),
+          W(30, 14, 0.3, 0.8, [BAN, BRU, POT, PUF, GRU, CAP, HOP, MON], { flag: true, final: true, boss: true })
+        ] },
+      { id: 's-stand', type: 'stand', name: 'Last Stand', badge: 'No income', requires: 'c5', level: 6, boss: ELITE,
+        desc: '2100 dew up front, 250 more per wave, and nothing else. No Dewblooms. Sprouts recharge fast.',
+        rules: { startDew: 2100, waveDew: 250, noSkyDew: true, noWeather: true, ban: ['dewbloom'], cooldownMult: 0.25 },
+        waves: [
+          W(30, 0, 0, 1.4, [CAP, G, GRU, G]),
+          W(22, 10, 0.4, 1.2, [POT, CAP, GRU, HOP]),
+          W(22, 10, 0.4, 1.2, [PUF, POT, CAP, GRU, PUF]),
+          W(24, 12, 0.35, 1.0, [BRU, CAP, HOP, GRU, G]),
+          W(28, 14, 0.3, 1.0, [BAN, BRU, POT, PUF, GRU, CAP, ELITE], { flag: true, final: true, boss: true })
+        ] },
+      { id: 's-tiny', type: 'mini', name: 'Tiny Trouble', badge: 'Mini-game', requires: 'c3', level: 3, boss: ELITE,
+        desc: 'Someone shrank the Gloomlings. They are weak, quick, and there are far too many of them.',
+        rules: { noWeather: true, startDew: 200, foeMods: { hp: 0.4, speed: 1.5, scale: 0.6 } },
+        waves: [
+          W(20, 0, 0, 1.4, [G, G, G]),
+          W(22, 10, 0.4, 0.8, [G, CAP, G, G, CAP]),
+          W(22, 10, 0.4, 0.7, [CAP, G, HOP, G, CAP, G, HOP]),
+          W(24, 12, 0.35, 0.6, [CAP, GRU, G, HOP, CAP, G, GRU, G, HOP]),
+          W(28, 14, 0.3, 0.5, [BAN, G, CAP, HOP, GRU, G, CAP, HOP, G, CAP, ELITE], { flag: true, final: true, boss: true, bossMult: { hp: 0.7, armor: 0.7 } })
         ] }
     ],
 
@@ -279,7 +334,8 @@
       blessingEvery: 5,                          // every 5 survived waves triggers a 1-of-3 Garden Blessing draft
       pool: [ { id: G, fromWave: 1, weight: 5 }, { id: CAP, fromWave: 3, weight: 3 }, { id: BAN, fromWave: 5, weight: 1 },
               { id: HOP, fromWave: 7, weight: 2 }, { id: POT, fromWave: 9, weight: 2 },
-              { id: SHD, fromWave: 12, weight: 2 }, { id: SPL, fromWave: 14, weight: 2 } ],
+              { id: GRU, fromWave: 11, weight: 2 }, { id: SHD, fromWave: 12, weight: 2 }, { id: SPL, fromWave: 14, weight: 2 },
+              { id: PUF, fromWave: 16, weight: 2 }, { id: BRU, fromWave: 20, weight: 1 } ],
       bestKeep: 5
     },
 
@@ -341,7 +397,7 @@
       { id: 'm-first',    title: 'First bloom',     desc: 'Clear Stage 1', stat: 'campaignCleared', goal: 1, reward: 50, max: true },
       { id: 'm-tier2',    title: 'Green thumb',     desc: 'Upgrade any sprout to Tier 2', stat: 'maxTier', goal: 2, reward: 100, max: true },
       { id: 'm-monarch',  title: 'Dethroned',       desc: 'Defeat the Mire Monarch', stat: 'monarchKills', goal: 1, reward: 300 },
-      { id: 'm-specials', title: 'Special forces',  desc: 'Clear every special stage', stat: 'specialsCleared', goal: 9, reward: 400, max: true },
+      { id: 'm-specials', title: 'Special forces',  desc: 'Clear every special stage', stat: 'specialsCleared', goal: 13, reward: 400, max: true },
       { id: 'm-marsh',    title: 'Mist walker',     desc: 'Clear every Misty Marsh stage', stat: 'campaignCleared', goal: 12, reward: 500, max: true },
       { id: 'm-garden',   title: 'Coin gardener',   desc: 'Raise and sell 5 crops in the Coin Garden', stat: 'gardenHarvests', goal: 5, reward: 80 },
       { id: 'm-endless',  title: 'Unbending',       desc: 'Survive 20 waves in one Endless run', stat: 'endlessWavesBest', goal: 20, reward: 250, max: true },

@@ -30,7 +30,8 @@
     select: 0.04, flagWarn: 0.5, waveStart: 0.3, finalWave: 0.5, win: 1, lose: 1, pause: 0.1, resume: 0.1, start: 0.3,
     bossPhase: 0.6, bossSummon: 0.4, bossSlamWarn: 0.3, bossSlam: 0.3, bossKnockback: 0.3, bossDefeated: 1.5,
     bossArrive: 1, weatherWarn: 1, thunder: 0.4, superReady: 0.5, superBloom: 0.3, coin: 0.06, purchase: 0.15, unlock: 0.8,
-    mutatorOn: 0.08, blessingOffer: 0.5, blessingPick: 0.3, splash: 0.08
+    mutatorOn: 0.08, blessingOffer: 0.5, blessingPick: 0.3, splash: 0.08,
+    contractComplete: 0.3, laneDanger: 1.2
   };
 
   var ctx = null;
@@ -704,6 +705,29 @@
       tone({ type: 'sine', f0: 520 * b, f1: 1020 * b, dur: 0.075, vol: 0.11, delay: 0.045, attack: 0.004, glideT: 0.065, pan: pan });
       noise({ ftype: 'bandpass', f0: 1900, f1: 720, dur: 0.19, vol: 0.16, q: 1.4, attack: 0.008, pan: pan });
       noise({ ftype: 'highpass', f0: 2600, dur: 0.11, vol: 0.06, delay: 0.02, attack: 0.006, pan: pan });
+    },
+    contractComplete: function () {
+      // bright celebratory brass/bell triad fanfare (G5 -> B5 -> D6 -> G6 with crisp harmonic sparkle)
+      var notes = [784, 988, 1175, 1568];
+      for (var i = 0; i < notes.length; i++) {
+        var last = i === notes.length - 1;
+        var dly = i * 0.075;
+        // warm brassy body
+        tone({ type: 'sawtooth', f0: notes[i] * 0.5, dur: last ? 0.52 : 0.18, vol: 0.055, delay: dly, attack: 0.01, lp: 2200 });
+        // crisp bell fundamental + octave overtone
+        tone({ type: 'triangle', f0: notes[i], dur: last ? 0.65 : 0.22, vol: 0.12, delay: dly, attack: 0.004 });
+        tone({ type: 'sine', f0: notes[i] * 2, dur: last ? 0.55 : 0.16, vol: 0.045, delay: dly + 0.008, attack: 0.003 });
+      }
+      // harmonic sparkle tail on G6 peak
+      tone({ type: 'sine', f0: 3136, dur: 0.45, vol: 0.032, delay: 0.25, attack: 0.004 });
+      tone({ type: 'sine', f0: 2349, dur: 0.38, vol: 0.024, delay: 0.28, attack: 0.005 });
+    },
+    laneDanger: function () {
+      // subtle low double-pulse warning heartbeat (110 Hz soft triangle thump x 2)
+      tone({ type: 'triangle', f0: 110, f1: 78, dur: 0.15, vol: 0.16, attack: 0.012, lp: 320 });
+      tone({ type: 'sine', f0: 55, f1: 44, dur: 0.16, vol: 0.11, attack: 0.01 });
+      tone({ type: 'triangle', f0: 110, f1: 74, dur: 0.19, vol: 0.19, delay: 0.19, attack: 0.012, lp: 340 });
+      tone({ type: 'sine', f0: 55, f1: 42, dur: 0.2, vol: 0.12, delay: 0.19, attack: 0.01 });
     }
   };
 

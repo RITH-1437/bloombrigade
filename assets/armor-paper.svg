@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="52" height="60" viewBox="0 0 52 60">
+  <!-- Open leaf-parchment newspaper with squiggle lines: original. Bloom Brigade, CC0. -->
+  <g stroke-width="3.2" stroke="#24132f" stroke-linejoin="round" stroke-linecap="round">
+    <path d="M26 25 C19 18 10 17 3 20 L5 27 L2.5 34 L5 40 L3 50 C11 47 19 50 26 58 C33 50 41 47 49 50 L47 41 L49.5 35 L47 28 L48 23 C41 19 33 19 26 25 Z" fill="#f2ecb4"/>
+    <path d="M26 25 C33 19 41 19 48 23 L47 28 L49.5 35 L47 41 L49 50 C41 47 33 50 26 58 Z" fill="#cfcf84" stroke="none"/>
+    <path d="M3 50 C11 47 19 50 26 58 C33 50 41 47 49 50 L48 45 C40 43 33 45 26 52 C19 45 11 43 4 45 Z" fill="#7fae3f" stroke="none"/>
+    <path d="M9 24.5 C13 23.5 17 25 21 28" fill="none" stroke="#5d7a2c" stroke-width="3"/>
+    <path d="M9 30 q2 -1.5 4 0 t4 1 t4 2 M9 34.5 q2 -1.5 4 0 t4 1 t4 2 M9 39 q2 -1.5 4 0 t4 1 t4 2 M31 42 q3 -3 6 -2 t6 -1" fill="none" stroke="#6d6a3a" stroke-width="1.8"/>
+    <path d="M31 28.5 C35 26 39 25.5 43 26.5 L43 34.5 C39 33.5 35 34.5 31 37.5 Z" fill="#ff9a2b" stroke-width="1.8"/><circle cx="37" cy="31.2" r="2.2" fill="#fff3d6" stroke="none"/>
+    <path d="M26 25 L26 58" fill="none" stroke-width="2.2"/>
+    <path d="M26 25 C19 18 10 17 3 20 L5 27 L2.5 34 L5 40 L3 50 C11 47 19 50 26 58 C33 50 41 47 49 50 L47 41 L49.5 35 L47 28 L48 23 C41 19 33 19 26 25 Z" fill="none"/>
+  </g>
+</svg>

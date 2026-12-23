@@ -139,7 +139,7 @@ test('Amphibious Reed Lancer: plants directly on water or land and gets +20% spe
   });
 
   // Spawn distant targets in both lanes
-  const eW = g.spawnEnemy('potted', 2); eW.x = 1000; eW.speed = 0;
+  const eW = g.spawnEnemy('shellback', 2); eW.x = 1000; eW.speed = 0;
   const eL = g.spawnEnemy('potted', 0); eL.x = 1000; eL.speed = 0;
   run(g, 1.0);
 
@@ -154,9 +154,9 @@ test('Amphibious Reed Lancer: plants directly on water or land and gets +20% spe
 
 test('Water wading & current: walking foes scale with current; leaping Hoppers and bosses ignore current', () => {
   const g = freshWaterGame('s-pool'); // current: 0.85 on rows 1..3 cols 3..5
-  const walker = g.spawnEnemy('gloomling', 2);
+  const walker = g.spawnEnemy('paddler', 2);
   walker.x = C.LAWN_X + 4.5 * C.TILE_W; // inside water col 4
-  const landWalker = g.spawnEnemy('gloomling', 0);
+  const landWalker = g.spawnEnemy('paddler', 0);
   landWalker.x = C.LAWN_X + 4.5 * C.TILE_W; // land lane 0
 
   const startW = walker.x, startL = landWalker.x;
@@ -168,7 +168,8 @@ test('Water wading & current: walking foes scale with current; leaping Hoppers a
   assert.ok(Math.abs(distW / distL - 0.85) < 0.05, 'water current 0.85 scales wading speed');
 
   // Hopper in LEAPING state is airborne and ignores water
-  const hopper = g.spawnEnemy('hopper', 2);
+  const hopper = g.spawnEnemy('hopper', 0);
+  hopper.row = 2; // Hoppers cannot spawn in a water lane: force it over the pool
   hopper.x = C.LAWN_X + 4.5 * C.TILE_W;
   hopper.state = 'LEAPING';
   hopper.leapT = 0.4;
@@ -208,4 +209,88 @@ test('3 new Water Special Stages & deterministic Challenge Seeds + save reload',
   const reloaded = BB.Save.load();
   assert.equal(reloaded.upgrades.lilyRaft, 2);
   assert.equal(reloaded.upgrades.reedLancer, 3);
+});
+
+/* ---------------------------------------------------------------- water permission */
+
+const WATER_STAGES = P.SPECIALS.filter((s) => s.rules && s.rules.water).map((s) => s.id);
+const WALKERS = ['paddler', 'shellback', 'skimmer', 'monarch', 'eliteMonarch'];
+
+test('Water permission: only some Gloomlings may cross water', () => {
+  const g = freshWaterGame('s-pool'); // water in rows 1..3, cols 3..5; rows 0 and 4 are dry
+  for (const id of Object.keys(C.ENEMIES)) {
+    assert.equal(g.canWalkWater(id), WALKERS.includes(id), id);
+    assert.equal(g.canEnterLane(id, 2), WALKERS.includes(id), id + ' in a water lane');
+    assert.equal(g.canEnterLane(id, 0), true, id + ' in a dry lane');
+    if (!g.canWalkWater(id)) assert.equal(g.canWalkWater(C.ENEMIES[id].waterForm || 'paddler'), true, id + ' water form');
+  }
+  assert.equal(g.canWalkWater('nope'), false);
+  assert.equal(g.canEnterLane('gloomling', 2, C.LAWN_X + 3 * C.TILE_W), true, 'past the pool the lane is dry');
+  assert.equal(g.canEnterLane('gloomling', 2, C.LAWN_X + 3 * C.TILE_W + 1), false);
+});
+
+test('Water permission: spawns are sent to an allowed lane, or replaced when every lane is flooded', () => {
+  const g = freshWaterGame('s-pool');
+  assert.equal(g.spawnEnemy('gloomling', 1).row, 0);
+  assert.equal(g.spawnEnemy('potted', 3).row, 4);
+  assert.equal(g.spawnEnemy('paddler', 2).row, 2);
+
+  const f = freshWaterGame('s-flood');
+  for (const [land, wet] of [['gloomling', 'paddler'], ['potted', 'shellback'], ['hopper', 'skimmer']]) {
+    const e = f.spawnEnemy(land, 2);
+    assert.equal(e.type, wet);
+    assert.equal(e.row, 2);
+  }
+});
+
+test('Water permission: a land Gloomling stops at the bank, a Paddle Gloomling walks across', () => {
+  const g = freshWaterGame('s-pool');
+  const bank = C.LAWN_X + 6 * C.TILE_W;
+  const land = g.spawnEnemy('gloomling', 0); land.row = 2; land.x = bank + 5; // forced: spawning never does this
+  const wet = g.spawnEnemy('paddler', 1); wet.x = bank + 5;
+  run(g, 4);
+  assert.ok(land.x >= bank && land.atBank && !land.inWater);
+  assert.ok(wet.x < bank && wet.inWater);
+});
+
+test('Water permission: boss help is swapped for water walkers only while water lies ahead', () => {
+  const g = freshWaterGame('s-flood');
+  const boss = g.spawnEnemy('monarch', 2);
+  boss.speed = 0;
+  const helpAt = (x) => {
+    boss.x = x; boss.summonT = 0.001;
+    const before = new Set(g.enemies);
+    g.update(STEP);
+    return g.enemies.filter((e) => !before.has(e)).map((e) => e.type);
+  };
+  assert.deepEqual(helpAt(C.LAWN_X + 7 * C.TILE_W), ['paddler', 'paddler']);
+  assert.deepEqual(helpAt(C.LAWN_X + 1 * C.TILE_W), ['gloomling', 'gloomling']);
+});
+
+test('Water permission: full runs of every water stage never break it, never stall, and mix lanes', () => {
+  assert.deepEqual(WATER_STAGES, ['s-pool', 's-flood', 's-monsoon']);
+  for (const id of WATER_STAGES) {
+    for (const seed of [1, 2, 3]) {
+      global.localStorage = makeStorage();
+      BB.Save.reset();
+      const g = new BB.Game();
+      g.start({ stageId: id, seed });
+      const types = new Set(), wetRows = new Set();
+      for (let i = 0; i < 600 / STEP && g.state === 'PLAYING'; i++) {
+        g.update(STEP);
+        for (const e of g.enemies) {
+          if (e.dead || e.state === 'DYING') continue;
+          types.add(e.type);
+          if (e.inWater) wetRows.add(e.row);
+          assert.ok(!e.atBank && (!e.inWater || g.canWalkWater(e.type)), id + ': ' + e.type + ' at the water in row ' + e.row);
+          if (e.x < C.LAWN_X + 1.5 * C.TILE_W) BB.Enemies.kill(e, g, 'test');
+        }
+      }
+      assert.equal(g.state, 'WON', id + ' seed ' + seed);
+      const land = [...types].filter((t) => !g.canWalkWater(t));
+      assert.equal(land.some((t) => t !== 'gloomling'), id !== 's-flood', id + ' land roster: ' + land);
+      assert.ok(['paddler', 'shellback', 'skimmer'].every((t) => types.has(t)), id + ' sends every water walker');
+      assert.ok(wetRows.size >= 3, id + ' uses its water lanes');
+    }
+  }
 });

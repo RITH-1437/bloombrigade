@@ -35,7 +35,7 @@ test('Bosses: the last boss of the last wave is the strongest in every stage tha
     }
     st.waves.forEach((w, i) => assert.equal(!!w.boss, list.some((b) => b.wave === i), st.id + ' wave ' + (i + 1) + ' boss flag'));
   }
-  assert.deepEqual(counts, { c6: 2, c10: 2, c12: 3, 's-dusk': 1, 's-choke': 2, 's-gauntlet': 3, 's-conservatory': 3, 's-pool': 1, 's-flood': 2, 's-monsoon': 3, 's-roof': 2, 's-chimney': 3 });
+  assert.deepEqual(counts, { c6: 2, c10: 2, c12: 3, 's-dusk': 1, 's-choke': 2, 's-gauntlet': 3, 's-conservatory': 3, 's-pool': 1, 's-flood': 2, 's-monsoon': 3, 's-roof': 2, 's-chimney': 3, 's-belt': 1, 's-column': 2, 's-stand': 1, 's-tiny': 1 });
 });
 
 test('Bosses: in play they arrive in order with their own strength, and only the last is the final boss', () => {

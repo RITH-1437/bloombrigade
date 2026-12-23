@@ -592,9 +592,10 @@ test('first-clear unlock chain c1..c6: sprouts in order, next stage + specials o
   }
   assert.deepEqual(opened.c1, ['c2']);
   assert.deepEqual(opened.c2.sort(), ['c3', 's-dusk']);
-  assert.deepEqual(opened.c3.sort(), ['c4', 's-pool']);
-  assert.deepEqual(opened.c4.sort(), ['c5', 's-choke', 's-roof']);
-  assert.deepEqual(opened.c6.sort(), ['c7', 's-chimney', 's-conservatory', 's-flood', 's-gauntlet', 's-monsoon']);
+  assert.deepEqual(opened.c3.sort(), ['c4', 's-pool', 's-tiny']);
+  assert.deepEqual(opened.c4.sort(), ['c5', 's-belt', 's-choke', 's-roof']);
+  assert.deepEqual(opened.c5.sort(), ['c6', 's-stand']);
+  assert.deepEqual(opened.c6.sort(), ['c7', 's-chimney', 's-column', 's-conservatory', 's-flood', 's-gauntlet', 's-monsoon']);
   // a lost campaign report clears nothing
   freshMeta();
   BB.Meta.applyReport(report({ stageId: 'c1', won: false }));
