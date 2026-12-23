@@ -8,3 +8,5 @@ require('./playtest.test.js');
 require('./super.test.js');
 require('./weather.test.js');
 require('./bosses.test.js');
+require('./mutators.test.js');
+require('./loop2.test.js');

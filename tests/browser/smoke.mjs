@@ -70,6 +70,18 @@ try {
       await page.click('[data-part="hub"] [data-act="almanac"]');
       check((await page.locator('.al-item').count()) >= 10, `${tag}: almanac lists sprouts and Gloomlings`);
       await page.keyboard.press('Escape');
+
+      // Mutator bar in Stages tab: toggle adds .is-on, updates playSub, clearMut resets.
+      check(await page.locator('.mut-bar').isVisible(), `${tag}: mutator bar visible in Stages tab`);
+      const mutToggles = page.locator('[data-act="toggleMut"]');
+      check((await mutToggles.count()) >= 1, `${tag}: mutator toggles exist in Stages tab`);
+      const subBefore = await page.textContent('[data-part="playSub"]');
+      await mutToggles.first().click();
+      check((await page.locator('[data-act="toggleMut"].is-on').count()) === 1, `${tag}: toggling mutator adds .is-on`);
+      const subAfter = await page.textContent('[data-part="playSub"]');
+      check(subAfter !== subBefore && /\+\d+%/.test(subAfter || ''), `${tag}: toggling mutator updates playSub ("${subAfter}")`);
+      await page.click('[data-act="clearMut"]');
+      check((await page.locator('[data-act="toggleMut"].is-on').count()) === 0, `${tag}: clearMut resets active mutators`);
     }
 
     // Misty Marsh stage: 8 cards, fog, speed toggle.
@@ -81,12 +93,16 @@ try {
       const g = BB.app.game;
       g.toMenu(); g.start({ stageId: 'c8' });
       BB.app.step(60 * 20);
-      const before = BB.app.getSpeed(); BB.app.toggleSpeed(); const after = BB.app.getSpeed(); BB.app.toggleSpeed();
-      return { cards: g.rules.cardOrder.length, fog: !!g.rules.fog, fogged: g.isFogged(2, 8), speed: [before, after], renderErr: String(BB.app.renderer.lastError || '') };
+      const s0 = BB.app.getSpeed();
+      BB.app.toggleSpeed(); const s1 = BB.app.getSpeed();
+      BB.app.toggleSpeed(); const s2 = BB.app.getSpeed();
+      BB.app.toggleSpeed(); const s3 = BB.app.getSpeed();
+      return { cards: g.rules.cardOrder.length, fog: !!g.rules.fog, fogged: g.isFogged(2, 8), speed: [s0, s1, s2, s3], renderErr: String(BB.app.renderer.lastError || '') };
     });
     check(marsh.cards === 8, `${tag}: Stage 8 seed bar has ${marsh.cards} cards`);
     check(marsh.fog && marsh.fogged, `${tag}: Stage 8 has fog over the far columns`);
-    check(marsh.speed[0] === 1 && marsh.speed[1] === 2, `${tag}: speed toggles 1x -> 2x`);
+    check(marsh.speed[0] === 1 && marsh.speed[1] === 2 && marsh.speed[2] === 3 && marsh.speed[3] === 1,
+      `${tag}: speed toggles 1x -> 2x -> 3x -> 1x (got ${marsh.speed.join(' -> ')})`);
     check(!marsh.renderErr, `${tag}: renderer error ${marsh.renderErr}`);
     await page.screenshot({ path: path.join(out, `marsh-${tag}.png`) });
 

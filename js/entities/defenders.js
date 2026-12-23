@@ -32,7 +32,7 @@
   function fire(d, def, game) {
     if (!game.spawnProjectile) return;
     var C = BB.CFG, frost = def.projectile === 'frost';
-    var opts = { damage: def.damage, slow: frost, from: d.id };
+    var opts = { damage: def.damage, slow: frost, from: d.id, sourceDefId: d.id, sourceDef: d };
     if (frost) {
       // Upgrade tiers travel on the projectile so the hit applies this shooter's slow.
       opts.slowMult = def.slowMult != null ? def.slowMult : C.SLOW_MOVE_MULT;
@@ -117,7 +117,8 @@
       if (Math.abs(e.x - d.x) > reach) continue;
       var opts = { source: 'bramble', bypassShield: true };
       if (def.slows) { opts.slow = true; opts.slowMult = 0.75; opts.slowDuration = 1; opts.slowAttackMult = 0.75; }
-      BB.Enemies.damage(e, (def.tickDamage || 12) * (sup ? BB.CFG.SUPER.THORN_MULT : 1), game, opts);
+      var dealt = BB.Enemies.damage(e, (def.tickDamage || 12) * (sup ? BB.CFG.SUPER.THORN_MULT : 1), game, opts);
+      if (dealt > 0) d.totalDamage = (d.totalDamage || 0) + dealt;
       hit++;
     }
     if (hit) { d.shootAnim = SHOOT_ANIM; d.actionState = 'ATTACK'; }
@@ -182,6 +183,7 @@
     if (d.produceT <= 0) {
       // Marked so the game can credit stats.dewFromDewbloom when it is collected.
       if (game.spawnPickup) game.spawnPickup(d.x + 10, d.y - 60, d.y - 20, def.produceValue, { source: 'plant', fromDewbloom: true });
+      d.totalDew = (d.totalDew || 0) + (def.produceValue || 0);
       if (game.emit) game.emit('dewSpawn', { def: d, x: d.x + 10, y: d.y - 60 });
       d.produceT += def.produceInterval;
       d.pulse = 1;
@@ -199,7 +201,8 @@
     for (var i = 0; i < list.length; i++) {
       var e = list[i];
       if (!e || e.dead || e.state === 'DYING') continue;
-      BB.Enemies.damage(e, def.damage, game, { source: 'explosion' });
+      var dealt = BB.Enemies.damage(e, def.damage, game, { source: 'explosion' });
+      if (dealt > 0) d.totalDamage = (d.totalDamage || 0) + dealt;
       if (!e.dead && e.state !== 'DYING') e.burnT = C.BURN_DURATION;
     }
     if (game.addShake) game.addShake(def.shakeMag, def.shakeTime);
@@ -223,6 +226,7 @@
         var p = game.spawnPickup(d.x, d.y - 60, d.y - 14 - (i % 2) * 26, S.DEW_VALUE, { fromDewbloom: true });
         p.vx = (i - (S.DEW_DROPS - 1) / 2) * 44; // fan out instead of piling up
       }
+      d.totalDew = (d.totalDew || 0) + S.DEW_DROPS * S.DEW_VALUE;
       d.superT = 0.8; d.pulse = 1; d.genBounceT = 0.26;
     } else if (d.type === 'stonecap') {
       d.maxHp = d.hp = def.hp * S.SHELL_MULT;
@@ -230,8 +234,9 @@
     } else if (d.type === 'lumenBulb') {
       var list = game.enemies.slice();
       for (i = 0; i < list.length; i++) {
-        BB.Enemies.damage(list[i], S.FLASH_DAMAGE, game, { source: 'super', bypassShield: true, slow: true,
+        var dealt = BB.Enemies.damage(list[i], S.FLASH_DAMAGE, game, { source: 'super', bypassShield: true, slow: true,
           slowMult: S.FLASH_MULT, slowAttackMult: S.FLASH_MULT, slowDuration: S.FLASH_TIME });
+        if (dealt > 0) d.totalDamage = (d.totalDamage || 0) + dealt;
       }
       d.superT = 1.2;
       if (game.addFx) game.addFx({ type: 'flash', x: d.x, y: d.y - 54, life: 0.7 });
@@ -256,6 +261,7 @@
         animT: rand(game) * 2, flash: 0, shootAnim: 0, pulse: 0,
         revealT: REVEAL_TIME, dropT: DROP_TIME, anticT: 0, hitJitterT: 0, genBounceT: 0,
         fuse: 0, stage: 0, dead: false,
+        totalDamage: 0, totalDew: 0,
         // internal timers
         fireT: FIRST_SHOT_DELAY, burstLeft: 0, burstT: 0,
         produceT: def.produceFirst || 0,

@@ -437,6 +437,9 @@
       if (row >= 0) self._toast('Lane ' + (row + 1) + ' guard is down \u2014 one more breach there ends the run!', 'boss');
       else self._toast('A house guard is down!', 'boss');
     });
+    on('blessingOffer', function () { if (self._syncBlessings) self._syncBlessings(self.game); });
+    on('blessingPick', function () { if (self._syncBlessings) self._syncBlessings(self.game); });
+    on('blessingPicked', function () { if (self._syncBlessings) self._syncBlessings(self.game); });
     this._sync(true);
   };
 
@@ -552,6 +555,7 @@
       this._drawSuper(ctx, game, t);
       this._drawButtons(ctx, game);
       this._drawWave(ctx, game, t);
+      this._drawWavePreview(ctx, game);
       this._drawWeather(ctx, game, t);
       this._drawMutatorBadge(ctx, game);
       this._drawDenyTile(ctx, game, t);
@@ -1098,25 +1102,51 @@
     }
     ctx.restore();
 
-    // Speed toggle (1x / 2x), key X
+    // Speed toggle (1x / 2x / 3x), key X
     var S = L.speed, spd = 1;
     try { spd = BB.app && BB.app.getSpeed ? BB.app.getSpeed() : 1; } catch (e) { spd = 1; }
-    var fast = spd > 1;
-    this._iconButton(ctx, S, !!(p && inRect(p.x, p.y, S)), false);
+    var hovS = !!(p && inRect(p.x, p.y, S));
+    if (spd >= 2) {
+      ctx.save();
+      ctx.fillStyle = 'rgba(30,14,4,0.45)';
+      rr(ctx, S.x + 1, S.y + 3, S.w, S.h, 12);
+      ctx.fill();
+      var sg = ctx.createLinearGradient(0, S.y, 0, S.y + S.h);
+      if (spd >= 3) {
+        sg.addColorStop(0, hovS ? '#ffe0a8' : '#ffc978');
+        sg.addColorStop(1, hovS ? '#f58a38' : '#e06c20');
+      } else {
+        sg.addColorStop(0, hovS ? '#fff9c4' : '#fff09a');
+        sg.addColorStop(1, hovS ? '#ffd654' : '#f0b82e');
+      }
+      ctx.fillStyle = sg;
+      rr(ctx, S.x, S.y, S.w, S.h, 12);
+      ctx.fill();
+      ctx.lineWidth = 3;
+      ctx.strokeStyle = spd >= 3 ? '#8a2d08' : '#9a6412';
+      ctx.stroke();
+      ctx.restore();
+    } else {
+      this._iconButton(ctx, S, hovS, false);
+    }
     ctx.save();
     var scx = S.x + S.w / 2, scy = S.y + S.h / 2;
-    ctx.fillStyle = fast ? '#c4560f' : '#4a2810';
-    for (var tri = 0; tri < 2; tri++) {
-      var ox = scx - 9 + tri * 9;
-      ctx.beginPath(); ctx.moveTo(ox, scy - 8); ctx.lineTo(ox + 9, scy - 1); ctx.lineTo(ox, scy + 6); ctx.closePath();
-      ctx.globalAlpha = fast || tri === 0 ? 1 : 0.35;
+    ctx.fillStyle = spd >= 3 ? '#4a1404' : spd >= 2 ? '#5a2d08' : '#4a2810';
+    var triCount = spd >= 3 ? 3 : 2;
+    var triStep = spd >= 3 ? 7 : 9;
+    var triW = spd >= 3 ? 7 : 9;
+    var triStart = scx - (triCount * triStep) / 2;
+    for (var tri = 0; tri < triCount; tri++) {
+      var ox = triStart + tri * triStep;
+      ctx.beginPath(); ctx.moveTo(ox, scy - 8); ctx.lineTo(ox + triW, scy - 1); ctx.lineTo(ox, scy + 6); ctx.closePath();
+      ctx.globalAlpha = spd > 1 || tri === 0 ? 1 : 0.35;
       ctx.fill();
     }
     ctx.globalAlpha = 1;
-    ctx.font = '900 10px ' + FONT;
+    ctx.font = '900 10.5px ' + FONT;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillText(fast ? spd + 'x' : '1x', scx, scy + 13);
+    ctx.fillText(spd + 'x', scx, scy + 13);
     ctx.restore();
   };
 
@@ -1247,6 +1277,55 @@
       else { ctx.strokeStyle = '#6fd0ff'; ctx.lineWidth = 2.2; ctx.beginPath(); for (i = -1; i < 2; i++) { ctx.moveTo(i * 5 + 1, 7); ctx.lineTo(i * 5 - 1, 12); } ctx.stroke(); }
     }
   }
+
+  /** Compact parchment-wood scouting strip showing up to 5 upcoming wave enemy icons. */
+  Hud.prototype._drawWavePreview = function (ctx, game) {
+    if (game.state !== 'PLAYING') return;
+    var fn = typeof game.nextWavePreview === 'function' ? game.nextWavePreview
+      : (typeof game.nextWaveEnemies === 'function' ? game.nextWaveEnemies : null);
+    if (!fn) return;
+    var types = null;
+    try { types = fn.call(game); } catch (e) { types = null; }
+    if (!Array.isArray(types) || !types.length) return;
+    var shown = types.slice(0, 5);
+    var x = 14, y = 122, h = 30;
+    var w = 54 + shown.length * 24;
+    ctx.save();
+    ctx.fillStyle = 'rgba(0,0,0,0.32)';
+    rr(ctx, x + 1, y + 3, w, h, h / 2);
+    ctx.fill();
+    var bg = ctx.createLinearGradient(0, y, 0, y + h);
+    bg.addColorStop(0, '#fff7dc');
+    bg.addColorStop(1, '#e8ca8e');
+    ctx.fillStyle = bg;
+    rr(ctx, x, y, w, h, h / 2);
+    ctx.fill();
+    ctx.lineWidth = 2.5;
+    ctx.strokeStyle = '#5a3214';
+    ctx.stroke();
+    ctx.fillStyle = 'rgba(255,255,255,0.45)';
+    rr(ctx, x + 8, y + 2.5, Math.max(0, w - 16), 3, 1.5);
+    ctx.fill();
+    ctx.font = '900 12px ' + FONT;
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'middle';
+    ctx.fillStyle = '#5a3214';
+    ctx.fillText('Next:', x + 11, y + h / 2 + 0.5);
+    for (var i = 0; i < shown.length; i++) {
+      var id = shown[i];
+      var art = ENEMY_ART[id] || { body: 'en-gloomling' };
+      var ix = x + 48 + i * 24, iy = y + 4;
+      var bodyImg = getImg(art.body);
+      if (bodyImg) {
+        drawFit(ctx, bodyImg, ix, iy, 22, 22);
+        var armorImg = art.armor ? getImg(art.armor) : null;
+        if (armorImg) drawFit(ctx, armorImg, ix + 3, iy - 2, 16, 12);
+      } else {
+        drawGloomHead(ctx, ix + 11, iy + 11, 8);
+      }
+    }
+    ctx.restore();
+  };
 
   /** Weather tag hanging under the wave panel: icon, name and a bar for the time left. */
   Hud.prototype._drawWeather = function (ctx, game, t) {
@@ -1684,9 +1763,23 @@
     var p = this.pointer;
     if (!p || game.state !== 'PLAYING') { this.hoverKey = null; return; }
     var hit = this.hitTest(p.x, p.y);
-    var key = hit ? hit.type + ':' + (hit.id || '') : null;
+    if (!hit) {
+      if (!game.selected && BB.util && typeof BB.util.cellAt === 'function' && typeof game.defenderAt === 'function') {
+        var cell = BB.util.cellAt(p.x, p.y);
+        var def = cell ? game.defenderAt(cell.row, cell.col) : null;
+        if (def && !def.dead && def.state !== 'DYING') {
+          var dKey = 'def:' + (def.id != null ? def.id : cell.row + ',' + cell.col);
+          if (dKey !== this.hoverKey) { this.hoverKey = dKey; this.hoverT = t; }
+          if (t - this.hoverT >= 0.25) this._drawSproutInspector(ctx, game, def, cell, t);
+          return;
+        }
+      }
+      this.hoverKey = null;
+      return;
+    }
+    var key = hit.type + ':' + (hit.id || '');
     if (key !== this.hoverKey) { this.hoverKey = key; this.hoverT = t; }
-    if (!hit || t - this.hoverT < 0.16) return;
+    if (t - this.hoverT < 0.16) return;
     var C = cfg();
     var title, body, extra = '', extraCol = '#1d6a8f', badge = '', hotkey = '';
     var anchorX = 0, y = 126, besideSuper = false;
@@ -1732,9 +1825,9 @@
     } else if (hit.type === 'speed') {
       var spd = 1;
       try { spd = BB.app && BB.app.getSpeed ? BB.app.getSpeed() : 1; } catch (e) { spd = 1; }
-      title = 'Game Speed';
+      title = 'Speed: ' + spd + 'x';
       hotkey = '[X]';
-      body = spd > 1 ? 'Running at ' + spd + 'x speed. Click for 1x.' : 'Running at 1x speed. Click for 2x.';
+      body = 'Speed: ' + spd + 'x [X] \u00b7 cycles 1x / 2x / 3x';
       anchorX = L.speed.x + L.speed.w / 2;
     } else if (hit.type === 'pause') {
       title = 'Pause';
@@ -1880,6 +1973,156 @@
       fitText(ctx, body, w - 28, 13, '700');
       ctx.fillText(body, x + 14, y + 33);
     }
+    ctx.restore();
+  };
+
+  /** Compact wooden-parchment inspector card for a planted sprout hovered on the lawn. */
+  Hud.prototype._drawSproutInspector = function (ctx, game, def, cell, t) {
+    var C = cfg();
+    var type = def.type || def.id || '';
+    var st = defStats(game, type) || {};
+    var name = st.name || defName(type) || type;
+    var tier = tierOf(game, type);
+    var badge = tier > 0 ? 'T' + tier : '';
+    var maxHp = Math.max(1, num(def.maxHp, num(st.hp, 1)));
+    var hp = clamp(Math.ceil(num(def.hp, maxHp)), 0, maxHp);
+    var isGroundTrap = maxHp >= 9999;
+
+    var buffs = [];
+    if (num(def.superT, 0) > 0) buffs.push({ text: 'Super!', bg: '#ffe26a', fg: '#5a2d08', bd: '#b9781b' });
+    if (def.boosted) buffs.push({ text: 'Boosted', bg: '#c8f0ff', fg: '#124a66', bd: '#4fa8d8' });
+
+    var dmg = Math.floor(num(def.totalDamage, 0));
+    var dew = Math.floor(num(def.totalDew, 0));
+    var telParts = [];
+    if (dmg > 0) telParts.push('Dmg: ' + fmtInt(dmg));
+    if (dew > 0) telParts.push('Dew: +' + fmtInt(dew));
+    var tel = telParts.join('  \u00b7  ');
+
+    var a = clamp((t - this.hoverT - 0.25) / 0.12, 0, 1);
+    ctx.save();
+    ctx.globalAlpha = a;
+
+    ctx.font = '900 15px ' + FONT;
+    var wTitle = ctx.measureText(name).width;
+    var wBadge = 0;
+    if (badge) {
+      ctx.font = '900 11px ' + FONT;
+      wBadge = ctx.measureText(badge).width + 16;
+    }
+    var wHead = wTitle + (wBadge ? wBadge + 8 : 0);
+    ctx.font = '800 12px ' + FONT;
+    var wTel = tel ? ctx.measureText(tel).width : 0;
+    var w = clamp(Math.max(wHead, wTel, 152) + 26, 176, 260);
+    var h = 56 + (buffs.length ? 22 : 0) + (tel ? 18 : 0);
+
+    var tileX = num(C.LAWN_X, 220) + cell.col * num(C.TILE_W, 100);
+    var tileY = num(C.LAWN_Y, 130) + cell.row * num(C.TILE_H, 114);
+    var tileW = num(C.TILE_W, 100), tileH = num(C.TILE_H, 114);
+    var x = tileX + tileW + 10;
+    if (x + w > 1272) x = tileX - w - 10;
+    x = clamp(x, 8, 1272 - w);
+    var y = clamp(tileY + (tileH - h) / 2, 124, 712 - h);
+
+    // shadow + card
+    ctx.fillStyle = 'rgba(20,10,4,0.38)';
+    rr(ctx, x + 2, y + 4, w, h, 12);
+    ctx.fill();
+    var bg = ctx.createLinearGradient(0, y, 0, y + h);
+    bg.addColorStop(0, '#fff9e6');
+    bg.addColorStop(1, '#f3dca8');
+    ctx.fillStyle = bg;
+    rr(ctx, x, y, w, h, 12);
+    ctx.fill();
+    ctx.lineWidth = 3;
+    ctx.strokeStyle = '#5a3214';
+    ctx.stroke();
+    ctx.lineWidth = 1.5;
+    ctx.strokeStyle = 'rgba(255,255,255,0.55)';
+    rr(ctx, x + 2.5, y + 2.5, w - 5, h - 5, 9.5);
+    ctx.stroke();
+
+    // header
+    var tx = x + 13;
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'top';
+    ctx.font = '900 15px ' + FONT;
+    ctx.fillStyle = '#3b2412';
+    ctx.fillText(name, tx, y + 9);
+    if (badge) {
+      var bx = tx + wTitle + 7, by = y + 9, bw0 = wBadge - 4, bh0 = 17;
+      ctx.fillStyle = '#ffd85a';
+      rr(ctx, bx, by, bw0, bh0, 8.5);
+      ctx.fill();
+      ctx.lineWidth = 1.5;
+      ctx.strokeStyle = '#9a6412';
+      ctx.stroke();
+      ctx.font = '900 11px ' + FONT;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillStyle = '#4a2810';
+      ctx.fillText(badge, bx + bw0 / 2, by + bh0 / 2 + 0.5);
+    }
+
+    // HP bar or Ground trap label
+    var cy = y + 32;
+    if (isGroundTrap) {
+      ctx.font = '800 12.5px ' + FONT;
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'top';
+      ctx.fillStyle = '#4a6e2a';
+      ctx.fillText('Ground trap', tx, cy);
+      cy += 20;
+    } else {
+      var frac = clamp(hp / maxHp, 0, 1);
+      var barW = w - 26, barH = 14;
+      ctx.fillStyle = '#4a2810';
+      rr(ctx, tx, cy, barW, barH, 7);
+      ctx.fill();
+      if (frac > 0) {
+        var fillW = Math.max(barH, barW * frac);
+        ctx.fillStyle = frac > 0.55 ? '#6cc24a' : frac > 0.25 ? '#f0b830' : '#e3573f';
+        rr(ctx, tx + 1.5, cy + 1.5, Math.max(0, fillW - 3), barH - 3, 5.5);
+        ctx.fill();
+      }
+      ctx.font = '900 10.5px ' + FONT;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      strokeText(ctx, fmtInt(hp) + ' / ' + fmtInt(maxHp), tx + barW / 2, cy + barH / 2 + 0.5, '#ffffff', 'rgba(42,20,8,0.85)', 3);
+      cy += 20;
+    }
+
+    // buff pills
+    if (buffs.length) {
+      var px = tx;
+      ctx.font = '900 11px ' + FONT;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      for (var i = 0; i < buffs.length; i++) {
+        var bf = buffs[i];
+        var pw = Math.ceil(ctx.measureText(bf.text).width) + 14, ph = 16;
+        ctx.fillStyle = bf.bg;
+        rr(ctx, px, cy, pw, ph, 8);
+        ctx.fill();
+        ctx.lineWidth = 1.5;
+        ctx.strokeStyle = bf.bd;
+        ctx.stroke();
+        ctx.fillStyle = bf.fg;
+        ctx.fillText(bf.text, px + pw / 2, cy + ph / 2 + 0.5);
+        px += pw + 6;
+      }
+      cy += 22;
+    }
+
+    // telemetry
+    if (tel) {
+      ctx.font = '800 12px ' + FONT;
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'top';
+      ctx.fillStyle = '#6e3f19';
+      ctx.fillText(tel, tx, cy);
+    }
+
     ctx.restore();
   };
 

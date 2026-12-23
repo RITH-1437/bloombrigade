@@ -18,6 +18,7 @@
   var pushTimer = 0;
   var inited = false;
   var pulling = false;
+  var lastSubmittedRunId = null;
 
   function refreshAuthUi() {
     if (typeof document === 'undefined') return;
@@ -54,24 +55,40 @@
     if (!d || typeof d !== 'object') return 0;
     var cleared = d.stageProgress && d.stageProgress.cleared ? Object.keys(d.stageProgress.cleared).length : 0;
     var sprouts = Array.isArray(d.unlockedSprouts) ? d.unlockedSprouts.length : 0;
-    var upg = 0;
+    var upg = 0, stars = 0, muts = 0, k;
     if (d.upgrades) {
-      for (var k in d.upgrades) upg += (d.upgrades[k] || 0);
+      for (k in d.upgrades) upg += (d.upgrades[k] || 0);
     }
-    return cleared * 1000 + sprouts * 200 + upg * 150 + (d.coins || 0);
+    if (d.stars) {
+      for (k in d.stars) stars += (d.stars[k] || 0);
+    }
+    var specials = d.specialClears ? Object.keys(d.specialClears).length : 0;
+    var achs = d.achievements ? Object.keys(d.achievements).length : 0;
+    if (d.mutatorClears) {
+      for (k in d.mutatorClears) muts += (d.mutatorClears[k] || 0);
+    }
+    return cleared * 1000 + specials * 400 + sprouts * 200 + upg * 150 + achs * 100 + muts * 75 + stars * 50 + (d.coins || 0);
   }
 
   function applyCloudSave(cloudData) {
     if (!cloudData || !BB.Save || typeof BB.Save.sanitize !== 'function') return;
     var sanitized = BB.Save.sanitize(cloudData);
     var local = BB.Save.data || BB.Save.load();
-    // Keep whichever save has more progression so signing in never wipes a player's local progress
-    if (progressScore(sanitized) > progressScore(local)) {
-      BB.Save.data = sanitized;
+    var localJson = JSON.stringify(local);
+    var cloudJson = JSON.stringify(sanitized);
+    var merged;
+    if (typeof BB.Save.merge === 'function') {
+      merged = BB.Save.merge(local, sanitized);
+    } else {
+      merged = progressScore(sanitized) > progressScore(local) ? sanitized : local;
+    }
+    var mergedJson = JSON.stringify(merged);
+    if (mergedJson !== localJson) {
+      BB.Save.data = merged;
       BB.Save.write();
       if (BB.Meta && typeof BB.Meta.init === 'function') BB.Meta.init();
-      if (BB.Meta && typeof BB.Meta._emit === 'function') BB.Meta._emit('sync');
-    } else if (progressScore(local) > progressScore(sanitized)) {
+    }
+    if (mergedJson !== cloudJson) {
       schedulePush();
     }
   }
@@ -141,6 +158,100 @@
       });
   }
 
+  function isDailyBoard(board) {
+    return typeof board === 'string' && board.indexOf('daily:') === 0;
+  }
+
+  function isBetterScore(board, score, timeSec, prev) {
+    if (!prev) return true;
+    var prevScore = prev.score | 0;
+    var prevTime = +prev.time_sec || 0;
+    if (score > prevScore) return true;
+    if (score < prevScore) return false;
+    if (isDailyBoard(board)) return timeSec > 0 && (prevTime <= 0 || timeSec < prevTime);
+    return timeSec > prevTime;
+  }
+
+  function submitScore(entry) {
+    if (!client || !user || !entry || !entry.board) return Promise.resolve(false);
+    var board = String(entry.board).slice(0, 64);
+    var score = Math.max(0, Math.floor(+entry.score || 0));
+    var timeSec = Math.max(0, Math.round((+entry.timeSec || 0) * 100) / 100);
+    var stageId = entry.stageId ? String(entry.stageId).slice(0, 32) : null;
+    var meta = (entry.meta && typeof entry.meta === 'object' && !Array.isArray(entry.meta)) ? entry.meta : {};
+
+    return client
+      .from('leaderboards')
+      .select('score, time_sec')
+      .eq('board', board)
+      .eq('user_id', user.id)
+      .maybeSingle()
+      .then(function (existing) {
+        if (existing && !existing.error && existing.data && !isBetterScore(board, score, timeSec, existing.data)) {
+          return true;
+        }
+        return client
+          .from('leaderboards')
+          .upsert({
+            board: board,
+            user_id: user.id,
+            display_name: fullDisplayName() || displayName() || 'Player',
+            avatar_url: avatarUrl() || null,
+            score: score,
+            time_sec: timeSec,
+            stage_id: stageId,
+            meta: meta,
+            updated_at: new Date().toISOString()
+          }, { onConflict: 'board,user_id' })
+          .then(function (res) { return !(res && res.error); });
+      })
+      .catch(function () { return false; });
+  }
+
+  function fetchLeaderboard(board, limit) {
+    if (!board || !client) return Promise.resolve([]);
+    var b = String(board).slice(0, 64);
+    var lim = Math.max(1, Math.min(100, Math.floor(+limit || 20)));
+    var daily = isDailyBoard(b);
+    return client
+      .from('leaderboards')
+      .select('user_id, display_name, avatar_url, score, time_sec, stage_id, meta, updated_at')
+      .eq('board', b)
+      .order('score', { ascending: false })
+      .order('time_sec', { ascending: daily })
+      .limit(lim)
+      .then(function (res) {
+        if (!res || res.error || !Array.isArray(res.data)) return [];
+        return res.data;
+      })
+      .catch(function () { return []; });
+  }
+
+  function maybeAutoSubmitScore() {
+    if (!client || !user || !BB.Meta || !BB.Meta.lastResult) return;
+    var r = BB.Meta.lastResult;
+    if (!r.runId || r.runId === lastSubmittedRunId) return;
+    if (r.mode === 'endless' && (r.waves | 0) > 0) {
+      lastSubmittedRunId = r.runId;
+      submitScore({
+        board: 'endless',
+        score: r.waves | 0,
+        timeSec: +r.time || 0,
+        stageId: r.stageId || 'endless',
+        meta: { mutators: Array.isArray(r.mutators) ? r.mutators.slice() : [] }
+      });
+    } else if (r.daily && r.won) {
+      lastSubmittedRunId = r.runId;
+      submitScore({
+        board: 'daily:' + r.daily,
+        score: 1,
+        timeSec: +r.time || 0,
+        stageId: r.stageId || null,
+        meta: { stars: r.stars | 0 }
+      });
+    }
+  }
+
   function schedulePush() {
     if (!client || !user) return;
     if (pushTimer) clearTimeout(pushTimer);
@@ -192,8 +303,9 @@
 
         if (BB.Meta && typeof BB.Meta.on === 'function') {
           BB.Meta.on('change', function (ev) {
-            if (ev && ev.what === 'sync') return;
+            if (ev && (ev.what === 'sync' || ev.what === 'init')) return;
             schedulePush();
+            if (ev && ev.what === 'report') maybeAutoSubmitScore();
           });
         }
         return true;
@@ -246,6 +358,8 @@
     signOut: signOut,
     pushSave: pushSaveNow,
     pullSave: pullSave,
+    submitScore: submitScore,
+    fetchLeaderboard: fetchLeaderboard,
     getUser: function () { return user; },
     getStatus: function () { return syncStatus; },
     displayName: displayName,

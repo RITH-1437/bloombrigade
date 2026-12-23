@@ -19,6 +19,7 @@
   var safeProbe = null;
   var speed = 1, acc = 0, last = 0, running = false, ready = false;
   var pointer = null;           // last pointer position in logical coords (or null when outside)
+  var draggingCard = null;      // card id currently being dragged from the seed bar (or null)
   var audioInited = false;
   var logged = {};
 
@@ -389,17 +390,32 @@
     if (!ready) { drawLoading(now / 1000); return; }
 
     acc += frameDt * speed;
-    var maxSteps = CFG.MAX_STEPS_PER_FRAME * speed, steps = 0;
+    var maxSteps = Math.max(CFG.MAX_STEPS_PER_FRAME, Math.ceil(speed * 3)), steps = 0;
     while (acc >= STEP && steps < maxSteps) {
       try { game.update(STEP); } catch (err) { logOnce('game.update', err); }
       acc -= STEP;
       steps++;
     }
     if (steps >= maxSteps && acc > STEP) acc = 0; // drop backlog rather than spiral
-    if (game.state !== 'PLAYING') acc = 0;
+    if (game.state === 'PLAYING') autoCollectDew();
+    else acc = 0;
 
     refreshHover();
     draw(acc / STEP);
+  }
+
+  function autoCollectDew() {
+    if (!game || game.state !== 'PLAYING') return;
+    if (!BB.Meta || typeof BB.Meta.setting !== 'function' || !BB.Meta.setting('autoCollectDew')) return;
+    var list = game.pickups;
+    if (!list || !list.length) return;
+    for (var i = 0; i < list.length; i++) {
+      var p = list[i];
+      if (!p || p.dead) continue;
+      if (p.state === 'RESTING' || (p.state === 'FALLING' && p.age > 0.6)) {
+        game.tryCollectAt(p.x, p.y);
+      }
+    }
   }
 
   /* ------------------------------------------------------------------ input */
@@ -505,9 +521,13 @@
 
     var hit = hud && typeof hud.hitTest === 'function' ? safe('hud.hitTest', function () { return hud.hitTest(pt.x, pt.y); }) : null;
     if (hit) {
-      if (hit.type === 'card') pickCard(hit.id);
-      else if (hit.type === 'shovel') pickShovel();
-      else if (hit.type === 'super') pickSuper();
+      if (hit.type === 'card') {
+        pickCard(hit.id);
+        var curSel = game.selected;
+        draggingCard = (curSel && curSel.type === 'card' && curSel.id === hit.id) ? hit.id : null;
+      }
+      else if (hit.type === 'shovel') { draggingCard = null; pickShovel(); }
+      else if (hit.type === 'super') { draggingCard = null; pickSuper(); }
       else if (hit.type === 'pause') game.togglePause();
       else if (hit.type === 'mute') toggleMute();
       else if (hit.type === 'fullscreen') toggleFullscreen();
@@ -542,9 +562,31 @@
     canvas.style.cursor = hit ? 'pointer' : (game.selected ? 'crosshair' : 'default');
   }
 
-  /** 1x <-> 2x game speed (HUD button / X key). */
+  function onPointerUp(ev) {
+    if (!draggingCard) return;
+    var cardId = draggingCard;
+    draggingCard = null;
+    if (!ready || view.needsLandscape || !game || game.state !== 'PLAYING') return;
+    var sel = game.selected;
+    if (!sel || sel.type !== 'card' || sel.id !== cardId) return;
+    var pt = toLogical(ev);
+    if (!pt) return;
+    pointer = pt;
+    setHudPointer(pt);
+    var cell = BB.util.cellAt(pt.x, pt.y);
+    if (cell) {
+      useTool(cell.row, cell.col);
+      refreshHover();
+    }
+  }
+
+  function onPointerCancel() {
+    draggingCard = null;
+  }
+
+  /** 1x -> 2x -> 3x -> 1x game speed (HUD button / X key). */
   function toggleSpeed() {
-    speed = speed > 1 ? 1 : 2;
+    speed = speed === 1 ? 2 : (speed === 2 ? 3 : 1);
     return speed;
   }
 
@@ -637,6 +679,8 @@
     stage.addEventListener('pointerdown', onPointerDown);
     stage.addEventListener('pointermove', onPointerMove);
     stage.addEventListener('pointerleave', onPointerLeave);
+    window.addEventListener('pointerup', onPointerUp);
+    window.addEventListener('pointercancel', onPointerCancel);
     stage.addEventListener('contextmenu', function (ev) { ev.preventDefault(); });
     window.addEventListener('keydown', onKeyDown);
     document.addEventListener('visibilitychange', onVisibility);
@@ -686,13 +730,14 @@
     if (BB.Meta && typeof BB.Meta.init === 'function') safe('Meta.init', function () { BB.Meta.init(); });
     game = new BB.Game();
     game.varySeeds = true; // every run rolls new lanes and drop spots (headless tests keep a fixed seed)
+    game.autoPauseBlessing = true; // pause Endless simulation while choosing a 5-wave blessing
     if (BB.Meta && typeof BB.Meta.attach === 'function') safe('Meta.attach', function () { BB.Meta.attach(game); });
     app.game = game;
     app.meta = BB.Meta || null;
     app.hud = null;
     app.renderer = null;
     app.step = function (n) { stepSim(Math.max(0, n | 0)); return game.state; };
-    app.setSpeed = function (k) { speed = Math.max(1, Math.min(8, Math.round(+k || 1))); return speed; };
+    app.setSpeed = function (k) { speed = k === 3 ? 3 : (k === 2 ? 2 : 1); return speed; };
     app.getSpeed = function () { return speed; };
     app.toggleSpeed = toggleSpeed;
     app.pickCard = function (id) { pickCard(id); refreshHover(); };

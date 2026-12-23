@@ -27,7 +27,7 @@
   var SPROUTS = ['dewbloom', 'pipPod', 'stonecap', 'emberGourd', 'frostThistle', 'twinPod', 'lumenBulb', 'brambleMat'];
   var COUNTERS = ['monarchKills', 'gardenHarvests', 'endlessWavesBest', 'campaignCleared', 'specialsCleared', 'maxTier', 'dailyWins', 'mutatorWins'];
   // Player settings (Settings panel). Volumes are 0..1.
-  var SETTINGS_DEFAULTS = { muted: false, musicVol: 0.5, sfxVol: 0.8, shake: true, reducedMotion: false, colorblind: false };
+  var SETTINGS_DEFAULTS = { muted: false, musicVol: 0.5, sfxVol: 0.8, shake: true, reducedMotion: false, colorblind: false, autoCollectDew: false };
 
   function P() { return BB.PROG || {}; }
   function key() { return P().SAVE_KEY || 'bb.save'; }
@@ -229,7 +229,7 @@
       ['musicVol', 'sfxVol'].forEach(function (k) {
         if (typeof se[k] === 'number' && isFinite(se[k])) d.settings[k] = Math.max(0, Math.min(1, se[k]));
       });
-      ['shake', 'reducedMotion', 'colorblind'].forEach(function (k) {
+      ['shake', 'reducedMotion', 'colorblind', 'autoCollectDew'].forEach(function (k) {
         if (typeof se[k] === 'boolean') d.settings[k] = se[k];
       });
     }
@@ -302,6 +302,177 @@
     }
     var m = getRaw(LEGACY_MUTED);
     if (m === '1') d.settings.muted = true;
+  }
+
+  function gardenProgressScore(cg) {
+    if (!isObj(cg)) return 0;
+    var plots = Array.isArray(cg.plots) ? cg.plots : [];
+    var score = plots.length * 10000;
+    var maxAt = 0;
+    for (var i = 0; i < plots.length; i++) {
+      var p = plots[i];
+      if (isObj(p) && p.plantedAt != null) {
+        score += 100 + (p.stage | 0) * 20;
+        if (p.plantedAt > maxAt) maxAt = p.plantedAt;
+      }
+    }
+    if (isObj(cg.seeds)) {
+      Object.keys(cg.seeds).forEach(function (k) { score += (cg.seeds[k] | 0) * 5; });
+    }
+    return score + (maxAt > 0 ? Math.min(99, maxAt / 1e12) : 0);
+  }
+
+  /**
+   * True union/max merge of two save objects (local + cloud) so cross-device play never loses progress.
+   * Keeps local settings and returns a sanitized save object.
+   */
+  function merge(localData, cloudData) {
+    var a = sanitize(localData);
+    var b = sanitize(cloudData);
+    var m = defaults();
+    var k, i;
+
+    m.coins = Math.max(a.coins, b.coins);
+
+    sproutIds().forEach(function (id) {
+      m.upgrades[id] = Math.max(a.upgrades[id] || 0, b.upgrades[id] || 0);
+    });
+
+    // Union of cleared campaign stages
+    Object.keys(a.stageProgress.cleared).forEach(function (id) { if (a.stageProgress.cleared[id]) m.stageProgress.cleared[id] = true; });
+    Object.keys(b.stageProgress.cleared).forEach(function (id) { if (b.stageProgress.cleared[id]) m.stageProgress.cleared[id] = true; });
+
+    // Min positive clear time per stage
+    var bestKeys = {};
+    Object.keys(a.stageProgress.best).forEach(function (id) { bestKeys[id] = true; });
+    Object.keys(b.stageProgress.best).forEach(function (id) { bestKeys[id] = true; });
+    Object.keys(bestKeys).forEach(function (id) {
+      var at = a.stageProgress.best[id] ? a.stageProgress.best[id].time : 0;
+      var bt = b.stageProgress.best[id] ? b.stageProgress.best[id].time : 0;
+      if (at > 0 && bt > 0) m.stageProgress.best[id] = { time: Math.min(at, bt) };
+      else if (at > 0) m.stageProgress.best[id] = { time: at };
+      else if (bt > 0) m.stageProgress.best[id] = { time: bt };
+    });
+
+    // Max per key maps
+    function mergeMaxMap(dst, ma, mb) {
+      Object.keys(ma).forEach(function (keyName) { dst[keyName] = ma[keyName]; });
+      Object.keys(mb).forEach(function (keyName) {
+        dst[keyName] = Math.max(dst[keyName] || 0, mb[keyName] || 0);
+      });
+    }
+    mergeMaxMap(m.specialClears, a.specialClears, b.specialClears);
+    mergeMaxMap(m.stars, a.stars, b.stars);
+    mergeMaxMap(m.mutatorClears, a.mutatorClears, b.mutatorClears);
+
+    // Union of unlocked sprouts ordered by CFG.CARD_ORDER
+    var haveSprout = {};
+    a.unlockedSprouts.forEach(function (id) { haveSprout[id] = true; });
+    b.unlockedSprouts.forEach(function (id) { haveSprout[id] = true; });
+    m.unlockedSprouts = sproutIds().filter(function (id) { return haveSprout[id]; });
+
+    // Tasks: newer daily tasks (or merged on same day), union of claimed milestones
+    if (a.tasks.day > b.tasks.day) {
+      m.tasks.day = a.tasks.day;
+      m.tasks.daily = a.tasks.daily.map(function (x) { return { id: x.id, progress: x.progress, claimed: x.claimed }; });
+    } else if (b.tasks.day > a.tasks.day) {
+      m.tasks.day = b.tasks.day;
+      m.tasks.daily = b.tasks.daily.map(function (x) { return { id: x.id, progress: x.progress, claimed: x.claimed }; });
+    } else {
+      m.tasks.day = a.tasks.day;
+      var dailyById = {};
+      var dailyOrder = [];
+      a.tasks.daily.concat(b.tasks.daily).forEach(function (x) {
+        if (!dailyById[x.id]) {
+          dailyById[x.id] = { id: x.id, progress: x.progress, claimed: !!x.claimed };
+          dailyOrder.push(x.id);
+        } else {
+          dailyById[x.id].progress = Math.max(dailyById[x.id].progress, x.progress);
+          dailyById[x.id].claimed = dailyById[x.id].claimed || !!x.claimed;
+        }
+      });
+      m.tasks.daily = dailyOrder.map(function (id) { return dailyById[id]; });
+    }
+    Object.keys(a.tasks.milestones).forEach(function (id) {
+      m.tasks.milestones[id] = { claimed: !!(a.tasks.milestones[id] && a.tasks.milestones[id].claimed) };
+    });
+    Object.keys(b.tasks.milestones).forEach(function (id) {
+      var prev = m.tasks.milestones[id] && m.tasks.milestones[id].claimed;
+      m.tasks.milestones[id] = { claimed: !!(prev || (b.tasks.milestones[id] && b.tasks.milestones[id].claimed)) };
+    });
+
+    // Counters: max per key
+    COUNTERS.forEach(function (cn) {
+      m.counters[cn] = Math.max(a.counters[cn] || 0, b.counters[cn] || 0);
+    });
+
+    // Coin Garden: pick plots from whichever garden has more progress, and max seeds per crop
+    var cgWinner = gardenProgressScore(b.coinGarden) > gardenProgressScore(a.coinGarden) ? b.coinGarden : a.coinGarden;
+    m.coinGarden.plots = cgWinner.plots.map(function (p) {
+      return { plantedAt: p.plantedAt, crop: p.crop, stage: p.stage };
+    });
+    mergeMaxMap(m.coinGarden.seeds, a.coinGarden.seeds, b.coinGarden.seeds);
+
+    // Endless best: merged deduplicated top-5 sorted by waves desc, time desc
+    var seenRuns = {};
+    var combined = [];
+    a.endlessBest.concat(b.endlessBest).forEach(function (r) {
+      var sig = r.waves + '|' + Math.round(r.time * 10) + '|' + (r.date || '');
+      if (seenRuns[sig]) return;
+      seenRuns[sig] = true;
+      combined.push({ time: r.time, waves: r.waves, date: r.date });
+    });
+    var keep = (P().ENDLESS && P().ENDLESS.bestKeep) || 5;
+    m.endlessBest = sortBest(combined).slice(0, keep);
+
+    // Refunds & replays: newer day, or max used/paid on same day
+    if (a.refunds.day > b.refunds.day) m.refunds = { day: a.refunds.day, used: a.refunds.used };
+    else if (b.refunds.day > a.refunds.day) m.refunds = { day: b.refunds.day, used: b.refunds.used };
+    else m.refunds = { day: a.refunds.day, used: Math.max(a.refunds.used, b.refunds.used) };
+
+    if (a.replays.day > b.replays.day) m.replays = { day: a.replays.day, paid: a.replays.paid };
+    else if (b.replays.day > a.replays.day) m.replays = { day: b.replays.day, paid: b.replays.paid };
+    else m.replays = { day: a.replays.day, paid: Math.max(a.replays.paid, b.replays.paid) };
+
+    // Rewarded runs: union deduplicated
+    var runSeen = {};
+    var runs = [];
+    a.rewardedRuns.concat(b.rewardedRuns).forEach(function (r) {
+      if (!runSeen[r]) { runSeen[r] = true; runs.push(r); }
+    });
+    m.rewardedRuns = runs.slice(-MAX_RUNS);
+
+    // Keep local settings
+    m.settings = {};
+    for (k in a.settings) m.settings[k] = a.settings[k];
+
+    // Legacy best
+    if (a.stats.legacyBest && b.stats.legacyBest) {
+      m.stats.legacyBest = b.stats.legacyBest.time > a.stats.legacyBest.time ? b.stats.legacyBest : a.stats.legacyBest;
+    } else {
+      m.stats.legacyBest = a.stats.legacyBest || b.stats.legacyBest || null;
+    }
+
+    // Achievements: union (keep earliest unlock date)
+    Object.keys(a.achievements).forEach(function (id) { m.achievements[id] = a.achievements[id]; });
+    Object.keys(b.achievements).forEach(function (id) {
+      if (!m.achievements[id] || (b.achievements[id] && b.achievements[id] < m.achievements[id])) {
+        m.achievements[id] = b.achievements[id];
+      }
+    });
+
+    // Daily challenge: newer day, or merge on same day (won OR, min positive bestTime)
+    if (a.daily.day > b.daily.day) {
+      m.daily = { day: a.daily.day, won: a.daily.won, bestTime: a.daily.bestTime };
+    } else if (b.daily.day > a.daily.day) {
+      m.daily = { day: b.daily.day, won: b.daily.won, bestTime: b.daily.bestTime };
+    } else {
+      var btA = a.daily.bestTime || 0, btB = b.daily.bestTime || 0;
+      var bestDailyTime = (btA > 0 && btB > 0) ? Math.min(btA, btB) : (btA || btB);
+      m.daily = { day: a.daily.day, won: !!(a.daily.won || b.daily.won), bestTime: bestDailyTime };
+    }
+
+    return sanitize(m);
   }
 
   /* ------------------------------------------------------------------ API */
@@ -382,6 +553,7 @@
 
     defaults: defaults,
     sanitize: sanitize,
+    merge: merge,
     SETTINGS_DEFAULTS: SETTINGS_DEFAULTS,
     BACKUP_KEY: BAK_KEY,
 

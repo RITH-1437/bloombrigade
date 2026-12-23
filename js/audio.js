@@ -30,7 +30,7 @@
     select: 0.04, flagWarn: 0.5, waveStart: 0.3, finalWave: 0.5, win: 1, lose: 1, pause: 0.1, resume: 0.1, start: 0.3,
     bossPhase: 0.6, bossSummon: 0.4, bossSlamWarn: 0.3, bossSlam: 0.3, bossKnockback: 0.3, bossDefeated: 1.5,
     bossArrive: 1, weatherWarn: 1, thunder: 0.4, superReady: 0.5, superBloom: 0.3, coin: 0.06, purchase: 0.15, unlock: 0.8,
-    mutatorOn: 0.08
+    mutatorOn: 0.08, blessingOffer: 0.5, blessingPick: 0.3
   };
 
   var ctx = null;
@@ -673,6 +673,28 @@
       tone({ type: 'sine', f0: 1047, dur: 0.18, vol: 0.11, attack: 0.003 });
       tone({ type: 'triangle', f0: 1568, dur: 0.22, vol: 0.08, delay: 0.03, attack: 0.003 });
       tone({ type: 'sine', f0: 2637, dur: 0.28, vol: 0.05, delay: 0.055, attack: 0.004 });
+    },
+    blessingOffer: function () {
+      // mystical rising garden harp arpeggio (C5 -> E5 -> G5 -> B5 -> D6, triangle + gentle sine shimmer)
+      var notes = [523, 659, 784, 988, 1175];
+      for (var i = 0; i < notes.length; i++) {
+        var last = i === notes.length - 1;
+        tone({ type: 'triangle', f0: notes[i], dur: last ? 0.68 : 0.34, vol: 0.11, delay: i * 0.075, attack: 0.008, lp: 3400 });
+        tone({ type: 'sine', f0: notes[i] * 2, dur: last ? 0.58 : 0.26, vol: 0.032, delay: i * 0.075 + 0.015, attack: 0.015 });
+      }
+      tone({ type: 'sine', f0: 2350, dur: 0.55, vol: 0.025, delay: 0.32, attack: 0.02, vib: { rate: 6, depth: 12 } });
+    },
+    blessingPick: function () {
+      // warm triumphant major-9th chord swell + sparkling bell chime (C5 + E5 + G5 + D6 with crisp chime overtone)
+      var chord = [523, 659, 784, 1175];
+      for (var i = 0; i < chord.length; i++) {
+        tone({ type: 'triangle', f0: chord[i], dur: 0.78, vol: 0.085, delay: i * 0.022, attack: 0.045, lp: 3200 });
+        tone({ type: 'sine', f0: chord[i], dur: 0.85, vol: 0.055, delay: i * 0.022, attack: 0.06 });
+      }
+      tone({ type: 'sine', f0: 262, dur: 0.82, vol: 0.09, attack: 0.05 });
+      tone({ type: 'sine', f0: 2350, dur: 0.52, vol: 0.055, delay: 0.07, attack: 0.003 });
+      tone({ type: 'triangle', f0: 3136, dur: 0.42, vol: 0.035, delay: 0.11, attack: 0.003 });
+      tone({ type: 'sine', f0: 4186, dur: 0.35, vol: 0.022, delay: 0.14, attack: 0.003 });
     }
   };
 
@@ -698,7 +720,8 @@
   var EVENTS = ['plant', 'denied', 'shovel', 'select', 'collect', 'dewSpawn', 'shoot', 'hit', 'armorPop', 'enemyDie',
     'bite', 'defenderDie', 'explode', 'leap', 'sweeper', 'flagWarn', 'waveStart', 'finalWave', 'win', 'lose',
     'pause', 'resume', 'start', 'superReady', 'superBloom', 'weatherWarn', 'thunder',
-    'bossPhase', 'bossSummon', 'bossSlamWarn', 'bossSlam', 'bossKnockback', 'bossDefeated'];
+    'bossPhase', 'bossSummon', 'bossSlamWarn', 'bossSlam', 'bossKnockback', 'bossDefeated',
+    'blessingOffer', 'blessingPick'];
 
   function detach() {
     if (!attachedGame || !handlers) return;

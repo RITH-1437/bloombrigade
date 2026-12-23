@@ -226,6 +226,7 @@
       hpPerWave: 0.08, armorPerWave: 0.06, speedPerWave: 0.01, speedMaxMult: 1.35,
       flagEvery: 5,                              // every 5th wave is a flag swarm (banner leads it)
       eliteEvery: 10,                            // every 10th wave also brings an Elite Monarch
+      blessingEvery: 5,                          // every 5 survived waves triggers a 1-of-3 Garden Blessing draft
       pool: [ { id: G, fromWave: 1, weight: 5 }, { id: CAP, fromWave: 3, weight: 3 }, { id: BAN, fromWave: 5, weight: 1 },
               { id: HOP, fromWave: 7, weight: 2 }, { id: POT, fromWave: 9, weight: 2 },
               { id: SHD, fromWave: 12, weight: 2 }, { id: SPL, fromWave: 14, weight: 2 } ],
@@ -331,6 +332,16 @@
       { id: 'scarceSky',   name: 'Dry Canopy',   desc: 'Sky dew drops 50% less often.',              coinBonus: 0.30 },
       { id: 'glassHouse',  name: 'No Guards',    desc: 'House Sweeper Beetles are disabled.',        coinBonus: 0.40 },
       { id: 'overbloom',   name: 'Wild Weather', desc: 'Weather rolls in twice as fast (all stages).', coinBonus: 0.20 }
+    ],
+
+    // Endless 5-wave blessings: 3 random choices offered after every 5th wave in Endless Survival.
+    BLESSINGS: [
+      { id: 'rapidRoots', name: 'Sunlit Quiver',  tag: 'Offense', desc: 'All shooters fire 12% faster (stacks).' },
+      { id: 'deepDew',    name: 'Dew Reservoir',  tag: 'Economy', desc: 'Gain +125 Dew now; Dewblooms drop +10 extra Dew.' },
+      { id: 'ironBark',   name: 'Iron Bark',      tag: 'Defense', desc: 'All sprouts gain +25% max HP and heal +25%.' },
+      { id: 'frostBite',  name: 'Deep Frost',     tag: 'Control', desc: 'Frost slows last +2s longer; all seeds deal +20% damage.' },
+      { id: 'superSurge', name: 'Overcharge',     tag: 'Special', desc: 'Fill Super Bloom to 100% and cut next charge cost by 2.' },
+      { id: 'guardRally', name: 'Beetle Rally',   tag: 'Safety',  desc: 'Restore 1 spent House Guard (or +150 Dew if none spent).' }
     ],
 
     // Achievements: granted automatically (no claim) the first time their rule is met; `reward` coins are paid then.

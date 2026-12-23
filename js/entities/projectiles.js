@@ -20,6 +20,8 @@
         // Frost Thistle's (possibly upgraded) slow, applied on hit; null = global CFG values.
         slowMult: typeof opts.slowMult === 'number' ? opts.slowMult : null,
         slowDuration: typeof opts.slowDuration === 'number' ? opts.slowDuration : null,
+        sourceDefId: opts.sourceDefId != null ? opts.sourceDefId : (opts.from != null ? opts.from : null),
+        sourceDef: opts.sourceDef || null,
         age: 0,
         dead: false
       };
@@ -44,11 +46,20 @@
         if (!e || e.dead || e.state === 'DYING' || e.row !== p.row) continue;
         if (e.x + half < prevX) continue;
         if (e.x - half > p.x) break;
-        BB.Enemies.damage(e, p.damage, game, {
+        var dealt = BB.Enemies.damage(e, p.damage, game, {
           source: 'projectile', slow: p.slow,
           slowMult: p.slowMult != null ? p.slowMult : undefined,
           slowDuration: p.slowDuration != null ? p.slowDuration : undefined
         });
+        if (dealt > 0) {
+          var src = p.sourceDef;
+          if (!src && p.sourceDefId != null && game && Array.isArray(game.defenders)) {
+            for (var k = 0; k < game.defenders.length; k++) {
+              if (game.defenders[k] && game.defenders[k].id === p.sourceDefId) { src = game.defenders[k]; break; }
+            }
+          }
+          if (src) src.totalDamage = (src.totalDamage || 0) + dealt;
+        }
         if (game.addFx) {
           game.addFx({ type: 'splat', x: p.x, y: p.y, t: 0, life: 0.3, color: SPLAT_COLORS[p.type], projType: p.type });
         }

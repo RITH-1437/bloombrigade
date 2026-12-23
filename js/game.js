@@ -130,6 +130,7 @@
       // varySeeds: true in the browser (main.js), so each run picks new lanes and drop spots.
       // Headless tests leave it false and keep CFG.RNG_SEED, so they stay deterministic.
       this.varySeeds = false;
+      this.autoPauseBlessing = false;
       this.seed = BB.CFG.RNG_SEED;
       this._reset();
       this.state = STATES.MENU;
@@ -258,6 +259,12 @@
       this._bossTotal = BB.Stages && this.rules ? BB.Stages.bossList(this.rules).length : 0;
       this.superCharge = 0;                 // Super Bloom meter: pops so far...
       this.superNeed = C.SUPER.FIRST;       // ...out of this many
+      this.blessings = [];
+      this.blessingDraft = null;
+      this.blessingChoices = null;
+      var bEvery = (BB.PROG && BB.PROG.ENDLESS && BB.PROG.ENDLESS.blessingEvery) || 5;
+      this._nextBlessingWave = bEvery;
+      this._blessingRng = U.makeRng((seed ^ 0x3c6ef372) >>> 0);
       this.lostRow = -1;
 
       this._lanes = [];
@@ -366,6 +373,7 @@
         seed: this.seed >>> 0, daily: this.rules.daily ? this.rules.daily.day : null,
         mutators: (this.rules && Array.isArray(this.rules.mutators)) ? this.rules.mutators.slice() : [],
         mutatorBonus: (this.rules && typeof this.rules.mutatorBonus === 'number') ? this.rules.mutatorBonus : 0,
+        blessings: (this.blessings || []).slice(),
         sproutsLost: s.sproutsLost | 0, plantedTypes: Object.assign({}, s.plantedTypes || {}),
         seeds: Object.assign({}, s.seeds || {}),
         time: this.time, wavesSurvived: s.wavesSurvived | 0, kills: s.kills | 0, planted: s.planted | 0,
@@ -485,7 +493,8 @@
       if (!d) {
         d = {
           id: U.uid(), kind: 'defender', type: defId, row: row, col: col, x: U.colX(col), y: U.rowY(row),
-          hp: def.hp, maxHp: def.hp, state: 'IDLE', animT: 0, flash: 0, shootAnim: 0, pulse: 0, fuse: 0, stage: 0, dead: false
+          hp: def.hp, maxHp: def.hp, state: 'IDLE', animT: 0, flash: 0, shootAnim: 0, pulse: 0, fuse: 0, stage: 0, dead: false,
+          totalDamage: 0, totalDew: 0
         };
       }
       if (d.row == null) d.row = row;
@@ -842,7 +851,10 @@
       if (!p) {
         p = {
           id: BB.util.uid(), kind: 'projectile', type: type, row: row, x: x, y: y, vx: BB.CFG.PROJECTILE_SPEED,
-          damage: (opts && opts.damage) || 20, slow: type === 'frost', dead: false
+          damage: (opts && opts.damage) || 20, slow: type === 'frost',
+          sourceDefId: opts && opts.sourceDefId != null ? opts.sourceDefId : (opts && opts.from != null ? opts.from : null),
+          sourceDef: (opts && opts.sourceDef) || null,
+          dead: false
         };
       }
       if (p.row == null) p.row = row;
@@ -938,6 +950,124 @@
         if (alive(e) && e.x >= ax && e.x <= bx && e.y >= ay && e.y <= by) out.push(e);
       }
       return out;
+    }
+
+    /* ------------------------------------------------------------------ wave preview & endless blessings */
+
+    /** Up to 5 distinct enemy type IDs in the next unspawned wave, or [] if none remain. */
+    nextWavePreview() {
+      if (!this.wave || this.wave.spawnedAll) return [];
+      var w = this._waveAt(this.wave.index);
+      if (!w || !Array.isArray(w.enemies)) return [];
+      var seen = {}, out = [];
+      for (var i = 0; i < w.enemies.length; i++) {
+        var id = w.enemies[i];
+        if (typeof id === 'string' && !seen[id]) {
+          seen[id] = true;
+          out.push(id);
+          if (out.length >= 5) break;
+        }
+      }
+      return out;
+    }
+
+    nextWaveEnemies() { return this.nextWavePreview(); }
+
+    _offerBlessing(waveNum) {
+      var src = (BB.PROG && Array.isArray(BB.PROG.BLESSINGS)) ? BB.PROG.BLESSINGS : [];
+      if (!src.length) return false;
+      var pool = src.slice();
+      var rng = this._blessingRng || this.rng;
+      for (var i = pool.length - 1; i > 0; i--) {
+        var j = Math.floor(rng() * (i + 1));
+        var tmp = pool[i];
+        pool[i] = pool[j];
+        pool[j] = tmp;
+      }
+      var picked = pool.slice(0, Math.min(3, pool.length)).map(clone);
+      this.blessingDraft = { wave: waveNum, choices: picked };
+      this.blessingChoices = picked;
+      this.emit('blessingOffer', { wave: waveNum, choices: picked });
+      return true;
+    }
+
+    pickBlessing(id) {
+      if (!this.blessingDraft || !Array.isArray(this.blessingDraft.choices)) return false;
+      var blessing = null, i;
+      for (i = 0; i < this.blessingDraft.choices.length; i++) {
+        if (this.blessingDraft.choices[i] && this.blessingDraft.choices[i].id === id) {
+          blessing = this.blessingDraft.choices[i];
+          break;
+        }
+      }
+      if (!blessing) return false;
+
+      var defs = (this.rules && this.rules.defenders) || {};
+      var C = BB.CFG, k, st, d;
+
+      if (id === 'rapidRoots') {
+        for (k in defs) {
+          st = defs[k];
+          if (st && typeof st.fireInterval === 'number' && st.fireInterval > 0) st.fireInterval *= 0.88;
+        }
+      } else if (id === 'deepDew') {
+        this.dew += 125;
+        if (defs.dewbloom) defs.dewbloom.produceValue = (defs.dewbloom.produceValue || C.DEW_VALUE) + 10;
+      } else if (id === 'ironBark') {
+        for (k in defs) {
+          st = defs[k];
+          if (st && typeof st.hp === 'number' && st.hp > 0 && st.hp < 9000) st.hp = Math.round(st.hp * 1.25);
+        }
+        for (i = 0; i < this.defenders.length; i++) {
+          d = this.defenders[i];
+          if (!d || d.dead || d.state === 'DYING' || d.maxHp >= 9000) continue;
+          d.maxHp = Math.round(d.maxHp * 1.25);
+          d.hp = Math.min(d.maxHp, d.hp + Math.round(d.maxHp * 0.25));
+        }
+      } else if (id === 'frostBite') {
+        if (defs.frostThistle) {
+          defs.frostThistle.slowDuration = (defs.frostThistle.slowDuration || C.SLOW_DURATION) + 2;
+        }
+        for (k in defs) {
+          st = defs[k];
+          if (st && (st.projectile === 'seed' || st.projectile === 'frost') && typeof st.damage === 'number') {
+            st.damage = Math.round(st.damage * 1.2);
+          }
+        }
+      } else if (id === 'superSurge') {
+        this.superCharge = this.superNeed;
+        this.superNeed = Math.max(3, this.superNeed - 2);
+        this.emit('superReady', { charge: this.superCharge, need: this.superNeed });
+      } else if (id === 'guardRally') {
+        var restored = false;
+        if (!(this.rules && this.rules.noGuards)) {
+          for (var r = 0; r < this.sweepers.length; r++) {
+            if (!this.laneOpen(r)) continue;
+            if (this.sweepers[r] && this.sweepers[r].state === 'USED') {
+              this.sweepers[r].state = 'READY';
+              this.sweepers[r].x = C.SWEEPER_X;
+              delete this.sweepers[r]._knocked;
+              restored = true;
+              break;
+            }
+          }
+        }
+        if (!restored) this.dew += 150;
+      }
+
+      this.blessings.push(id);
+      this.blessingDraft = null;
+      this.blessingChoices = null;
+      this.addFx({
+        type: 'blessing',
+        x: C.LAWN_X + C.COLS * C.TILE_W * 0.5,
+        y: C.LAWN_Y + C.ROWS * C.TILE_H * 0.5,
+        life: 0.9
+      });
+      var payload = { id: id, blessing: blessing, count: this.blessings.length };
+      this.emit('blessingPick', payload);
+      this.emit('blessingPicked', payload);
+      return true;
     }
 
     /* ------------------------------------------------------------------ wave director */
@@ -1158,6 +1288,7 @@
 
     update(dt) {
       if (this.state !== STATES.PLAYING) return;
+      if (this.blessingDraft && this.autoPauseBlessing) return;
       var C = BB.CFG, i, n;
       dt = BB.util.clamp(+dt || 0, 0, C.MAX_FRAME_DT);
       if (dt <= 0) return;
@@ -1173,6 +1304,12 @@
       // 2. sky dew, 3. waves, 4. lane index
       this._updateSkyDew(dt);
       this._updateWaves(dt);
+      if (this._isEndless() && !this.blessingDraft && this.stats.wavesSurvived >= this._nextBlessingWave) {
+        var bEvery = (BB.PROG && BB.PROG.ENDLESS && BB.PROG.ENDLESS.blessingEvery) || 5;
+        var bWave = this._nextBlessingWave;
+        this._nextBlessingWave += bEvery;
+        this._offerBlessing(bWave);
+      }
       this._rebuildLanes();
 
       // 5. defenders

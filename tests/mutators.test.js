@@ -29,7 +29,7 @@ test('Mutators: applyMutators validates, deduplicates, scales non-bosses, and se
   const rules = BB.Stages.buildRules('c6', BB.Save.data);
   BB.Stages.applyMutators(rules, ['ironRoots', 'swiftStride', 'ironRoots', 'unknownMod', 'scarceSky', 'glassHouse', 'overbloom']);
 
-  assert.deepEqual(rules.mutators, ['ironRoots', 'swiftStride', 'scarceSky', 'glassHouse', 'overbloom']);
+  assert.deepEqual(Array.from(rules.mutators), ['ironRoots', 'swiftStride', 'scarceSky', 'glassHouse', 'overbloom']);
   assert.equal(rules.mutatorBonus, 1.4);
   assert.equal(rules.enemies.gloomling.hp, Math.round(baseGloomHp * 1.3));
   assert.equal(rules.enemies.capped.armor.hp, Math.round(baseCapArmor * 1.3));
@@ -58,7 +58,7 @@ test('Mutators: overbloom enables faster weather on Stage 1; restart preserves m
   const BB = makeEnv();
   const g = new BB.Game();
   g.start({ stageId: 'c1', mutators: ['overbloom', 'ironRoots'] });
-  assert.deepEqual(g.rules.mutators, ['overbloom', 'ironRoots']);
+  assert.deepEqual(Array.from(g.rules.mutators), ['overbloom', 'ironRoots']);
   assert.equal(g.rules.wildWeather, true);
 
   let warned = false;
@@ -68,10 +68,10 @@ test('Mutators: overbloom enables faster weather on Stage 1; restart preserves m
   assert.equal(warned, true, 'Wild Weather triggers on Stage 1 within 22s');
 
   g.restart();
-  assert.deepEqual(g.rules.mutators, ['overbloom', 'ironRoots'], 'restart preserves active mutators');
+  assert.deepEqual(Array.from(g.rules.mutators), ['overbloom', 'ironRoots'], 'restart preserves active mutators');
 
   g.toMenu();
-  assert.deepEqual(g.rules.mutators, [], 'toMenu resets to clean classic rules');
+  assert.deepEqual(Array.from(g.rules.mutators), [], 'toMenu resets to clean classic rules');
 });
 
 test('Mutators: Meta pays stacking coin bonus, tracks mutatorWins/mutatorClears, and grants a-mutator-3', () => {
@@ -103,7 +103,7 @@ test('Save compatibility: old saves without mutatorClears or mutatorWins load cl
   assert.equal(clean.coins, 250);
   assert.equal(clean.counters.monarchKills, 2);
   assert.equal(clean.counters.mutatorWins, 0);
-  assert.deepEqual(clean.mutatorClears, {});
+  assert.deepEqual(Object.assign({}, clean.mutatorClears), {});
 });
 
 test('Boss audit fix: landSlam skips phased-out/untargetable sprouts and boss kill clears active slam', () => {
@@ -121,6 +121,7 @@ test('Boss audit fix: landSlam skips phased-out/untargetable sprouts and boss ki
   boss.phase = 2;
   boss.slam = { row: 2, col: 4, x: d.x, y: d.y, t: 0.05 };
   d.state = 'PHASED_OUT';
+  d.phaseLeft = 3;
   d.untargetable = true;
 
   for (let i = 0; i < 10; i++) g.update(1 / 60);

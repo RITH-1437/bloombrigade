@@ -60,7 +60,8 @@
     book: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5.5C6 4 9 4 12 6c3-2 6-2 9-.5V19c-3-1.5-6-1.5-9 .5-3-2-6-2-9-.5z" fill="currentColor"/><path d="M12 6v13.5" stroke="#fff4d6" stroke-width="1.8"/></svg>',
     sun: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="5" fill="currentColor"/><g stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/></g></svg>',
     share: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="18" cy="5.5" r="3" fill="currentColor"/><circle cx="6" cy="12" r="3" fill="currentColor"/><circle cx="18" cy="18.5" r="3" fill="currentColor"/><path d="M8.6 10.7l6.8-3.9M8.6 13.3l6.8 3.9" stroke="currentColor" stroke-width="2.2"/></svg>',
-    expand: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>'
+    expand: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+    trophy: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4h12v4a6 6 0 0 1-12 0V4z" fill="currentColor"/><path d="M6 6H3.5a2 2 0 0 0 0 4H6M18 6h2.5a2 2 0 0 1 0 4H18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><path d="M12 14v4M8 20h8" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg>'
   };
   function ico(name, cls) { return '<span class="i' + (cls ? ' ' + cls : '') + '">' + (SVG[name] || '') + '</span>'; }
   function imgTag(key, cls, fb, title) {
@@ -310,7 +311,7 @@
                     '<div><kbd>1</kbd>&ndash;<kbd>8</kbd> pick a sprout</div>' +
                     '<div>Arrows + <kbd>Enter</kbd> plant without a mouse</div>' +
                     '<div><kbd>C</kbd> collect all dew</div>' +
-                    '<div><kbd>X</kbd> speed 1x / 2x</div>' +
+                    '<div><kbd>X</kbd> speed 1x / 2x / 3x</div>' +
                     '<div><kbd>S</kbd> shovel (refund)</div>' +
                     '<div><kbd>Q</kbd> Super Bloom (when full)</div>' +
                     '<div><kbd>P</kbd> / <kbd>Esc</kbd> pause</div>' +
@@ -363,7 +364,16 @@
           '<div data-part="body"></div>' +
           '<div class="btn-row" data-part="btns"></div>' +
         '</div></div></section>' +
-      // Settings / Almanac dialog: sits above whichever screen is showing (menu or pause)
+      // Endless 5-wave blessing draft overlay (independent of menu/pause screens)
+      '<div class="blessing-ov" data-part="blessingOv" role="dialog" aria-modal="true" aria-label="Choose a Garden Blessing" hidden>' +
+        '<div class="blessing-backdrop"></div>' +
+        '<div class="panel blessing-panel">' +
+          '<h2 data-part="blessingTitle">&#10024; Garden Blessing</h2>' +
+          '<p class="sub" data-part="blessingSub">Choose 1 perk for the rest of this Endless run</p>' +
+          '<div class="blessing-grid bl-grid" data-part="blessingGrid"></div>' +
+        '</div>' +
+      '</div>' +
+      // Settings / Almanac / Leaderboard dialog: sits above whichever screen is showing (menu or pause)
       '<div class="modal" data-part="modal" role="dialog" aria-modal="true" aria-labelledby="modal-title" hidden>' +
         '<div class="modal-backdrop" data-act="closeModal"></div><div class="panel modal-card" data-part="modalCard"></div></div>' +
       '</div>';
@@ -426,6 +436,27 @@
     ov.addEventListener('keydown', function (ev) {
       if (ev.key === 'Escape' && self.modal) { self.closeModal(); ev.preventDefault(); ev.stopPropagation(); }
     });
+    // Hotkeys 1 / 2 / 3 pick a Garden Blessing when the Endless draft overlay is open.
+    if (window.addEventListener && !this._blessingKeyBound) {
+      this._blessingKeyBound = true;
+      window.addEventListener('keydown', function (ev) {
+        if (ev.ctrlKey || ev.metaKey || ev.altKey) return;
+        var draft = self._blessingDraftOf ? self._blessingDraftOf(self.game) : null;
+        if (!draft) return;
+        var k = ev.key;
+        if (k !== '1' && k !== '2' && k !== '3') return;
+        var idx = parseInt(k, 10) - 1;
+        var choice = draft.choices[idx];
+        if (!choice || !choice.id) return;
+        ev.preventDefault();
+        ev.stopPropagation();
+        if (self.game && typeof self.game.pickBlessing === 'function' && self.game.pickBlessing(choice.id)) {
+          sfx('unlock');
+          self._syncBlessings(self.game);
+          self._focusCanvas();
+        }
+      }, true);
+    }
     this._refreshMuteLabels();
   };
 
@@ -443,6 +474,34 @@
     return this.activeMutators;
   };
 
+  Hud.prototype._mutatorSuffix = function () {
+    var active = this._activeMutators();
+    if (!active.length) return '';
+    var muts = mcall('mutators') || (prog().MUTATORS || []);
+    var bonus = 0;
+    for (var i = 0; i < active.length; i++) {
+      for (var j = 0; j < muts.length; j++) {
+        if (muts[j] && muts[j].id === active[i]) bonus += num(muts[j].coinBonus, 0);
+      }
+    }
+    var bonusPct = Math.round(bonus * 100);
+    return ' \u00b7 \u26a1' + active.length + ' (+' + bonusPct + '%)';
+  };
+
+  Hud.prototype._refreshPlaySub = function () {
+    var m = this.screens && this.screens.MENU;
+    var sub = m && m.querySelector('[data-part="playSub"]');
+    if (!sub || !meta()) return;
+    var pr = mcall('progress') || { cleared: 0, total: 0 };
+    var list = mcall('stageList') || [];
+    var nid = mcall('nextStageId');
+    var ns = null;
+    for (var i = 0; i < list.length; i++) if (list[i].id === nid) ns = list[i];
+    var fresh = num(pr.cleared, 0) <= 0;
+    var verb = ns && ns.cleared ? 'Replay' : (fresh ? 'New game' : 'Continue');
+    sub.textContent = (ns ? verb + ': Stage ' + (ns.number || ns.level || '') + ' \u00b7 ' + ns.name : 'Start your garden') + this._mutatorSuffix();
+  };
+
   Hud.prototype._toggleMutator = function (id) {
     if (!id) return;
     var list = this._activeMutators();
@@ -454,12 +513,30 @@
       list.push(id);
       sfx('mutatorOn');
     }
+    this._refreshPlaySub();
+    this._renderTab();
+  };
+
+  Hud.prototype._presetMutator = function (preset) {
+    var muts = mcall('mutators') || (prog().MUTATORS || []);
+    var valid = {};
+    for (var i = 0; i < muts.length; i++) if (muts[i] && muts[i].id) valid[muts[i].id] = true;
+    var want = [];
+    if (preset === 'swarm') want = ['ironRoots', 'swiftStride'];
+    else if (preset === 'glass') want = ['glassHouse', 'scarceSky'];
+    else if (preset === 'all') {
+      for (var j = 0; j < muts.length; j++) if (muts[j] && muts[j].id) want.push(muts[j].id);
+    }
+    this.activeMutators = want.filter(function (id) { return !!valid[id]; });
+    sfx(this.activeMutators.length ? 'mutatorOn' : 'select');
+    this._refreshPlaySub();
     this._renderTab();
   };
 
   Hud.prototype._clearMutators = function () {
     this.activeMutators = [];
     sfx('select');
+    this._refreshPlaySub();
     this._renderTab();
   };
 
@@ -557,7 +634,23 @@
       else if (act === 'resetYes') this._resetSave();
       else if (act === 'daily') started = this._startDaily();
       else if (act === 'toggleMut') this._toggleMutator(id);
+      else if (act === 'presetMut') this._presetMutator(id);
       else if (act === 'clearMut') this._clearMutators();
+      else if (act === 'pickBlessing') {
+        if (g && typeof g.pickBlessing === 'function' && g.pickBlessing(id)) {
+          sfx('unlock');
+          this._syncBlessings(g);
+          started = true;
+        }
+      }
+      else if (act === 'leaderboard') {
+        this.lbTab = this.lbTab || 'endless';
+        this._openModal('leaderboard');
+      }
+      else if (act === 'lbTab') {
+        this.lbTab = id === 'daily' ? 'daily' : 'endless';
+        this._renderModal();
+      }
       else if (act === 'share') this._shareCard();
     } catch (e) {
       if (window.console) console.warn('[hud] overlay action failed', act, e);
@@ -785,10 +878,77 @@
     }
   };
 
+  Hud.prototype._blessingDraftOf = function (g) {
+    if (!g || g.state !== 'PLAYING') return null;
+    if (g.blessingDraft && Array.isArray(g.blessingDraft.choices) && g.blessingDraft.choices.length > 0) {
+      return g.blessingDraft;
+    }
+    if (Array.isArray(g.blessingChoices) && g.blessingChoices.length > 0) {
+      return { wave: num(g.wave && g.wave.index, 0), choices: g.blessingChoices };
+    }
+    return null;
+  };
+
+  Hud.prototype._blessingsActive = function (g) {
+    return !!this._blessingDraftOf(g);
+  };
+
+  Hud.prototype._showBlessings = function (draft) {
+    if (!this.overlay || !draft) return;
+    var ov = this.overlay.querySelector('[data-part="blessingOv"]');
+    var grid = ov && ov.querySelector('[data-part="blessingGrid"]');
+    var titleEl = ov && ov.querySelector('[data-part="blessingTitle"]');
+    if (!ov || !grid) return;
+    var choices = Array.isArray(draft.choices) ? draft.choices : [];
+    var waveNum = num(draft.wave, 0);
+    var sig = waveNum + ':' + choices.map(function (c) { return c && c.id ? c.id : ''; }).join('|');
+    if (this._blessingSig !== sig || ov.hidden) {
+      this._blessingSig = sig;
+      if (titleEl) titleEl.textContent = waveNum > 0 ? 'Garden Blessing \u00b7 Wave ' + waveNum : 'Garden Blessing';
+      grid.innerHTML = choices.map(function (c, idx) {
+        if (!c) return '';
+        return '<button class="blessing-card bl-card" type="button" data-act="pickBlessing" data-id="' + esc(c.id) + '">' +
+          '<span class="bl-top">' +
+            '<span class="bl-key">[' + (idx + 1) + ']</span>' +
+            (c.tag ? '<span class="bl-tag">' + esc(c.tag) + '</span>' : '') +
+          '</span>' +
+          '<span class="bl-name">' + esc(c.name || c.id) + '</span>' +
+          '<span class="bl-desc">' + esc(c.desc || '') + '</span>' +
+          '<span class="bl-pick">Choose</span>' +
+        '</button>';
+      }).join('');
+      ov.hidden = false;
+      this.overlay.classList.remove('is-hidden');
+      var first = grid.querySelector('.bl-card');
+      if (first && first.focus) { try { first.focus({ preventScroll: true }); } catch (e) { /* ignore */ } }
+    }
+  };
+
+  Hud.prototype._syncBlessings = function (g) {
+    if (!this.overlay) return;
+    var ov = this.overlay.querySelector('[data-part="blessingOv"]');
+    if (!ov) return;
+    var draft = this._blessingDraftOf(g);
+    if (draft) {
+      this._showBlessings(draft);
+    } else if (!ov.hidden) {
+      ov.hidden = true;
+      this._blessingSig = '';
+      if (!this.shownScreen) {
+        this.overlay.classList.add('is-hidden');
+        try {
+          var ae = window.document.activeElement;
+          if (ae && this.overlay.contains(ae) && ae.blur) ae.blur();
+        } catch (e) { /* ignore */ }
+      }
+    }
+  };
+
   // ---------------------------------------------------------------- DOM overlay: state sync
   // Show the overlay screen that matches game.state (force = re-apply even when the state is unchanged).
   Hud.prototype._sync = function (force) {
     var g = this.game;
+    this._syncBlessings(g);
     var state = g && g.state ? g.state : 'MENU';
     var prev = this.lastState;
     if (!force && state === prev) return;
@@ -813,7 +973,7 @@
     if (want === 'MENU' && !wasMenu) { this.refundConfirm = false; this.coinShown = null; this._setHowto(false, false); this._refreshMenu(); }
     this._gardenTimerSync();
     this._refreshMuteLabels();
-    if (want) {
+    if (want || this._blessingsActive(g)) {
       this.overlay.classList.remove('is-hidden');
       if (want === 'MENU' || want === 'PAUSED') {
         var primary = this.screens[want].querySelector('[data-part="hub"]:not([hidden]) [data-primary], [data-part="hero"]:not([hidden]) [data-primary], .pause-card [data-primary]');
@@ -921,16 +1081,7 @@
         pe.setAttribute('title', 'Campaign: ' + cleared + ' of ' + total + ' stages cleared');
       }
       // CTA
-      var list = mcall('stageList') || [];
-      var nid = mcall('nextStageId');
-      var ns = null;
-      for (var i = 0; i < list.length; i++) if (list[i].id === nid) ns = list[i];
-      var sub = m.querySelector('[data-part="playSub"]');
-      if (sub) {
-        var fresh = num(pr.cleared, 0) <= 0;
-        var verb = ns && ns.cleared ? 'Replay' : (fresh ? 'New game' : 'Continue');
-        sub.textContent = ns ? verb + ': Stage ' + (ns.number || ns.level || '') + ' \u00b7 ' + ns.name : 'Start your garden';
-      }
+      this._refreshPlaySub();
       // tab state + badges
       var tabs = m.querySelectorAll('.tab');
       for (var t = 0; t < tabs.length; t++) {
@@ -1028,12 +1179,27 @@
         '</button>';
     }).join('');
     var bonusPct = Math.round(bonus * 100);
+    var allIds = muts.map(function (m) { return m && m.id; }).filter(Boolean);
+    function sameSet(a, b) {
+      if (a.length !== b.length) return false;
+      for (var k = 0; k < a.length; k++) if (b.indexOf(a[k]) < 0) return false;
+      return true;
+    }
+    var presets = [
+      { id: 'swarm', label: 'Swarm', ids: ['ironRoots', 'swiftStride'], title: 'Iron Swarm + Bramble Rush' },
+      { id: 'glass', label: 'Glass', ids: ['glassHouse', 'scarceSky'], title: 'No Guards + Dry Canopy' },
+      { id: 'all', label: 'All-In', ids: allIds, title: 'Enable every mutator' }
+    ].map(function (pr) {
+      var on = pr.ids.length > 0 && sameSet(active, pr.ids);
+      return '<button class="mut-pre' + (on ? ' is-on' : '') + '" type="button" data-act="presetMut" data-id="' + pr.id + '" title="' + esc(pr.title) + '">' + esc(pr.label) + '</button>';
+    }).join('');
     var summary = activeCount > 0
       ? '<span class="mut-bonus">Active: +' + bonusPct + '% Bonus Coins</span>' +
         '<button class="mut-clear" type="button" data-act="clearMut">Clear</button>'
       : '<span class="mut-hint">Stack modifiers for extra coins on Campaign, Special &amp; Endless runs</span>';
     return '<div class="mut-bar" aria-label="Garden Modifiers">' +
       '<div class="mut-head"><span class="mut-title">&#9889; Garden Modifiers <span class="mut-sub">(Mutators)</span></span>' +
+      '<span class="mut-presets" aria-label="Modifier presets">' + presets + '</span>' +
       '<span class="mut-summary">' + summary + '</span></div>' +
       '<div class="mut-pills">' + pills + '</div></div>';
   };
@@ -1088,7 +1254,8 @@
         : '<span class="sc-foot f-play">' + ico('play') + 'Play</span>';
       html += '<button class="' + cls + '" data-act="stage" data-id="' + esc(st.id) + '"' + (locked ? ' disabled aria-disabled="true"' : '') +
         ' title="' + esc('Stage ' + n + ': ' + st.name + (st.desc ? ' \u2014 ' + st.desc : '')) + '">' +
-        '<span class="sc-top"><span class="sc-num">' + (st.cleared ? ico('check') : n) + '</span><span class="sc-name">' + esc(st.name) + '</span></span>' +
+        '<span class="sc-top"><span class="sc-num">' + (st.cleared ? ico('check') : n) + '</span><span class="sc-name">' + esc(st.name) + '</span>' +
+        (st.mutatorBest > 0 ? '<span class="mut-best sc-mut" title="Cleared with ' + st.mutatorBest + (st.mutatorBest === 1 ? ' mutator' : ' mutators') + '">&#9889;' + st.mutatorBest + '</span>' : '') + '</span>' +
         (st.cleared ? starsHtml(st.stars, 'sc-stars') : '') +
         '<span class="sc-sprouts">' + sprouts + '</span>' + newRow + reward + foot + '</button>';
     }
@@ -1106,6 +1273,7 @@
       html += '<button class="' + spCls + '" data-act="stage" data-id="' + esc(sp.id) + '"' + (lk ? ' disabled aria-disabled="true"' : '') + '>' +
         '<span class="sp-top"><span class="sp-badge ' + badgeClass(sp.badge) + '">' + esc(sp.badge || 'Special') + '</span>' +
         '<span class="sp-lv">Level ' + fmtInt(sp.level) + '</span>' +
+        (sp.mutatorBest > 0 ? '<span class="mut-best sc-mut" title="Cleared with ' + sp.mutatorBest + (sp.mutatorBest === 1 ? ' mutator' : ' mutators') + '">&#9889;' + sp.mutatorBest + '</span>' : '') +
         (sp.cleared ? '<span class="sc-state s-done">' + ico('check') + '</span>' : lk ? '<span class="sc-state s-lock">' + ico('lock') + '</span>' : '') + '</span>' +
         '<span class="sp-name">' + esc(sp.name) + (sp.cleared ? starsHtml(sp.stars, 'sp-stars') : '') + '</span>' +
         '<span class="sp-desc">' + esc(sp.desc || '') + '</span>' +
@@ -1123,8 +1291,12 @@
       '<span class="sp-name">' + esc((endless && endless.name) || 'Endless Survival') + '</span>' +
       '<span class="end-row"><span class="end-best"><span class="k">Best runs</span>' + bl + '</span>' +
       '<span class="end-go"><span class="sp-desc">Beat your best run!</span>' +
-      '<button class="btn btn-dew btn-small btn-endless" data-act="stage" data-id="' + esc((endless && endless.id) || 'endless') + '">' +
-        ico('play', 'ico') + 'Survive</button></span></span>' +
+      '<span class="end-btns">' +
+        '<button class="btn btn-dew btn-small btn-endless" data-act="stage" data-id="' + esc((endless && endless.id) || 'endless') + '">' +
+          ico('play', 'ico') + 'Survive</button>' +
+        '<button class="btn btn-wood btn-small btn-lb" type="button" data-act="leaderboard" title="View global leaderboards">' +
+          ico('trophy', 'ico') + 'Leaderboard</button>' +
+      '</span></span></span>' +
       '</div>';
     html += '</div>';
     return html;
@@ -1560,8 +1732,78 @@
     var card = this.overlay && this.overlay.querySelector('[data-part="modalCard"]');
     if (!card || !this.modal) return;
     card.className = 'panel modal-card modal-' + this.modal;
-    card.innerHTML = this.modal === 'almanac' ? this._htmlAlmanac() : this.modal === 'upgrade' ? this._htmlUpgradeInfo(this.upgId) : this._htmlSettings();
+    if (this.modal === 'almanac') card.innerHTML = this._htmlAlmanac();
+    else if (this.modal === 'upgrade') card.innerHTML = this._htmlUpgradeInfo(this.upgId);
+    else if (this.modal === 'leaderboard') {
+      card.innerHTML = this._htmlLeaderboard();
+      this._loadLeaderboard();
+    } else card.innerHTML = this._htmlSettings();
     wireImgs(card);
+  };
+
+  Hud.prototype._htmlLeaderboard = function () {
+    var tab = this.lbTab === 'daily' ? 'daily' : 'endless';
+    var day = mcall('today') || new Date().toISOString().slice(0, 10);
+    return '<h2 id="modal-title">' + ico('trophy', 'h-ico') + 'Leaderboards</h2>' +
+      '<div class="lb-tabs" role="tablist">' +
+        '<button class="lb-tab' + (tab === 'endless' ? ' is-active' : '') + '" type="button" role="tab" aria-selected="' + (tab === 'endless') + '" data-act="lbTab" data-id="endless">' + ico('infinity') + ' Endless</button>' +
+        '<button class="lb-tab' + (tab === 'daily' ? ' is-active' : '') + '" type="button" role="tab" aria-selected="' + (tab === 'daily') + '" data-act="lbTab" data-id="daily">' + ico('sun') + ' Today\u2019s Daily (' + esc(day) + ')</button>' +
+      '</div>' +
+      '<div class="panel-inner lb-body" data-part="lbBody"><div class="lb-empty">Loading scores\u2026</div></div>' +
+      '<div class="btn-row"><button class="btn" data-act="closeModal" data-focus-first="1">Close</button></div>';
+  };
+
+  Hud.prototype._loadLeaderboard = function () {
+    var self = this;
+    var tab = this.lbTab === 'daily' ? 'daily' : 'endless';
+    var day = mcall('today') || new Date().toISOString().slice(0, 10);
+    var board = tab === 'daily' ? 'daily:' + day : 'endless';
+    var req = (this._lbReq = (this._lbReq || 0) + 1);
+    var setBody = function (html) {
+      if (self.modal !== 'leaderboard' || self._lbReq !== req) return;
+      var el = self.overlay && self.overlay.querySelector('[data-part="lbBody"]');
+      if (el) el.innerHTML = html;
+    };
+    if (!BB.Cloud || typeof BB.Cloud.fetchLeaderboard !== 'function') {
+      setBody('<div class="lb-empty">Leaderboards are unavailable offline.</div>');
+      return;
+    }
+    var readyP = (typeof BB.Cloud.init === 'function' && !(BB.Cloud.isAvailable && BB.Cloud.isAvailable()))
+      ? BB.Cloud.init().catch(function () { return false; })
+      : Promise.resolve(true);
+    readyP.then(function (ok) {
+      if (!ok || !(BB.Cloud && BB.Cloud.isAvailable && BB.Cloud.isAvailable())) {
+        setBody('<div class="lb-empty">Leaderboards are unavailable offline. Connect to the internet to view global scores.</div>');
+        return;
+      }
+      return BB.Cloud.fetchLeaderboard(board, 10).then(function (rows) {
+        if (!Array.isArray(rows) || !rows.length) {
+          setBody('<div class="lb-empty">No scores recorded yet for ' + (tab === 'daily' ? 'today\u2019s Daily Challenge' : 'Endless Survival') + '. Sign in with Google and complete a run to claim #1!</div>');
+          return;
+        }
+        var me = BB.Cloud.getUser ? BB.Cloud.getUser() : null;
+        var bodyRows = rows.map(function (r, idx) {
+          var isMe = !!(me && r && r.user_id && r.user_id === me.id);
+          var rk = idx + 1;
+          var name = (r && r.display_name) || 'Player';
+          var statCells = tab === 'daily'
+            ? '<td class="lb-num">' + esc(fmtTime(num(r.time_sec, 0))) + '</td>' +
+              '<td class="lb-num">' + (r.meta && r.meta.stars ? starsHtml(r.meta.stars) : 'Cleared') + '</td>'
+            : '<td class="lb-num"><b>' + fmtInt(num(r.score, 0)) + '</b> waves</td>' +
+              '<td class="lb-num">' + esc(fmtTime(num(r.time_sec, 0))) + '</td>';
+          return '<tr class="' + (isMe ? 'is-me' : '') + (rk <= 3 ? ' rk-' + rk : '') + '">' +
+            '<td class="lb-rk">' + rk + '</td>' +
+            '<td class="lb-player">' + esc(name) + (isMe ? ' <span class="lb-you">You</span>' : '') + '</td>' +
+            statCells + '</tr>';
+        }).join('');
+        var headCols = tab === 'daily'
+          ? '<th>#</th><th>Player</th><th class="lb-num">Clear time</th><th class="lb-num">Result</th>'
+          : '<th>#</th><th>Player</th><th class="lb-num">Waves</th><th class="lb-num">Time</th>';
+        setBody('<table class="lb-table"><thead><tr>' + headCols + '</tr></thead><tbody>' + bodyRows + '</tbody></table>');
+      });
+    }).catch(function () {
+      setBody('<div class="lb-empty">Could not load leaderboard scores right now.</div>');
+    });
   };
 
   /** Upgrade details: every stat now and after the next tier (at max tier: base against now), plus the three tiers. */
@@ -1621,6 +1863,7 @@
         '<div class="panel-inner"><h3>Sound</h3>' + slider('musicVol', 'Music') + slider('sfxVol', 'Effects') +
           '<button class="btn btn-dew btn-small" data-act="mute" data-mute-label="1">Sound: On</button></div>' +
         '<div class="panel-inner"><h3>Comfort</h3>' +
+          toggle('autoCollectDew', 'Auto-collect dew', 'Automatically gather landed dew drops during a match') +
           toggle('shake', 'Screen shake', 'Blasts and boss slams shake the lawn') +
           toggle('reducedMotion', 'Reduced motion', 'No shake, no drifting fog or ambient motes') +
           toggle('colorblind', 'Colorblind-friendly', 'Orange / blue instead of red / green warnings') +

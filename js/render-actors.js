@@ -1134,6 +1134,69 @@
         }
         break;
       }
+      case 'blessing': {
+        var bCalm = setting('reducedMotion', false);
+        var bCb = setting('colorblind', false);
+        var bFade = 1 - t;
+        var bEase = 1 - Math.pow(bFade, 3);
+        var bR = num(f.r, 110);
+        var bEmRgb = bCb ? '90,210,255' : '90,225,145';
+        var bGoldRgb = '255,222,110';
+
+        // Soft radial golden-emerald glow fading smoothly over f.life
+        var bGlowR = bCalm ? bR * 0.85 : (bR * (0.45 + 0.75 * bEase));
+        var bg = ctx.createRadialGradient(x, y, 4, x, y, bGlowR);
+        bg.addColorStop(0, 'rgba(255,250,210,' + (0.65 * bFade).toFixed(3) + ')');
+        bg.addColorStop(0.45, 'rgba(' + bGoldRgb + ',' + (0.38 * bFade).toFixed(3) + ')');
+        bg.addColorStop(0.8, 'rgba(' + bEmRgb + ',' + (0.22 * bFade).toFixed(3) + ')');
+        bg.addColorStop(1, 'rgba(' + bEmRgb + ',0)');
+        ctx.fillStyle = bg;
+        ctx.beginPath(); ctx.arc(x, y, bGlowR, 0, Math.PI * 2); ctx.fill();
+
+        if (bCalm) {
+          // Reduced motion: clean static-fade radial glow ring without spinning motes
+          ctx.strokeStyle = 'rgba(' + bGoldRgb + ',' + (0.85 * bFade).toFixed(3) + ')';
+          ctx.lineWidth = 5 * bFade + 1.5;
+          ctx.beginPath(); ctx.arc(x, y, bR * 0.62, 0, Math.PI * 2); ctx.stroke();
+          ctx.strokeStyle = 'rgba(' + bEmRgb + ',' + (0.65 * bFade).toFixed(3) + ')';
+          ctx.lineWidth = 2.5 * bFade + 1;
+          ctx.beginPath(); ctx.arc(x, y, bR * 0.76, 0, Math.PI * 2); ctx.stroke();
+        } else {
+          // Radiant expanding golden-emerald garden halo rings
+          var ringOuter = 18 + bR * bEase;
+          var ringInner = 10 + bR * 0.72 * bEase;
+          ctx.strokeStyle = 'rgba(' + bEmRgb + ',' + (0.75 * bFade).toFixed(3) + ')';
+          ctx.lineWidth = 7 * bFade + 1.5;
+          ctx.beginPath(); ctx.arc(x, y, ringOuter, 0, Math.PI * 2); ctx.stroke();
+          ctx.strokeStyle = 'rgba(' + bGoldRgb + ',' + (0.9 * bFade).toFixed(3) + ')';
+          ctx.lineWidth = 4 * bFade + 1;
+          ctx.beginPath(); ctx.arc(x, y, ringInner, 0, Math.PI * 2); ctx.stroke();
+
+          // 12 floating golden leaf/petal motes radiating outward along a gentle spiral with sparkle glints
+          for (i = 0; i < 12; i++) {
+            var baseA = (i / 12) * Math.PI * 2 + hash(seed + i) * 0.25;
+            var spiralA = baseA + t * 1.45;
+            var dist = 14 + bR * (0.82 + hash(seed + i + 17) * 0.36) * bEase;
+            var mx = x + Math.cos(spiralA) * dist;
+            var my = y + Math.sin(spiralA) * dist - t * 18;
+            var mAlpha = 1 - t * t;
+            ctx.save();
+            ctx.translate(mx, my);
+            ctx.rotate(spiralA + t * 3.5);
+            ctx.fillStyle = (i % 3 === 0 ? 'rgba(' + bEmRgb + ',' : 'rgba(' + bGoldRgb + ',') + (0.9 * mAlpha).toFixed(3) + ')';
+            ctx.beginPath();
+            ctx.ellipse(0, 0, 6.5 * (1 - t * 0.35), 3.2 * (1 - t * 0.35), 0, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.restore();
+            if (i % 2 === 0) {
+              var glint = 0.5 + 0.5 * Math.sin(time * 14 + i * 1.7);
+              ctx.fillStyle = 'rgba(255,252,220,' + ((0.55 + 0.45 * glint) * bFade).toFixed(3) + ')';
+              star4(ctx, mx, my, (2.2 + 3.2 * glint) * (1 - t * 0.4));
+            }
+          }
+        }
+        break;
+      }
       default:
         break; // unknown fx types draw nothing
     }

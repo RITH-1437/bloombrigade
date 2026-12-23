@@ -3,7 +3,7 @@
  * - Art (assets/*.svg): cache first; bump VERSION when art changes so the old cache is dropped.
  * tests/features.test.js checks that SHELL lists every script in index.html and every sprite in js/assets.js.
  */
-var VERSION = 'bb-v1';
+var VERSION = 'bb-v3';
 var SHELL = [
   './',
   'index.html',
@@ -38,7 +38,11 @@ var SHELL = [
   'assets/proj-seed.svg', 'assets/proj-frost.svg', 'assets/pickup-dew.svg', 'assets/sweeper.svg', 'assets/icon-shovel.svg',
   'assets/favicon.svg', 'assets/coin.svg', 'assets/tile-blocked.svg', 'assets/lane-closed.svg',
   'assets/plot-empty.svg', 'assets/plot-sprout.svg', 'assets/plot-ready.svg',
-  'assets/icon-lock.svg', 'assets/icon-task.svg', 'assets/icon-upgrade.svg', 'assets/icon-endless.svg', 'assets/icon-boss.svg'
+  'assets/icon-lock.svg', 'assets/icon-task.svg', 'assets/icon-upgrade.svg', 'assets/icon-endless.svg', 'assets/icon-boss.svg',
+  'assets/sounds/music/match.ogg', 'assets/sounds/music/menu.mp3',
+  'assets/sounds/sfx/coin.wav', 'assets/sounds/sfx/collect.wav', 'assets/sounds/sfx/denied.wav',
+  'assets/sounds/sfx/hit.wav', 'assets/sounds/sfx/lose.wav', 'assets/sounds/sfx/plant.wav',
+  'assets/sounds/sfx/select.wav', 'assets/sounds/sfx/shovel.wav', 'assets/sounds/sfx/win.wav'
 ];
 
 self.addEventListener('install', function (ev) {
@@ -58,7 +62,7 @@ self.addEventListener('activate', function (ev) {
   );
 });
 
-function isArt(url) { return /\/assets\/[^/]+\.svg$/.test(url.pathname); }
+function isStaticAsset(url) { return /\/assets\/.+\.(?:svg|wav|ogg|mp3)$/.test(url.pathname); }
 
 self.addEventListener('fetch', function (ev) {
   var req = ev.request;
@@ -66,7 +70,7 @@ self.addEventListener('fetch', function (ev) {
   var url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
 
-  if (isArt(url)) {
+  if (isStaticAsset(url)) {
     ev.respondWith(caches.match(req).then(function (hit) {
       return hit || fetch(req).then(function (res) {
         if (res && res.ok) { var copy = res.clone(); caches.open(VERSION).then(function (c) { c.put(req, copy); }); }

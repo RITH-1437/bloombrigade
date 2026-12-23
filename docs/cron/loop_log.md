@@ -15,4 +15,27 @@
 - **New Feature Implemented *(net-new)*:**
   - **Mutator Runs ("Garden Modifiers")** across Stages 1–12, Special stages, and Endless: 5 stackable modifiers in `js/progression.js` (`ironRoots`, `swiftStride`, `scarceSky`, `glassHouse`, `overbloom`), pure simulation hook `BB.Stages.applyMutators` (`js/stages.js`), match/guard/weather integration (`js/game.js`), stacking coin bonus breakdown + `mutatorWins`/`mutatorClears` tracking + `m-mutator` milestone + `a-mutator-3` achievement (`js/meta.js`, `js/save.js`, backwards-compatible with existing saves).
 - **Verification / Build Status:**
-  - Pending final run (see verification output).
+  - `node --check` across all `js/**/*.js`: **PASS** (0 syntax errors).
+  - `npm test` (`node --test tests/`): **PASS — 101/101 tests passing** (95 baseline + 6 new Loop 1 tests in `tests/mutators.test.js`, 0 failures, 3.6s).
+  - `npm run test:browser`: Skipped in sandbox (Playwright Chromium binary not installed in `%LOCALAPPDATA%\ms-playwright`; run `npx playwright install chromium && npm run test:browser` locally to capture screenshots).
+
+
+## Loop 2 — 2026-12-24
+- **Loop #:** 2
+- **Checks & Fixes:**
+  - Audited Loop 1 baseline (`32a5969`, 101/101 tests), `js/cloud.js`, and `sw.js`.
+  - Fixed PWA offline audio caching in `sw.js` by adding `assets/sounds/music/menu.mp3` to `SHELL`, expanding `isStaticAsset` to match `mp3`, and bumping `VERSION` to `bb-v3`.
+  - Enriched `progressScore()` fallback in `js/cloud.js` to account for `stars`, `specialClears`, `achievements`, and `mutatorClears` alongside `BB.Save.merge`.
+  - Guarded Endless `guardRally` blessing against restoring house guards when the `glassHouse` (`No Guards`) mutator is active (gracefully granting `+150 Dew` instead).
+- **UI/UX Improvements:**
+  - Added an **Incoming Wave Scouting Preview** (`Next:` enemy icon strip) to `js/hud.js` using `game.nextWavePreview()`, tucked cleanly clear of the wave bar, mutator/weather pills, and boss bar.
+  - Added compact `⚡N` (`mutatorBest`) clear badges on Campaign and Special stage cards and armed-mutator indicators (`· ⚡N (+X%)`) on the main Play/Continue CTA in `js/hud-menu.js` + `css/style.css`.
+  - Built the 1-of-3 **Garden Blessing Draft** overlay in `js/hud-menu.js` + `css/style.css` with `[1]`/`[2]`/`[3]` keyboard shortcuts and accessible focus states.
+- **Enhanced Feature *(existing)*:**
+  - Upgraded match speed controls in `js/main.js` and `js/hud.js` from `1x / 2x` to a 3-step **`1x / 2x / 3x`** cycle with gold/amber visual tiers and raised frame-step cap so 3x stays smooth.
+  - Added radiant golden-emerald **Garden Blessing burst VFX** (`type: 'blessing'`, `reducedMotion` & `colorblind` safe) in `js/render-actors.js` and procedural harp/chord WebAudio cues (`blessingOffer`, `blessingPick`) in `js/audio.js`.
+- **New Feature Implemented *(net-new)*:**
+  - **Endless 5-Wave Garden Blessing Draft (Roguelite Perks):** 6 stackable blessings in `js/progression.js` (`rapidRoots`, `deepDew`, `ironBark`, `frostBite`, `superSurge`, `guardRally`) offered 1-of-3 every 5 survived Endless waves via deterministic RNG in `js/game.js` (`blessingDraft`, `autoPauseBlessing`, `pickBlessing(id)`, `report.blessings`), with full modal UI, VFX, and audio hooks.
+- **Verification / Build Status:**
+  - `node --check` across all `js/**/*.js` and `sw.js`: **PASS** (0 syntax errors).
+  - `npm test` (`node --test tests/`): **PASS — 107/107 tests passing** (0 failures, 2.53s, covering Endless 5-wave blessing drafts, all 6 blessing effects, `nextWavePreview()`, sprout telemetry, `BB.Save.merge`, and PWA audio precaching).
