@@ -326,6 +326,7 @@
       this._planSeedDrops(seed);
       this._resetWeather(seed);
       this._resetBelt(seed);
+      this._sizeRng = U.makeRng((seed ^ 0x1f83d9ab) >>> 0);
       this._bossNo = 0; // bosses sent so far, of _bossTotal in this stage
       this._bossTotal = BB.Stages && this.rules ? BB.Stages.bossList(this.rules).length : 0;
       this.superCharge = 0;                 // Super Bloom meter: pops so far...
@@ -1098,6 +1099,7 @@
       if (e.x == null) e.x = C.ENEMY_SPAWN_X;
       if (e.y == null) e.y = U.rowY(row);
       if (opts && opts.mult) this._applyMult(e, opts.mult);
+      if (this.rules && this.rules.oddSizes && !this._isBoss(e)) this._oddSize(e, this.rules.oddSizes);
       this.enemies.push(e);
       return e;
     }
@@ -1114,6 +1116,15 @@
       }
       if (sm !== 1 && typeof e.speed === 'number') e.speed *= sm;
       e.waveMult = { hp: hm, armor: am, speed: sm };
+    }
+
+    /** Silly stages: a random size. Big ones are tough and slow, small ones weak and quick. */
+    _oddSize(e, r) {
+      var k = r.min + this._sizeRng() * (r.max - r.min), was = e.waveMult || { hp: 1, armor: 1, speed: 1 };
+      var tough = Math.pow(k, 1.5);
+      this._applyMult(e, { hp: tough, armor: tough, speed: 1 / k });
+      e.waveMult = { hp: was.hp * tough, armor: was.armor * tough, speed: was.speed / k };
+      e.scale = Math.min(2, (e.scale || 1) * k);
     }
 
     /** Nearest open row; with a type, the nearest one that type may walk (-1 if there is none). */

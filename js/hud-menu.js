@@ -1207,6 +1207,9 @@
     if (b.indexOf('boss') >= 0) return 'b-boss';
     if (b.indexOf('income') >= 0) return 'b-stand';
     if (b.indexOf('mini') >= 0) return 'b-mini';
+    if (b.indexOf('city') >= 0) return 'b-city';
+    if (b.indexOf('stampede') >= 0) return 'b-clop';
+    if (b.indexOf('silly') >= 0) return 'b-silly';
     return 'b-plain';
   }
   function stageRef(num0, name) { return (num0 ? 'Stage ' + num0 + ' \u00b7 ' : '') + (name || ''); }

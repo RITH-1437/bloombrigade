@@ -22,6 +22,7 @@
     'def-lilyRaft', 'def-reedLancer', 'en-paddler', 'en-skimmer', 'armor-shell',
     // Stage types update
     'en-puffer', 'en-grump', 'en-brute', 'armor-puff', 'armor-paper',
+    'en-trotter', 'armor-hobby',
     // Rooftop update
     'def-planterPot'
   ];

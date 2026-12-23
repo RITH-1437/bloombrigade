@@ -9,7 +9,7 @@
   var G = 'gloomling', CAP = 'capped', POT = 'potted', HOP = 'hopper', BAN = 'banner',
       SHD = 'shielded', SPL = 'splitter', DROP = 'dropling',
       PAD = 'paddler', SHB = 'shellback', SKM = 'skimmer', // water walkers
-      PUF = 'puffer', GRU = 'grump', BRU = 'brute',
+      PUF = 'puffer', GRU = 'grump', BRU = 'brute', TRO = 'trotter',
       MON = 'monarch', ELITE = 'eliteMonarch';
   var AREA1 = ['dewbloom', 'pipPod', 'stonecap', 'frostThistle', 'emberGourd', 'twinPod'];
 
@@ -183,7 +183,10 @@
       { id: 'siege',    name: 'Sieges',        desc: 'Tight lanes and boss rushes.' },
       { id: 'conveyor', name: 'Conveyor Belt', desc: 'No dew: the belt brings free sprouts. Plant what you get.' },
       { id: 'stand',    name: 'Last Stand',    desc: 'One big pile of dew and no income. Build first, then hold.' },
-      { id: 'mini',     name: 'Mini-games',    desc: 'Short stages with one silly rule.' }
+      { id: 'modern',   name: 'Modern City',   desc: 'Paved lanes with moving walkways: some fast, some slow.' },
+      { id: 'clop',     name: 'Clip-Clop',     desc: 'Hobby-horse stampedes. Listen for the hooves.' },
+      { id: 'silly',    name: 'Silly Season',  desc: 'Nothing is the size it should be.' },
+      { id: 'mini',     name: 'Mini-games',    desc: 'Short stages with one small twist.' }
     ],
 
     // Special stages: unlocked when `requires` (a campaign stage id) is cleared. They use every sprout the
@@ -311,6 +314,36 @@
           W(24, 12, 0.35, 1.0, [BRU, CAP, HOP, GRU, G]),
           W(28, 14, 0.3, 1.0, [BAN, BRU, POT, PUF, GRU, CAP, ELITE], { flag: true, final: true, boss: true })
         ] },
+      { id: 's-city', type: 'modern', name: 'Rush Hour', badge: 'City', requires: 'c4', level: 4, boss: ELITE,
+        desc: 'Three express walkways rush Gloomlings to your door; two slow ones crawl. Spend where it counts.',
+        rules: { startDew: 150, laneSpeed: [1.35, 0.65, 1.35, 0.65, 1.35] },
+        waves: [
+          W(20, 0, 0, 2.0, [G, CAP]),
+          W(22, 10, 0.4, 1.6, [CAP, GRU, G]),
+          W(22, 10, 0.4, 1.4, [G, CAP, GRU, HOP]),
+          W(24, 12, 0.35, 1.2, [POT, G, GRU, G]),
+          W(28, 14, 0.3, 1.0, [BAN, CAP, GRU, G, CAP, ELITE], { flag: true, final: true, boss: true })
+        ] },
+      { id: 's-clop', type: 'clop', name: 'Clip-Clop Canter', badge: 'Stampede', requires: 'c5', level: 5, boss: ELITE,
+        desc: 'Riders gallop in bursts. Break the hobby-horse and they have to walk like everyone else.',
+        rules: { startDew: 150 },
+        waves: [
+          W(20, 0, 0, 2.0, [G, TRO]),
+          W(22, 10, 0.4, 1.6, [TRO, CAP, TRO]),
+          W(22, 10, 0.4, 1.2, [TRO, TRO, CAP, G]),
+          W(24, 12, 0.35, 1.2, [TRO, POT, TRO, G]),
+          W(28, 14, 0.3, 1.1, [BAN, TRO, CAP, TRO, TRO, ELITE], { flag: true, final: true, boss: true })
+        ] },
+      { id: 's-silly', type: 'silly', name: 'Odd Sizes', badge: 'Silly', requires: 'c4', level: 4, boss: ELITE,
+        desc: 'Every Gloomling is a random size. Big ones plod and soak up seeds, small ones scurry. Wild weather, too.',
+        rules: { wildWeather: true, oddSizes: { min: 0.55, max: 1.6 } },
+        waves: [
+          W(20, 0, 0, 2.0, [G, G]),
+          W(22, 10, 0.4, 1.6, [G, CAP, HOP]),
+          W(22, 10, 0.4, 1.4, [PUF, G, GRU, CAP]),
+          W(24, 12, 0.35, 1.2, [TRO, CAP, G, PUF, HOP]),
+          W(28, 14, 0.3, 1.0, [BAN, GRU, TRO, CAP, PUF, G, ELITE], { flag: true, final: true, boss: true })
+        ] },
       { id: 's-tiny', type: 'mini', name: 'Tiny Trouble', badge: 'Mini-game', requires: 'c3', level: 3, boss: ELITE,
         desc: 'Someone shrank the Gloomlings. They are weak, quick, and there are far too many of them.',
         rules: { noWeather: true, startDew: 200, foeMods: { hp: 0.4, speed: 1.5, scale: 0.6 } },
@@ -335,7 +368,7 @@
       pool: [ { id: G, fromWave: 1, weight: 5 }, { id: CAP, fromWave: 3, weight: 3 }, { id: BAN, fromWave: 5, weight: 1 },
               { id: HOP, fromWave: 7, weight: 2 }, { id: POT, fromWave: 9, weight: 2 },
               { id: GRU, fromWave: 11, weight: 2 }, { id: SHD, fromWave: 12, weight: 2 }, { id: SPL, fromWave: 14, weight: 2 },
-              { id: PUF, fromWave: 16, weight: 2 }, { id: BRU, fromWave: 20, weight: 1 } ],
+              { id: PUF, fromWave: 16, weight: 2 }, { id: TRO, fromWave: 18, weight: 2 }, { id: BRU, fromWave: 20, weight: 1 } ],
       bestKeep: 5
     },
 
@@ -397,7 +430,7 @@
       { id: 'm-first',    title: 'First bloom',     desc: 'Clear Stage 1', stat: 'campaignCleared', goal: 1, reward: 50, max: true },
       { id: 'm-tier2',    title: 'Green thumb',     desc: 'Upgrade any sprout to Tier 2', stat: 'maxTier', goal: 2, reward: 100, max: true },
       { id: 'm-monarch',  title: 'Dethroned',       desc: 'Defeat the Mire Monarch', stat: 'monarchKills', goal: 1, reward: 300 },
-      { id: 'm-specials', title: 'Special forces',  desc: 'Clear every special stage', stat: 'specialsCleared', goal: 13, reward: 400, max: true },
+      { id: 'm-specials', title: 'Special forces',  desc: 'Clear every special stage', stat: 'specialsCleared', goal: 16, reward: 400, max: true },
       { id: 'm-marsh',    title: 'Mist walker',     desc: 'Clear every Misty Marsh stage', stat: 'campaignCleared', goal: 12, reward: 500, max: true },
       { id: 'm-garden',   title: 'Coin gardener',   desc: 'Raise and sell 5 crops in the Coin Garden', stat: 'gardenHarvests', goal: 5, reward: 80 },
       { id: 'm-endless',  title: 'Unbending',       desc: 'Survive 20 waves in one Endless run', stat: 'endlessWavesBest', goal: 20, reward: 250, max: true },

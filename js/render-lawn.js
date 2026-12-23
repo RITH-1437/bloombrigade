@@ -49,7 +49,7 @@
   /** Cache key for the static backdrop: anything in rules that changes the lawn, plus which tile sprites are ready. */
   function backgroundSig(rules) {
     if (!rules) return 'classic';
-    var parts = [String(rules.stageId == null ? '' : rules.stageId), rules.dusk ? 'D' : 'd', rules.fog ? 'M' : 'm', rules.roof ? 'R' : 'r'];
+    var parts = [String(rules.stageId == null ? '' : rules.stageId), rules.dusk ? 'D' : 'd', rules.fog ? 'M' : 'm', rules.roof ? 'R' : 'r', rules.laneSpeed && setting('reducedMotion', false) ? 'S' : 's'];
     var lo = Array.isArray(rules.lanesOpen) ? rules.lanesOpen : [];
     var l = '';
     for (var i = 0; i < (C().ROWS || 5); i++) l += lo[i] === false ? '0' : '1';
@@ -629,11 +629,41 @@
     g.restore();
   }
 
+  /** Modern City: paved lanes. Express walkways are dark with amber chevrons, slow ones pale with blue ones. */
+  function paintWalkways(g, rules) {
+    var c = C(), LX = c.LAWN_X, LY = c.LAWN_Y, TW = c.TILE_W, TH = c.TILE_H, LW = c.COLS * TW;
+    for (var r = 0; r < c.ROWS; r++) {
+      var y = LY + r * TH, fast = rules.laneSpeed[r] > 1;
+      g.fillStyle = fast ? '#6b7280' : '#a9b2ba'; g.fillRect(LX, y, LW, TH);
+      for (var col = 0; col < c.COLS; col++) { // paving slabs, one per tile so planting spots stay readable
+        g.fillStyle = (r + col) % 2 ? 'rgba(255,255,255,0.07)' : 'rgba(0,0,0,0.06)';
+        roundRect(g, LX + col * TW + 3, y + 9, TW - 6, TH - 18, 8); g.fill();
+        g.strokeStyle = 'rgba(20,26,36,0.22)'; g.lineWidth = 1.5; g.stroke();
+      }
+      // handrails
+      g.fillStyle = '#2f3742'; g.fillRect(LX, y, LW, 5); g.fillRect(LX, y + TH - 5, LW, 5);
+      g.fillStyle = fast ? '#ffb52e' : '#7cc4ee'; g.fillRect(LX, y + 5, LW, 2); g.fillRect(LX, y + TH - 7, LW, 2);
+      if (setting('reducedMotion', false)) walkwayChevrons(g, r, fast, 0);
+    }
+  }
+
+  function walkwayChevrons(ctx, r, fast, shift) {
+    var c = C(), LX = c.LAWN_X, y = c.LAWN_Y + r * c.TILE_H + c.TILE_H - 19, gap = fast ? 54 : 108;
+    ctx.strokeStyle = fast ? 'rgba(255,190,60,0.75)' : 'rgba(60,130,185,0.6)';
+    ctx.lineWidth = 4; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    ctx.beginPath();
+    for (var x = LX + gap - (shift % gap); x < LX + c.COLS * c.TILE_W; x += gap) {
+      ctx.moveTo(x + 7, y - 6); ctx.lineTo(x, y); ctx.lineTo(x + 7, y + 6);
+    }
+    ctx.stroke();
+  }
+
   Renderer.prototype._paintRuleTiles = function (g, rules) {
     if (!rules) return;
     var c = C(), LX = c.LAWN_X, LY = c.LAWN_Y, TW = c.TILE_W, TH = c.TILE_H;
     var closedImg = asset('lane-closed'), blockImg = asset('tile-blocked');
     var r, col, i;
+    if (rules.laneSpeed) paintWalkways(g, rules);
     for (r = 0; r < c.ROWS; r++) {
       if (laneOpen(rules, r)) continue;
       var y0 = LY + r * TH;
@@ -915,6 +945,11 @@
           ctx.beginPath(); ctx.arc(px, py, pr, 0, Math.PI * 2); ctx.fill();
         }
       }
+      ctx.restore();
+      return;
+    }
+    if (rules && rules.laneSpeed) {
+      for (i = 0; i < c.ROWS; i++) walkwayChevrons(ctx, i, rules.laneSpeed[i] > 1, time * 40 * rules.laneSpeed[i]);
       ctx.restore();
       return;
     }

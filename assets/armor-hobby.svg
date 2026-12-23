@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="70" height="92" viewBox="0 0 70 92">
+  <!-- Stuffed toy hobby-horse with a yarn mane, striped stick and wheel, faces left: original. Bloom Brigade, CC0. -->
+  <g stroke="#24132f" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round">
+    <path d="M27 44 L53 81" fill="none" stroke-width="9"/><path d="M27 44 L53 81" fill="none" stroke="#fff3d6" stroke-width="4.2"/>
+    <path d="M27 44 L53 81" fill="none" stroke="#ff6f5e" stroke-width="4.2" stroke-dasharray="5 6" stroke-linecap="butt"/>
+    <circle cx="53" cy="81" r="7.5" fill="#ffb03b"/><circle cx="53" cy="81" r="2.2" fill="#24132f" stroke="none"/>
+    <path d="M49 78 C50 76.5 51 76 52.5 75.8" fill="none" stroke="#ffe7a8" stroke-width="2"/>
+    <g transform="translate(0.3 0.8) scale(0.92)">
+    <path d="M24 9 C23 4 30 2 33 6 C38 5 41 10 38 14 C42 16 42 22 38 24 C40 28 39 32 36 33 C38 37 37 41 34 42 C34 46 29 48 27 45 L22 20 Z" fill="#ff8fc0"/>
+    <path d="M33 11 C35 11 36 12 36 14 M33 20 C36 19 37 20 37 21 M32 29 C34 28 35.5 29 35.5 30" fill="none" stroke="#c94f8c" stroke-width="2.2"/>
+    <path d="M22 10 C16 13 13 18 10 23 C5 25 2.5 30 3.5 35 C5 40 11 41 15 39 C18 38 19 37 21 36 C20 40 18 43 17 46 C21 50 28 50 33 47 C34 38 34 26 31 17 C29 12 26 9 22 10 Z" fill="#f4e4c8"/>
+    <path d="M31 17 C34 26 34 38 33 47 C30 49 27 49.5 24 49.3 C28 40 28 26 25 15 C24 12 24 11 24 10 C27 10.5 29.5 13 31 17 Z" fill="#cfae86" stroke="none"/>
+    <path d="M10 23 C5 25 2.5 30 3.5 35 C5 40 11 41 15 39 C16 33 14 27 10 23 Z" fill="#e2a06c" stroke="none"/>
+    <path d="M22 10 C16 13 13 18 10 23 C5 25 2.5 30 3.5 35 C5 40 11 41 15 39 C18 38 19 37 21 36 C20 40 18 43 17 46 C21 50 28 50 33 47 C34 38 34 26 31 17 C29 12 26 9 22 10 Z" fill="none"/>
+    <path d="M21 13 C19 8 20 4 23 2 C27 5 28 10 27 14 Z" fill="#e2a06c" stroke-width="2.6"/>
+    <path d="M7 30 L8 31.5 M7 36 C9 36.5 11 36 12 35" fill="none" stroke-width="2"/>
+    <path d="M10 23 C15 27 17 33 15 39 M16 32 C21 30 27 26 31 20" fill="none" stroke-width="5"/><path d="M10 23 C15 27 17 33 15 39 M16 32 C21 30 27 26 31 20" fill="none" stroke="#4fa7bd" stroke-width="2"/>
+    <circle cx="19.5" cy="21.5" r="4" fill="#5a3119" stroke-width="2"/><path d="M18.3 20.3 L20.7 22.7 M20.7 20.3 L18.3 22.7" fill="none" stroke="#fff3d6" stroke-width="1.2"/>
+    <path d="M18 45 C22 48 28 48 33 45.5" fill="none" stroke="#ff6f5e" stroke-width="2.4"/>
+    <path d="M16 35 C15 47 22 58 35 60" fill="none" stroke-width="4.6"/><path d="M16 35 C15 47 22 58 35 60" fill="none" stroke="#4fa7bd" stroke-width="1.8"/>
+    <circle cx="16" cy="34" r="2.6" fill="#ffb03b" stroke-width="2"/>
+    </g>
+  </g>
+</svg>

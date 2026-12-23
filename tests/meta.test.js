@@ -593,8 +593,8 @@ test('first-clear unlock chain c1..c6: sprouts in order, next stage + specials o
   assert.deepEqual(opened.c1, ['c2']);
   assert.deepEqual(opened.c2.sort(), ['c3', 's-dusk']);
   assert.deepEqual(opened.c3.sort(), ['c4', 's-pool', 's-tiny']);
-  assert.deepEqual(opened.c4.sort(), ['c5', 's-belt', 's-choke', 's-roof']);
-  assert.deepEqual(opened.c5.sort(), ['c6', 's-stand']);
+  assert.deepEqual(opened.c4.sort(), ['c5', 's-belt', 's-choke', 's-city', 's-roof', 's-silly']);
+  assert.deepEqual(opened.c5.sort(), ['c6', 's-clop', 's-stand']);
   assert.deepEqual(opened.c6.sort(), ['c7', 's-chimney', 's-column', 's-conservatory', 's-flood', 's-gauntlet', 's-monsoon']);
   // a lost campaign report clears nothing
   freshMeta();

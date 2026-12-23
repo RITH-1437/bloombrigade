@@ -63,6 +63,7 @@
     puffer: 'Floats over sprouts and ponds until its puff pops.',
     grump: 'Reads in peace. Break the paper and it charges.',
     brute: 'Smashes sprouts and throws a Dropling when hurt.',
+    trotter: 'Gallops in bursts until its hobby-horse breaks.',
     monarch: 'BOSS. Crowned, summons help, slams sprouts and enrages when hurt.',
     eliteMonarch: 'Mini-boss of the special stages. Crowned and calls in Gloomlings.'
   };
@@ -79,6 +80,7 @@
     puffer: { body: 'en-puffer', armor: 'armor-puff' },
     grump: { body: 'en-grump', armor: 'armor-paper', held: true },
     brute: { body: 'en-brute' },
+    trotter: { body: 'en-trotter', armor: 'armor-hobby', held: true },
     hopper: { body: 'en-hopper' },
     banner: { body: 'en-banner' },
     monarch: { body: 'en-monarch', armor: 'armor-crown' },

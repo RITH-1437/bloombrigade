@@ -12,6 +12,7 @@
  * Additions to docs/META.md (extra rules fields): kind ('campaign'|'special'|'endless'|'classic'), number (campaign 1..N),
  * badge, desc, enemyTypes (the stage roster, for HUD/menu), seed (Endless RNG seed).
  * Stage types (PROG.STAGE_TYPES) add: conveyor {every, first, max, start, mix} | null, columnPlant, waveDew, noSkyDew, noWeather.
+ * laneSpeed [multiplier per lane] | null (moving walkways) and oddSizes {min, max} | null (random foe size) likewise.
  * Stage data may also set rules.ban [sprout ids], rules.cooldownMult and rules.foeMods {hp, armor, speed, scale} (bosses exempt).
  * Endless wave entries carry: endless:true, number (1-based), boss (elite wave), mult {hp, armor, speed} (applied to normal
  * enemies at spawn by game.js) and bossMult {hp, armor, speed} (applied to the Elite Monarch).
@@ -418,6 +419,8 @@
       waveDew: r.waveDew | 0,
       noSkyDew: !!(conveyor || r.noSkyDew),
       noWeather: !!r.noWeather,
+      laneSpeed: Array.isArray(r.laneSpeed) ? r.laneSpeed.slice() : null,
+      oddSizes: r.oddSizes ? { min: r.oddSizes.min, max: r.oddSizes.max } : null,
       lanesOpen: lanesFrom(r),
       blocked: blockedFrom(r),
       water: water,

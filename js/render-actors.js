@@ -430,6 +430,8 @@
     return num(st && st.scale, 1.5);
   }
 
+  function armorOn(e) { return !!(e.armor && e.armor.kind); }
+
   Renderer.prototype._enemy = function (ctx, e, game, time) {
     var c = C();
     var type = e.type || 'gloomling';
@@ -475,6 +477,10 @@
       if (e.flying) { // drifting under its puffball
         lift = -16 + (calmE ? 0 : Math.sin(t * 2.2 + phase) * 4); // low, so the top lane stays clear of the HUD sx = sy = 1; lean = 0;
         rot = calmE ? 0 : Math.sin(t * 1.6 + phase) * 0.07;
+      }
+      if (type === 'trotter' && armorOn(e)) { // rocking canter, low trot between bursts
+        var gk = e.galloping ? 1 : 0.35, gw = Math.sin(animT * (e.galloping ? 14 : 6) + phase);
+        lift = -Math.abs(gw) * (calmE ? 5 : 15) * gk; rot = gw * (calmE ? 0.03 : 0.11) * gk; lean = 0.06; sx = sy = 1;
       }
       if (type === 'brute') { // slow, heavy stomp
         rot = -0.02 + Math.sin(t * 3 + phase) * 0.04; lift = -Math.abs(Math.cos(t * 3 + phase)) * 4;
