@@ -127,11 +127,11 @@
     var prevEnemies = {};
     (prev && prev.enemies || []).forEach(function (t) { prevEnemies[t] = true; });
     var newEnemies = (st.enemies || []).filter(function (t) { return !prevEnemies[t]; });
-    var desc = st.desc;
+    var desc = st.desc, rules = BB.Stages.rulesOf(st);
     if (!desc) {
       var parts = [];
       if (newEnemies.length) parts.push('New foe' + (newEnemies.length > 1 ? 's' : '') + ': ' + newEnemies.map(enemyName).join(', ') + '.');
-      if (st.rules && st.rules.fog) parts.push('Fog hides the right side of the lawn.');
+      if (rules.fog) parts.push('Fog hides the right side of the lawn.');
       if (st.boss) {
         var nb = BB.Stages.bossList(st).length;
         parts.push((nb > 1 ? nb + ' bosses. The last and strongest is the ' : 'Final battle against the ') + enemyName(st.boss) + '.');
@@ -146,7 +146,7 @@
       sprouts: (st.sprouts || []).slice(), newEnemies: newEnemies, boss: st.boss || null, bosses: BB.Stages.bossList(st).length,
       requiresName: prev ? prev.name : null, requiresNumber: prev ? i : null,
       unlocks: st.unlocks || null, best: d.stageProgress.best[st.id] || null,
-      stars: d.stars[st.id] | 0, area: st.area || 1, fog: !!(st.rules && st.rules.fog),
+      stars: d.stars[st.id] | 0, area: st.area || 1, fog: !!rules.fog, category: 'normal', milestone: BB.Stages.milestoneOf(i + 1),
       mutatorBest: (d.mutatorClears && d.mutatorClears[st.id]) | 0
     };
   }
@@ -157,7 +157,7 @@
     var seen = {}, roster = [];
     (st.waves || []).forEach(function (w) { (w.enemies || []).forEach(function (t) { if (!seen[t]) { seen[t] = true; roster.push(t); } }); });
     return {
-      id: st.id, name: st.name, kind: 'special', type: st.type || '', number: null, level: st.level,
+      id: st.id, name: st.name, kind: 'special', category: BB.Stages.categoryOf(st), type: st.type || '', number: null, level: st.level,
       unlocked: isStageUnlocked(st.id), cleared: (d.specialClears[st.id] | 0) > 0, clears: d.specialClears[st.id] | 0,
       badge: st.badge || '', desc: st.desc || '',
       sprouts: orderedUnlocked(), newEnemies: roster, boss: st.boss || null, bosses: BB.Stages.bossList(st).length,
@@ -170,7 +170,7 @@
   function endlessEntry() {
     var d = S(), E = P().ENDLESS || {};
     return {
-      id: endlessId(), name: E.name || 'Endless Survival', kind: 'endless', number: null, level: 1,
+      id: endlessId(), name: E.name || 'Endless Survival', kind: 'endless', category: 'sandbox', number: null, level: 1,
       unlocked: true, cleared: false, badge: 'Survival',
       desc: 'Waves never stop and keep getting tougher. How long can your garden hold?',
       sprouts: orderedUnlocked(), newEnemies: (E.pool || []).map(function (p) { return p.id; }), boss: 'eliteMonarch',

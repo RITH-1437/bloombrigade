@@ -16,3 +16,4 @@ require('./roof.test.js');
 require('./mutators.test.js');
 require('./mutators.test.js');
 require('./stagetypes.test.js');
+require('./categories.test.js');

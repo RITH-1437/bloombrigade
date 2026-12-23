@@ -13,6 +13,9 @@
  * badge, desc, enemyTypes (the stage roster, for HUD/menu), seed (Endless RNG seed).
  * Stage types (PROG.STAGE_TYPES) add: conveyor {every, first, max, start, mix} | null, columnPlant, waveDew, noSkyDew, noWeather.
  * laneSpeed [multiplier per lane] | null (moving walkways) and oddSizes {min, max} | null (random foe size) likewise.
+ * ambush {fromWave} | null (water walkers surface inside the pool), chimneysBlock (ground types avoid lanes with a chimney ahead)
+ * and skyDew.total (sky drops per match, 0 = no limit). Campaign stages have modifierIds instead of rules: always read rulesOf(def).
+ * BB.Stages.categoryOf(def) -> PROG.STAGE_CATEGORIES id; milestoneOf(n) -> stage 1 and every 5th; waveTiers(def) -> ['easy'|'mid'|'final'].
  * Stage data may also set rules.ban [sprout ids], rules.cooldownMult and rules.foeMods {hp, armor, speed, scale} (bosses exempt).
  * Endless wave entries carry: endless:true, number (1-based), boss (elite wave), mult {hp, armor, speed} (applied to normal
  * enemies at spawn by game.js) and bossMult {hp, armor, speed} (applied to the Elite Monarch).
@@ -83,6 +86,34 @@
     for (i = 0; i < specials().length; i++) if (specials()[i].id === stageId) return 'special';
     if (stageId === endlessId()) return 'endless';
     return 'classic';
+  }
+
+  /** A stage's full rules: its modifiers merged in order, then its own rules. Always a fresh copy. */
+  function rulesOf(def) {
+    var out = {}, mods = P().MODIFIERS || [];
+    function add(r) { r = clone(r || {}); for (var k in r) out[k] = r[k]; }
+    ((def && def.modifierIds) || []).forEach(function (id) {
+      mods.forEach(function (m) { if (m.id === id) add(m.rules); });
+    });
+    add(def && def.rules);
+    return out;
+  }
+
+  function categoryOf(def) {
+    if (!def) return 'sandbox';
+    var kind = kindOf(def.id);
+    if (kind === 'campaign') return 'normal';
+    if (kind !== 'special') return 'sandbox';
+    var t = (P().STAGE_TYPES || []).filter(function (x) { return x.id === def.type; })[0];
+    return (t && t.category) || 'special';
+  }
+
+  function milestoneOf(number) { return number === 1 || (number > 0 && number % 5 === 0); }
+
+  /** Pacing tier of each wave: the first half is easy, then mid, and the last wave is final. */
+  function waveTiers(def) {
+    var n = ((def && def.waves) || []).length;
+    return ((def && def.waves) || []).map(function (w, i) { return i === n - 1 ? 'final' : i < (n - 1) / 2 ? 'easy' : 'mid'; });
   }
 
   /* ------------------------------------------------------------------ stat building */
@@ -209,7 +240,8 @@
       min: min,
       max: max,
       maxActive: r.skyDewMaxActive != null ? r.skyDewMaxActive : (CF.SKY_DEW_MAX_ACTIVE != null ? CF.SKY_DEW_MAX_ACTIVE : 6),
-      value: r.skyDewValue != null ? r.skyDewValue : (CF.SKY_DEW_VALUE != null ? CF.SKY_DEW_VALUE : 10)
+      value: r.skyDewValue != null ? r.skyDewValue : (CF.SKY_DEW_VALUE != null ? CF.SKY_DEW_VALUE : 10),
+      total: r.skyDewTotal | 0
     };
   }
 
@@ -257,6 +289,7 @@
     else if (mod === 'rich') { rules.startDew = 200; each(function (e) { e.hp = Math.round(e.hp * 1.15); }); }
     else if (mod === 'fog') rules.fog = { fromCol: Math.max(3, Math.min(CF.COLS - 1, rules.fog ? Math.min(rules.fog.fromCol, 4) : 4)) };
     rules.daily = { day: day || '', modifier: mod || null };
+    rules.category = 'sandbox';
     return rules;
   }
 
@@ -373,9 +406,9 @@
     var unlocked = save && Array.isArray(save.unlockedSprouts) ? save.unlockedSprouts : ['dewbloom', 'pipPod'];
     var d = buildDefenders(upgrades);
     var level = Math.max(1, def.level | 0);
-    var r = def.rules || {};
+    var r = rulesOf(def);
     var water = waterFrom(r);
-    var roof = !!(def.rules && def.rules.roof);
+    var roof = !!r.roof;
     var current = (r && typeof r.current === 'number') ? r.current : 1;
 
     var cardOrder;
@@ -408,7 +441,7 @@
 
     var E = P().ENDLESS || {};
     return {
-      mode: kind, kind: kind, stageId: def.id, stageName: def.name, level: level, number: number,
+      mode: kind, kind: kind, category: categoryOf(def), type: def.type || '', stageId: def.id, stageName: def.name, level: level, number: number,
       badge: def.badge || (def.boss ? 'Boss' : ''), desc: def.desc || '',
       cardOrder: cardOrder,
       defenders: d.defenders,
@@ -421,6 +454,8 @@
       noWeather: !!r.noWeather,
       laneSpeed: Array.isArray(r.laneSpeed) ? r.laneSpeed.slice() : null,
       oddSizes: r.oddSizes ? { min: r.oddSizes.min, max: r.oddSizes.max } : null,
+      ambush: r.ambush ? { fromWave: r.ambush.fromWave | 0 } : null,
+      chimneysBlock: !!r.chimneysBlock,
       lanesOpen: lanesFrom(r),
       blocked: blockedFrom(r),
       water: water,
@@ -509,6 +544,10 @@
     bossList: bossList,
     get: get,
     kindOf: kindOf,
+    rulesOf: rulesOf,
+    categoryOf: categoryOf,
+    milestoneOf: milestoneOf,
+    waveTiers: waveTiers,
     get campaign() { return campaign(); },
     get specials() { return specials(); },
     buildRules: buildRules,

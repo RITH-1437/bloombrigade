@@ -253,3 +253,17 @@ Applying a report (once per runId; a runId already in `rewardedRuns` is ignored)
 - **Paused screen:** gains "Quit to menu" (`game.toMenu()`).
 - **Audio:** new sounds for bossPhase, bossSummon, bossSlamWarn, bossSlam, bossKnockback, bossDefeated, coin (claim and harvest), unlock and purchase.
 - Everything must fit at 1366x768 and 1920x1080 with no overlap. Panels scroll inside if needed, never the page.
+
+## Stage categories, modifiers and the validator
+
+- **Categories** (`PROG.STAGE_CATEGORIES`, `BB.Stages.categoryOf(def)`): `normal` (campaign), `special`, `boss`, `sandbox` (Daily Challenge, Endless).
+  A special stage gets its category from its type (`STAGE_TYPES[].category`, default `special`). Each category is a page in the Stages tab;
+  after a match the menu reopens on the page of the stage just played. Only `normal` counts for campaign progress.
+- **Campaign modifiers:** campaign stages hold no `rules`. They name entries of `PROG.MODIFIERS` in `modifierIds`; `BB.Stages.rulesOf(def)` merges them.
+  Only modifiers with `campaign: true` are allowed. Stage ids did not change, so saves need no migration.
+- **Milestones:** `BB.Stages.milestoneOf(n)` is true for stage 1 and every 5th stage (gold ring in the menu). Bosses stay where they were: stages 6, 10 and 12.
+- **Wave tiers:** `BB.Stages.waveTiers(def)` gives `easy`, `mid` or `final` per wave; average wave strength must rise in that order.
+- **Extra special rules:** `ambush: {fromWave}` (water walkers surface at the far edge of the pool), `chimneysBlock` (ground types avoid lanes
+  with a chimney ahead; Puffballs and bosses do not), `skyDewTotal` (sky drops per match).
+- **Validator:** `npm run validate` (`scripts/validate-stages.cjs`, also run by `npm test`) fails on duplicate or lost stage ids, gaps in campaign numbering,
+  missing wave tiers, waves that do not get harder, and special rules in campaign stages. Add new stage ids to its `SHIPPED` list.

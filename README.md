@@ -32,7 +32,8 @@ Served over http(s) the game is installable (web app manifest) and works offline
 - **Campaign:** 12 stages in two areas. *Sunny Garden* (stages 1–6, ending with the Mire Monarch boss) and *Misty Marsh*
   (stages 7–12), where fog hides the far side of the lawn until a Lumen Bulb lights it.
 - **Stars:** clear a stage for 1 star, keep every house guard for 2, and lose no sprout for 3. New stars pay bonus coins.
-- **Special stages:** 16 stages in ten types: Night Watch, Water Gardens, Rooftops, Sieges, Conveyor Belt (free sprouts, no dew), Last Stand (one pile of dew, no income), Modern City (moving walkways), Clip-Clop (hobby-horse stampedes), Silly Season (random sizes) and Mini-games.
+- **Special stages:** 21 stages in eleven types: Night Watch, Water Gardens, Rooftops, Sieges, Conveyor Belt (free sprouts, no dew), Last Stand (one pile of dew, no income), Modern City (moving walkways), Clip-Clop (hobby-horse stampedes), Silly Season (random sizes), Mini-games and Boss Rush.
+- **Stage categories:** the Stages tab has a page each for Campaign, Special, Boss Gauntlets and Sandbox (Daily Challenge and Endless). `npm run validate` checks the stage tables.
 - **Water permission:** only Paddle, Shellback and Skimmer Gloomlings (and bosses) cross water; the rest keep to dry lanes. The Almanac and the wave preview show which is which.
 - **Bosses:** stages 6 and 10 and Chokepoint send two; stage 12, Banner Gauntlet and Glass Conservatory send three. One comes halfway, the rest in the last wave, and the last boss is always the strongest.
 - **Daily Challenge:** one stage, one twist and one seed per day, the same for everyone.

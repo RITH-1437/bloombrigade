@@ -3,7 +3,7 @@
  * - Art (assets/*.svg): cache first; bump VERSION when art changes so the old cache is dropped.
  * tests/features.test.js checks that SHELL lists every script in index.html and every sprite in js/assets.js.
  */
-var VERSION = 'bb-v6';
+var VERSION = 'bb-v7';
 var SHELL = [
   './',
   'index.html',

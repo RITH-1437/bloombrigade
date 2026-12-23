@@ -188,12 +188,27 @@
 
     /** May this enemy type walk this lane from x to the house? */
     canEnterLane(type, row, x) {
-      return this.laneOpen(row) && (this.canCrossWater(type) || !this.waterAhead(row, x));
+      return this.laneOpen(row) && (this.canCrossWater(type) || !this.waterAhead(row, x)) && !this._chimneyAhead(type, row, x);
+    }
+
+    /** Stages with rules.chimneysBlock: chimneys wall a lane off for everyone but fliers and bosses. */
+    _chimneyAhead(type, row, x) {
+      var C = BB.CFG, r = this.rules, st = this._stats(type);
+      if (!r || !r.chimneysBlock || !st || st.boss || st.flyWhileArmored) return false;
+      return r.blocked.some(function (t) { return t[0] === row && (x == null || C.LAWN_X + t[1] * C.TILE_W < x); });
+    }
+
+    /** Ambush stages: where a water walker of the current wave surfaces (the far edge of the pool), or null for the lawn edge. */
+    _ambushX(type, row) {
+      var C = BB.CFG, r = this.rules, st = this._stats(type);
+      if (!r || !r.ambush || this.wave.index < r.ambush.fromWave || !st || !st.waterWalk || st.boss) return null;
+      for (var c = C.COLS - 1; c >= 0; c--) if (this.isWater(row, c)) return C.LAWN_X + (c + 0.5) * C.TILE_W;
+      return null;
     }
 
     /** The type itself if it may walk this lane, else the water walker that takes its place. */
     typeForLane(type, row, x) {
-      return this.canEnterLane(type, row, x) ? type : this._waterForm(type);
+      return this.canCrossWater(type) || !this.waterAhead(row, x) ? type : this._waterForm(type);
     }
 
     _waterForm(type) {
@@ -344,6 +359,8 @@
 
       var sky = rules.skyDew || {};
       this._skyT = sky.first != null ? sky.first : C.SKY_DEW_FIRST;
+      this._skyDrops = 0;
+      this._ambushed = false;
       this._resetWaves();
     }
 
@@ -987,6 +1004,8 @@
     _updateSkyDew(dt) {
       var C = BB.CFG;
       if (this.rules && this.rules.noSkyDew) return;
+      var total = (this.rules && this.rules.skyDew && this.rules.skyDew.total) || 0;
+      if (total && this._skyDrops >= total) return;
       this._skyT -= dt * this.weatherStat('skyDewRate', 1);
       if (this._skyT > 0) return;
       var rng = this._skyRng, sky = (this.rules && this.rules.skyDew) || {};
@@ -1007,6 +1026,8 @@
       var skyVal = sky.value != null ? sky.value : (C.SKY_DEW_VALUE != null ? C.SKY_DEW_VALUE : 10);
       var p = this.spawnPickup(x, C.HUD_H - 30, targetY, skyVal, { sky: true });
       this.emit('dewSpawn', { pickup: p, sky: true });
+      this._skyDrops++;
+      if (total && this._skyDrops === total) this.emit('skyDry', {});
     }
 
     /* ------------------------------------------------------------------ fx */
@@ -1369,7 +1390,14 @@
         var it = q[i];
         it.at -= dt;
         if (it.at <= 0) {
-          var e = this.spawnEnemy(it.type, it.row, it.mult ? { mult: it.mult } : undefined);
+          var so = it.mult ? { mult: it.mult } : {}, ax = this._ambushX(it.type, it.row);
+          if (ax != null) so.x = ax;
+          var e = this.spawnEnemy(it.type, it.row, so);
+          if (ax != null) {
+            this.addFx({ type: 'splash', x: e.x, y: e.y, life: 0.7 });
+            this.emit('splash', { enemy: e, row: e.row, x: e.x, y: e.y });
+            if (!this._ambushed) { this._ambushed = true; this.emit('ambush', { enemy: e }); }
+          }
           if (it.bossNo) {
             e.bossNo = it.bossNo; e.bossTotal = this._bossTotal; e.finalBoss = it.finalBoss;
             if (e.finalBoss && this._bossTotal > 1) e.scale *= 1.12; // looks the part

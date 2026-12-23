@@ -442,7 +442,16 @@
       self.warnBoss = !!(d && ws && ws[d.index] && ws[d.index].boss);
     });
     on('finalWave', function () { self.warnFinal = true; });
-    on('start', function () { self._onStart(); self._sync(true); });
+    on('start', function () {
+      self._onStart(); self._sync(true);
+      var r = rulesOf(self.game), P = BB.PROG || {};
+      if (!r || !r.category || r.category === 'normal') return;
+      var pick = function (list, id) { return (list || []).filter(function (o) { return o.id === id; })[0]; };
+      var cat = pick(P.STAGE_CATEGORIES, r.category), type = pick(P.STAGE_TYPES, r.type);
+      if (cat) self._toast(cat.name + ': ' + (r.daily ? 'Daily Challenge' : type ? type.name : r.stageName), r.category === 'boss' ? 'boss' : 'good');
+    });
+    on('ambush', function () { self._toast('Ambush! They are surfacing inside the pool!', 'boss'); });
+    on('skyDry', function () { self._toast('The sky has run dry. Only Dewblooms make dew now!', 'boss'); });
     on('pause', function () { self._sync(true); });
     on('resume', function () { self._sync(true); });
     on('win', function () { self._sync(true); });

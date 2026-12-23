@@ -187,7 +187,7 @@ test('3 new Water Special Stages & deterministic Challenge Seeds + save reload',
   for (const st of P.CAMPAIGN) BB.Save.data.stageProgress.cleared[st.id] = true;
   BB.Save.write();
 
-  for (const id of ['s-pool', 's-flood', 's-monsoon']) {
+  for (const id of ['s-pool', 's-flood', 's-monsoon', 's-ambush']) {
     const r = BB.Stages.buildRules(id, BB.Save.data);
     assert.ok(r.water.length > 0, id + ' has water tiles');
     assert.ok(r.cardOrder.includes('lilyRaft'), id + ' includes Lily Raft');
@@ -268,7 +268,7 @@ test('Water permission: boss help is swapped for water walkers only while water 
 });
 
 test('Water permission: full runs of every water stage never break it, never stall, and mix lanes', () => {
-  assert.deepEqual(WATER_STAGES, ['s-pool', 's-flood', 's-monsoon']);
+  assert.deepEqual(WATER_STAGES, ['s-pool', 's-flood', 's-monsoon', 's-ambush']);
   for (const id of WATER_STAGES) {
     for (const seed of [1, 2, 3]) {
       global.localStorage = makeStorage();

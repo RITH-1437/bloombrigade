@@ -935,6 +935,27 @@ button:disabled { cursor: default; }
 .stage-card.is-locked .sc-num { background: #9a8468; box-shadow: 0 2px 0 #6e5a40; }
 
 /* special + endless cards */
+.cat-tabs { display: flex; gap: 8px; margin: 0 0 10px; }
+.cat-tab { flex: 1 1 0; display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 0 10px; border: 3px solid #b98a55; border-radius: 14px;
+  font-family: var(--font); font-size: 16px; font-weight: 900; color: #6b4423; white-space: nowrap; background: linear-gradient(180deg, #fff6df, #ecd3a4); box-shadow: 0 3px 0 #a5774a; cursor: pointer; }
+.cat-tab:hover { filter: brightness(1.05); }
+.cat-tab:focus { outline: none; }
+.cat-tab:focus-visible { outline: 4px solid var(--gold); outline-offset: 2px; }
+.cat-tab .cat-n { display: inline-flex; align-items: center; gap: 3px; padding: 1px 8px; border-radius: 999px; font-size: 13px; background: rgba(110, 63, 25, 0.14); }
+.cat-tab .cat-n .i { width: 13px; height: 13px; }
+.cat-tab.is-on { color: #fff; text-shadow: 0 1px 0 rgba(0, 0, 0, 0.35); background: linear-gradient(180deg, #6fbf47, #3c8a2c); border-color: #23561c; box-shadow: 0 3px 0 #23561c; }
+.cat-tab.c-special.is-on { background: linear-gradient(180deg, #9a86e0, #6a55b4); border-color: #40307c; box-shadow: 0 3px 0 #40307c; }
+.cat-tab.c-boss.is-on { background: linear-gradient(180deg, #e0704a, #a8321f); border-color: #6c1c10; box-shadow: 0 3px 0 #6c1c10; }
+.cat-tab.c-sandbox.is-on { background: linear-gradient(180deg, #58b2df, #2a78a4); border-color: #174a68; box-shadow: 0 3px 0 #174a68; }
+.cat-tab.is-on .cat-n { background: rgba(0, 0, 0, 0.22); }
+.stage-card.is-milestone .sc-num { outline: 2px solid var(--gold); outline-offset: 1px; }
+.special-row.by-type { grid-template-columns: repeat(3, minmax(0, 1fr)); grid-auto-flow: row dense; }
+.special-row.sandbox { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.special-row.sandbox .sp-card { height: auto; min-height: 190px; }
+.type-group { display: grid; gap: 6px 10px; align-content: start; min-width: 0; }
+.type-group.n2 { grid-column: span 2; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.type-group.n3 { grid-column: span 3; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.type-group .type-head span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .type-head { grid-column: 1 / -1; display: flex; align-items: baseline; gap: 10px; min-width: 0; margin-top: 4px; }
 .type-head b { font-size: 16px; font-weight: 900; color: #4a2810; white-space: nowrap; }
 .type-head span { font-size: 13px; font-weight: 700; color: #7a5836; }

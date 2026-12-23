@@ -256,6 +256,7 @@
   function sinks(e, def) { return !!def.flyWhileArmored && !e.flying && !e.waterWalk; }
   function sink(e, game) {
     emit(game, 'splash', { row: e.row, x: e.x, y: e.y, enemy: e });
+    if (game && game.addFx) game.addFx({ type: 'splash', x: e.x, y: e.y, life: 0.7 });
     Enemies.kill(e, game, 'water');
   }
 

@@ -1231,6 +1231,23 @@
         }
         break;
       }
+      case 'splash': {
+        // someone goes in or comes out of the water: rings and droplets
+        ctx.strokeStyle = 'rgba(225,248,255,' + (0.9 * (1 - t)).toFixed(3) + ')'; ctx.lineWidth = 3 * (1 - t) + 1;
+        ctx.save(); ctx.translate(x, y); ctx.scale(1, 0.32);
+        ctx.beginPath(); ctx.arc(0, 0, 18 + 44 * t, 0, Math.PI * 2); ctx.stroke();
+        ctx.beginPath(); ctx.arc(0, 0, 8 + 28 * t, 0, Math.PI * 2); ctx.stroke();
+        ctx.restore();
+        ctx.fillStyle = 'rgba(190,236,250,' + (1 - t).toFixed(3) + ')';
+        for (i = 0; i < 14; i++) {
+          a = -Math.PI / 2 + (hash(seed + i) - 0.5) * 2.2;
+          var spv = 120 + hash(seed + 20 + i) * 150, st1 = t * life;
+          var sdy = y - 6 + Math.sin(a) * spv * st1 + 480 * st1 * st1;
+          if (sdy > y + 4) continue;
+          ctx.beginPath(); ctx.arc(x + Math.cos(a) * spv * st1, sdy, 3.5, 0, Math.PI * 2); ctx.fill();
+        }
+        break;
+      }
       case 'summon': {
         // purple bog puddle bursting open
         var e3 = 1 - Math.pow(1 - t, 2);
