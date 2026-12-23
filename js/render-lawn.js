@@ -49,7 +49,7 @@
   /** Cache key for the static backdrop: anything in rules that changes the lawn, plus which tile sprites are ready. */
   function backgroundSig(rules) {
     if (!rules) return 'classic';
-    var parts = [String(rules.stageId == null ? '' : rules.stageId), rules.dusk ? 'D' : 'd', rules.fog ? 'M' : 'm'];
+    var parts = [String(rules.stageId == null ? '' : rules.stageId), rules.dusk ? 'D' : 'd', rules.fog ? 'M' : 'm', rules.roof ? 'R' : 'r'];
     var lo = Array.isArray(rules.lanesOpen) ? rules.lanesOpen : [];
     var l = '';
     for (var i = 0; i < (C().ROWS || 5); i++) l += lo[i] === false ? '0' : '1';
@@ -90,6 +90,218 @@
     var LX2 = LX + c.COLS * TW, LY2 = LY + c.ROWS * TH;
     var rng = makeRng(20271437);
     var i, r, col, x, y;
+
+    var isRoof = !!(rules && rules.roof);
+    if (isRoof) {
+      // --- Rooftop: elevated panoramic sky & distant treetop/cloud horizon
+      var rSky = g.createLinearGradient(0, 0, 0, LY);
+      rSky.addColorStop(0, '#62b3e3'); rSky.addColorStop(0.55, '#a8dcf4'); rSky.addColorStop(1, '#e8f4ec');
+      g.fillStyle = rSky; g.fillRect(0, 0, W, LY + 4);
+      // Soft high-altitude horizon clouds
+      g.fillStyle = 'rgba(255,255,255,0.68)';
+      [[140, 42, 68], [410, 28, 92], [730, 46, 78], [1030, 32, 86], [1230, 52, 54]].forEach(function (cl) {
+        g.beginPath();
+        g.ellipse(cl[0], cl[1], cl[2], cl[2] * 0.27, 0, 0, Math.PI * 2);
+        g.ellipse(cl[0] + cl[2] * 0.36, cl[1] - 10, cl[2] * 0.5, cl[2] * 0.24, 0, 0, Math.PI * 2);
+        g.ellipse(cl[0] - cl[2] * 0.35, cl[1] - 4, cl[2] * 0.42, cl[2] * 0.2, 0, 0, Math.PI * 2);
+        g.fill();
+      });
+      // Distant muted rolling treetops far below the roof ridge
+      g.fillStyle = '#89b79a';
+      g.beginPath(); g.moveTo(0, LY);
+      for (x = 0; x <= W; x += 28) g.lineTo(x, 86 + Math.sin(x * 0.015 + 0.5) * 9 + Math.sin(x * 0.041) * 5);
+      g.lineTo(W, LY); g.closePath(); g.fill();
+      g.fillStyle = '#6c9d7e';
+      g.beginPath(); g.moveTo(0, LY);
+      for (x = 0; x <= W; x += 20) g.lineTo(x, 100 + Math.sin(x * 0.024 + 1.8) * 6 + Math.sin(x * 0.062) * 3.5);
+      g.lineTo(W, LY); g.closePath(); g.fill();
+      // Crisp wooden roof ridge / gutter trim along the top edge (y = LY - 8)
+      g.fillStyle = '#5c3820'; g.fillRect(0, LY - 14, W, 10);
+      g.fillStyle = '#8c5a36'; g.fillRect(0, LY - 12, W, 4);
+      g.fillStyle = '#402614'; g.fillRect(0, LY - 5, W, 3);
+      for (x = 0; x < W; x += 48) {
+        g.fillStyle = 'rgba(255,220,175,0.18)'; g.fillRect(x + 2, LY - 12, 22, 3);
+        g.fillStyle = '#331e10'; g.fillRect(x, LY - 14, 2, 10);
+      }
+
+      // --- roof base
+      g.fillStyle = '#7e3b24'; g.fillRect(0, LY - 2, W, H - LY + 2);
+
+      // --- warm terracotta clay roof-shingle checkerboard
+      for (r = 0; r < c.ROWS; r++) {
+        for (col = 0; col < c.COLS; col++) {
+          x = LX + col * TW; y = LY + r * TH;
+          var rEven = (r + col) % 2 === 0;
+          g.fillStyle = rEven ? '#c96f49' : '#b85f3c';
+          g.fillRect(x, y, TW, TH);
+
+          // Overlapping curved terracotta shingle courses (4 courses per tile)
+          var courses = 4, shH = TH / courses;
+          for (var cs = 0; cs < courses; cs++) {
+            var cy = y + cs * shH;
+            var offset = (cs % 2) * 14;
+            g.strokeStyle = 'rgba(84,32,16,0.28)'; g.lineWidth = 1.6;
+            g.beginPath();
+            for (var sx = x - 14 + offset; sx < x + TW + 14; sx += 28) {
+              var sx0 = Math.max(x, sx), sx1 = Math.min(x + TW, sx + 28);
+              if (sx1 <= sx0) continue;
+              g.moveTo(sx0, cy + shH - 4);
+              g.quadraticCurveTo((sx0 + sx1) / 2, cy + shH + 2, sx1, cy + shH - 4);
+            }
+            g.stroke();
+            // Subtle sunlit lip on each shingle course
+            g.fillStyle = rEven ? 'rgba(255,215,175,0.09)' : 'rgba(255,205,165,0.06)';
+            g.fillRect(x, cy, TW, 3.5);
+            // Vertical shingle seams
+            g.fillStyle = 'rgba(72,26,12,0.16)';
+            for (sx = x + offset + 14; sx < x + TW - 4; sx += 28) {
+              g.fillRect(sx, cy, 1.5, shH - 2);
+            }
+          }
+          // Subtle tile-to-tile weathering speckles
+          for (i = 0; i < 4; i++) {
+            g.fillStyle = rng() < 0.5 ? 'rgba(255,220,180,0.06)' : 'rgba(60,22,10,0.07)';
+            g.beginPath();
+            g.ellipse(x + 10 + rng() * (TW - 20), y + 10 + rng() * (TH - 20), 6 + rng() * 12, 3 + rng() * 5, 0, 0, Math.PI * 2);
+            g.fill();
+          }
+        }
+      }
+      // Clear lane separators so all 5 lanes read effortlessly
+      g.fillStyle = 'rgba(64,22,10,0.22)';
+      for (r = 1; r < c.ROWS; r++) g.fillRect(LX, LY + r * TH - 1.5, LX2 - LX, 3);
+      for (r = 0; r < c.ROWS; r++) {
+        var rrg = g.createLinearGradient(0, LY + (r + 1) * TH - 22, 0, LY + (r + 1) * TH);
+        rrg.addColorStop(0, 'rgba(64,24,10,0)'); rrg.addColorStop(1, 'rgba(64,24,10,0.18)');
+        g.fillStyle = rrg; g.fillRect(LX, LY + (r + 1) * TH - 22, LX2 - LX, 22);
+        g.fillStyle = 'rgba(255,225,185,0.13)'; g.fillRect(LX, LY + r * TH, LX2 - LX, 3);
+      }
+
+      // Soft skylight glow across the upper-left shingles
+      g.save();
+      g.beginPath(); g.rect(LX, LY, LX2 - LX, LY2 - LY); g.clip();
+      var rSun = g.createRadialGradient(LX + 240, LY + 50, 30, LX + 240, LY + 50, 740);
+      rSun.addColorStop(0, 'rgba(255,244,200,0.22)'); rSun.addColorStop(0.55, 'rgba(255,220,165,0.06)'); rSun.addColorStop(1, 'rgba(40,18,16,0.16)');
+      g.fillStyle = rSun; g.fillRect(LX, LY, LX2 - LX, LY2 - LY);
+      g.restore();
+
+      // stage rules: closed lanes and brick chimneys
+      try { this._paintRuleTiles(g, rules); } catch (err) { this.lastError = err; }
+
+      // Ridge trim shadow onto top row
+      var rsg = g.createLinearGradient(0, LY - 2, 0, LY + 22);
+      rsg.addColorStop(0, 'rgba(40,18,10,0.42)'); rsg.addColorStop(1, 'rgba(40,18,10,0)');
+      g.fillStyle = rsg; g.fillRect(0, LY - 2, W, 24);
+
+      // --- bottom: wooden roof eave, rafters, and rain gutter showing the house elevation below
+      g.fillStyle = '#4e301d'; g.fillRect(0, LY2, W, H - LY2);
+      // Horizontal rain gutter lip directly under the last row of shingles
+      g.fillStyle = '#8d96a0'; g.fillRect(0, LY2, W, 8);
+      g.fillStyle = '#c4cdd6'; g.fillRect(0, LY2 + 1, W, 2.5);
+      g.fillStyle = '#5a636e'; g.fillRect(0, LY2 + 6, W, 3);
+      // Shadow under gutter
+      g.fillStyle = 'rgba(20,10,5,0.42)'; g.fillRect(0, LY2 + 9, W, 6);
+      // Wooden soffit fascia strip
+      g.fillStyle = '#6c4228'; g.fillRect(0, LY2 + 15, W, H - LY2 - 15);
+      // Exposed timber rafter tails along the eave
+      for (x = 18; x < W; x += 68) {
+        g.fillStyle = '#8a5634'; g.fillRect(x, LY2 + 9, 18, H - LY2 - 9);
+        g.fillStyle = '#a86e46'; g.fillRect(x + 2, LY2 + 9, 5, H - LY2 - 9);
+        g.fillStyle = 'rgba(30,15,8,0.4)'; g.fillRect(x + 18, LY2 + 9, 3, H - LY2 - 9);
+      }
+
+      // --- left: slate rooftop deck + attic hatch where House Guards stand watch
+      var rPX = LX - 12;
+      g.save();
+      g.beginPath(); g.rect(0, LY - 2, rPX, LY2 - LY + 2); g.clip();
+      g.fillStyle = '#464f59'; g.fillRect(0, LY - 2, rPX, LY2 - LY + 2);
+      for (r = 0; r < 12; r++) {
+        for (col = 0; col < 4; col++) {
+          var ssw = 46, ssh = 50;
+          x = 58 + col * ssw + ((r % 2) ? ssw / 2 : 0) - ssw / 2; y = LY - 2 + r * ssh;
+          var rsx0 = Math.max(58, x + 2), rsx1 = Math.min(rPX - 2, x + ssw - 2);
+          if (rsx1 - rsx0 < 8) continue;
+          var stTone = 90 + Math.floor(rng() * 18);
+          g.fillStyle = 'rgb(' + stTone + ',' + (stTone + 8) + ',' + (stTone + 18) + ')';
+          roundRect(g, rsx0, y + 2, rsx1 - rsx0, ssh - 4, 5); g.fill();
+          g.fillStyle = 'rgba(210,225,240,0.12)';
+          roundRect(g, rsx0 + 2, y + 3, rsx1 - rsx0 - 4, 5, 2); g.fill();
+        }
+      }
+      g.restore();
+      // Left rooftop parapet / timber wall
+      g.fillStyle = '#53392a'; g.fillRect(0, LY - 20, 58, LY2 - LY + 20);
+      for (x = 0; x < 58; x += 14) {
+        g.fillStyle = (x / 14) % 2 ? '#5e4030' : '#4d3426';
+        g.fillRect(x, LY - 20, 13, LY2 - LY + 20);
+        g.fillStyle = 'rgba(25,14,8,0.4)'; g.fillRect(x + 13, LY - 20, 1.5, LY2 - LY + 20);
+      }
+      g.fillStyle = '#704930'; g.fillRect(0, LY - 24, 62, 8);
+      // Attic hatch door on the slate deck wall
+      g.fillStyle = '#3d281b'; roundRect(g, 6, 290, 46, 130, 5); g.fill();
+      g.fillStyle = '#8b5d3a'; roundRect(g, 10, 294, 38, 122, 4); g.fill();
+      g.fillStyle = '#6f482b'; g.fillRect(28, 296, 2, 118);
+      // Iron hinge straps + brass ring handle
+      g.fillStyle = '#2d3136';
+      g.fillRect(10, 314, 16, 6); g.fillRect(10, 390, 16, 6);
+      g.strokeStyle = '#e5bd64'; g.lineWidth = 2.5;
+      g.beginPath(); g.arc(38, 355, 5, 0, Math.PI * 2); g.stroke();
+      // Parapet shadow on slate deck
+      var rshg = g.createLinearGradient(58, 0, 92, 0);
+      rshg.addColorStop(0, 'rgba(20,18,22,0.38)'); rshg.addColorStop(1, 'rgba(20,18,22,0)');
+      g.fillStyle = rshg; g.fillRect(58, LY - 2, 34, LY2 - LY + 2);
+      // Timber coping between slate deck and terracotta shingles
+      for (y = LY - 2; y < LY2; y += 22) {
+        g.fillStyle = '#604230'; roundRect(g, rPX - 2, y, 14, 20, 3); g.fill();
+        g.fillStyle = '#8f6448'; roundRect(g, rPX, y + 1, 10, 6, 2); g.fill();
+      }
+      // Beetle rest mats / barricades on the slate deck
+      for (r = 0; r < c.ROWS; r++) {
+        y = rowY(r) + 2; x = c.SWEEPER_X || 175;
+        if (!laneOpen(rules, r)) { paintBarricade(g, x, y); continue; }
+        g.fillStyle = '#384652';
+        g.beginPath(); g.ellipse(x, y, 40, 13, -0.05, 0, Math.PI * 2); g.fill();
+        g.fillStyle = '#506475';
+        g.beginPath(); g.ellipse(x, y - 2, 36, 10, -0.05, 0, Math.PI * 2); g.fill();
+        g.strokeStyle = 'rgba(210,228,240,0.45)'; g.lineWidth = 1.5;
+        g.beginPath(); g.moveTo(x - 28, y - 2); g.lineTo(x + 28, y - 3); g.stroke();
+      }
+
+      // --- right: overhanging dark gable edge / evening gloom where enemies climb onto the roof
+      var rHX = LX2;
+      var rhg = g.createLinearGradient(rHX, 0, W, 0);
+      rhg.addColorStop(0, '#4c261d'); rhg.addColorStop(0.45, '#2b1b26'); rhg.addColorStop(1, '#191220');
+      g.fillStyle = rhg; g.fillRect(rHX, LY - 14, W - rHX, LY2 - LY + 14);
+      // Darker stepped roof-ridge coping along the right edge
+      for (y = LY - 4; y < LY2; y += 26) {
+        g.fillStyle = '#733828'; roundRect(g, rHX - 2, y, 16, 24, 4); g.fill();
+        g.fillStyle = '#9c513a'; roundRect(g, rHX, y + 2, 11, 6, 2); g.fill();
+      }
+      // Subtle trampled lane climb paths at the gable edge
+      for (r = 0; r < c.ROWS; r++) {
+        if (!laneOpen(rules, r)) continue;
+        y = rowY(r);
+        var rpg = g.createLinearGradient(rHX, 0, W, 0);
+        rpg.addColorStop(0, 'rgba(92,50,38,0.65)'); rpg.addColorStop(1, 'rgba(38,24,42,0.5)');
+        g.fillStyle = rpg;
+        g.beginPath(); g.ellipse(rHX + 84, y - 4, 102, 24, 0, 0, Math.PI * 2); g.fill();
+      }
+      var rvg = g.createLinearGradient(rHX - 40, 0, rHX + 10, 0);
+      rvg.addColorStop(0, 'rgba(30,14,18,0)'); rvg.addColorStop(1, 'rgba(30,14,18,0.28)');
+      g.fillStyle = rvg; g.fillRect(rHX - 40, LY, 50, LY2 - LY);
+
+      if (rules && rules.dusk) {
+        g.save();
+        g.globalCompositeOperation = 'multiply';
+        g.fillStyle = '#7c76a4'; g.fillRect(0, 0, W, H);
+        g.globalCompositeOperation = 'source-over';
+        g.fillStyle = 'rgba(40,24,90,0.16)'; g.fillRect(0, 0, W, H);
+        g.fillStyle = 'rgba(255,255,240,0.8)';
+        for (i = 0; i < 24; i++) { g.beginPath(); g.arc(rng() * W, 6 + rng() * 70, 0.7 + rng() * 1.1, 0, Math.PI * 2); g.fill(); }
+        g.restore();
+      }
+      return;
+    }
 
     // --- sky + distant garden (calm: the HUD sits on top of y < 118)
     var sky = g.createLinearGradient(0, 0, 0, LY);
@@ -459,6 +671,7 @@
         g.beginPath(); g.arc(bx + 12, y0 + TH - 1, 4 + hash(r * 70 + i) * 4, 0, Math.PI); g.fill();
       }
     }
+    var isRoof = !!(rules && rules.roof);
     var bl = Array.isArray(rules.blocked) ? rules.blocked : [];
     for (i = 0; i < bl.length; i++) {
       var b = bl[i];
@@ -466,11 +679,53 @@
       r = Number(b[0]); col = Number(b[1]);
       if (!(r >= 0 && r < c.ROWS && col >= 0 && col < c.COLS) || !laneOpen(rules, r)) continue;
       var bx0 = LX + col * TW, by0 = LY + r * TH;
-      g.fillStyle = 'rgba(40,60,20,0.18)'; g.fillRect(bx0, by0, TW, TH);
-      if (imgOk(blockImg)) g.drawImage(blockImg, bx0, by0, TW, TH);
-      else {
-        g.fillStyle = '#8f949b'; g.strokeStyle = '#1e1a16'; g.lineWidth = 3;
-        g.beginPath(); g.ellipse(bx0 + TW / 2, by0 + TH * 0.72, 30, 22, 0, 0, Math.PI * 2); g.fill(); g.stroke();
+      if (isRoof) {
+        // Brick chimney / roof vent obstacle
+        var cx = bx0 + TW / 2, cy = by0 + TH * 0.78;
+        g.save();
+        g.lineJoin = 'round'; g.lineCap = 'round';
+        // Contact shadow onto shingles
+        g.fillStyle = 'rgba(38,16,8,0.34)';
+        g.beginPath(); g.ellipse(cx + 4, cy + 4, 34, 11, 0, 0, Math.PI * 2); g.fill();
+        // Brick stack body
+        var sx = cx - 26, sy = cy - 48, sw = 52, sh = 50;
+        g.fillStyle = '#8e3b2d'; g.strokeStyle = '#2b1410'; g.lineWidth = 3;
+        roundRect(g, sx, sy, sw, sh, 3); g.fill(); g.stroke();
+        // Left sunlit brick side
+        g.fillStyle = '#a84a39'; g.fillRect(sx + 2, sy + 2, 16, sh - 4);
+        // Mortar lines & staggered bricks
+        g.strokeStyle = 'rgba(225,205,190,0.45)'; g.lineWidth = 1.6;
+        for (var mr = 1; mr < 4; mr++) {
+          var my = sy + mr * (sh / 4);
+          g.beginPath(); g.moveTo(sx + 2, my); g.lineTo(sx + sw - 2, my); g.stroke();
+          var off = (mr % 2) ? 13 : 24;
+          g.beginPath(); g.moveTo(sx + off, my - sh / 4); g.lineTo(sx + off, my); g.stroke();
+          g.beginPath(); g.moveTo(sx + off + 18, my - sh / 4); g.lineTo(sx + off + 18, my); g.stroke();
+        }
+        // Stone/concrete chimney crown
+        g.fillStyle = '#b4b0a8'; g.strokeStyle = '#2b1410'; g.lineWidth = 2.8;
+        roundRect(g, sx - 5, sy - 8, sw + 10, 12, 3); g.fill(); g.stroke();
+        g.fillStyle = '#d6d2ca'; g.fillRect(sx - 3, sy - 6, sw + 6, 4);
+        // Dark flue top opening
+        g.fillStyle = '#1c181a';
+        g.beginPath(); g.ellipse(cx, sy - 8, 17, 5.5, 0, 0, Math.PI * 2); g.fill();
+        // Metal chimney cap & struts
+        g.strokeStyle = '#33363c'; g.lineWidth = 2.2;
+        g.beginPath();
+        g.moveTo(cx - 12, sy - 9); g.lineTo(cx - 10, sy - 20);
+        g.moveTo(cx + 12, sy - 9); g.lineTo(cx + 10, sy - 20);
+        g.stroke();
+        g.fillStyle = '#5c626a'; g.strokeStyle = '#23262b'; g.lineWidth = 2.2;
+        g.beginPath(); g.moveTo(cx - 20, sy - 18); g.lineTo(cx, sy - 26); g.lineTo(cx + 20, sy - 18); g.closePath();
+        g.fill(); g.stroke();
+        g.restore();
+      } else {
+        g.fillStyle = 'rgba(40,60,20,0.18)'; g.fillRect(bx0, by0, TW, TH);
+        if (imgOk(blockImg)) g.drawImage(blockImg, bx0, by0, TW, TH);
+        else {
+          g.fillStyle = '#8f949b'; g.strokeStyle = '#1e1a16'; g.lineWidth = 3;
+          g.beginPath(); g.ellipse(bx0 + TW / 2, by0 + TH * 0.72, 30, 22, 0, 0, Math.PI * 2); g.fill(); g.stroke();
+        }
       }
     }
 
@@ -629,6 +884,7 @@
     ctx.save();
     ctx.beginPath(); ctx.rect(LX, LY, LW, LH); ctx.clip();
     if (wmap) this._waterRipples(ctx, rules, time);
+    var isRoof = !!(rules && rules.roof);
     if (!dusk) {
       for (i = 0; i < 3; i++) {
         x = LX - 260 + ((i * 480 + time * 13) % (LW + 520));
@@ -636,6 +892,31 @@
         soft(ctx, '12,50,40', x, y, 230, 90, 0.17);
         soft(ctx, '12,50,40', x + 120, y + 30, 170, 70, 0.13);
       }
+    }
+    if (isRoof) {
+      // Skip green grass blades on roof stages; draw soft rising chimney smoke wisps unless reducedMotion is enabled
+      var calmRoof = setting('reducedMotion', false);
+      var rbl = (!calmRoof && rules && Array.isArray(rules.blocked)) ? rules.blocked : [];
+      for (i = 0; i < rbl.length; i++) {
+        var rb = rbl[i];
+        if (!rb) continue;
+        var rr = Number(rb[0]), rc = Number(rb[1]);
+        if (!(rr >= 0 && rr < c.ROWS && rc >= 0 && rc < c.COLS) || !laneOpen(rules, rr)) continue;
+        var chx = LX + rc * c.TILE_W + c.TILE_W / 2;
+        var chy = LY + rr * c.TILE_H + c.TILE_H * 0.78 - 72;
+        for (var p = 0; p < 4; p++) {
+          var u = (time * 0.34 + p * 0.25 + hash(rr * 13 + rc * 7)) % 1;
+          var px = chx + Math.sin(time * 1.4 + p * 1.8 + rc) * 9 + u * 22;
+          var py = chy - u * 48;
+          var pr = 7 + u * 15;
+          var pa = Math.sin(u * Math.PI) * 0.28;
+          if (pa < 0.01) continue;
+          ctx.fillStyle = 'rgba(235,232,230,' + pa.toFixed(3) + ')';
+          ctx.beginPath(); ctx.arc(px, py, pr, 0, Math.PI * 2); ctx.fill();
+        }
+      }
+      ctx.restore();
+      return;
     }
     // swaying blades, one path for all of them (skip water tiles)
     ctx.strokeStyle = dusk ? 'rgba(110,150,130,0.55)' : (marsh ? 'rgba(48,112,84,0.8)' : 'rgba(52,128,42,0.8)');
@@ -764,11 +1045,14 @@
     }
     if (sel && sel.type === 'card' && sel.id) {
       var waterBlocked = h.reason === 'water';
-      var valid = h.valid !== false && !denied && (!occupant || occupant.type === 'lilyRaft');
-      if (waterBlocked) valid = false;
+      var roofBlocked = h.reason === 'roof';
+      var needsMount = waterBlocked || roofBlocked;
+      var mountOk = !occupant || occupant.type === 'lilyRaft' || occupant.type === 'planterPot';
+      var valid = h.valid !== false && !denied && mountOk;
+      if (needsMount) valid = false;
       // lane guide
       var P0 = pal();
-      ctx.fillStyle = valid ? 'rgba(255,255,220,0.07)' : (waterBlocked ? 'rgba(76,224,245,0.07)' : 'rgba(' + P0.bad + ',0.05)');
+      ctx.fillStyle = valid ? 'rgba(255,255,220,0.07)' : (waterBlocked ? 'rgba(76,224,245,0.07)' : (roofBlocked ? 'rgba(224,132,72,0.08)' : 'rgba(' + P0.bad + ',0.05)'));
       ctx.fillRect(c.LAWN_X, y0, c.COLS * c.TILE_W, c.TILE_H);
       if (waterBlocked) {
         ctx.fillStyle = 'rgba(76, 224, 245, ' + (0.16 + 0.06 * pulse).toFixed(3) + ')';
@@ -781,20 +1065,31 @@
         ctx.lineWidth = 1.6;
         roundRect(ctx, x0 + 7, y0 + 7, c.TILE_W - 14, c.TILE_H - 14, 7); ctx.stroke();
         ctx.restore();
+      } else if (roofBlocked) {
+        ctx.fillStyle = 'rgba(224, 130, 68, ' + (0.18 + 0.06 * pulse).toFixed(3) + ')';
+        roundRect(ctx, x0 + 3, y0 + 3, c.TILE_W - 6, c.TILE_H - 6, 10); ctx.fill();
+        ctx.strokeStyle = 'rgba(255, 188, 72, 0.95)';
+        ctx.lineWidth = 3; ctx.stroke();
+        ctx.save();
+        ctx.setLineDash([6, 4]);
+        ctx.strokeStyle = 'rgba(255, 220, 165, 0.9)';
+        ctx.lineWidth = 1.6;
+        roundRect(ctx, x0 + 7, y0 + 7, c.TILE_W - 14, c.TILE_H - 14, 7); ctx.stroke();
+        ctx.restore();
       } else {
         ctx.fillStyle = valid ? 'rgba(' + P0.good + ',' + (0.18 + 0.08 * pulse).toFixed(3) + ')' : 'rgba(' + P0.bad + ',0.25)';
         roundRect(ctx, x0 + 3, y0 + 3, c.TILE_W - 6, c.TILE_H - 6, 10); ctx.fill();
         ctx.strokeStyle = valid ? 'rgba(' + P0.goodLine + ',0.95)' : 'rgba(' + P0.badLine + ',0.95)';
         ctx.lineWidth = 3; ctx.stroke();
       }
-      if (!occupant || occupant.type === 'lilyRaft') {
+      if (mountOk) {
         var img = asset('def-' + sel.id);
         ctx.save();
-        ctx.globalAlpha = waterBlocked ? 0.36 : 0.5;
+        ctx.globalAlpha = needsMount ? 0.36 : 0.5;
         ctx.translate(colX(col), rowY(row));
         var s = SPRITE_SCALE.defender;
         ctx.scale(s, s);
-        if (imgOk(img)) this._sprite(ctx, img, 'def-' + sel.id, valid ? null : [{ color: waterBlocked ? '#ffb84d' : pal().badHex, a: 0.42 }]);
+        if (imgOk(img)) this._sprite(ctx, img, 'def-' + sel.id, valid ? null : [{ color: needsMount ? '#ffb84d' : pal().badHex, a: 0.42 }]);
         else this._fallbackDefender(ctx, sel.id);
         ctx.restore();
       }
@@ -813,6 +1108,22 @@
         ctx.font = 'bold 11px ' + (K.FONT || 'sans-serif');
         ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
         ctx.fillText('Lily Raft', px + 18, py + ph / 2 + 0.5);
+        ctx.restore();
+      } else if (roofBlocked) {
+        // Subtle "Planter Pot" pill hint inside the tile
+        var rpw = 88, rph = 20;
+        var rpx = x0 + (c.TILE_W - rpw) / 2, rpy = y0 + c.TILE_H - rph - 8;
+        ctx.save();
+        ctx.fillStyle = 'rgba(62, 28, 14, 0.92)';
+        roundRect(ctx, rpx, rpy, rpw, rph, 10); ctx.fill();
+        ctx.strokeStyle = 'rgba(255, 198, 112, 0.9)';
+        ctx.lineWidth = 1.4; ctx.stroke();
+        ctx.fillStyle = '#e08354';
+        ctx.beginPath(); ctx.arc(rpx + 10, rpy + rph / 2, 3.5, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#fff3e2';
+        ctx.font = 'bold 11px ' + (K.FONT || 'sans-serif');
+        ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+        ctx.fillText('Planter Pot', rpx + 18, rpy + rph / 2 + 0.5);
         ctx.restore();
       }
       return;

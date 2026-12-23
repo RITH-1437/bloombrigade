@@ -1180,6 +1180,7 @@
   function badgeClass(b) {
     b = String(b || '').toLowerCase();
     if (b.indexOf('pool') >= 0 || b.indexOf('water') >= 0 || b.indexOf('flood') >= 0 || b.indexOf('monsoon') >= 0) return 'b-pool';
+    if (b.indexOf('roof') >= 0 || b.indexOf('rooftop') >= 0) return 'b-roof';
     if (b.indexOf('dew') >= 0 || b.indexOf('dusk') >= 0) return 'b-dusk';
     if (b.indexOf('lane') >= 0 || b.indexOf('choke') >= 0) return 'b-split';
     if (b.indexOf('boss') >= 0) return 'b-boss';

@@ -39,7 +39,7 @@
   }
   function extraUpgradeIds() {
     var base = sproutIds(), C = BB.CFG;
-    var all = (C && C.DEFENDERS) ? Object.keys(C.DEFENDERS) : ['lilyRaft', 'reedLancer'];
+    var all = (C && C.DEFENDERS) ? Object.keys(C.DEFENDERS) : ['lilyRaft', 'reedLancer', 'planterPot'];
     return all.filter(function (id) { return base.indexOf(id) < 0; });
   }
   function startSprouts() { return ['dewbloom', 'pipPod']; }
@@ -104,7 +104,8 @@
       replays: { day: '', paid: 0 },          // paid replay clears today (REWARDS.replayDailyCap)
       achievements: {},                       // id -> 'YYYY-MM-DD' unlocked
       daily: { day: '', won: false, bestTime: 0 }, // today's Daily Challenge
-      mutatorClears: {}                       // stageId -> max mutator count cleared
+      mutatorClears: {},                      // stageId -> max mutator count cleared
+      contracts: {}                           // contractId -> { done: bool, claimed: bool }
     };
   }
 
@@ -277,6 +278,17 @@
         if (n > 0 && (stageIds[k] || k === endlessStageId || !Object.keys(stageIds).length)) {
           d.mutatorClears[k] = n;
         }
+      });
+    }
+    if (isObj(src.contracts)) {
+      var contractsList = PR.CONTRACTS || [];
+      var ctIds = idsOf(contractsList);
+      Object.keys(src.contracts).forEach(function (k) {
+        var entry = src.contracts[k];
+        if (!isObj(entry)) return;
+        if (contractsList.length && !ctIds[k]) return;
+        var done = !!entry.done;
+        d.contracts[k] = { done: done, claimed: !!(done && entry.claimed) };
       });
     }
 
@@ -486,6 +498,17 @@
       var bestDailyTime = (btA > 0 && btB > 0) ? Math.min(btA, btB) : (btA || btB);
       m.daily = { day: a.daily.day, won: !!(a.daily.won || b.daily.won), bestTime: bestDailyTime };
     }
+
+    // Contracts: union-merge by id
+    var contractKeys = {};
+    Object.keys(a.contracts).forEach(function (id) { contractKeys[id] = true; });
+    Object.keys(b.contracts).forEach(function (id) { contractKeys[id] = true; });
+    Object.keys(contractKeys).forEach(function (id) {
+      var ca = a.contracts[id] || {};
+      var cb = b.contracts[id] || {};
+      var done = !!(ca.done || cb.done);
+      m.contracts[id] = { done: done, claimed: !!(done && (ca.claimed || cb.claimed)) };
+    });
 
     return sanitize(m);
   }

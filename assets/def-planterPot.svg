@@ -1,0 +1,74 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="120" height="120" viewBox="0 0 120 120">
+  <!-- Planter Pot: original terracotta clay pot with rolled rim, dark potting soil, and painted leaf motif. Bloom Brigade, CC0. -->
+  <defs>
+    <linearGradient id="pp-body" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#e08354"/>
+      <stop offset="48%" stop-color="#cf6c40"/>
+      <stop offset="100%" stop-color="#a84e2a"/>
+    </linearGradient>
+    <linearGradient id="pp-rim" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#ec9668"/>
+      <stop offset="52%" stop-color="#d87446"/>
+      <stop offset="100%" stop-color="#ae512b"/>
+    </linearGradient>
+    <radialGradient id="pp-soil" cx="46%" cy="40%" r="58%">
+      <stop offset="0%" stop-color="#6b472f"/>
+      <stop offset="65%" stop-color="#4a2e1d"/>
+      <stop offset="100%" stop-color="#331e12"/>
+    </radialGradient>
+  </defs>
+  <g stroke-linejoin="round" stroke-linecap="round">
+    <!-- Ground contact shadow -->
+    <ellipse cx="60" cy="110" rx="34" ry="7.5" fill="#2e180c" opacity="0.34"/>
+
+    <!-- Tapered terracotta pot body -->
+    <path d="M27 68 L93 68 L84 106 C83.2 109.2 79 111 72 111 L48 111 C41 111 36.8 109.2 36 106 Z"
+          fill="url(#pp-body)" stroke="#1e2a1d" stroke-width="3.5"/>
+    <!-- Left-side warm highlight strip -->
+    <path d="M33 72 L41 105 C41.4 106.5 43.2 107.4 45.5 107.5 L42 72 Z"
+          fill="#f6b28a" opacity="0.45"/>
+    <!-- Right-side subtle rim shadow -->
+    <path d="M87 72 L79.5 105.5 C78.9 107 77 107.6 74.5 107.8 L78.5 72 Z"
+          fill="#7a3117" opacity="0.3"/>
+    <!-- Shadow cast just beneath the rolled rim -->
+    <path d="M28 69 L92 69 L90.8 75 C70 77.5 50 77.5 29.2 75 Z"
+          fill="#6e2a12" opacity="0.38"/>
+
+    <!-- Cute painted leaf motif on the front -->
+    <g transform="translate(60, 91)">
+      <path d="M0 9 C0 3 0 -1 0 -5" fill="none" stroke="#f5e6c8" stroke-width="2.2"/>
+      <path d="M0 1 C-7 -1 -12 -6 -10 -12 C-4 -11 0 -6 0 1 Z" fill="#cde6b0" stroke="#7c9e64" stroke-width="1.4"/>
+      <path d="M0 0 C7 -2 12 -7 10 -13 C4 -12 0 -7 0 0 Z" fill="#dfefc8" stroke="#7c9e64" stroke-width="1.4"/>
+      <circle cx="0" cy="10" r="1.8" fill="#f5e6c8"/>
+    </g>
+
+    <!-- Crisp pot body outline redraw -->
+    <path d="M27 68 L93 68 L84 106 C83.2 109.2 79 111 72 111 L48 111 C41 111 36.8 109.2 36 106 Z"
+          fill="none" stroke="#1e2a1d" stroke-width="3.5"/>
+
+    <!-- Rolled terracotta rim -->
+    <path d="M19 52 L101 52 L100 64 C99.6 68.5 94 71.5 85 71.5 L35 71.5 C26 71.5 20.4 68.5 20 64 Z"
+          fill="url(#pp-rim)" stroke="#1e2a1d" stroke-width="3.5"/>
+    <!-- Rim bevel highlight -->
+    <path d="M25 65.5 C34 68.5 86 68.5 95 65.5" fill="none" stroke="#f9c2a0" stroke-width="2.4" opacity="0.55"/>
+
+    <!-- Rim top oval lip -->
+    <ellipse cx="60" cy="52" rx="41" ry="12.5" fill="#e69062" stroke="#1e2a1d" stroke-width="3.5"/>
+
+    <!-- Rich dark potting soil inside rim -->
+    <ellipse cx="60" cy="52.5" rx="34.5" ry="9" fill="url(#pp-soil)" stroke="#2b180e" stroke-width="2"/>
+    <!-- Gentle soil mound -->
+    <path d="M36 53 C42 46 52 44.5 60 44.5 C68 44.5 78 46 84 53 C76 56.5 44 56.5 36 53 Z"
+          fill="#5c3b26" opacity="0.9"/>
+    <!-- Soil pebble / humus speckles -->
+    <ellipse cx="48" cy="51.5" rx="2.8" ry="1.4" fill="#3a2315"/>
+    <ellipse cx="62" cy="49.5" rx="3.2" ry="1.4" fill="#7c5439" opacity="0.7"/>
+    <ellipse cx="73" cy="52.2" rx="2.4" ry="1.2" fill="#341e12"/>
+    <circle cx="55" cy="54.2" r="1.4" fill="#8f684c" opacity="0.65"/>
+    <circle cx="67" cy="54.5" r="1.2" fill="#341e12"/>
+    <circle cx="43" cy="54" r="1.1" fill="#7a563d" opacity="0.6"/>
+
+    <!-- Glossy terracotta rim top highlight arc -->
+    <path d="M26 48.5 C34 42.5 50 40.5 68 41.2" fill="none" stroke="#ffd8bf" stroke-width="2.2" opacity="0.68"/>
+  </g>
+</svg>

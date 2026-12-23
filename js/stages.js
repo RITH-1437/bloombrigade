@@ -314,6 +314,7 @@
       lanesOpen: lanesFrom(null),
       blocked: [],
       water: [],
+      roof: false,
       current: 1,
       skyDew: skyFrom(null),
       dusk: false,
@@ -345,6 +346,7 @@
     var level = Math.max(1, def.level | 0);
     var r = def.rules || {};
     var water = waterFrom(r);
+    var roof = !!(def.rules && def.rules.roof);
     var current = (r && typeof r.current === 'number') ? r.current : 1;
 
     var cardOrder;
@@ -356,6 +358,9 @@
       ['lilyRaft', 'reedLancer'].forEach(function (id) {
         if (CF.DEFENDERS[id] && cardOrder.indexOf(id) < 0) cardOrder.push(id);
       });
+    }
+    if (roof && CF.DEFENDERS.planterPot && cardOrder.indexOf('planterPot') < 0) {
+      cardOrder.push('planterPot');
     }
 
     var displayTiers = {};
@@ -375,6 +380,7 @@
       lanesOpen: lanesFrom(r),
       blocked: blockedFrom(r),
       water: water,
+      roof: roof,
       current: current,
       skyDew: skyFrom(r),
       dusk: !!r.dusk,

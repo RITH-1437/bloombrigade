@@ -201,10 +201,19 @@
     if (!U || !CFG().DEFENDERS || !CFG().DEFENDERS[defId]) return null;
     var tier = d.upgrades[defId] | 0, c = costs();
     var defObj = CFG().DEFENDERS[defId];
-    var locked = defObj && defObj.aquatic ? !isStageUnlocked('s-pool') : d.unlockedSprouts.indexOf(defId) < 0;
+    var locked;
     var unlockStage = null;
-    if (defObj && defObj.aquatic) unlockStage = find(campaign(), 'c3');
-    else campaign().forEach(function (s) { if (!unlockStage && s.unlocks === defId) unlockStage = s; });
+    if (defObj && defObj.aquatic) {
+      locked = !isStageUnlocked('s-pool');
+      unlockStage = find(campaign(), 'c3');
+    } else if (defObj && defObj.roofOnly) {
+      var roofStage = find(specials(), 's-roof');
+      locked = roofStage ? !isStageUnlocked('s-roof') : !(d.stageProgress.cleared && d.stageProgress.cleared.c4);
+      unlockStage = find(campaign(), (roofStage && roofStage.requires) || 'c4');
+    } else {
+      locked = d.unlockedSprouts.indexOf(defId) < 0;
+      campaign().forEach(function (s) { if (!unlockStage && s.unlocks === defId) unlockStage = s; });
+    }
     var nextCost = tier < 3 ? c[tier] : null;
     var reason = locked ? 'locked' : (tier >= 3 ? 'max' : (d.coins < nextCost ? 'coins' : ''));
     var labels = (U.labels || []).slice();

@@ -162,6 +162,12 @@
         fireInterval: 1.35, damage: 26, projectile: 'seed',
         aquatic: true, amphibious: true, waterFireMult: 0.8, waterDamageMult: 1.2,
         blurb: 'Amphibious shooter. Plants on water or land (+20% speed & dmg on water).'
+      },
+      // Rooftop sprouts (above-the-house stages)
+      planterPot: {
+        name: 'Planter Pot', cost: 25, cooldown: 5, initialCooldown: 0, hp: 350,
+        mount: true, roofOnly: true,
+        blurb: 'Clay pot for the rooftop. Lets any ground sprout grow on roof tiles.'
       }
     },
 

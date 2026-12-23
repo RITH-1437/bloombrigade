@@ -67,7 +67,7 @@
     return {
       mode: 'classic', kind: 'classic', stageId: 'classic', stageName: 'Classic Lawn', level: 1, number: 0, badge: '', desc: '',
       cardOrder: C.CARD_ORDER.slice(), defenders: defs, enemies: clone(C.ENEMIES), waves: clone(C.WAVES || []),
-      lanesOpen: rows, blocked: [], water: [], current: 1,
+      lanesOpen: rows, blocked: [], water: [], roof: false, current: 1,
       skyDew: {
         first: C.SKY_DEW_FIRST != null ? C.SKY_DEW_FIRST : 3.5,
         min: C.SKY_DEW_MIN != null ? C.SKY_DEW_MIN : 3.0,
@@ -157,6 +157,10 @@
 
     isWater(row, col) {
       return !!(this._waterSet && this._waterSet[row + ',' + col]);
+    }
+
+    isRoof() {
+      return !!(this.rules && this.rules.roof);
     }
 
     mountAt(row, col) {
@@ -493,17 +497,33 @@
       if (!this.laneOpen(row)) return { ok: false, reason: 'closed' };
       if (this.isBlocked(row, col)) return { ok: false, reason: 'blocked' };
       var onWater = this.isWater(row, col);
+      var onRoof = this.isRoof();
       var existing = this.grid[row][col];
       var mount = this.mounts ? this.mounts[row][col] : null;
-      if (def.mount) {
+      if (def.roofOnly) {
+        if (!onRoof) return { ok: false, reason: 'notroof' };
+        if (onWater) return { ok: false, reason: 'water' };
+        if (mount || existing) return { ok: false, reason: 'occupied' };
+      } else if (def.mount) {
         if (!onWater) return { ok: false, reason: 'land' };
         if (mount || existing) return { ok: false, reason: 'occupied' };
-      } else if (def.amphibious) {
-        if (existing) return { ok: false, reason: 'occupied' };
       } else if (onWater) {
-        if (def.groundOnly || defId === 'brambleMat') return { ok: false, reason: 'nomount' };
-        if (!mount) return { ok: false, reason: 'water' };
-        if (existing) return { ok: false, reason: 'occupied' };
+        if (def.amphibious) {
+          if (existing) return { ok: false, reason: 'occupied' };
+        } else {
+          if (def.groundOnly || defId === 'brambleMat') return { ok: false, reason: 'nomount' };
+          if (!mount) return { ok: false, reason: 'water' };
+          if (existing) return { ok: false, reason: 'occupied' };
+        }
+      } else if (onRoof) {
+        if (defId === 'emberGourd') {
+          if (existing) return { ok: false, reason: 'occupied' };
+        } else if (def.ground || def.groundOnly || defId === 'brambleMat') {
+          if (mount || existing) return { ok: false, reason: 'occupied' };
+        } else {
+          if (!mount) return { ok: false, reason: 'roof' };
+          if (existing) return { ok: false, reason: 'occupied' };
+        }
       } else {
         if (existing) return { ok: false, reason: 'occupied' };
       }
@@ -553,12 +573,12 @@
       card.cooldownTotal = def.cooldown;
       card.cooldownLeft = def.cooldown;
       var onWater = this.isWater(row, col);
-      if (def.mount) {
+      if (def.roofOnly || def.mount) {
         this.mounts[row][col] = d;
         d.isMount = true;
       } else {
         this.grid[row][col] = d;
-        if (onWater && this.mounts && this.mounts[row][col]) {
+        if ((onWater || this.isRoof()) && this.mounts && this.mounts[row][col]) {
           d.mountedOn = this.mounts[row][col];
         }
       }

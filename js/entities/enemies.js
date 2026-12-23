@@ -42,6 +42,43 @@
     return Math.floor((x - C.LAWN_X) / C.TILE_W);
   }
 
+  function tileBlocked(game, row, col) {
+    if (!game || col < 0 || col >= BB.CFG.COLS) return false;
+    if (typeof game.isBlocked === 'function' && game.isBlocked(row, col)) return true;
+    var rules = game.rules;
+    var i, t;
+    if (typeof game.isBlocked !== 'function') {
+      var bl = rules && Array.isArray(rules.blocked) ? rules.blocked : null;
+      if (bl) {
+        for (i = 0; i < bl.length; i++) {
+          t = bl[i];
+          if (t && t[0] === row && t[1] === col) return true;
+        }
+      }
+    }
+    var ch = rules && rules.roof && Array.isArray(rules.roof.chimneys) ? rules.roof.chimneys : null;
+    if (ch) {
+      for (i = 0; i < ch.length; i++) {
+        t = ch[i];
+        if (t && t[0] === row && t[1] === col) return true;
+      }
+    }
+    return false;
+  }
+
+  /** Advance a Hopper's landing x past any blocked tile / rooftop chimney so it never lands stuck on one. */
+  function safeLeapLandingX(game, row, x) {
+    var C = BB.CFG;
+    var landX = x;
+    var landCol = colOf(landX);
+    var guard = C.COLS + 1;
+    while (landCol >= 0 && guard-- > 0 && tileBlocked(game, row, landCol)) {
+      landCol--;
+      landX = BB.util.colX(landCol) + C.TILE_W * 0.25;
+    }
+    return landX;
+  }
+
   function biteable(d, e) {
     return d && !d.dead && d.state !== 'DYING' && d.state !== 'PHASED_OUT' && !d.untargetable &&
       d.type !== 'emberGourd' && d.row === e.row &&
@@ -115,10 +152,10 @@
     emit(game, 'bossSummon', { enemy: e, type: type, rows: used });
   }
 
-  /** A sprout a slam can actually hurt (not arming, not phased out, not an empty raft). */
+  /** A sprout a slam can actually hurt (not arming, not phased out, not an empty raft or planter pot). */
   function slammable(d) {
     return !!(d && !d.dead && d.state !== 'DYING' && d.state !== 'PHASED_OUT' && !d.untargetable &&
-      d.type !== 'emberGourd' && d.type !== 'lilyRaft');
+      d.type !== 'emberGourd' && d.type !== 'lilyRaft' && d.type !== 'planterPot');
   }
 
   /** The occupied tile nearest the boss: its own row first, else a neighbouring row within 3 columns. */
@@ -274,10 +311,11 @@
       var biteMult = slowed ? (e.slowAttackMult != null ? e.slowAttackMult : C.SLOW_ATTACK_MULT) : 1;
 
       if (e.state === 'LEAPING') {
-        e.leapT = Math.min(1, e.leapT + dt / (def.leapDuration || 0.75));
+        var leapDur = def && def.leapDuration > 0 ? def.leapDuration : 0.75;
+        e.leapT = Math.min(1, e.leapT + dt / leapDur);
         e.x = BB.util.lerp(e.leapFromX, e.leapToX, BB.util.easeOutCubic(e.leapT));
         if (e.leapT >= 1) {
-          e.x = e.leapToX;
+          e.x = safeLeapLandingX(game, e.row, e.leapToX);
           e.leapT = 0;
           e.hasLeapt = true;
           if (def.speedAfterLeap) e.speed = def.speedAfterLeap * ((e.waveMult && e.waveMult.speed) || 1);
@@ -293,7 +331,7 @@
           e.inWater = false;
           e.leapT = 0;
           e.leapFromX = e.x;
-          e.leapToX = target.x - C.TILE_W * 0.75;
+          e.leapToX = safeLeapLandingX(game, e.row, target.x - C.TILE_W * 0.75);
           e.target = null;
           emit(game, 'leap', { enemy: e, over: target });
           return;

@@ -11,4 +11,6 @@ require('./bosses.test.js');
 require('./mutators.test.js');
 require('./loop2.test.js');
 require('./water.test.js');
+require('./roof.test.js');
+require('./mutators.test.js');
 require('./mutators.test.js');

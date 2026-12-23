@@ -228,9 +228,9 @@
     d.dead = true;
   }
 
-  /** Super Bloom: supercharges one planted sprout. Returns false for sprouts that cannot use it (an armed Ember Gourd or empty Lily Raft). */
+  /** Super Bloom: supercharges one planted sprout. Returns false for sprouts that cannot use it (an armed Ember Gourd or empty Lily Raft / Planter Pot). */
   function superBloom(d, game) {
-    if (!d || d.type === 'lilyRaft') return false;
+    if (!d || d.type === 'lilyRaft' || d.type === 'planterPot') return false;
     var S = BB.CFG.SUPER, def = statsFor(d.type, game), i;
     if (SHOOTERS[d.type]) {
       d.superT = S.RAPID_TIME; d.superFireT = 0;
@@ -308,7 +308,7 @@
       else if (d.type === 'dewbloom') updateDewbloom(d, def, dt, game);
       else if (d.type === 'stonecap') d.stage = stageFor(d, def);
       else if (d.type === 'brambleMat') updateBramble(d, def, dt, game);
-      else if (d.type === 'lilyRaft') d.state = 'IDLE';
+      else if (d.type === 'lilyRaft' || d.type === 'planterPot') d.state = 'IDLE';
       else if (d.type === 'emberGourd') {
         d.state = 'ARMING';
         d.fuse -= dt;

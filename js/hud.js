@@ -80,6 +80,8 @@
     water: 'Place a Lily Raft first to grow on water',
     land: 'Lily Rafts only float on water',
     nomount: 'Bramble Mat only grows on dry ground',
+    roof: 'Place a Planter Pot first to grow on the roof',
+    notroof: 'Planter Pots are only needed on the roof',
     charge: 'Pop more Gloomlings to fill Super Bloom',
     nosprout: 'Pick one of your sprouts for Super Bloom',
     nosuper: 'Ember Gourd is about to burst. Pick another sprout'
@@ -94,7 +96,8 @@
     lumenBulb: ['#fff2a0', '#e0b020'],
     brambleMat: ['#9bbf6a', '#4a6e2a'],
     lilyRaft: ['#8ce0b0', '#2b8a64'],
-    reedLancer: ['#8ce6f0', '#2b7d9a']
+    reedLancer: ['#8ce6f0', '#2b7d9a'],
+    planterPot: ['#e09464', '#9c4c28']
   };
 
   function cfg() { return BB.CFG || {}; }
@@ -481,7 +484,8 @@
     } else if (reason === 'cooldown') {
       if (id) this.denyCard[id] = t;
     } else if (reason === 'blocked' || reason === 'closed' || reason === 'enemy' ||
-      reason === 'water' || reason === 'land' || reason === 'nomount') {
+      reason === 'water' || reason === 'land' || reason === 'nomount' ||
+      reason === 'roof' || reason === 'notroof') {
       if (id) this.denyCard[id] = t;
       this._toast(DENY_TEXT[reason], 'deny');
       if (typeof d.row === 'number' && typeof d.col === 'number') this.denyTile = { row: d.row, col: d.col, t: t, reason: reason };
@@ -1805,6 +1809,8 @@
       body = def.blurb || ((C.DEFENDERS || {})[hit.id] || {}).blurb || '';
       if (hit.id === 'lilyRaft') {
         body = 'Water-only mount \u00b7 carries ground sprouts';
+      } else if (hit.id === 'planterPot') {
+        body = 'Rooftop mount \u00b7 carries ground sprouts on roof tiles';
       } else if (hit.id === 'reedLancer') {
         body = 'Amphibious (+20% on water)' + (body && body.toLowerCase().indexOf('amphibious') < 0 ? ' \u00b7 ' + body : '');
       }

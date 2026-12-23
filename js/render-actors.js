@@ -103,11 +103,15 @@
     ctx.restore();
   }
 
-  /** Renders all lilyRaft mounts underneath normal defenders (handles game.mounts 1D/2D and game.defenders). */
+  function isMountType(type) {
+    return type === 'lilyRaft' || type === 'planterPot';
+  }
+
+  /** Renders all lilyRaft and planterPot mounts underneath normal defenders (handles game.mounts 1D/2D and game.defenders). */
   Renderer.prototype._mounts = function (ctx, game, time) {
     var list = [];
     function addMount(m) {
-      if (!m || m.dead || m.type !== 'lilyRaft') return;
+      if (!m || m.dead || !isMountType(m.type)) return;
       if (list.indexOf(m) === -1) list.push(m);
     }
     if (game && Array.isArray(game.mounts)) {
@@ -138,11 +142,17 @@
 
   // ---------------------------------------------------------------- defenders
   Renderer.prototype._fallbackDefender = function (ctx, type) {
-    var col = DEF_COLORS[type] || (type === 'lilyRaft' ? '#47be65' : (type === 'reedLancer' ? '#49c99b' : '#8bd36a'));
+    var col = DEF_COLORS[type] || (type === 'lilyRaft' ? '#47be65' : (type === 'planterPot' ? '#cf6c40' : (type === 'reedLancer' ? '#49c99b' : '#8bd36a')));
     ctx.fillStyle = col;
     ctx.strokeStyle = '#1e2a1d'; ctx.lineWidth = 4;
     if (type === 'lilyRaft') {
       ctx.beginPath(); ctx.ellipse(0, -14, 44, 15, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      return;
+    }
+    if (type === 'planterPot') {
+      ctx.beginPath(); ctx.moveTo(-34, -48); ctx.lineTo(34, -48); ctx.lineTo(26, -8); ctx.lineTo(-26, -8); ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#4a2e1d';
+      ctx.beginPath(); ctx.ellipse(0, -48, 34, 10, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
       return;
     }
     ctx.beginPath(); ctx.ellipse(0, -46, 32, 38, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
@@ -151,7 +161,7 @@
   };
 
   Renderer.prototype._defender = function (ctx, d, game, time, fromMounts) {
-    if (!fromMounts && d && d.type === 'lilyRaft' && this._drawnMounts && this._drawnMounts.indexOf(d) !== -1) return;
+    if (!fromMounts && d && isMountType(d.type) && this._drawnMounts && this._drawnMounts.indexOf(d) !== -1) return;
     var c = C();
     var type = d.type || 'pipPod';
     var row = num(d.row, 0);
@@ -160,9 +170,11 @@
     var animT = num(d.animT, time), phase = hash(num(d.id, 0)) * 6.28;
     var calm = setting('reducedMotion', false);
     var reedOnWater = type === 'reedLancer' && isWaterTile(game, row, col);
-    var onWater = type === 'lilyRaft' || !!d.mountedOn || reedOnWater;
+    var onPlanter = !!(d.mountedOn && d.mountedOn.type === 'planterPot');
+    var onRaft = !!(d.mountedOn && !onPlanter);
+    var onWater = type === 'lilyRaft' || onRaft || reedOnWater;
     var waterBob = (onWater && !calm) ? Math.sin(time * 2.6 + col * 1.1) * 2.5 : 0;
-    y += waterBob + (d.mountedOn ? -4 : 0);
+    y += waterBob + (onPlanter ? -12 : (onRaft ? -4 : 0));
     var key = 'def-' + type;
     if (type === 'stonecap') {
       var st = num(d.stage, 0);
@@ -185,7 +197,7 @@
     var sy = 1 + w * 0.04, sx = 1 / sy, ox = 0, rot = Math.sin(animT * 1.3 + phase) * 0.025;
     var overlays = [];
     // Living idle: stems bend in a shared breeze that rolls across the lawn (roots stay put), plus a small happy hop now and then.
-    var rooted = type === 'stonecap' || type === 'brambleMat' || type === 'emberGourd' || type === 'lilyRaft';
+    var rooted = type === 'stonecap' || type === 'brambleMat' || type === 'emberGourd' || type === 'lilyRaft' || type === 'planterPot';
     var bend = 0, hop = 0;
     if (!rooted) {
       rot *= 0.4;
@@ -205,6 +217,7 @@
     if (type === 'stonecap') { sy = 1 + w * 0.022; sx = 1 / sy; rot = Math.sin(animT * 0.9 + phase) * 0.018; }
     if (type === 'brambleMat') { sy = 1 + w * 0.02; sx = 1 / sy; rot = 0; }
     if (type === 'lilyRaft') { sy = 1 + w * 0.015; sx = 1 / sy; rot = 0; }
+    if (type === 'planterPot') { sy = 1 + w * 0.012; sx = 1 / sy; rot = 0; }
     if (type === 'lumenBulb') {
       var lg = ctx.createRadialGradient(x, y - 54, 6, x, y - 54, 58);
       var la = 0.22 + 0.08 * Math.sin(time * 2.4 + phase);

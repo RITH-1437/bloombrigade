@@ -19,7 +19,9 @@
     // Misty Marsh update
     'def-lumenBulb', 'def-brambleMat', 'en-splitter', 'en-dropling', 'armor-shield',
     // Water Pool update
-    'def-lilyRaft', 'def-reedLancer'
+    'def-lilyRaft', 'def-reedLancer',
+    // Rooftop update
+    'def-planterPot'
   ];
 
   var images = {};   // key -> Image (only when loaded OK)

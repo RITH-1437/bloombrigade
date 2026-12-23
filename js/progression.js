@@ -245,6 +245,26 @@
           W(24, 12, 0.35, 1.0, [BAN, POT, CAP, HOP, ELITE], { flag: true, boss: true, bossMult: { hp: 0.7, armor: 0.7 } }),
           W(24, 12, 0.35, 1.1, [POT, HOP, CAP, POT, G]),
           W(30, 14, 0.3, 1.1, [ELITE, BAN, POT, HOP, CAP, MON], { flag: true, final: true, boss: true })
+        ] },
+      { id: 's-roof', name: 'Sunlit Eaves', badge: 'Rooftop', requires: 'c4', level: 5, boss: ELITE,
+        desc: 'Battle high above the house! Place Planter Pots on roof tiles so your sprouts can grow around brick chimneys.',
+        rules: { roof: true, blocked: [[1, 4], [3, 4], [2, 6]] },
+        waves: [
+          W(20, 0, 0, 1.8, [G, G]),
+          W(22, 10, 0.4, 1.6, [CAP, G, HOP]),
+          W(24, 12, 0.35, 1.2, [CAP, G, HOP, ELITE], { boss: true, bossMult: { hp: 0.65, armor: 0.65 } }),
+          W(24, 12, 0.35, 1.2, [POT, CAP, HOP, G, G]),
+          W(28, 14, 0.3, 1.0, [BAN, CAP, POT, HOP, G, ELITE], { flag: true, final: true, boss: true, bossMult: { hp: 1.25, armor: 1.25 } })
+        ] },
+      { id: 's-chimney', name: 'Chimney Crown', badge: 'Roof boss', requires: 'c6', level: 9, boss: MON,
+        desc: 'A dusk rooftop siege above the house. Guard the skylights around four chimneys against three bosses.',
+        rules: { roof: true, dusk: true, blocked: [[0, 3], [4, 3], [1, 6], [3, 6]] },
+        waves: [
+          W(20, 0, 0, 1.6, [CAP, G, HOP]),
+          W(22, 10, 0.4, 1.4, [POT, CAP, HOP, G]),
+          W(24, 12, 0.35, 1.0, [BAN, POT, CAP, HOP, ELITE], { flag: true, boss: true, bossMult: { hp: 0.7, armor: 0.7 } }),
+          W(24, 12, 0.35, 1.1, [POT, HOP, CAP, POT, G]),
+          W(30, 14, 0.3, 1.1, [ELITE, BAN, POT, HOP, CAP, MON], { flag: true, final: true, boss: true })
         ] }
     ],
 
@@ -301,7 +321,9 @@
       lilyRaft: { labels: ['+50% HP', '650 HP, 4s cooldown', '900 HP, 3s cooldown'],
         tiers: [ { hp: 450 }, { hp: 650, cooldown: 4 }, { hp: 900, cooldown: 3 } ] },
       reedLancer: { labels: ['+6 damage', '38 dmg, faster fire', '44 dmg, double volley'],
-        tiers: [ { damage: 32 }, { damage: 38, fireInterval: 1.2 }, { damage: 44, fireInterval: 1.08, burstCount: 2, burstGap: 0.14 } ] }
+        tiers: [ { damage: 32 }, { damage: 38, fireInterval: 1.2 }, { damage: 44, fireInterval: 1.08, burstCount: 2, burstGap: 0.14 } ] },
+      planterPot: { labels: ['+150 HP', '+350 HP, faster cooldown', '+600 HP, fastest cooldown'],
+        tiers: [ { hp: 500 }, { hp: 700, cooldown: 4 }, { hp: 950, cooldown: 3 } ] }
     },
 
     // Tasks. `stat` names refer to fields of the match report (see docs/META.md). Daily tasks: 3 chosen per local day
@@ -319,7 +341,7 @@
       { id: 'm-first',    title: 'First bloom',     desc: 'Clear Stage 1', stat: 'campaignCleared', goal: 1, reward: 50, max: true },
       { id: 'm-tier2',    title: 'Green thumb',     desc: 'Upgrade any sprout to Tier 2', stat: 'maxTier', goal: 2, reward: 100, max: true },
       { id: 'm-monarch',  title: 'Dethroned',       desc: 'Defeat the Mire Monarch', stat: 'monarchKills', goal: 1, reward: 300 },
-      { id: 'm-specials', title: 'Special forces',  desc: 'Clear every special stage', stat: 'specialsCleared', goal: 7, reward: 400, max: true },
+      { id: 'm-specials', title: 'Special forces',  desc: 'Clear every special stage', stat: 'specialsCleared', goal: 9, reward: 400, max: true },
       { id: 'm-marsh',    title: 'Mist walker',     desc: 'Clear every Misty Marsh stage', stat: 'campaignCleared', goal: 12, reward: 500, max: true },
       { id: 'm-garden',   title: 'Coin gardener',   desc: 'Raise and sell 5 crops in the Coin Garden', stat: 'gardenHarvests', goal: 5, reward: 80 },
       { id: 'm-endless',  title: 'Unbending',       desc: 'Survive 20 waves in one Endless run', stat: 'endlessWavesBest', goal: 20, reward: 250, max: true },
@@ -392,6 +414,16 @@
       { id: 'a-tier3',     title: 'Full bloom',      desc: 'Raise any sprout to Tier 3',                      rule: 'tier3',         reward: 100 },
       { id: 'a-hoard',     title: 'Coin hoard',      desc: 'Hold 2,000 coins at once',                        rule: 'hoard',         reward: 100 },
       { id: 'a-mutator-3', title: 'Wild gardener',   desc: 'Win a stage with 3 or more Mutators active',      rule: 'mutator3',      reward: 250 }
+    ],
+
+    // Tactical Contracts: one-time challenge objectives evaluated on stage victory and claimed for coin rewards.
+    CONTRACTS: [
+      { id: 'ct-no-gourd',    title: 'Cold Steel',       tag: 'Tactical', desc: 'Win any stage without planting an Ember Gourd.',    rule: 'noGourd',      reward: 150 },
+      { id: 'ct-minimal',     title: 'Lean Garden',      tag: 'Economy',  desc: 'Win any stage planting 10 or fewer sprouts.',       rule: 'lean10',       reward: 200 },
+      { id: 'ct-water-dry',   title: 'Tide Tamer',       tag: 'Water',    desc: 'Win any Water stage without losing a House Guard.', rule: 'waterClean',   reward: 250 },
+      { id: 'ct-roof-clean',  title: 'Skyline Sentinel', tag: 'Rooftop',  desc: 'Win any Rooftop stage without losing a sprout.',    rule: 'roofFlawless', reward: 250 },
+      { id: 'ct-mutator-duo', title: 'Double Dare',      tag: 'Mutator',  desc: 'Win any stage with 2 or more Mutators active.',     rule: 'mutator2',     reward: 300 },
+      { id: 'ct-no-guards',   title: 'Zero Margin',      tag: 'Hardcore', desc: 'Win any stage with the No Guards Mutator active.',  rule: 'noGuardsWin',  reward: 400 }
     ]
   };
 })();
