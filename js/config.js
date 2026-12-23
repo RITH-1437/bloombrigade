@@ -95,6 +95,16 @@
       }
     },
 
+    // Challenge stages (js/challenges.js): numbers shared by every stage. What a stage sets itself is in its rules (progression.js).
+    HAZARDS: {
+      POISON: { dps: 14, max: 14, life: 16 },   // sludge from a boss outside the swamp: hurts less and dries up after `life` s
+      COLD: { freezeTime: 6,                    // seconds a sprout stays frozen outside the Frozen Garden
+        fade: 0.08, lampCool: 0.35,             // cold lost per second: by itself, and next to a Hearth Lantern
+        thawAt: 0.35, afterThaw: 0.3 },         // a warmed sprout thaws below thawAt; one that thaws by itself keeps afterThaw
+      SKY: { bridgeTime: 0.9, slideTime: 0.8 }, // seconds to cross a bridge, and for the platform to drift over
+      PIERCE_FALLOFF: 0.6                       // Gale Pod: damage kept by a seed that flies on through a Gloomling
+    },
+
     RNG_SEED: 1437,
 
     // Card order in the HUD (also hotkeys 1..8)
@@ -122,6 +132,7 @@
       },
       emberGourd: {
         name: 'Ember Gourd', cost: 150, cooldown: 9, initialCooldown: 8, hp: 9999,
+        coldProof: true,
         fuse: 1.1, radiusTilesX: 1.5, radiusTilesY: 1.5, damage: 1800,
         plantUnderFoes: true,    // a blast: may be planted right under a Gloomling
         shakeMag: 14, shakeTime: 0.45, decalLife: 14,
@@ -129,6 +140,7 @@
       },
       frostThistle: {
         name: 'Frost Thistle', cost: 175, cooldown: 7.5, initialCooldown: 0, hp: 300,
+        coldProof: true,
         fireInterval: 1.45, damage: 20, projectile: 'frost',
         blurb: 'Seeds that chill: slows walk and bite.'
       },
@@ -168,6 +180,12 @@
         name: 'Planter Pot', cost: 25, cooldown: 5, initialCooldown: 0, hp: 350,
         mount: true, roofOnly: true,
         blurb: 'Clay pot for the rooftop. Lets any ground sprout grow on roof tiles.'
+      },
+      // Frozen Garden sprout
+      hearthLamp: {
+        name: 'Hearth Lantern', cost: 50, cooldown: 7, initialCooldown: 0, hp: 400,
+        warmRadius: 1, coldProof: true,
+        blurb: 'Keeps itself and the 8 tiles around it warm. Thaws frozen sprouts.'
       }
     },
 
@@ -203,6 +221,17 @@
       trotter:   { name: 'Clip-Clop Gloomling', hp: 220, speed: 28, groundSpeed: 17, biteDamage: 50, biteInterval: 0.5,
                    armor: { kind: 'hobby', hp: 170 }, waterForm: 'skimmer',          // rides until its hobby-horse breaks
                    gait: { on: 0.9, off: 0.7, fast: 1.75, slow: 0.35, step: 0.22 } }, // gallops for `on` s, trots for `off` s; a hoofbeat every `step` s
+      // Challenge-stage Gloomlings
+      toxling:   { name: 'Toxic Gloomling', hp: 260, speed: 18, biteDamage: 50, biteInterval: 0.5, armor: null, waterForm: 'paddler',
+                   leavesPoison: true },                                             // leaves a sludge puddle where it pops (a blast burns it off)
+      frostling: { name: 'Frost Gloomling', hp: 300, speed: 17, biteDamage: 40, biteInterval: 0.5, armor: null, waterForm: 'paddler',
+                   slowImmune: true, biteChill: 0.1 },                               // every bite cools the sprout; frost seeds do not slow it
+      iceclad:   { name: 'Ice-Block Gloomling', hp: 200, speed: 17, biteDamage: 50, biteInterval: 0.5, waterForm: 'shellback',
+                   armor: { kind: 'ice', hp: 900 }, slowImmuneWhileArmored: true },
+      shade:     { name: 'Shade Gloomling', hp: 250, speed: 21, biteDamage: 50, biteInterval: 0.5, armor: null, waterForm: 'skimmer',
+                   darkResist: 0.5 },                                                // takes half damage in the dark
+      kiter:     { name: 'Kite Gloomling', hp: 200, speed: 27, groundSpeed: 18, biteDamage: 50, biteInterval: 0.5,
+                   armor: { kind: 'kite', hp: 150 }, flyWhileArmored: true },        // sails straight over gaps and sprouts until the kite breaks
       // Bosses (see docs/META.md "Boss"). Bosses are NOT scaled by stage level (they are tuned directly).
       monarch:   { name: 'Mire Monarch', boss: true, waterWalk: true, hp: 5000, speed: 11, biteDamage: 200, biteInterval: 1.0,
                    armor: { kind: 'crown', hp: 2000, metallic: true }, slowImmuneWhileArmored: true,
@@ -213,7 +242,18 @@
       eliteMonarch: { name: 'Elite Monarch', boss: true, elite: true, waterWalk: true, hp: 2500, speed: 12, biteDamage: 120, biteInterval: 1.0,
                    armor: { kind: 'crown', hp: 800, metallic: true }, slowImmuneWhileArmored: true,
                    phases: [1.0], summonEvery: 14, summonCount: 1, summonType: 'gloomling',
-                   slamEvery: 0, slamWarn: 1.0, enrageSpeedMult: 1, sweeperKnockback: 100, scale: 1.35 }
+                   slamEvery: 0, slamWarn: 1.0, enrageSpeedMult: 1, sweeperKnockback: 100, scale: 1.35 },
+      // special: see BB.Challenges.bossSpecial
+      swampQueen: { name: 'Swamp Queen', boss: true, waterWalk: true, hp: 3600, speed: 11, biteDamage: 160, biteInterval: 1.0,
+                   armor: { kind: 'bloom', hp: 1200 }, slowImmuneWhileArmored: true,
+                   phases: [1.0, 0.6, 0.3], summonEvery: 14, summonCount: 1, summonType: 'toxling',
+                   special: { kind: 'spit', first: 5, every: 8, warn: 2, count: 1 },   // sludge under a planted sprout, two in phase 3
+                   slamEvery: 0, enrageSpeedMult: 1.4, sweeperKnockback: 100, scale: 1.5 },
+      rimeKing: { name: 'Rime King', boss: true, waterWalk: true, hp: 4000, speed: 10, biteDamage: 180, biteInterval: 1.0,
+                   armor: { kind: 'icecrown', hp: 1400, metallic: true }, slowImmune: true,
+                   phases: [1.0, 0.6, 0.3], summonEvery: 15, summonCount: 1, summonType: 'frostling',
+                   special: { kind: 'breath', first: 6, every: 11, warn: 1.5, reach: 4 }, // freezes its lane, and the next one from phase 2
+                   slamEvery: 0, enrageSpeedMult: 1.4, sweeperKnockback: 100, scale: 1.55 }
     },
 
     // Wave director. A wave spawns when EITHER its `delay` (seconds since previous wave spawned) elapses,

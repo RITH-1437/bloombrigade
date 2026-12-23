@@ -44,9 +44,18 @@
       opts.slowMult = def.slowMult != null ? def.slowMult : C.SLOW_MOVE_MULT;
       opts.slowDuration = def.slowDuration != null ? def.slowDuration : C.SLOW_DURATION;
     }
+    // Evolved forms travel on the seed: Venom Pod, Gale Pod, Rime Thistle
+    if (def.poison) opts.poison = def.poison;
+    if (def.pierce) opts.pierce = def.pierce;
+    if (def.freezeEvery) { d.shots = (d.shots || 0) + 1; if (d.shots % def.freezeEvery === 0) opts.hold = def.freezeTime; }
     game.spawnProjectile(def.projectile || 'seed', d.row, d.x + 30, d.y - 58, opts);
     d.shootAnim = SHOOT_ANIM;
     if (game.emit) game.emit('shoot', { type: def.projectile || 'seed', def: d });
+  }
+
+  /** Moonlight Survival: sprouts inside the moonbeam work faster. */
+  function workRate(d, game) {
+    return game && game.hz && game.rules && game.rules.moon && BB.Challenges ? BB.Challenges.workRate(game, d) : 1;
   }
 
   function updateShooter(d, def, dt, game) {
@@ -74,7 +83,7 @@
       }
     }
 
-    if (d.fireT > 0) d.fireT -= dt * (game.weatherStat ? game.weatherStat('fireRate', 1) : 1);
+    if (d.fireT > 0) d.fireT -= dt * (game.weatherStat ? game.weatherStat('fireRate', 1) : 1) * workRate(d, game);
     if (target) {
       d.state = 'ATTACKING';
       d.anticT = (d.fireT > 0 && d.fireT <= ANTIC_WINDOW && d.burstLeft <= 0)
@@ -98,12 +107,12 @@
     }
   }
 
-  /** Lumen Bulbs on the 8 neighbouring tiles speed this shooter up (the strongest bulb counts, they do not stack). */
+  /** Lumen Bulbs on the 8 neighbouring tiles speed this shooter up (the strongest bulb counts, they do not stack). Beacon Bulbs reach further. */
   function boostMult(d, game) {
     if (!game || !game.defenderAt) return 1;
-    var best = 1;
-    for (var dr = -1; dr <= 1; dr++) {
-      for (var dc = -1; dc <= 1; dc++) {
+    var best = 1, R = (statsFor('lumenBulb', game) || {}).boostRadius || 1;
+    for (var dr = -R; dr <= R; dr++) {
+      for (var dc = -R; dc <= R; dc++) {
         if (!dr && !dc) continue;
         var n = game.defenderAt(d.row + dr, d.col + dc);
         if (!n || n.dead || n.type !== 'lumenBulb') continue;
@@ -128,6 +137,7 @@
       if (!e || e.dead || e.state === 'DYING' || e.state === 'LEAPING' || e.flying) continue;
       if (Math.abs(e.x - d.x) > reach) continue;
       var opts = { source: 'bramble', bypassShield: true };
+      if (def.snare && !(d.snared || (d.snared = {}))[e.id]) { d.snared[e.id] = true; opts.hold = def.snare; opts.holdKind = 'thorn'; }
       if (def.slows) { opts.slow = true; opts.slowMult = 0.75; opts.slowDuration = 1; opts.slowAttackMult = 0.75; }
       var dealt = BB.Enemies.damage(e, (def.tickDamage || 12) * (sup ? BB.CFG.SUPER.THORN_MULT : 1), game, opts);
       if (dealt > 0) d.totalDamage = (d.totalDamage || 0) + dealt;
@@ -186,7 +196,7 @@
       }
     }
 
-    d.produceT -= dt;
+    d.produceT -= dt * workRate(d, game);
     if (d.produceT <= PULSE_RAMP) {
       d.pulse = BB.util.clamp(1 - d.produceT / PULSE_RAMP, 0, 1);
     } else {
@@ -196,6 +206,10 @@
       // Marked so the game can credit stats.dewFromDewbloom when it is collected.
       if (game.spawnPickup) game.spawnPickup(d.x + 10, d.y - 60, d.y - 20, def.produceValue, { source: 'plant', fromDewbloom: true });
       d.totalDew = (d.totalDew || 0) + (def.produceValue || 0);
+      if (def.bonusEvery && (d.drops = (d.drops || 0) + 1) % def.bonusEvery === 0 && game.spawnPickup) { // Moonbloom
+        game.spawnPickup(d.x - 14, d.y - 66, d.y - 34, def.bonusValue, { source: 'plant', fromDewbloom: true });
+        d.totalDew += def.bonusValue;
+      }
       if (game.emit) game.emit('dewSpawn', { def: d, x: d.x + 10, y: d.y - 60 });
       d.produceT += def.produceInterval;
       d.pulse = 1;
@@ -209,14 +223,21 @@
     var rx = def.radiusTilesX * C.TILE_W, ry = def.radiusTilesY * C.TILE_H;
     // Enemy y is its row's ground line, so a rect centred on this ground line covers rows r-1..r+1 exactly.
     var hit = game.enemiesInRect ? game.enemiesInRect(d.x - rx, d.y - ry, d.x + rx, d.y + ry) : [];
-    var list = (hit || []).slice();
+    var list = (hit || []).slice(), popped = 0;
     for (var i = 0; i < list.length; i++) {
       var e = list[i];
       if (!e || e.dead || e.state === 'DYING') continue;
       var dealt = BB.Enemies.damage(e, def.damage, game, { source: 'explosion' });
       if (dealt > 0) d.totalDamage = (d.totalDamage || 0) + dealt;
       if (!e.dead && e.state !== 'DYING') e.burnT = C.BURN_DURATION;
+      else popped++;
     }
+    if (def.blastDew && popped) { // Harvest Gourd
+      game.dew += popped * def.blastDew;
+      d.totalDew = (d.totalDew || 0) + popped * def.blastDew;
+      game.addFx({ type: 'float', x: d.x, y: d.y - 90, life: 1.1, text: '+' + popped * def.blastDew, value: popped * def.blastDew, color: '#ffd85a' });
+    }
+    if (BB.Challenges && game.hz) BB.Challenges.onBlast(game, d.row, d.col, Math.floor(def.radiusTilesX), Math.floor(def.radiusTilesY));
     if (game.addShake) game.addShake(def.shakeMag, def.shakeTime);
     if (game.addDecal) game.addDecal({ type: 'scorch', x: d.x, y: d.y, r: 70, t: 0, life: def.decalLife });
     if (game.addFx) game.addFx({ type: 'burst', x: d.x, y: d.y - 30, t: 0, life: 0.7, r: Math.max(rx, ry) });
@@ -232,7 +253,12 @@
   function superBloom(d, game) {
     if (!d || d.type === 'lilyRaft' || d.type === 'planterPot') return false;
     var S = BB.CFG.SUPER, def = statsFor(d.type, game), i;
-    if (SHOOTERS[d.type]) {
+    if (d.frozen && BB.Challenges) BB.Challenges.warm(game, d);
+    if (def.warmRadius) { // Hearth Lantern: one warm breath over the whole garden
+      game.defenders.forEach(function (o) { if (!o.dead && BB.Challenges) BB.Challenges.warm(game, o); });
+      d.superT = 1.2;
+      game.addFx({ type: 'flash', x: d.x, y: d.y - 54, life: 0.7 });
+    } else if (SHOOTERS[d.type]) {
       d.superT = S.RAPID_TIME; d.superFireT = 0;
     } else if (d.type === 'dewbloom') {
       for (i = 0; i < S.DEW_DROPS; i++) {
@@ -304,11 +330,16 @@
       else if (d.shootAnim > 0) d.actionState = 'ATTACK';
       else if (d.state !== 'PHASED_OUT') d.actionState = 'IDLE';
 
+      if (d.frozen) { // iced over (js/challenges.js): stands there and does nothing
+        d.state = 'IDLE'; d.pulse = 0;
+        if (d.type === 'stonecap') d.stage = stageFor(d, def);
+        return;
+      }
       if (SHOOTERS[d.type]) updateShooter(d, def, dt, game);
       else if (d.type === 'dewbloom') updateDewbloom(d, def, dt, game);
       else if (d.type === 'stonecap') d.stage = stageFor(d, def);
       else if (d.type === 'brambleMat') updateBramble(d, def, dt, game);
-      else if (d.type === 'lilyRaft' || d.type === 'planterPot') d.state = 'IDLE';
+      else if (d.type === 'lilyRaft' || d.type === 'planterPot' || def.warmRadius) d.state = 'IDLE';
       else if (d.type === 'emberGourd') {
         d.state = 'ARMING';
         d.fuse -= dt;

@@ -32,15 +32,17 @@ Served over http(s) the game is installable (web app manifest) and works offline
 - **Campaign:** 12 stages in two areas. *Sunny Garden* (stages 1–6, ending with the Mire Monarch boss) and *Misty Marsh*
   (stages 7–12), where fog hides the far side of the lawn until a Lumen Bulb lights it.
 - **Stars:** clear a stage for 1 star, keep every house guard for 2, and lose no sprout for 3. New stars pay bonus coins.
-- **Special stages:** 21 stages in eleven types: Night Watch, Water Gardens, Rooftops, Sieges, Conveyor Belt (free sprouts, no dew), Last Stand (one pile of dew, no income), Modern City (moving walkways), Clip-Clop (hobby-horse stampedes), Silly Season (random sizes), Mini-games and Boss Rush.
-- **Stage categories:** the Stages tab has a page each for Campaign, Special, Boss Gauntlets and Sandbox (Daily Challenge and Endless). `npm run validate` checks the stage tables.
+- **Special stages:** 21 stages in eleven types: Night Watch, Water Gardens, Rooftops, Sieges, Conveyor Belt (free sprouts, no dew), Last Stand (one pile of dew, no income), Modern City (moving walkways), Clip-Clop (hobby-horse stampedes), Silly Season (random sizes), Mini-games and Gauntlets.
+- **Challenges:** five worlds with their own rules, foes, look and music: *Toxic Swamp* (spreading sludge, Swamp Queen), *Frozen Garden* (sprouts freeze; Hearth Lanterns warm them; Rime King), *Moonlight Survival* (limited sight, Shades rising from the lawn, a moonbeam that speeds sprouts up; hold until dawn), *Sky Garden* (open sky, bridges between lanes, a floating platform) and *Boss Rush* (five bosses in a row; dew, sprouts and guards carry over). Each has Gentle, Standard and Fierce difficulty.
+- **Evolved forms:** eight sprout forms with their own art and effect, grown by clearing Challenges or earning stars, and perfected later. Wear them in the Collection tab.
+- **Stage categories:** the Stages tab has a page each for Campaign, Special, Boss Gauntlets, Challenges and Sandbox (Daily Challenge and Endless). `npm run validate` checks the stage tables.
 - **Water permission:** only Paddle, Shellback and Skimmer Gloomlings (and bosses) cross water; the rest keep to dry lanes. The Almanac and the wave preview show which is which.
 - **Bosses:** stages 6 and 10 and Chokepoint send two; stage 12, Banner Gauntlet and Glass Conservatory send three. One comes halfway, the rest in the last wave, and the last boss is always the strongest.
 - **Daily Challenge:** one stage, one twist and one seed per day, the same for everyone.
 - **Endless Survival:** see how many waves you can hold, then save a share card of the run.
 - **Weather:** rain, sun, headwind, thunderstorms and the Gloom Tide roll in from Stage 2 and change the rules for 15 seconds.
 - **Super Bloom:** popping Gloomlings fills a meter; when it is full, press Q (or tap the flower) and pick a sprout to supercharge.
-- **Meta:** coins buy sprout upgrades (3 tiers); daily tasks, milestones and 10 achievements pay coins; Gloomlings drop seed packets to plant, water and sell in the Coin Garden, where coins also buy seeds and up to 3 more pots.
+- **Meta:** coins buy sprout upgrades (3 tiers); daily tasks, milestones and 21 achievements pay coins; Gloomlings drop seed packets to plant, water and sell in the Coin Garden, where coins also buy seeds and up to 3 more pots.
   Paid campaign replays are capped per day.
 - **Settings:** music and effect volume, screen shake, reduced motion, colorblind-friendly colours, save code export / import, reset.
 - **Cloud Save (Sign in with Google):** optional Google Sign-In powered by Supabase Auth + Row-Level Security (`public.player_saves`) to sync coins, stages, stars, upgrades, and Coin Garden across devices, with full offline `localStorage` fallback.
@@ -50,11 +52,12 @@ Served over http(s) the game is installable (web app manifest) and works offline
 
 **Sprouts:** Dewbloom (makes dew), Pip Pod (shooter), Stonecap (blocker, 3 crack stages), Ember Gourd (3x3 burst after a fuse),
 Frost Thistle (slows walking and biting), Twin Pod (double shot), Lumen Bulb (lights fog, speeds up neighbouring shooters),
-Bramble Mat (ground thorns that Gloomlings walk over).
+Bramble Mat (ground thorns that Gloomlings walk over). The Frozen Garden lends the Hearth Lantern (warms the tiles around it).
 
 **Gloomlings:** the basic Gloomling, Acorn-Cap (light armor that pops off), Pot-Helm (heavy metal armor), Hopper (leaps over the
 first sprout once), Banner Gloomling (leads the big swarms), Shield Gloomling (front shield that stops seeds), Splitter (bursts
-into two quick Droplings). Bosses: the Mire Monarch and the Elite Monarch.
+into two quick Droplings). Challenges add the Toxic (leaves sludge), Frost and Ice-Block (chilling
+bites), Shade (half damage in the dark) and Kite Gloomlings (sail over gaps). Bosses: the Mire Monarch, the Elite Monarch, the Swamp Queen and the Rime King.
 
 Each lane has one **Sweeper Beetle**, and that beetle is the lane's **house guard**: the first Gloomling to reach the house in a lane spends that lane's guard (the beetle intercepts), a second breach in the same lane ends the run, and a breach in another lane only costs that other lane's guard.
 
@@ -63,6 +66,7 @@ Each lane has one **Sweeper Beetle**, and that beetle is the lane's **house guar
 See `docs/ARCHITECTURE.md` (engine) and `docs/META.md` (progression). In short:
 - `js/config.js`: layout and balance; `js/progression.js`: stages, rewards, upgrades, tasks, achievements
 - `js/game.js`: fixed-step simulation; `js/entities/`: sprout and Gloomling behaviour
+- `js/challenges.js`: live rules of the Challenge stages (DOM-free); `js/render-challenge.js`: their drawing
 - `js/save.js`, `js/stages.js`, `js/meta.js`, `js/cloud.js`: local save, per-match rules, meta progression, and Google/Supabase cloud sync
 - `js/render.js` (+ `render-lawn.js`, `render-actors.js`): world drawing
 - `js/hud.js` (canvas HUD) and `js/hud-menu.js` (menu, dialogs and result screens)

@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="100" height="110" viewBox="0 0 100 110">
+  <!-- Frostling: original ice-blue slime with a frosted, spiky back and cold breath, faces left. Bloom Brigade, CC0. -->
+  <g stroke="#24132f" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round">
+    <path d="M78 30 L95 24 L83 41 L97 43 L83 54 L96.5 62 L82 67 L94 79 L79 80 Z" fill="#e9fbff"/>
+    <path d="M83 41 L97 43 L83 50 Z M83 57 L96.5 62 L82 66 Z M81 73 L94 79 L79 79 Z" fill="#9fd8f2" stroke="none"/>
+    <path d="M40 58 C30 54 16 54 8 58 C5 64 10 68 17 66 C25 65 33 67 40 67 Z" fill="#6fb0d8"/>
+    <path d="M28 106 C20 104 18 96 20 88 C22 76 18 60 20 44 C22 24 36 12 52 12 C70 12 82 26 82 46 C82 64 80 80 82 92 C84 100 80 106 74 106 C72 110 66 110 64 106 L46 106 C44 109 38 109 36 106 Z" fill="#b5e4f8"/>
+    <path d="M82 46 C82 64 80 80 82 92 C84 100 80 106 74 106 C72 110 66 110 64 106 L58 106 C70 98 72 78 70 60 C69 46 72 34 76 28 C80 33 82 39 82 46 Z" fill="#7fbde2" stroke="none"/>
+    <path d="M28 106 C20 104 18 96 20 88 C22 76 18 60 20 44 C22 24 36 12 52 12 C70 12 82 26 82 46 C82 64 80 80 82 92 C84 100 80 106 74 106 C72 110 66 110 64 106 L46 106 C44 109 38 109 36 106 Z" fill="none"/>
+    <path d="M21 41 C23 24 36 12 52 12 C70 12 82 26 82 46 C82 60 81 72 81 82 L77 75 L74 84 L71 70 L68 74 L67 58 L63 62 L60 42 L55 50 L51 39 L46 45 L42 37 L36 44 L32 37 L27 47 Z" fill="#ffffff"/>
+    <path d="M82 46 C82 60 81 72 81 82 L77 75 L74 84 L72.5 76 C75 60 74 44 77 29 C80 34 82 40 82 46 Z" fill="#cfe6f5" stroke="none"/>
+    <path d="M31 25 C36 19 43 16 50 16" fill="none" stroke="#c9ecfb"/>
+    <path d="M24 60 C22 70 22 80 24 90" fill="none" stroke="#f1fcff" stroke-width="3"/>
+    <path d="M58 88 L58 98 M53.7 90.5 L62.3 95.5 M53.7 95.5 L62.3 90.5" fill="none" stroke="#ffffff" stroke-width="2.4"/>
+    <ellipse cx="32" cy="53" rx="6" ry="7" fill="#efff7a"/><ellipse cx="49" cy="51.5" rx="5.5" ry="6.5" fill="#efff7a"/>
+    <circle cx="30" cy="54" r="2.6" fill="#24132f" stroke="none"/><circle cx="47" cy="52.5" r="2.4" fill="#24132f" stroke="none"/>
+    <path d="M25 67 C31 63 41 63 48 66 C44 75 31 76 25 67 Z" fill="#2b1236"/><path d="M35 64.6 L37 68.5 L39 64.4 M42 64.6 L44 68 L45.8 65.2" fill="#fff" stroke-width="1.5"/>
+    <path d="M24 69 C20 64 15 66 14 69 C9 67 4 70 5 74 C2 78 7 82 11 80 C14 83 19 81 20 77 C23 77 25 73 24 69 Z" fill="#f4fdff" stroke="#5f9fc8" stroke-width="2.4"/>
+    <path d="M9 74 C11 72 13 73 14 75" fill="none" stroke="#9fd8f2" stroke-width="2"/>
+    <path d="M46 80 C36 77 26 79 17 83 C13 88 18 93 23 91 L25 100 L29 90 L33 97 L36 90 C40 90 44 90 48 90 Z" fill="#b5e4f8"/>
+  </g>
+</svg>

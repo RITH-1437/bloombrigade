@@ -10,7 +10,8 @@
       SHD = 'shielded', SPL = 'splitter', DROP = 'dropling',
       PAD = 'paddler', SHB = 'shellback', SKM = 'skimmer', // water walkers
       PUF = 'puffer', GRU = 'grump', BRU = 'brute', TRO = 'trotter',
-      MON = 'monarch', ELITE = 'eliteMonarch';
+      TOX = 'toxling', FRO = 'frostling', ICE = 'iceclad', SHA = 'shade', KIT = 'kiter',
+      MON = 'monarch', ELITE = 'eliteMonarch', QUEEN = 'swampQueen', RIME = 'rimeKing';
   var AREA1 = ['dewbloom', 'pipPod', 'stonecap', 'frostThistle', 'emberGourd', 'twinPod'];
 
   // Difficulty pacing for every campaign and special stage: multiplies the times written in the W(...) entries below.
@@ -193,6 +194,7 @@
       { id: 'normal',  name: 'Campaign',       desc: 'Numbered stages, cleared in order.' },
       { id: 'special', name: 'Special',        desc: '5 waves, up to 3 bosses with the strongest last, and a twist for every type.' },
       { id: 'boss',    name: 'Boss Gauntlets', desc: 'Three bosses each. Bring your best upgrades.' },
+      { id: 'challenge', name: 'Challenges',   desc: 'Five worlds with their own rules, foes and music. Each one grows an evolved sprout form.' },
       { id: 'sandbox', name: 'Sandbox',        desc: 'A new daily twist, and waves that never stop. Does not change campaign progress.' }
     ],
 
@@ -208,7 +210,13 @@
       { id: 'clop',     name: 'Clip-Clop',     desc: 'Hobby-horse stampedes. Listen for the hooves.' },
       { id: 'silly',    name: 'Silly Season',  desc: 'Nothing is the size it should be.' },
       { id: 'mini',     name: 'Mini-games',    desc: 'Short stages with one small twist.' },
-      { id: 'gauntlet', name: 'Boss Rush', category: 'boss', desc: 'Boss after boss, the strongest last.' }
+      { id: 'gauntlet', name: 'Gauntlets', category: 'boss', desc: 'Heavy swarms with bosses in between, the strongest last.' },
+      // Challenge types: the id is also the stage's theme (background, music; see js/render-challenge.js and js/audio.js)
+      { id: 'swamp',  name: 'Toxic Swamp',        category: 'challenge', desc: 'Sludge spreads from tile to tile.' },
+      { id: 'frost',  name: 'Frozen Garden',      category: 'challenge', desc: 'Keep your sprouts warm.' },
+      { id: 'moon',   name: 'Moonlight Survival', category: 'challenge', desc: 'Hold out in the dark until dawn.' },
+      { id: 'sky',    name: 'Sky Garden',         category: 'challenge', desc: 'Bridges, gaps and a floating platform.' },
+      { id: 'rush',   name: 'Boss Rush',          category: 'challenge', desc: 'One boss after another. Everything you have carries over.' }
     ],
 
     // Special stages: unlocked when `requires` (a campaign stage id) is cleared. They use every sprout the
@@ -425,7 +433,122 @@
           W(22, 10, 0.4, 0.7, [CAP, G, HOP, G, CAP, G, HOP]),
           W(24, 12, 0.35, 0.6, [CAP, GRU, G, HOP, CAP, G, GRU, G, HOP]),
           W(28, 14, 0.3, 0.5, [BAN, G, CAP, HOP, GRU, G, CAP, HOP, G, CAP, ELITE], { flag: true, final: true, boss: true, bossMult: { hp: 0.7, armor: 0.7 } })
+        ] },
+
+      // ---- Challenge stages. Extra fields: rating (1-5, menu), win (completion condition, shown in the menu), needs (a second unlock
+      // condition besides `requires`), tuning (what Gentle and Fierce change: foe / boss = HP multipliers, rules = merged over the rules).
+      { id: 's-swamp', type: 'swamp', name: 'Toxic Swamp', badge: 'Toxic', requires: 'c5', level: 5, boss: QUEEN, rating: 3,
+        win: 'Clear 5 waves and the Swamp Queen',
+        desc: 'Sludge eats the sprouts standing in it and creeps to new tiles. Burn it off with Ember Gourds before it takes the lawn.',
+        rules: { noWeather: true, startDew: 150,
+          poison: { tiles: [[0, 5], [2, 6], [4, 5]], every: 15, warn: 4, dps: 16, max: 16 } },
+        tuning: { gentle: { foe: 0.8, boss: 0.7, rules: { startDew: 225, poison: { every: 22, dps: 10 } } },
+          fierce: { foe: 1.2, boss: 1.35, rules: { poison: { every: 10, dps: 22, max: 22 } } } },
+        waves: [
+          W(20, 0, 0, 2.0, [G, TOX]),
+          W(22, 10, 0.4, 1.8, [TOX, CAP, G]),
+          W(24, 12, 0.35, 1.6, [CAP, TOX, GRU, TOX]),
+          W(24, 12, 0.35, 1.4, [POT, TOX, CAP, TOX, G]),
+          W(28, 14, 0.3, 1.4, [BAN, TOX, CAP, TOX, QUEEN], { flag: true, final: true, boss: true })
+        ] },
+      { id: 's-frozen', type: 'frost', name: 'Frozen Garden', badge: 'Frozen', requires: 'c6', level: 6, boss: RIME, rating: 4,
+        win: 'Clear 5 waves and the Rime King',
+        desc: 'Sprouts cool down and freeze solid, fastest in a cold snap. Hearth Lanterns keep the tiles around them warm.',
+        rules: { noWeather: true, startDew: 200, give: ['hearthLamp'],
+          cold: { rise: 0.02, freezeTime: 14, snap: { every: 30, time: 8, mult: 4 } } },
+        tuning: { gentle: { foe: 0.8, boss: 0.7, rules: { cold: { rise: 0.013, freezeTime: 9 } } },
+          fierce: { foe: 1.2, boss: 1.3, rules: { cold: { rise: 0.028, freezeTime: 20, snap: { every: 22, time: 9, mult: 5 } } } } },
+        waves: [
+          W(22, 0, 0, 2.0, [G, FRO]),
+          W(22, 10, 0.4, 1.8, [FRO, CAP, G]),
+          W(24, 12, 0.35, 1.6, [ICE, FRO, HOP, G]),
+          W(24, 12, 0.35, 1.5, [ICE, FRO, POT, FRO]),
+          W(28, 14, 0.3, 1.5, [BAN, FRO, ICE, CAP, RIME], { flag: true, final: true, boss: true })
+        ] },
+      { id: 's-moon', type: 'moon', name: 'Moonlight Survival', badge: 'Survival', requires: 'c7', level: 6, boss: ELITE, rating: 4,
+        win: 'Hold out until dawn (4:00), or beat every wave sooner',
+        desc: 'You only see near your sprouts, and Shades rise out of the lawn. Sprouts inside the moonbeam work 50% faster.',
+        rules: { dusk: true, noWeather: true, startDew: 200, skyDewValue: 15, summons: { eliteMonarch: 'shade' },
+          moon: { dawn: 240, sight: 1, beam: { every: 18, width: 3, rate: 1.5 },
+            surprise: { type: 'shade', first: 55, every: 28, count: 1, warn: 2.5, minCol: 4, maxCol: 6 } } },
+        tuning: { gentle: { foe: 0.8, boss: 0.7, rules: { moon: { dawn: 210, sight: 2, surprise: { every: 38 } } } },
+          fierce: { foe: 1.15, boss: 1.4, rules: { moon: { dawn: 270, surprise: { every: 24, count: 2 } } } } },
+        waves: [
+          W(20, 0, 0, 2.0, [G, CAP]),
+          W(22, 10, 0.4, 1.8, [SHA, G, CAP]),
+          W(22, 10, 0.4, 1.6, [CAP, SHA, HOP]),
+          W(24, 12, 0.35, 1.5, [POT, SHA, G, SHA]),
+          W(24, 12, 0.35, 1.4, [GRU, SHA, POT, CAP]),
+          W(28, 14, 0.3, 1.4, [BAN, SHA, CAP, SHA, ELITE], { flag: true, final: true, boss: true })
+        ] },
+      { id: 's-sky', type: 'sky', name: 'Sky Garden', badge: 'Sky', requires: 'c8', level: 7, boss: ELITE, rating: 4,
+        win: 'Clear 5 waves and the Elite Monarch',
+        desc: 'Two lanes end in open sky, and bridges send walkers up or down. Only Kites sail straight across. One platform drifts between lanes.',
+        rules: { noWeather: true, startDew: 200, summons: { eliteMonarch: 'kiter' },
+          gaps: [[1, 1], [1, 2], [1, 3], [1, 4], [3, 1], [3, 2], [3, 3], [3, 4]],
+          links: [{ row: 1, col: 5, to: [0, 2] }, { row: 3, col: 5, to: [2, 4] }, { row: 2, col: 7, to: [1, 2, 3] }],
+          platform: { cols: [2, 3], rows: [1, 3], every: 24, warn: 4 } },
+        tuning: { gentle: { foe: 0.8, boss: 0.75, rules: { startDew: 275, platform: { every: 34 } } },
+          fierce: { foe: 1.2, boss: 1.4, rules: { platform: { every: 16, warn: 3 } } } },
+        waves: [
+          W(20, 0, 0, 2.0, [G, G, KIT]),
+          W(22, 10, 0.4, 1.8, [CAP, KIT, G, G]),
+          W(24, 12, 0.35, 1.6, [KIT, CAP, POT, G]),
+          W(24, 12, 0.35, 1.4, [KIT, POT, CAP, KIT, GRU]),
+          W(28, 14, 0.3, 1.4, [BAN, KIT, CAP, POT, KIT, ELITE], { flag: true, final: true, boss: true, bossMult: { hp: 1.2, armor: 1.2 } })
+        ] },
+      { id: 's-rush', type: 'rush', name: 'Boss Rush', badge: 'Boss rush', requires: 'c6', needs: { challenges: 2 }, level: 7, boss: MON, rating: 5,
+        win: 'Defeat five bosses in a row',
+        desc: 'Five bosses, one after another, with a short breather between them. Your dew, sprouts and guards carry over.',
+        rules: { noWeather: true, startDew: 400, skyDewValue: 15, rush: { rest: 14, dew: 100 } },
+        tuning: { gentle: { foe: 0.8, boss: 0.7, rules: { startDew: 500, rush: { rest: 22, dew: 200 } } },
+          fierce: { foe: 1.2, boss: 1.3, rules: { rush: { rest: 9, dew: 50 } } } },
+        waves: [
+          W(26, 0, 0, 2.4, [G, CAP, G, HOP, CAP, ELITE], { boss: true, bossMult: { hp: 0.9, armor: 0.9 } }),
+          W(22, 10, 0, 2.2, [CAP, TOX, POT, TOX, CAP, TOX, HOP, QUEEN], { boss: true, bossMult: { hp: 1.1, armor: 1.1 } }),
+          W(22, 10, 0, 2.0, [FRO, ICE, CAP, FRO, POT, ICE, FRO, HOP, RIME], { boss: true, bossMult: { hp: 1.3, armor: 1.3 } }),
+          W(22, 10, 0, 1.8, [POT, CAP, GRU, POT, HOP, GRU, CAP, POT, HOP, POT, ELITE], { boss: true, bossMult: { hp: 2, armor: 2 } }),
+          W(28, 14, 0, 1.6, [BAN, POT, GRU, CAP, POT, HOP, GRU, POT, CAP, POT, HOP, GRU, POT, MON], { flag: true, final: true, boss: true, bossMult: { hp: 1.7, armor: 1.7 } })
         ] }
+    ],
+
+    // Difficulty of a Challenge stage (stage.tuning holds what each one changes). coins multiplies the clear reward; maxStars caps the stars;
+    // Fierce opens once the stage has been cleared on Standard.
+    DIFFICULTIES: [
+      { id: 'gentle',   name: 'Gentle',   desc: 'Weaker foes and slower hazards. Up to 2 stars.', coins: 0.6, maxStars: 2 },
+      { id: 'standard', name: 'Standard', desc: 'As designed. Up to 3 stars.',                    coins: 1,   maxStars: 3 },
+      { id: 'fierce',   name: 'Fierce',   desc: 'Tougher foes and faster hazards, 60% more coins.', coins: 1.6, maxStars: 3 }
+    ],
+
+    // Evolved forms: one per sprout, worn instead of the base sprout once unlocked (Collection tab). They add to the upgrade tiers and
+    // never change cost or cooldown. ranks[0] when unlocked, ranks[1] when perfected; both are worked out from the save, nothing is bought.
+    //   unlock.stage: clear that Challenge stage; perfected with 3 stars there.
+    //   unlock.stars: earn that many stars in total; perfected with the sprout at Tier 3.
+    FORMS: [
+      { id: 'venomPod', sprout: 'pipPod', name: 'Venom Pod', art: 'def-pipPod-venom', unlock: { stage: 's-swamp' },
+        labels: ['Seeds poison: 6 damage a second for 4s', 'Seeds poison: 10 damage a second for 5s'],
+        ranks: [{ poison: { dps: 6, time: 4 } }, { poison: { dps: 10, time: 5 } }] },
+      { id: 'rimeThistle', sprout: 'frostThistle', name: 'Rime Thistle', art: 'def-frostThistle-rime', unlock: { stage: 's-frozen' },
+        labels: ['Every 5th seed freezes a Gloomling solid for 1.2s', 'Every 4th seed freezes a Gloomling solid for 1.6s'],
+        ranks: [{ freezeEvery: 5, freezeTime: 1.2 }, { freezeEvery: 4, freezeTime: 1.6 }] },
+      { id: 'moonbloom', sprout: 'dewbloom', name: 'Moonbloom', art: 'def-dewbloom-moon', unlock: { stage: 's-moon' },
+        labels: ['Every 3rd drop brings 15 extra dew', 'Every 3rd drop brings 25 extra dew'],
+        ranks: [{ bonusEvery: 3, bonusValue: 15 }, { bonusEvery: 3, bonusValue: 25 }] },
+      { id: 'galePod', sprout: 'twinPod', name: 'Gale Pod', art: 'def-twinPod-gale', unlock: { stage: 's-sky' },
+        labels: ['Seeds fly on through 1 Gloomling at 60% damage', 'Seeds fly on through 2 Gloomlings, 60% damage each time'],
+        ranks: [{ pierce: 1 }, { pierce: 2 }] },
+      { id: 'crownedStonecap', sprout: 'stonecap', name: 'Crowned Stonecap', art: 'def-stonecap-crown', unlock: { stage: 's-rush' },
+        labels: ['Thorns: every bite costs the biter 25 HP', 'Thorns: every bite costs the biter 40 HP'],
+        ranks: [{ thorns: 25 }, { thorns: 40 }] },
+      { id: 'harvestGourd', sprout: 'emberGourd', name: 'Harvest Gourd', art: 'def-emberGourd-harvest', unlock: { stars: 15 },
+        labels: ['10 dew for each Gloomling its blast pops', '20 dew for each Gloomling its blast pops'],
+        ranks: [{ blastDew: 10 }, { blastDew: 20 }] },
+      { id: 'beaconBulb', sprout: 'lumenBulb', name: 'Beacon Bulb', art: 'def-lumenBulb-beacon', unlock: { stars: 30 },
+        labels: ['Speeds up shooters 2 tiles away', 'Speeds up shooters 3 tiles away'],
+        ranks: [{ boostRadius: 2 }, { boostRadius: 3 }] },
+      { id: 'ironBramble', sprout: 'brambleMat', name: 'Iron Bramble', art: 'def-brambleMat-iron', unlock: { stars: 45 },
+        labels: ['Holds each Gloomling for 0.8s the first time it steps on', 'Holds each Gloomling for 1.4s the first time it steps on'],
+        ranks: [{ snare: 0.8 }, { snare: 1.4 }] }
     ],
 
     // Endless Survival: always open; uses the player's unlocked sprouts. Waves are generated deterministically.
@@ -451,7 +574,7 @@
       replayDailyCap: 10,                               // paid replays (campaign + special) per local day; later ones pay 0
       starBonus: 20,                                    // coins for each NEW star earned on a stage (max 3 per stage)
       specialFirst: 250, specialReplay: 75,
-      bossKill: { monarch: 100, eliteMonarch: 40 },     // paid per run on top of clear rewards
+      bossKill: { monarch: 100, eliteMonarch: 40, swampQueen: 70, rimeKing: 80 },     // paid per run on top of clear rewards
       endlessPerWave: 5, endlessCap: 200
     },
 
@@ -502,7 +625,8 @@
       { id: 'm-first',    title: 'First bloom',     desc: 'Clear Stage 1', stat: 'campaignCleared', goal: 1, reward: 50, max: true },
       { id: 'm-tier2',    title: 'Green thumb',     desc: 'Upgrade any sprout to Tier 2', stat: 'maxTier', goal: 2, reward: 100, max: true },
       { id: 'm-monarch',  title: 'Dethroned',       desc: 'Defeat the Mire Monarch', stat: 'monarchKills', goal: 1, reward: 300 },
-      { id: 'm-specials', title: 'Special forces',  desc: 'Clear every special stage', stat: 'specialsCleared', goal: 21, reward: 400, max: true },
+      { id: 'm-specials', title: 'Special forces',  desc: 'Clear every Special and Boss Gauntlet stage', stat: 'specialsCleared', goal: 21, reward: 400, max: true },
+      { id: 'm-challenges', title: 'World gardener', desc: 'Clear all five Challenge stages', stat: 'challengesCleared', goal: 5, reward: 500, max: true },
       { id: 'm-marsh',    title: 'Mist walker',     desc: 'Clear every Misty Marsh stage', stat: 'campaignCleared', goal: 12, reward: 500, max: true },
       { id: 'm-garden',   title: 'Coin gardener',   desc: 'Raise and sell 5 crops in the Coin Garden', stat: 'gardenHarvests', goal: 5, reward: 80 },
       { id: 'm-endless',  title: 'Unbending',       desc: 'Survive 20 waves in one Endless run', stat: 'endlessWavesBest', goal: 20, reward: 250, max: true },
@@ -574,7 +698,18 @@
       { id: 'a-daily',     title: 'Daily dew',       desc: 'Win a Daily Challenge',                           rule: 'dailyWin',      reward: 50 },
       { id: 'a-tier3',     title: 'Full bloom',      desc: 'Raise any sprout to Tier 3',                      rule: 'tier3',         reward: 100 },
       { id: 'a-hoard',     title: 'Coin hoard',      desc: 'Hold 2,000 coins at once',                        rule: 'hoard',         reward: 100 },
-      { id: 'a-mutator-3', title: 'Wild gardener',   desc: 'Win a stage with 3 or more Mutators active',      rule: 'mutator3',      reward: 250 }
+      { id: 'a-mutator-3', title: 'Wild gardener',   desc: 'Win a stage with 3 or more Mutators active',      rule: 'mutator3',      reward: 250 },
+      // 'name:argument' rules: cleared:<stage id>, challenges:<n>, fierce:<n>, forms:<n>, perfect:<n>, stars:<n>
+      { id: 'a-swamp',     title: 'Sludge buster',   desc: 'Clear Toxic Swamp',                               rule: 'cleared:s-swamp',  reward: 100 },
+      { id: 'a-frozen',    title: 'Warm hands',      desc: 'Clear Frozen Garden',                             rule: 'cleared:s-frozen', reward: 100 },
+      { id: 'a-moon',      title: 'Early riser',     desc: 'See the dawn in Moonlight Survival',              rule: 'cleared:s-moon',   reward: 100 },
+      { id: 'a-sky',       title: 'Head in the clouds', desc: 'Clear Sky Garden',                             rule: 'cleared:s-sky',    reward: 100 },
+      { id: 'a-rush',      title: 'Five for five',   desc: 'Beat all five bosses of Boss Rush',               rule: 'cleared:s-rush',   reward: 150 },
+      { id: 'a-fierce',    title: 'Fierce heart',    desc: 'Clear a Challenge stage on Fierce',               rule: 'fierce:1',         reward: 200 },
+      { id: 'a-fierce5',   title: 'Nothing scares me', desc: 'Clear all five Challenge stages on Fierce',     rule: 'fierce:5',         reward: 500 },
+      { id: 'a-forms3',    title: 'New leaves',      desc: 'Unlock 3 evolved forms',                          rule: 'forms:3',          reward: 150 },
+      { id: 'a-perfect',   title: 'Perfect strain',  desc: 'Perfect an evolved form',                         rule: 'perfect:1',        reward: 150 },
+      { id: 'a-stars60',   title: 'Night sky',       desc: 'Earn 60 stars in total',                          rule: 'stars:60',         reward: 300 }
     ],
 
     // Tactical Contracts: one-time challenge objectives evaluated on stage victory and claimed for coin rewards.

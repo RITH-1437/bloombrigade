@@ -25,7 +25,7 @@ function makeEnv(initialStorage) {
   const ls = makeMockStorage(initialStorage);
   const ctx = vm.createContext({ console, Math, Date, performance, setTimeout, clearTimeout, localStorage: ls });
   ctx.window = ctx;
-  for (const f of ['config', 'progression', 'util', 'save', 'stages', 'meta', 'entities/projectiles', 'entities/defenders', 'entities/enemies', 'game']) {
+  for (const f of ['config', 'progression', 'util', 'save', 'stages', 'meta', 'challenges', 'entities/projectiles', 'entities/defenders', 'entities/enemies', 'game']) {
     vm.runInContext(fs.readFileSync(path.join(ROOT, 'js', f + '.js'), 'utf8'), ctx, { filename: f + '.js' });
   }
   ctx.BB.Save.reset();

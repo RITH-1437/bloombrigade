@@ -7,7 +7,8 @@ const vm = require('node:vm');
 // Stage ids that saves may hold. Append only: renaming or removing one would lose players' stars and clears.
 const SHIPPED = ['c1', 'c2', 'c3', 'c4', 'c5', 'c6', 'c7', 'c8', 'c9', 'c10', 'c11', 'c12',
   's-dusk', 's-choke', 's-gauntlet', 's-conservatory', 's-pool', 's-flood', 's-monsoon', 's-roof', 's-chimney', 's-belt', 's-column', 's-stand', 's-tiny',
-  's-city', 's-clop', 's-silly', 's-ambush', 's-eave', 's-eclipse', 's-twin', 's-critical'];
+  's-city', 's-clop', 's-silly', 's-ambush', 's-eave', 's-eclipse', 's-twin', 's-critical',
+  's-swamp', 's-frozen', 's-moon', 's-sky', 's-rush'];
 
 function load() {
   const ctx = vm.createContext({ console, Math });
@@ -62,8 +63,33 @@ function validate(BB) {
     need(!r.chimneysBlock || r.lanesOpen.some((open, row) => open && !r.blocked.some((b) => b[0] === row)), s.id + ': chimneys wall off every lane');
     need(!r.ambush || r.water.length, s.id + ': ambush needs water');
   }
-  const goal = P.MILESTONES.find((m) => m.id === 'm-specials').goal;
-  need(goal === P.SPECIALS.length, 'm-specials: goal ' + goal + ' but there are ' + P.SPECIALS.length + ' special stages');
+  // Challenge stages: complete data, a bridge before every gap, and a form to win.
+  const forms = P.FORMS || [], challenges = P.SPECIALS.filter((s) => BB.Stages.categoryOf(s) === 'challenge');
+  for (const s of P.SPECIALS) need(!!s.tuning === challenges.includes(s), s.id + ': tuning belongs to Challenge stages, and each one needs it');
+  for (const s of challenges) {
+    need(s.win && s.rating >= 1 && s.rating <= 5, s.id + ': needs win and rating 1-5');
+    need(s.tuning && s.tuning.gentle && s.tuning.fierce, s.id + ': tuning needs gentle and fierce');
+    need(forms.some((f) => f.unlock.stage === s.id), s.id + ': no evolved form to win');
+    for (const d of P.DIFFICULTIES) {
+      const r = BB.Stages.buildRules(s.id, null, { difficulty: d.id }), gapRows = new Set((r.gaps || []).map((g) => g[0]));
+      need(r.difficulty === d.id, s.id + ': difficulty ' + d.id + ' is not applied');
+      for (const row of gapRows) {
+        const link = (r.links || []).find((l) => l.row === row), right = Math.max(...r.gaps.filter((g) => g[0] === row).map((g) => g[1]));
+        need(link && link.col > right, s.id + ': lane ' + row + ' has open sky but no bridge before it');
+        need(link && link.to.every((t) => !gapRows.has(t)), s.id + ': the bridge from lane ' + row + ' leads into open sky');
+      }
+    }
+  }
+  const sprouts = new Set();
+  for (const f of forms) {
+    need(BB.CFG.DEFENDERS[f.sprout] && !sprouts.has(f.sprout), f.id + ': unknown sprout, or a second form for it');
+    sprouts.add(f.sprout);
+    need(f.ranks.length === 2 && f.labels.length === 2, f.id + ': needs two ranks and two labels');
+    need(f.unlock.stars > 0 || challenges.some((s) => s.id === f.unlock.stage), f.id + ': unlock needs stars or a Challenge stage');
+  }
+  const goalOf = (id) => P.MILESTONES.find((m) => m.id === id).goal, others = P.SPECIALS.length - challenges.length;
+  need(goalOf('m-specials') === others, 'm-specials: goal ' + goalOf('m-specials') + ' but there are ' + others + ' special stages');
+  need(goalOf('m-challenges') === challenges.length, 'm-challenges: goal ' + goalOf('m-challenges') + ' but there are ' + challenges.length + ' Challenge stages');
   return errors;
 }
 

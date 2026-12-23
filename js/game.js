@@ -86,10 +86,10 @@
     };
   }
 
-  function buildRules(stageId) {
+  function buildRules(stageId, difficulty) {
     if (BB.Stages && typeof BB.Stages.buildRules === 'function') {
       try {
-        var r = BB.Stages.buildRules(stageId || null, BB.Save ? BB.Save.data : null);
+        var r = BB.Stages.buildRules(stageId || null, BB.Save ? BB.Save.data : null, { difficulty: difficulty });
         if (r) return r;
       } catch (err) {
         if (typeof console !== 'undefined') console.error('[BB.Game] buildRules failed, using classic rules:', err);
@@ -188,8 +188,18 @@
 
     /** May this enemy type walk this lane from x to the house? */
     canEnterLane(type, row, x) {
-      return this.laneOpen(row) && (this.canCrossWater(type) || !this.waterAhead(row, x)) && !this._chimneyAhead(type, row, x);
+      return this.laneOpen(row) && (this.canCrossWater(type) || !this.waterAhead(row, x)) && !this._chimneyAhead(type, row, x) &&
+        !this._gapAhead(type, row, x);
     }
+
+    /** Sky stages: open sky ahead stops everyone but fliers, unless a bridge comes first. */
+    _gapAhead(type, row, x) {
+      var st = this._stats(type);
+      return !!(this.hz && this.hz.gaps && !(st && st.flyWhileArmored) && BB.Challenges.gapAhead(this, row, x));
+    }
+
+    /** Open sky (sky stages): nothing grows here. False under the floating platform. */
+    isGap(row, col) { return !!(this.hz && this.hz.gaps && BB.Challenges.isGap(this, row, col)); }
 
     /** Stages with rules.chimneysBlock: chimneys wall a lane off for everyone but fliers and bosses. */
     _chimneyAhead(type, row, x) {
@@ -341,6 +351,8 @@
       this._planSeedDrops(seed);
       this._resetWeather(seed);
       this._resetBelt(seed);
+      this.hz = null;
+      if (BB.Challenges) BB.Challenges.reset(this, seed); // this.hz: live state of the Challenge-stage mechanics
       this._sizeRng = U.makeRng((seed ^ 0x1f83d9ab) >>> 0);
       this._bossNo = 0; // bosses sent so far, of _bossTotal in this stage
       this._bossTotal = BB.Stages && this.rules ? BB.Stages.bossList(this.rules).length : 0;
@@ -425,7 +437,8 @@
       }
       this._startOpts = stageId ? { stageId: stageId } : (fixedSeed != null ? {} : null);
       if (fixedSeed != null && this._startOpts) this._startOpts.seed = fixedSeed;
-      this.rules = buildRules(stageId);
+      this.rules = buildRules(stageId, opts && opts.difficulty);
+      if (this.rules.difficulty && this._startOpts) this._startOpts.difficulty = this.rules.difficulty;
       if (fixedSeed != null && this.rules) this.rules.seed = fixedSeed;
       if (opts && opts.daily && BB.Stages && typeof BB.Stages.applyDaily === 'function') {
         BB.Stages.applyDaily(this.rules, opts.daily.modifier, opts.daily.day);
@@ -472,7 +485,8 @@
 
     /** The match report handed to BB.Meta (docs/META.md). */
     buildReport(won) {
-      var s = this.stats, bk = s.bossKills || {};
+      var s = this.stats, bk = s.bossKills || {}, bosses = { monarch: 0, eliteMonarch: 0 };
+      for (var bt in bk) bosses[bt] = bk[bt] | 0;
       return {
         runId: this.runId, mode: this.rules.mode, stageId: this.rules.stageId, level: this.rules.level, won: !!won,
         seed: this.seed >>> 0, daily: this.rules.daily ? this.rules.daily.day : null,
@@ -485,7 +499,7 @@
         seeds: Object.assign({}, s.seeds || {}),
         time: this.time, wavesSurvived: s.wavesSurvived | 0, kills: s.kills | 0, planted: s.planted | 0,
         shoveled: s.shoveled | 0, dewFromDewbloom: s.dewFromDewbloom | 0, sweepersUsed: s.sweepersUsed | 0,
-        bossKills: { monarch: bk.monarch | 0, eliteMonarch: bk.eliteMonarch | 0 }
+        bossKills: bosses, difficulty: this.rules.difficulty || ''
       };
     }
 
@@ -577,6 +591,7 @@
     _tileCheck(row, col, defId, def) {
       if (!this.laneOpen(row)) return { ok: false, reason: 'closed' };
       if (this.isBlocked(row, col)) return { ok: false, reason: 'blocked' };
+      if (this.isGap(row, col)) return { ok: false, reason: 'gap' };
       var onWater = this.isWater(row, col);
       var onRoof = this.isRoof();
       var existing = this.grid[row][col];
@@ -1426,6 +1441,7 @@
         if (!due && w.hpTrigger > 0 && wd.since >= (w.minGap || 0) && wd.lastHp > 0) {
           due = this._aliveEffHp() < w.hpTrigger * wd.lastHp;
         }
+        if (this.rules.rush && wave.index > 0 && BB.Challenges) due = BB.Challenges.rushDue(this, dt); // boss rush: when the last boss is down
         if (due) {
           if (w.flag) {
             wave.flagWarnT = C.FLAG_WARN;
@@ -1607,6 +1623,7 @@
       }
 
       this._updateWeather(dt);
+      if (BB.Challenges) BB.Challenges.update(this, dt);
 
       // 8. sweepers, 9. pickups, 10. fx
       this._updateSweepers(dt);

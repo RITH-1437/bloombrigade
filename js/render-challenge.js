@@ -1,0 +1,393 @@
+/* Bloom Brigade: renderer, Challenge stages (js/challenges.js holds their rules).
+ * Theme painting over the lawn (rules.theme), sludge, the moonbeam and darkness, frost, bridges and the floating platform.
+ * Adds methods to BB.Renderer (js/render.js must load first); shared helpers come from BB._renderKit.
+ */
+(function () {
+  'use strict';
+  var BB = window.BB, K = BB._renderKit;
+  if (!BB.Renderer || !K) { if (window.console) console.error('[render] load js/render.js first'); return; }
+  var C = K.C, Renderer = K.Renderer, clamp = K.clamp, colX = K.colX, hash = K.hash, num = K.num, rowY = K.rowY,
+      roundRect = K.roundRect, rulesOf = K.rulesOf, setting = K.setting, soft = K.soft, star4 = K.star4, makeCanvas = K.makeCanvas, makeRng = K.makeRng;
+  var TAU = Math.PI * 2;
+
+  function tile(row, col) { var c = C(); return { x: c.LAWN_X + col * c.TILE_W, y: c.LAWN_Y + row * c.TILE_H, w: c.TILE_W, h: c.TILE_H }; }
+  function grade(g, mode, color) { var c = C(); g.save(); g.globalCompositeOperation = mode; g.fillStyle = color; g.fillRect(0, 0, c.STAGE_W, c.STAGE_H); g.restore(); }
+
+  // ---------------------------------------------------------------- themes (static, painted once into the background)
+  var THEMES = {
+    swamp: function (g, rng) {
+      var c = C(), LX = c.LAWN_X, LY = c.LAWN_Y, W = c.COLS * c.TILE_W, H = c.ROWS * c.TILE_H, i, x, y;
+      grade(g, 'multiply', '#a9b57e');
+      grade(g, 'source-over', 'rgba(48,66,20,0.16)');
+      g.fillStyle = 'rgba(92,84,34,0.30)'; g.fillRect(LX, LY, W, H);
+      for (i = 0; i < 46; i++) { // wet mud, darker near the edges of the tiles
+        x = LX + rng() * W; y = LY + rng() * H;
+        g.fillStyle = rng() < 0.5 ? 'rgba(52,58,24,0.16)' : 'rgba(150,170,80,0.10)';
+        g.beginPath(); g.ellipse(x, y, 18 + rng() * 40, 6 + rng() * 10, 0, 0, TAU); g.fill();
+      }
+      for (i = 0; i < 34; i++) { // reeds and bulrushes around the lawn
+        var side = i % 3;
+        x = side === 0 ? LX + rng() * W : side === 1 ? 62 + rng() * 30 : LX + W + 14 + rng() * 130;
+        y = side === 0 ? LY + 6 : LY + 60 + rng() * (H - 60);
+        var h = 24 + rng() * 26, lean = (rng() - 0.5) * 12;
+        g.strokeStyle = '#4c5a22'; g.lineWidth = 2.4;
+        g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(x + lean * 0.3, y - h * 0.6, x + lean, y - h); g.stroke();
+        if (rng() < 0.55) { g.fillStyle = '#6a4522'; g.beginPath(); g.ellipse(x + lean, y - h, 3.4, 9, lean * 0.03, 0, TAU); g.fill(); }
+      }
+      for (i = 0; i < 9; i++) { // glowing mushrooms by the hedge
+        x = LX + W + 24 + rng() * 110; y = LY + 30 + rng() * (H - 60);
+        soft(g, '190,255,90', x, y - 8, 34, 28, 0.45);
+        g.fillStyle = '#e6e8b0'; g.fillRect(x - 2.5, y - 8, 5, 10);
+        g.fillStyle = '#a6e04a'; g.beginPath(); g.ellipse(x, y - 9, 11, 7, 0, Math.PI, 0); g.fill();
+      }
+    },
+    frost: function (g, rng) {
+      var c = C(), LX = c.LAWN_X, LY = c.LAWN_Y, W = c.COLS * c.TILE_W, H = c.ROWS * c.TILE_H, i, r, x, y;
+      grade(g, 'multiply', '#c3dcf2');
+      grade(g, 'source-over', 'rgba(222,240,253,0.35)');
+      g.fillStyle = 'rgba(232,245,254,0.45)'; g.fillRect(LX, LY, W, H); // the lawn itself lies under snow
+      for (r = 0; r <= c.ROWS; r++) { // snow banked along the lane edges
+        g.fillStyle = 'rgba(250,253,255,0.75)';
+        g.beginPath(); g.moveTo(LX, LY + r * c.TILE_H + 3);
+        for (x = LX; x <= LX + W; x += 25) g.lineTo(x, LY + r * c.TILE_H - 2 - rng() * 7);
+        g.lineTo(LX + W, LY + r * c.TILE_H + 4); g.closePath(); g.fill();
+      }
+      for (i = 0; i < 40; i++) {
+        x = LX + rng() * W; y = LY + rng() * H;
+        g.fillStyle = 'rgba(255,255,255,0.4)';
+        g.beginPath(); g.ellipse(x, y, 14 + rng() * 26, 4 + rng() * 6, 0, 0, TAU); g.fill();
+      }
+      g.strokeStyle = 'rgba(120,170,214,0.5)'; g.lineWidth = 1.4; // hairline cracks in the ice
+      for (i = 0; i < 16; i++) {
+        x = LX + rng() * W; y = LY + rng() * H;
+        g.beginPath(); g.moveTo(x, y); g.lineTo(x + 14 + rng() * 16, y + (rng() - 0.5) * 14); g.lineTo(x + 34 + rng() * 16, y + (rng() - 0.5) * 22); g.stroke();
+      }
+      for (i = 0; i < 12; i++) { // snow heaps on the hedge
+        x = LX + W + 14 + rng() * 140; y = LY + 20 + i * 46 + rng() * 14;
+        g.fillStyle = 'rgba(244,250,255,0.95)'; g.beginPath(); g.ellipse(x, y, 26 + rng() * 16, 9 + rng() * 5, 0, 0, TAU); g.fill();
+      }
+      for (x = 2; x < c.STAGE_W; x += 17) { // icicles under the fence line
+        var il = 6 + rng() * 14;
+        g.fillStyle = 'rgba(226,245,255,0.9)';
+        g.beginPath(); g.moveTo(x, 119); g.lineTo(x + 8, 119); g.lineTo(x + 4, 119 + il * 0.8); g.closePath(); g.fill();
+      }
+    },
+    moon: function (g, rng) {
+      var c = C(), LX = c.LAWN_X, LY = c.LAWN_Y, W = c.COLS * c.TILE_W, H = c.ROWS * c.TILE_H, i, x, y;
+      grade(g, 'multiply', '#8f9ad0');
+      for (i = 0; i < 26; i++) { // night-blooming daisies
+        x = LX + 20 + rng() * (W - 40); y = LY + 16 + rng() * (H - 32);
+        g.fillStyle = 'rgba(214,220,255,0.55)';
+        for (var p = 0; p < 5; p++) { g.beginPath(); g.arc(x + Math.cos(p * TAU / 5) * 3.6, y + Math.sin(p * TAU / 5) * 2.4, 2, 0, TAU); g.fill(); }
+        g.fillStyle = 'rgba(255,236,150,0.8)'; g.beginPath(); g.arc(x, y, 1.6, 0, TAU); g.fill();
+      }
+    },
+    rush: function (g, rng) {
+      var c = C(), LX = c.LAWN_X, LY = c.LAWN_Y, W = c.COLS * c.TILE_W, H = c.ROWS * c.TILE_H, r, i, x, y;
+      grade(g, 'multiply', '#e0b98e');
+      g.fillStyle = 'rgba(222,176,110,0.52)'; g.fillRect(LX, LY, W, H); // trampled arena sand
+      for (r = 0; r < c.ROWS; r++) {
+        g.fillStyle = 'rgba(120,72,30,0.14)'; g.beginPath(); g.ellipse(LX + W / 2, rowY(r) - 4, W / 2, 26, 0, 0, TAU); g.fill();
+      }
+      for (i = 0; i < 60; i++) { g.fillStyle = 'rgba(92,54,22,0.16)'; g.beginPath(); g.arc(LX + rng() * W, LY + rng() * H, 1.5 + rng() * 3, 0, TAU); g.fill(); }
+      g.strokeStyle = '#b3372a'; g.lineWidth = 7; g.strokeRect(LX - 2, LY + 1, W + 4, H - 3);
+      g.strokeStyle = '#ffd36a'; g.lineWidth = 2; g.strokeRect(LX - 2, LY + 1, W + 4, H - 3);
+      for (i = 0; i < 5; i++) { // banners at the gate, one per boss
+        x = LX + W + 46 + (i % 2) * 52; y = LY + 26 + i * 108;
+        g.fillStyle = '#5a3516'; g.fillRect(x - 3, y - 6, 6, 84);
+        g.fillStyle = i === 4 ? '#7a3fb0' : '#b3372a';
+        g.beginPath(); g.moveTo(x + 3, y); g.lineTo(x + 40, y + 5); g.lineTo(x + 31, y + 20); g.lineTo(x + 40, y + 36); g.lineTo(x + 3, y + 38); g.closePath(); g.fill();
+        g.fillStyle = '#ffd36a'; star4(g, x + 18, y + 19, 9);
+      }
+    },
+    sky: function (g, rng, rules) {
+      var c = C(), LX = c.LAWN_X, LY = c.LAWN_Y, W = c.COLS * c.TILE_W, H = c.ROWS * c.TILE_H, i, x, y;
+      grade(g, 'source-over', 'rgba(196,232,255,0.14)');
+      function clouds(x0, y0, w, h, n) {
+        for (var k = 0; k < n; k++) {
+          var cx = x0 + rng() * w, cy = y0 + rng() * h, s = 18 + rng() * 26;
+          g.fillStyle = 'rgba(255,255,255,0.72)';
+          g.beginPath(); g.ellipse(cx, cy, s, s * 0.36, 0, 0, TAU); g.ellipse(cx + s * 0.5, cy - s * 0.18, s * 0.55, s * 0.3, 0, 0, TAU); g.fill();
+        }
+      }
+      // the hedge side dissolves into cloud
+      var eg = g.createLinearGradient(LX + W, 0, c.STAGE_W, 0);
+      eg.addColorStop(0, 'rgba(122,190,232,0.55)'); eg.addColorStop(1, 'rgba(150,212,246,0.95)');
+      g.fillStyle = eg; g.fillRect(LX + W, LY - 14, c.STAGE_W - LX - W, H + 40);
+      clouds(LX + W + 10, LY, c.STAGE_W - LX - W - 20, H, 16);
+      (rules.gaps || []).forEach(function (t) {
+        var b = tile(t[0], t[1]), sg = g.createLinearGradient(0, b.y, 0, b.y + b.h);
+        sg.addColorStop(0, '#5fb1e0'); sg.addColorStop(1, '#b9e4f8');
+        g.fillStyle = sg; g.fillRect(b.x, b.y, b.w, b.h);
+        g.save(); g.beginPath(); g.rect(b.x, b.y, b.w, b.h); g.clip(); clouds(b.x, b.y + 40, b.w, b.h - 40, 3); g.restore();
+      });
+      // earth under the turf where the lawn breaks off
+      var gap = {}; (rules.gaps || []).forEach(function (t) { gap[t[0] + ',' + t[1]] = true; });
+      (rules.gaps || []).forEach(function (t) {
+        var b = tile(t[0], t[1]);
+        if (!gap[(t[0] - 1) + ',' + t[1]]) {
+          g.fillStyle = '#7a4d2a'; g.beginPath(); g.moveTo(b.x, b.y);
+          for (var k = 0; k <= 5; k++) g.lineTo(b.x + k * b.w / 5, b.y + 12 + (k % 2) * 9);
+          g.lineTo(b.x + b.w, b.y); g.closePath(); g.fill();
+          g.fillStyle = '#4f9a35'; g.fillRect(b.x, b.y - 2, b.w, 6);
+        }
+        g.fillStyle = 'rgba(56,92,30,0.8)';
+        if (!gap[t[0] + ',' + (t[1] - 1)]) g.fillRect(b.x - 2, b.y, 4, b.h);
+        if (!gap[t[0] + ',' + (t[1] + 1)]) g.fillRect(b.x + b.w - 2, b.y, 4, b.h);
+      });
+      // plank bridges to the neighbouring lanes
+      (rules.links || []).forEach(function (L) {
+        L.to.forEach(function (to) {
+          if (to === L.row) return;
+          var bx = colX(L.col), y0 = Math.min(rowY(L.row), rowY(to)), y1 = Math.max(rowY(L.row), rowY(to));
+          for (y = y0 - 6; y < y1; y += 11) {
+            g.fillStyle = '#8a5a30'; roundRect(g, bx - 25, y, 50, 9, 3); g.fill();
+            g.fillStyle = 'rgba(255,226,170,0.35)'; g.fillRect(bx - 23, y + 1, 46, 2);
+          }
+          g.strokeStyle = '#5a3516'; g.lineWidth = 3;
+          g.beginPath(); g.moveTo(bx - 27, y0 - 8); g.lineTo(bx - 27, y1 + 2); g.moveTo(bx + 27, y0 - 8); g.lineTo(bx + 27, y1 + 2); g.stroke();
+        });
+      });
+    }
+  };
+
+  Renderer.prototype._paintTheme = function (g, rules) {
+    var paint = THEMES[rules.theme];
+    if (!paint) return;
+    g.save();
+    try { paint(g, makeRng(77 + rules.theme.length * 991), rules); } catch (err) { this.lastError = err; }
+    g.restore();
+  };
+
+  // ---------------------------------------------------------------- under the actors
+  Renderer.prototype._challengeUnder = function (ctx, game, time) {
+    var hz = game.hz, r = rulesOf(game), still = setting('reducedMotion', false);
+    if (!hz || !r) return;
+    if (r.platform) this._platform(ctx, game, time, still);
+    if (r.links) this._bridgeArrows(ctx, r, time, still);
+    for (var k in hz.poison) this._sludge(ctx, hz.poison[k], time, still);
+    if (r.moon && r.moon.beam) this._moonbeam(ctx, game, time, still);
+    game.defenders.forEach(function (d) { // lantern light
+      var st = !d.dead && game._defStats(d.type);
+      if (!st || !st.warmRadius) return;
+      var c = C(), R = (st.warmRadius + 0.5);
+      soft(ctx, '255,170,70', d.x, d.y - 26, R * c.TILE_W * 1.05, R * c.TILE_H * 1.05, 0.42 + (still ? 0 : 0.05 * Math.sin(time * 5 + d.id)));
+      ctx.strokeStyle = 'rgba(255,196,110,0.4)'; ctx.lineWidth = 2; ctx.setLineDash([8, 8]);
+      roundRect(ctx, d.x - R * c.TILE_W + 4, c.LAWN_Y + (d.row - st.warmRadius) * c.TILE_H + 4, R * 2 * c.TILE_W - 8, R * 2 * c.TILE_H - 8, 18); ctx.stroke();
+      ctx.setLineDash([]);
+    });
+  };
+
+  Renderer.prototype._sludge = function (ctx, p, time, still) {
+    var b = tile(p.row, p.col), cx = b.x + b.w / 2, cy = b.y + b.h * 0.6, seed = p.row * 13 + p.col * 7, i;
+    var warn = p.warn > 0, k = warn ? 0.35 + 0.2 * Math.min(1, p.t) : Math.min(1, 0.55 + p.t * 0.2), fade = Math.min(1, p.life / 2);
+    ctx.save();
+    ctx.globalAlpha = fade * (warn ? 0.6 + (still ? 0 : 0.25 * Math.sin(time * 9)) : 0.9);
+    ctx.fillStyle = '#4b5f14';
+    ctx.beginPath();
+    for (i = 0; i <= 36; i++) {
+      var a = i / 36 * TAU, rr = 1 + 0.14 * Math.sin(a * 3 + seed) + (still ? 0 : 0.03 * Math.sin(time * 2 + a * 4 + seed));
+      ctx[i ? 'lineTo' : 'moveTo'](cx + Math.cos(a) * 47 * k * rr, cy + Math.sin(a) * 40 * k * rr);
+    }
+    ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = warn ? '#ffe15a' : '#a8d62c'; ctx.lineWidth = warn ? 3 : 4; if (warn) ctx.setLineDash([7, 6]); ctx.stroke(); ctx.setLineDash([]);
+    ctx.fillStyle = 'rgba(176,222,52,0.55)'; ctx.beginPath(); ctx.ellipse(cx - 6, cy - 5, 27 * k, 18 * k, 0, 0, TAU); ctx.fill();
+    for (i = 0; i < 5; i++) { // bubbles
+      var h = hash(seed + i * 5), u = still ? 0.5 : (time * (0.5 + h * 0.5) + h) % 1, br = (3 + h * 4) * (u < 0.85 ? u / 0.85 : 1.25);
+      ctx.fillStyle = u < 0.85 ? 'rgba(226,255,120,0.8)' : 'rgba(226,255,120,0.3)';
+      ctx.beginPath(); ctx.arc(cx + (hash(seed + i) - 0.5) * 62 * k, cy + (hash(seed + 9 + i) - 0.5) * 48 * k, br, 0, TAU); ctx.fill();
+    }
+    ctx.restore();
+  };
+
+  /** Smoothed left edge (in columns) of the moonbeam. */
+  Renderer.prototype._beamX = function (game, time, still) {
+    var b = game.hz.beam, M = this.beamAt;
+    if (!M || M.run !== game.runId || time < M.t || still) M = this.beamAt = { run: game.runId, x: b, t: time };
+    M.x += (b - M.x) * Math.min(1, (time - M.t) * 3);
+    M.t = time;
+    return M.x;
+  };
+
+  Renderer.prototype._moonbeam = function (ctx, game, time, still) {
+    var c = C(), B = game.rules.moon.beam, x = c.LAWN_X + this._beamX(game, time, still) * c.TILE_W, w = B.width * c.TILE_W, H = c.ROWS * c.TILE_H;
+    var g = ctx.createLinearGradient(x - 14, 0, x + w + 14, 0);
+    g.addColorStop(0, 'rgba(190,214,255,0)'); g.addColorStop(0.1, 'rgba(200,222,255,0.34)'); g.addColorStop(0.5, 'rgba(226,238,255,0.42)');
+    g.addColorStop(0.9, 'rgba(200,222,255,0.34)'); g.addColorStop(1, 'rgba(190,214,255,0)');
+    ctx.fillStyle = g; ctx.fillRect(x - 14, c.LAWN_Y, w + 28, H);
+    ctx.strokeStyle = 'rgba(236,244,255,0.75)'; ctx.lineWidth = 2; ctx.strokeRect(x, c.LAWN_Y + 1, w, H - 2);
+    ctx.fillStyle = 'rgba(255,255,255,0.8)';
+    for (var i = 0; i < 12; i++) {
+      var u = still ? hash(i) : (hash(i) + time * 0.05) % 1;
+      ctx.globalAlpha = Math.sin(u * Math.PI);
+      star4(ctx, x + hash(i + 20) * w, c.LAWN_Y + u * H, 3 + hash(i + 40) * 3);
+    }
+    ctx.globalAlpha = 1;
+  };
+
+  Renderer.prototype._bridgeArrows = function (ctx, r, time, still) {
+    ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    r.links.forEach(function (L) {
+      L.to.forEach(function (to) {
+        var x = colX(L.col), y = rowY(L.row) - 34, d = Math.sign(to - L.row), u = still ? 0.5 : (time * 0.8) % 1;
+        ctx.strokeStyle = 'rgba(255,240,170,' + (0.35 + 0.5 * Math.sin(u * Math.PI)).toFixed(3) + ')'; ctx.lineWidth = 6;
+        ctx.beginPath();
+        if (d) { y += d * (18 + u * 22); ctx.moveTo(x - 13, y - d * 9); ctx.lineTo(x, y + d * 5); ctx.lineTo(x + 13, y - d * 9); }
+        else { x -= 18 + u * 20; ctx.moveTo(x + 9, y - 13); ctx.lineTo(x - 5, y); ctx.lineTo(x + 9, y + 13); }
+        ctx.stroke();
+      });
+    });
+  };
+
+  Renderer.prototype._platform = function (ctx, game, time, still) {
+    var c = C(), P = game.rules.platform, hz = game.hz, T = (BB.CFG.HAZARDS || {}).SKY.slideTime;
+    var row = P.rows[hz.at], x0 = c.LAWN_X + P.cols[0] * c.TILE_W, w = P.cols.length * c.TILE_W;
+    var k = hz.slidAt != null && !still ? clamp((game.time - hz.slidAt) / T, 0, 1) : 1;
+    var y = c.LAWN_Y + (row + (hz.slidAt != null ? (hz.slidFrom - row) * (1 - k) : 0)) * c.TILE_H;
+    // where it goes next
+    var next = P.rows[(hz.at + 1) % P.rows.length], soon = hz.platWarned;
+    ctx.setLineDash([10, 9]); ctx.lineWidth = soon ? 4 : 2.5;
+    ctx.strokeStyle = 'rgba(255,255,255,' + (soon ? 0.6 + 0.35 * Math.sin(time * 9) : 0.45).toFixed(3) + ')';
+    roundRect(ctx, x0 + 8, c.LAWN_Y + next * c.TILE_H + 10, w - 16, c.TILE_H - 22, 20); ctx.stroke(); ctx.setLineDash([]);
+    if (soon && !still) y += Math.sin(time * 30) * 1.2;
+    soft(ctx, '30,70,110', x0 + w / 2, y + c.TILE_H + 4, w * 0.5, 16, 0.4);
+    ctx.fillStyle = '#7a4d2a';
+    ctx.beginPath(); ctx.moveTo(x0 + 6, y + 70); ctx.quadraticCurveTo(x0 + w * 0.3, y + c.TILE_H + 16, x0 + w * 0.5, y + c.TILE_H + 4);
+    ctx.quadraticCurveTo(x0 + w * 0.72, y + c.TILE_H + 18, x0 + w - 6, y + 70); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = '#58a63c'; roundRect(ctx, x0 + 3, y + 6, w - 6, c.TILE_H - 22, 24); ctx.fill();
+    ctx.fillStyle = '#7cc653'; roundRect(ctx, x0 + 9, y + 10, w - 18, c.TILE_H - 38, 20); ctx.fill();
+    ctx.strokeStyle = 'rgba(40,90,24,0.55)'; ctx.lineWidth = 2;
+    for (var i = 1; i < P.cols.length; i++) { ctx.beginPath(); ctx.moveTo(x0 + i * c.TILE_W, y + 14); ctx.lineTo(x0 + i * c.TILE_W, y + c.TILE_H - 26); ctx.stroke(); }
+  };
+
+  // ---------------------------------------------------------------- on the actors
+  /** Frost creeping over a sprout, and the ice block around a frozen one. */
+  Renderer.prototype._coldOn = function (ctx, d, x, y, time) {
+    var k = clamp(num(d.cold, 0), 0, 1);
+    if (d.frozen) {
+      ctx.save();
+      ctx.fillStyle = 'rgba(176,226,255,0.55)'; ctx.strokeStyle = 'rgba(244,252,255,0.95)'; ctx.lineWidth = 3; ctx.lineJoin = 'round';
+      ctx.beginPath(); ctx.moveTo(x - 35, y + 6); ctx.lineTo(x - 39, y - 52); ctx.lineTo(x - 22, y - 92); ctx.lineTo(x + 18, y - 97); ctx.lineTo(x + 38, y - 62); ctx.lineTo(x + 35, y + 6); ctx.closePath();
+      ctx.fill(); ctx.stroke();
+      ctx.strokeStyle = 'rgba(255,255,255,0.8)'; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.moveTo(x - 25, y - 46); ctx.lineTo(x - 14, y - 78); ctx.moveTo(x - 16, y - 36); ctx.lineTo(x - 8, y - 56); ctx.stroke();
+      ctx.restore();
+      return;
+    }
+    if (k < 0.25) return;
+    // a small thermometer-like frost meter by the roots, plus flakes: shape and colour both tell how cold it is
+    ctx.fillStyle = 'rgba(16,36,66,0.7)'; roundRect(ctx, x - 24, y + 5, 48, 7, 3.5); ctx.fill();
+    ctx.fillStyle = k > 0.75 ? '#ffffff' : '#8fd6ff'; roundRect(ctx, x - 22.5, y + 6.5, Math.max(4, 45 * k), 4, 2); ctx.fill();
+    ctx.fillStyle = 'rgba(255,255,255,' + (0.3 + 0.6 * k).toFixed(3) + ')';
+    for (var i = 0; i < Math.floor(k * 7); i++) star4(ctx, x - 26 + hash(d.id * 3 + i) * 52, y - 12 - hash(d.id * 7 + i) * 70, 3 + 3 * k);
+  };
+
+  /** Poisoned, frozen solid or held by thorns. */
+  Renderer.prototype._ailments = function (ctx, e, x, y, h, time) {
+    var i;
+    if (e.holdT > 0) {
+      ctx.save(); ctx.lineJoin = 'round';
+      if (e.holdKind === 'thorn') {
+        ctx.strokeStyle = '#5b4a52'; ctx.lineWidth = 5;
+        ctx.beginPath(); ctx.ellipse(x, y - 14, 30, 11, 0, 0, TAU); ctx.stroke();
+        ctx.fillStyle = '#c4552e';
+        for (i = 0; i < 6; i++) { var a = i / 6 * TAU; ctx.beginPath(); ctx.arc(x + Math.cos(a) * 32, y - 14 + Math.sin(a) * 12, 3.4, 0, TAU); ctx.fill(); }
+      } else {
+        ctx.fillStyle = 'rgba(176,226,255,0.55)'; ctx.strokeStyle = 'rgba(244,252,255,0.95)'; ctx.lineWidth = 3;
+        roundRect(ctx, x - 36, y - h * 0.95, 72, h, 12); ctx.fill(); ctx.stroke();
+      }
+      ctx.restore();
+    }
+    if (e.poisonT > 0) {
+      for (i = 0; i < 4; i++) {
+        var hh = hash(e.id * 5 + i), u = (time * 0.8 + hh) % 1;
+        ctx.fillStyle = 'rgba(178,120,240,' + (0.85 * (1 - u)).toFixed(3) + ')';
+        ctx.beginPath(); ctx.arc(x - 20 + hh * 40, y - h * 0.3 - u * h * 0.7, 3 + 3 * u, 0, TAU); ctx.fill();
+      }
+    }
+  };
+
+  Renderer.prototype._breathFx = function (ctx, f, t, time) {
+    var c = C(), a = tile(f.row, f.c0), x1 = a.x + (f.c1 - f.c0 + 1) * c.TILE_W, i;
+    if (f.type === 'breathWarn') {
+      ctx.fillStyle = 'rgba(150,220,255,' + (0.14 + 0.14 * t).toFixed(3) + ')'; ctx.fillRect(a.x, a.y, x1 - a.x, c.TILE_H);
+      ctx.strokeStyle = 'rgba(236,250,255,' + (0.6 + 0.4 * Math.sin(time * 12)).toFixed(3) + ')'; ctx.lineWidth = 4; ctx.setLineDash([12, 8]);
+      roundRect(ctx, a.x + 4, a.y + 4, x1 - a.x - 8, c.TILE_H - 8, 12); ctx.stroke(); ctx.setLineDash([]);
+      return;
+    }
+    for (i = 0; i < 26; i++) {
+      var h = hash(i * 3 + f.row), u = clamp(t * 1.6 - h * 0.4, 0, 1);
+      soft(ctx, '226,246,255', x1 - u * (x1 - a.x), a.y + 20 + hash(i + 50) * (c.TILE_H - 30), 34 + 30 * u, 22 + 14 * u, 0.7 * (1 - t));
+    }
+    ctx.fillStyle = 'rgba(255,255,255,' + (1 - t).toFixed(3) + ')';
+    for (i = 0; i < 16; i++) star4(ctx, x1 - hash(i) * (x1 - a.x), a.y + hash(i + 9) * c.TILE_H, 4 + 4 * hash(i + 30));
+  };
+
+  // ---------------------------------------------------------------- over the actors
+  Renderer.prototype._challengeOver = function (ctx, game, time) {
+    var r = rulesOf(game), hz = game.hz, still = setting('reducedMotion', false), c = C(), i;
+    if (!r || !hz) return;
+    if (r.moon) this._darkness(ctx, game, time, still);
+    if (r.cold) {
+      if (hz.snap) {
+        var vg = ctx.createRadialGradient(670, 415, 300, 670, 415, 760);
+        vg.addColorStop(0, 'rgba(200,232,255,0)'); vg.addColorStop(1, 'rgba(214,240,255,0.6)');
+        ctx.fillStyle = vg; ctx.fillRect(0, c.LAWN_Y - 12, c.STAGE_W, c.STAGE_H);
+      }
+      ctx.fillStyle = 'rgba(255,255,255,0.85)';
+      var n = still ? 24 : hz.snap ? 110 : 46, vx = hz.snap ? 260 : 26, vy = hz.snap ? 210 : 46;
+      for (i = 0; i < n; i++) {
+        var h1 = hash(i * 3 + 5), h2 = hash(i * 7 + 2), tt = still ? 0 : time;
+        var x = ((h1 * 1280 - tt * vx * (0.6 + h2)) % 1280 + 1280) % 1280, y = c.LAWN_Y - 10 + (h2 * 600 + tt * vy * (0.6 + h1)) % 600;
+        ctx.beginPath(); ctx.arc(x, y, 1.4 + h1 * 2, 0, TAU); ctx.fill();
+      }
+    }
+    if (r.theme === 'swamp' && !still) {
+      for (i = 0; i < 7; i++) {
+        var u = (hash(i + 3) + time * 0.012 * (1 + hash(i))) % 1;
+        soft(ctx, '178,204,104', c.LAWN_X + u * 900, c.LAWN_Y + 40 + hash(i + 11) * 500, 150, 34, 0.22 * Math.sin(u * Math.PI));
+      }
+    }
+  };
+
+  var SUB = 3; // darkness cells per tile side
+  Renderer.prototype._darkness = function (ctx, game, time, still) {
+    var c = C(), hz = game.hz, D = this.darkF, w = (c.COLS + 2) * SUB, h = c.ROWS * SUB, fresh = false, r, col, i;
+    if (!D || D.run !== game.runId || time < D.t) { D = this.darkF = { run: game.runId, t: time, d: [], cv: makeCanvas(w, h) }; fresh = true; }
+    if (!D.cv) return;
+    var step = fresh || still ? 1 : clamp((time - D.t) * 2.4, 0, 1);
+    D.t = time;
+    var g = D.cv.getContext('2d'), img = D.img || (D.img = g.createImageData(w, h)), lift = hz.dawnDone ? 0 : 1;
+    for (r = 0; r < c.ROWS; r++) for (col = 0; col < c.COLS + 2; col++) {
+      i = r * (c.COLS + 2) + col;
+      var want = lift * (col < c.COLS && BB.Challenges.isLit(game, r, col) ? 0.06 : 0.83);
+      D.d[i] = D.d[i] == null ? want : D.d[i] + clamp(want - D.d[i], -step, step);
+    }
+    for (var py = 0; py < h; py++) for (var px = 0; px < w; px++) {
+      var k = (py * w + px) * 4;
+      img.data[k] = 10; img.data[k + 1] = 10; img.data[k + 2] = 38;
+      img.data[k + 3] = D.d[Math.floor(py / SUB) * (c.COLS + 2) + Math.floor(px / SUB)] * 255;
+    }
+    g.putImageData(img, 0, 0);
+    ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
+    ctx.drawImage(D.cv, c.LAWN_X, c.LAWN_Y, (c.COLS + 2) * c.TILE_W, c.ROWS * c.TILE_H);
+    // eyes in the dark, so nothing is ever a complete surprise
+    game.enemies.forEach(function (e) {
+      if (e.dead || e.state === 'DYING') return;
+      var ec = Math.floor((e.x - c.LAWN_X) / c.TILE_W);
+      if (ec < c.COLS && BB.Challenges.isLit(game, e.row, ec)) return;
+      var blink = still ? 1 : Math.sin(time * 1.7 + e.id) > -0.93 ? 1 : 0.1, s = Math.min(1.6, e.scale || 1), ey = e.y - 58 * s;
+      soft(ctx, '255,236,120', e.x - 10 * s, ey, 24 * s, 14 * s, 0.5);
+      ctx.fillStyle = '#fff08a';
+      ctx.beginPath(); ctx.ellipse(e.x - 18 * s, ey, 4 * s, 5 * s * blink, 0, 0, TAU); ctx.ellipse(e.x - 3 * s, ey, 4 * s, 5 * s * blink, 0, 0, TAU); ctx.fill();
+    });
+    // rustling grass where a Shade is about to rise
+    hz.rising.forEach(function (u) {
+      var b = tile(u.row, u.col), cx = b.x + b.w / 2, cy = rowY(u.row), p = still ? 0.6 : 0.5 + 0.5 * Math.sin(time * 10);
+      ctx.strokeStyle = 'rgba(214,170,255,' + (0.5 + 0.5 * p).toFixed(3) + ')'; ctx.lineWidth = 4; ctx.setLineDash([9, 7]);
+      ctx.beginPath(); ctx.ellipse(cx, cy, 38, 14, 0, 0, TAU); ctx.stroke(); ctx.setLineDash([]);
+      soft(ctx, '150,90,230', cx, cy - 6, 50, 26, 0.5 + 0.3 * p);
+      ctx.fillStyle = '#ffffff'; ctx.font = '900 30px ' + K.FONT; ctx.textAlign = 'center'; ctx.fillText('!', cx, cy - 26 - p * 5);
+    });
+  };
+})();

@@ -8,7 +8,7 @@ const vm = require('node:vm');
 
 const ctx = vm.createContext({ console, Math, performance });
 ctx.window = ctx;
-for (const f of ['util', 'config', 'progression', 'stages', 'entities/defenders', 'entities/enemies', 'entities/projectiles', 'game']) {
+for (const f of ['util', 'config', 'progression', 'stages', 'challenges', 'entities/defenders', 'entities/enemies', 'entities/projectiles', 'game']) {
   vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'js', f + '.js'), 'utf8'), ctx, { filename: f + '.js' });
 }
 const BB = ctx.BB, C = BB.CFG, S = C.SUPER, STEP = 1 / 60;

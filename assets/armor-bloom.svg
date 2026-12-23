@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="80" height="58" viewBox="0 0 80 58">
+  <!-- Swamp-flower crown on a thorny vine (boss armor): original. Bloom Brigade, CC0. -->
+  <g stroke="#24132f" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round">
+    <path d="M12 46 C6 36 4 26 8 15 C14 22 18 32 20 45 Z M68 46 C74 36 76 26 72 15 C66 22 62 32 60 45 Z" fill="#4f8a33"/>
+    <path d="M68 46 C74 36 76 26 72 15 C71 26 69 36 64 45 Z" fill="#366324" stroke="none"/>
+    <path d="M10 22 C11 30 13 36 15 42" fill="none" stroke="#9ad062" stroke-width="2.2"/>
+    <path d="M40 30 C30 22 28 8 40 3 C52 8 50 22 40 30 Z" fill="#a55fd6"/>
+    <path d="M38 31 C24 34 14 26 15 14 C28 11 38 19 40 30 Z M42 31 C56 34 66 26 65 14 C52 11 42 19 40 30 Z" fill="#b877e6"/>
+    <path d="M65 14 C66 26 56 34 42 31 C52 29 60 22 65 14 Z" fill="#8443b5" stroke="none"/>
+    <path d="M38 30 C26 32 18 40 22 47 C32 50 40 42 41 32 Z M42 30 C54 32 62 40 58 47 C48 50 40 42 39 32 Z" fill="#8f4cc2"/>
+    <path d="M40 9 L40 19 M21 18 L31 25 M59 18 L49 25" fill="none" stroke="#e2bdfa" stroke-width="2.4"/>
+    <path d="M6 43 C26 39 54 39 74 43 L74 53 C54 57 26 57 6 53 Z" fill="#5f9a3a"/>
+    <path d="M74 48 C54 52 26 52 6 48 L6 53 C26 57 54 57 74 53 Z" fill="#3f7029" stroke="none"/>
+    <path d="M6 43 C26 39 54 39 74 43 L74 53 C54 57 26 57 6 53 Z" fill="none"/>
+    <path d="M14 42 C18 47 20 51 26 54.5 M32 40.5 C36 46 40 51 46 55 M52 41 C56 46 60 50 66 53.5" fill="none" stroke-width="2.2"/>
+    <path d="M10 43 L5 36 L16 41.5 Z M26 48 L22 42 L31 45 Z M56 49 L60 42 L62 49 Z M70 43 L76 36 L65 42 Z" fill="#e8dfa8" stroke-width="2"/>
+    <circle cx="40" cy="30" r="6.5" fill="#ffd23f"/><circle cx="38" cy="28" r="1.8" fill="#fff6c2" stroke="none"/><circle cx="42" cy="32" r="1.2" fill="#c98a12" stroke="none"/>
+  </g>
+</svg>

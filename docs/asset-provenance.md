@@ -44,6 +44,27 @@ are about 100x110 with bottom-center as the feet. Enemies face left, and defende
 | `assets/icon-upgrade.svg` | Leafy green up-arrow icon with a sparkle (upgrades) | Original — authored for Bloom Brigade, CC0 | hand-authored SVG | 48x48 |
 | `assets/icon-endless.svg` | Infinity loop made of a curling vine with leaves (Endless) | Original — authored for Bloom Brigade, CC0 | hand-authored SVG | 48x48 |
 | `assets/icon-boss.svg` | Crowned bog-slime head with glowing angry eyes (boss badge) | Original — authored for Bloom Brigade, CC0 | hand-authored SVG | 48x48 |
+| `assets/en-toxling.svg` | Toxic Gloomling: dripping swamp slime | Original — authored for Bloom Brigade, CC0 | hand-authored SVG | 100x110 |
+| `assets/en-swampQueen.svg` | Swamp Queen boss | Original — authored for Bloom Brigade, CC0 | hand-authored SVG | 150x170 |
+| `assets/armor-bloom.svg` | Swamp Queen flower crown | Original — authored for Bloom Brigade, CC0 | hand-authored SVG | 80x58 |
+| `assets/en-frostling.svg` | Frost Gloomling | Original — authored for Bloom Brigade, CC0 | hand-authored SVG | 100x110 |
+| `assets/armor-ice.svg` | Ice block helmet | Original — authored for Bloom Brigade, CC0 | hand-authored SVG | 76x52 |
+| `assets/en-rimeKing.svg` | Rime King boss | Original — authored for Bloom Brigade, CC0 | hand-authored SVG | 150x170 |
+| `assets/armor-icecrown.svg` | Rime King ice crown | Original — authored for Bloom Brigade, CC0 | hand-authored SVG | 80x58 |
+| `assets/en-shade.svg` | Shade Gloomling: hooded night figure | Original — authored for Bloom Brigade, CC0 | hand-authored SVG | 100x110 |
+| `assets/en-kiter.svg` | Kite Gloomling | Original — authored for Bloom Brigade, CC0 | hand-authored SVG | 100x110 |
+| `assets/armor-kite.svg` | Patched diamond kite | Original — authored for Bloom Brigade, CC0 | hand-authored SVG | 76x84 |
+| `assets/def-hearthLamp.svg` | Hearth Lantern sprout | Original — authored for Bloom Brigade, CC0 | hand-authored SVG | 100x110 |
+| `assets/def-pipPod-venom.svg` | Venom Pod (Pip Pod form) | Original — authored for Bloom Brigade, CC0 | hand-authored SVG | 100x110 |
+| `assets/def-frostThistle-rime.svg` | Rime Thistle (Frost Thistle form) | Original — authored for Bloom Brigade, CC0 | hand-authored SVG | 100x110 |
+| `assets/def-dewbloom-moon.svg` | Moonbloom (Dewbloom form) | Original — authored for Bloom Brigade, CC0 | hand-authored SVG | 100x110 |
+| `assets/def-twinPod-gale.svg` | Gale Pod (Twin Pod form) | Original — authored for Bloom Brigade, CC0 | hand-authored SVG | 100x110 |
+| `assets/def-emberGourd-harvest.svg` | Harvest Gourd (Ember Gourd form) | Original — authored for Bloom Brigade, CC0 | hand-authored SVG | 100x110 |
+| `assets/def-stonecap-crown.svg` | Crowned Stonecap (Stonecap form) | Original — authored for Bloom Brigade, CC0 | hand-authored SVG | 100x110 |
+| `assets/def-stonecap-crown-1.svg` | Crowned Stonecap, cracked | Original — authored for Bloom Brigade, CC0 | hand-authored SVG | 100x110 |
+| `assets/def-stonecap-crown-2.svg` | Crowned Stonecap, badly cracked | Original — authored for Bloom Brigade, CC0 | hand-authored SVG | 100x110 |
+| `assets/def-lumenBulb-beacon.svg` | Beacon Bulb (Lumen Bulb form) | Original — authored for Bloom Brigade, CC0 | hand-authored SVG | 100x110 |
+| `assets/def-brambleMat-iron.svg` | Iron Bramble (Bramble Mat form) | Original — authored for Bloom Brigade, CC0 | hand-authored SVG | 100x44 |
 
 Procedural (no file): lawn checkerboard with mowing stripes, picket fence and sky, flagstone patio and shed, beetle
 leaf mats, overgrown hedge with brambles and toadstools, gloom mist, scorch decal, and the burst, splat, dust, frost and

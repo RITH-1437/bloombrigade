@@ -25,7 +25,7 @@
   var MAX_COINS = 1e9;
   var DAY_RE = /^\d{4}-\d{2}-\d{2}$/;
   var SPROUTS = ['dewbloom', 'pipPod', 'stonecap', 'emberGourd', 'frostThistle', 'twinPod', 'lumenBulb', 'brambleMat'];
-  var COUNTERS = ['monarchKills', 'gardenHarvests', 'endlessWavesBest', 'campaignCleared', 'specialsCleared', 'maxTier', 'dailyWins', 'mutatorWins'];
+  var COUNTERS = ['monarchKills', 'gardenHarvests', 'endlessWavesBest', 'campaignCleared', 'specialsCleared', 'challengesCleared', 'maxTier', 'dailyWins', 'mutatorWins'];
   // Player settings (Settings panel). Volumes are 0..1.
   var SETTINGS_DEFAULTS = { muted: false, musicVol: 0.5, sfxVol: 0.8, shake: true, reducedMotion: false, colorblind: false, autoCollectDew: false };
 
@@ -105,7 +105,9 @@
       achievements: {},                       // id -> 'YYYY-MM-DD' unlocked
       daily: { day: '', won: false, bestTime: 0 }, // today's Daily Challenge
       mutatorClears: {},                      // stageId -> max mutator count cleared
-      contracts: {}                           // contractId -> { done: bool, claimed: bool }
+      contracts: {},                          // contractId -> { done: bool, claimed: bool }
+      forms: {},                              // sprout id -> evolved form it wears (PROG.FORMS); whether it is unlocked is worked out, not saved
+      bestDifficulty: {}                      // Challenge stage id -> hardest difficulty cleared: 1 gentle, 2 standard, 3 fierce
     };
   }
 
@@ -292,12 +294,24 @@
       });
     }
 
+    if (isObj(src.forms)) {
+      (PR.FORMS || []).forEach(function (f) { if (src.forms[f.sprout] === f.id) d.forms[f.sprout] = f.id; });
+    }
+    if (isObj(src.bestDifficulty)) {
+      specials.forEach(function (st) {
+        var n = st.tuning ? int(src.bestDifficulty[st.id], 0, (PR.DIFFICULTIES || []).length, 0) : 0;
+        if (n > 0) d.bestDifficulty[st.id] = n;
+      });
+    }
+
     if (isObj(src.stats) && isObj(src.stats.legacyBest)) d.stats.legacyBest = legacyBestOf(src.stats.legacyBest);
 
     // Lifetime counters can never be below what the progress already proves.
     var clearedCount = campaign.filter(function (st) { return d.stageProgress.cleared[st.id]; }).length;
     d.counters.campaignCleared = Math.max(d.counters.campaignCleared, clearedCount);
-    d.counters.specialsCleared = Math.max(d.counters.specialsCleared, Object.keys(d.specialClears).length);
+    var challenges = Object.keys(d.specialClears).filter(function (k) { return specIds[k] && specIds[k].tuning; }).length;
+    d.counters.specialsCleared = Math.max(d.counters.specialsCleared, Object.keys(d.specialClears).length - challenges);
+    d.counters.challengesCleared = Math.max(d.counters.challengesCleared, challenges);
     var maxT = 0;
     Object.keys(d.upgrades).forEach(function (k) { if (d.upgrades[k] > maxT) maxT = d.upgrades[k]; });
     d.counters.maxTier = Math.max(d.counters.maxTier, maxT);
@@ -391,6 +405,8 @@
     mergeMaxMap(m.specialClears, a.specialClears, b.specialClears);
     mergeMaxMap(m.stars, a.stars, b.stars);
     mergeMaxMap(m.mutatorClears, a.mutatorClears, b.mutatorClears);
+    mergeMaxMap(m.bestDifficulty, a.bestDifficulty, b.bestDifficulty);
+    [b.forms, a.forms].forEach(function (f) { for (var s in f) m.forms[s] = f[s]; }); // this device's choice wins
 
     // Union of unlocked sprouts ordered by CFG.CARD_ORDER
     var haveSprout = {};

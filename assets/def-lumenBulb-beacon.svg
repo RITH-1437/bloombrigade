@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="100" height="110" viewBox="0 0 100 110">
+  <!-- Lumen Bulb, Beacon form: original tall lantern-flower with a lighthouse lens ring. Bloom Brigade, CC0. -->
+  <defs><radialGradient id="lbbGlow" cx="50%" cy="45%" r="55%"><stop offset="0" stop-color="#ffffff"/><stop offset="0.55" stop-color="#fff0a0"/><stop offset="1" stop-color="#ffc83c"/></radialGradient></defs>
+  <path d="M50 28 L0 12 L0 44 Z M50 28 L100 12 L100 44 Z" fill="#fff3a8" opacity="0.6"/>
+  <g stroke="#2a2a14" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round">
+    <path d="M50 106 C50 96 49 88 50 80" fill="none" stroke-width="10"/><path d="M50 106 C50 96 49 88 50 80" fill="none" stroke="#4f9a35" stroke-width="4.5"/>
+    <path d="M50 104 C34 108 16 100 12 88 C28 84 42 92 50 102 Z" fill="#5cbd52"/><path d="M50 104 C66 108 84 100 88 88 C72 84 58 92 50 102 Z" fill="#4aa847"/>
+    <path d="M34 36 L66 36 C74 42 77 52 76 60 C75 74 64 82 50 82 C36 82 25 74 24 60 C23 52 26 42 34 36 Z" fill="url(#lbbGlow)"/>
+    <path d="M36 40 C32 52 32 68 39 79 M64 40 C68 52 68 68 61 79" fill="none" stroke="#e39a2a" stroke-width="2" stroke-opacity="0.7"/>
+    <path d="M31 48 C29 52 29 56 29 60" fill="none" stroke="#ffffff"/>
+    <path d="M34 36 L66 36 C74 42 77 52 76 60 C75 74 64 82 50 82 C36 82 25 74 24 60 C23 52 26 42 34 36 Z" fill="none"/>
+    <path d="M35 20 L65 20 L65 37 L35 37 Z" fill="#c9f4ff"/><path d="M57 20 L65 20 L65 37 L57 37 Z" fill="#8fd3ee" stroke="none"/>
+    <circle cx="50" cy="28.5" r="6" fill="#fffbd2" stroke="#e39a2a" stroke-width="2.4"/>
+    <path d="M41 20 L41 37 M59 20 L59 37" fill="none" stroke-width="2.2"/><path d="M35 20 L65 20 L65 37 L35 37 Z" fill="none"/>
+    <path d="M27 37 C27 34 73 34 73 37 L73 41 C73 45 27 45 27 41 Z" fill="#e2574a"/><path d="M31 39 L46 40.5" fill="none" stroke="#ffb3a3" stroke-width="2.2"/>
+    <path d="M30 20 C33 12 42 7 50 7 C58 7 67 12 70 20 Z" fill="#e2574a"/><path d="M70 20 C67 12 58 7 52 7 C57 11 59 15 59 20 Z" fill="#b53a34" stroke="none"/><path d="M30 20 C33 12 42 7 50 7 C58 7 67 12 70 20 Z" fill="none"/>
+    <circle cx="50" cy="5" r="3" fill="#ffd23f" stroke-width="2.6"/>
+    <ellipse cx="42" cy="58" rx="4.2" ry="5.8" fill="#2a2a14" stroke="none"/><ellipse cx="58" cy="58" rx="4.2" ry="5.8" fill="#2a2a14" stroke="none"/><circle cx="43.5" cy="56" r="1.6" fill="#fff" stroke="none"/><circle cx="59.5" cy="56" r="1.6" fill="#fff" stroke="none"/>
+    <path d="M44 69 C47 72 53 72 56 69" fill="none" stroke-width="3"/>
+    <ellipse cx="34" cy="67" rx="4" ry="2.4" fill="#ff9e6e" stroke="none" opacity="0.65"/><ellipse cx="66" cy="67" rx="4" ry="2.4" fill="#ff9e6e" stroke="none" opacity="0.65"/>
+  </g>
+</svg>

@@ -13,7 +13,7 @@ global.window = global;
 const ROOT = path.join(__dirname, '..');
 
 if (!global.BB || !global.BB.Meta || !global.BB.PROG) {
-  ['js/config.js', 'js/progression.js', 'js/util.js', 'js/save.js', 'js/stages.js', 'js/meta.js', 'js/assets.js',
+  ['js/config.js', 'js/progression.js', 'js/util.js', 'js/save.js', 'js/stages.js', 'js/challenges.js', 'js/meta.js', 'js/assets.js',
     'js/entities/projectiles.js', 'js/entities/defenders.js', 'js/entities/enemies.js', 'js/game.js'
   ].forEach((f) => vm.runInThisContext(fs.readFileSync(path.join(ROOT, f), 'utf8'), { filename: f }));
 }
@@ -214,13 +214,13 @@ test('3 new Water Special Stages & deterministic Challenge Seeds + save reload',
 /* ---------------------------------------------------------------- water permission */
 
 const WATER_STAGES = P.SPECIALS.filter((s) => s.rules && s.rules.water).map((s) => s.id);
-const WALKERS = ['paddler', 'shellback', 'skimmer', 'monarch', 'eliteMonarch'];
+const WALKERS = ['paddler', 'shellback', 'skimmer', 'monarch', 'eliteMonarch', 'swampQueen', 'rimeKing'];
 
 test('Water permission: only some Gloomlings may cross water', () => {
   const g = freshWaterGame('s-pool'); // water in rows 1..3, cols 3..5; rows 0 and 4 are dry
   for (const id of Object.keys(C.ENEMIES)) {
     assert.equal(g.canWalkWater(id), WALKERS.includes(id), id);
-    assert.equal(g.canEnterLane(id, 2), WALKERS.includes(id) || id === 'puffer', id + ' in a water lane');
+    assert.equal(g.canEnterLane(id, 2), WALKERS.includes(id) || ['puffer', 'kiter'].includes(id), id + ' in a water lane');
     assert.equal(g.canEnterLane(id, 0), true, id + ' in a dry lane');
     if (!g.canWalkWater(id)) assert.equal(g.canWalkWater(C.ENEMIES[id].waterForm || 'paddler'), true, id + ' water form');
   }

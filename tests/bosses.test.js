@@ -8,7 +8,7 @@ const vm = require('node:vm');
 
 const ctx = vm.createContext({ console, Math, performance });
 ctx.window = ctx;
-for (const f of ['util', 'config', 'progression', 'stages', 'entities/defenders', 'entities/enemies', 'entities/projectiles', 'game']) {
+for (const f of ['util', 'config', 'progression', 'stages', 'challenges', 'entities/defenders', 'entities/enemies', 'entities/projectiles', 'game']) {
   vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'js', f + '.js'), 'utf8'), ctx, { filename: f + '.js' });
 }
 const BB = ctx.BB, C = BB.CFG, STEP = 1 / 60;
@@ -28,7 +28,8 @@ test('Bosses: the last boss of the last wave is the strongest in every stage tha
     assert.equal(last.wave, st.waves.length - 1, st.id + ' ends on a boss');
     assert.equal(last.type, st.boss, st.id);
     for (const b of list.slice(0, -1)) assert.ok(b.power < last.power, st.id + ': wave ' + (b.wave + 1) + ' boss is weaker than the last');
-    if (list.length > 1) {
+    if (st.rules && st.rules.rush) assert.equal(list.map((b) => b.wave).join(), st.waves.map((w, i) => i).join(), st.id + ': one boss in every wave');
+    else if (list.length > 1) {
       const mid = Math.floor((st.waves.length - 1) / 2);
       const waves = [...new Set(list.map((b) => b.wave))];
       assert.equal(waves.join(), [mid, st.waves.length - 1].join(), st.id + ': bosses mid-game and in the last wave, normal waves elsewhere');
@@ -36,7 +37,7 @@ test('Bosses: the last boss of the last wave is the strongest in every stage tha
     st.waves.forEach((w, i) => assert.equal(!!w.boss, list.some((b) => b.wave === i), st.id + ' wave ' + (i + 1) + ' boss flag'));
   }
   assert.deepEqual(counts, { c6: 2, c10: 2, c12: 3, 's-dusk': 1, 's-choke': 2, 's-gauntlet': 3, 's-conservatory': 3, 's-pool': 1, 's-flood': 2, 's-monsoon': 3, 's-roof': 2, 's-chimney': 3, 's-belt': 1, 's-column': 2, 's-stand': 1, 's-city': 1, 's-clop': 1, 's-silly': 1, 's-tiny': 1,
-    's-ambush': 1, 's-eave': 2, 's-eclipse': 1, 's-twin': 3, 's-critical': 3 });
+    's-ambush': 1, 's-eave': 2, 's-eclipse': 1, 's-twin': 3, 's-critical': 3, 's-swamp': 1, 's-frozen': 1, 's-moon': 1, 's-sky': 1, 's-rush': 5 });
 });
 
 test('Bosses: in play they arrive in order with their own strength, and only the last is the final boss', () => {

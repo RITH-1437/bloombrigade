@@ -84,13 +84,25 @@
   function refreshCounters() {
     var d = S(), c = d.counters;
     c.campaignCleared = Math.max(c.campaignCleared, campaign().filter(function (s) { return d.stageProgress.cleared[s.id]; }).length);
-    c.specialsCleared = Math.max(c.specialsCleared, specials().filter(function (s) { return (d.specialClears[s.id] | 0) > 0; }).length);
+    var won = specials().filter(function (s) { return (d.specialClears[s.id] | 0) > 0; });
+    c.challengesCleared = Math.max(c.challengesCleared, won.filter(isChallenge).length);
+    c.specialsCleared = Math.max(c.specialsCleared, won.length - won.filter(isChallenge).length);
     var mt = 0;
     for (var k in d.upgrades) if (d.upgrades[k] > mt) mt = d.upgrades[k];
     c.maxTier = Math.max(c.maxTier, mt);
   }
 
   /* ------------------------------------------------------------------ stages */
+
+  function isChallenge(st) { return !!st && BB.Stages.categoryOf(st) === 'challenge'; }
+  function challengesWon() { var d = S(); return specials().filter(function (s) { return isChallenge(s) && d.specialClears[s.id] > 0; }).length; }
+
+  /** Second unlock condition of a special stage (stage.needs): {text, have, goal} or null. */
+  function needOf(st) {
+    var n = st && st.needs;
+    if (!n || !n.challenges) return null;
+    return { text: 'Clear ' + n.challenges + ' other Challenges', have: Math.min(n.challenges, challengesWon()), goal: n.challenges };
+  }
 
   function isStageUnlocked(id) {
     var d = S();
@@ -99,7 +111,10 @@
       if (camp[i].id === id) return i === 0 || !!d.stageProgress.cleared[camp[i - 1].id];
     }
     var sp = find(specials(), id);
-    if (sp) return !sp.requires || !!d.stageProgress.cleared[sp.requires];
+    if (sp) {
+      var need = needOf(sp);
+      return (!sp.requires || !!d.stageProgress.cleared[sp.requires]) && (!need || need.have >= need.goal || d.specialClears[sp.id] > 0);
+    }
     return id === endlessId();
   }
 
@@ -147,6 +162,7 @@
       requiresName: prev ? prev.name : null, requiresNumber: prev ? i : null,
       unlocks: st.unlocks || null, best: d.stageProgress.best[st.id] || null,
       stars: d.stars[st.id] | 0, area: st.area || 1, fog: !!rules.fog, category: 'normal', milestone: BB.Stages.milestoneOf(i + 1),
+      rating: BB.Stages.ratingOf(st), coins: d.stageProgress.cleared[st.id] ? 0 : ((P().REWARDS || {}).campaignFirst || [])[st.level] || 0,
       mutatorBest: (d.mutatorClears && d.mutatorClears[st.id]) | 0
     };
   }
@@ -156,7 +172,11 @@
     var reqIdx = req ? campaign().indexOf(req) + 1 : null;
     var seen = {}, roster = [];
     (st.waves || []).forEach(function (w) { (w.enemies || []).forEach(function (t) { if (!seen[t]) { seen[t] = true; roster.push(t); } }); });
+    var form = (P().FORMS || []).filter(function (f) { return f.unlock.stage === st.id; })[0] || null;
     return {
+      rating: BB.Stages.ratingOf(st), coins: d.specialClears[st.id] ? 0 : (P().REWARDS || {}).specialFirst || 0, need: needOf(st), win: st.win || '',
+      form: form ? form.id : null, bestDifficulty: d.bestDifficulty[st.id] | 0, tuned: !!st.tuning,
+      requiresDone: !st.requires || !!d.stageProgress.cleared[st.requires],
       id: st.id, name: st.name, kind: 'special', category: BB.Stages.categoryOf(st), type: st.type || '', number: null, level: st.level,
       unlocked: isStageUnlocked(st.id), cleared: (d.specialClears[st.id] | 0) > 0, clears: d.specialClears[st.id] | 0,
       badge: st.badge || '', desc: st.desc || '',
@@ -263,6 +283,77 @@
     return { ok: true, refunded: total, reason: '' };
   }
 
+  /* ------------------------------------------------------------------ evolved forms */
+
+  function formDef(id) { return find(P().FORMS || [], id); }
+
+  /** Every form with its state: rank 0 locked | 1 unlocked | 2 perfected, worn, and what the next rank takes. */
+  function forms() {
+    var d = S();
+    return (P().FORMS || []).map(function (f) {
+      var rank = BB.Stages.formRank(f, d), u = f.unlock, stage = u.stage ? stageName(u.stage) : '';
+      var stars = BB.Stages.starTotal(d), have = d.unlockedSprouts.indexOf(f.sprout) >= 0;
+      var how = u.stage ? 'Clear ' + stage : !have ? 'Unlock ' + defName(f.sprout) + ' first' : 'Earn ' + u.stars + ' stars (' + Math.min(stars, u.stars) + ' / ' + u.stars + ')';
+      return {
+        id: f.id, sprout: f.sprout, name: f.name, art: f.art, rank: rank, worn: rank > 0 && d.forms[f.sprout] === f.id,
+        label: f.labels[Math.max(0, rank - 1)], nextLabel: rank === 1 ? f.labels[1] : '',
+        need: rank === 0 ? how : rank === 1 ? (u.stage ? 'Earn 3 stars in ' + stage : 'Raise ' + defName(f.sprout) + ' to Tier 3') : '',
+        stageId: u.stage || null
+      };
+    });
+  }
+
+  /** Wear a form, or go back to the base sprout with formId null. reasons: 'unknown' | 'locked' */
+  function wearForm(sprout, formId) {
+    var d = S();
+    if (formId == null) { delete d.forms[sprout]; commit('form'); return { ok: true, reason: '' }; }
+    var f = formDef(formId);
+    if (!f || f.sprout !== sprout) return { ok: false, reason: 'unknown' };
+    if (!BB.Stages.formRank(f, d)) return { ok: false, reason: 'locked' };
+    d.forms[sprout] = f.id;
+    commit('form');
+    return { ok: true, reason: '' };
+  }
+
+  function formRanks() { var o = {}; (P().FORMS || []).forEach(function (f) { o[f.id] = BB.Stages.formRank(f, S()); }); return o; }
+
+  /** Garden Collection totals: [{id, name, have, goal}] */
+  function collection() {
+    var d = S(), F = forms(), all = campaign().concat(specials()), seen = seenEnemies(), foes = Object.keys(CFG().ENEMIES || {});
+    var grown = (CFG().CARD_ORDER || []);
+    return [
+      { id: 'sprouts', name: 'Sprouts', have: d.unlockedSprouts.length, goal: grown.length },
+      { id: 'forms', name: 'Evolved forms', have: F.filter(function (f) { return f.rank > 0; }).length, goal: F.length },
+      { id: 'perfect', name: 'Perfected', have: F.filter(function (f) { return f.rank > 1; }).length, goal: F.length },
+      { id: 'foes', name: 'Gloomlings met', have: foes.filter(function (id) { return seen[id]; }).length, goal: foes.length },
+      { id: 'stars', name: 'Stars', have: BB.Stages.starTotal(d), goal: all.length * 3 },
+      { id: 'achievements', name: 'Achievements', have: Object.keys(d.achievements).length, goal: (P().ACHIEVEMENTS || []).length }
+    ];
+  }
+
+  /** A Gloomling counts as met once a stage that sends it is open. */
+  function seenEnemies() {
+    var seen = {}, E = CFG().ENEMIES || {};
+    function add(t) { if (!t || seen[t] || !E[t]) return; seen[t] = true; add(E[t].splitInto); add(E[t].throwType); add(E[t].summonType); }
+    campaign().concat(specials()).forEach(function (st) {
+      if (!isStageUnlocked(st.id)) return;
+      (st.enemies || []).forEach(add);
+      (st.waves || []).forEach(function (w) { (w.enemies || []).forEach(add); });
+    });
+    return seen;
+  }
+
+  /* ------------------------------------------------------------------ difficulty */
+
+  /** The difficulties of a Challenge stage: [{id, name, desc, open, done}], or [] for other stages. */
+  function difficulties(stageId) {
+    var st = find(specials(), stageId), best = st ? S().bestDifficulty[st.id] | 0 : 0;
+    if (!st || !st.tuning) return [];
+    return (P().DIFFICULTIES || []).map(function (x, i) {
+      return { id: x.id, name: x.name, desc: x.desc, coins: x.coins, maxStars: x.maxStars, open: i < 2 || best >= 2, done: best > i };
+    });
+  }
+
   /* ------------------------------------------------------------------ tasks */
 
   function pickDaily(day) {
@@ -365,8 +456,8 @@
   /** 1 = cleared, 2 = no house guard lost, 3 = no guard and no sprout lost. */
   function starsFor(r) {
     if (!r || !r.won) return 0;
-    var noGuard = (r.sweepersUsed | 0) === 0;
-    return 1 + (noGuard ? 1 : 0) + (noGuard && (r.sproutsLost | 0) === 0 ? 1 : 0);
+    var noGuard = (r.sweepersUsed | 0) === 0, diff = find(P().DIFFICULTIES || [], r.difficulty);
+    return Math.min(diff ? diff.maxStars : 3, 1 + (noGuard ? 1 : 0) + (noGuard && (r.sproutsLost | 0) === 0 ? 1 : 0));
   }
 
   /** Records the stage's best stars; pays REWARDS.starBonus for each star not earned before. */
@@ -399,6 +490,19 @@
 
   function achievementMet(rule, r) {
     var d = S(), c = d.counters;
+    var m = /^(\w+):(.+)$/.exec(rule), n = m ? +m[2] : 0;
+    if (m) {
+      var ranks = formRanks(), ids = Object.keys(ranks);
+      switch (m[1]) {
+        case 'cleared': return (d.specialClears[m[2]] | 0) > 0;
+        case 'challenges': return challengesWon() >= n;
+        case 'fierce': return Object.keys(d.bestDifficulty).filter(function (k) { return d.bestDifficulty[k] >= 3; }).length >= n;
+        case 'forms': return ids.filter(function (k) { return ranks[k] > 0; }).length >= n;
+        case 'perfect': return ids.filter(function (k) { return ranks[k] > 1; }).length >= n;
+        case 'stars': return BB.Stages.starTotal(d) >= n;
+        default: return false;
+      }
+    }
     switch (rule) {
       case 'anyWin': return !!(r && r.won);
       case 'threeStars': return Object.keys(d.stars).some(function (k) { return d.stars[k] >= 3; });
@@ -558,7 +662,7 @@
     var d = S();
     if (d.rewardedRuns.indexOf(r.runId) >= 0) return null;
     var R = P().REWARDS || {};
-    var before = unlockedSet();
+    var before = unlockedSet(), ranksBefore = formRanks();
     var breakdown = [], newSprout = null, newBest = false;
     var mode = r.mode, st;
 
@@ -591,8 +695,10 @@
       starLine(st.id, r, breakdown);
     } else if (mode === 'special' && r.won && (st = find(specials(), r.stageId))) {
       var n = d.specialClears[st.id] | 0;
-      breakdown.push(n === 0 ? { label: 'First clear', coins: R.specialFirst || 0 } : replayLine(R.specialReplay || 0, now));
+      var DL = P().DIFFICULTIES || [], diff = st.tuning ? find(DL, r.difficulty) : null, pays = function (c) { return Math.round(c * (diff ? diff.coins : 1) / 5) * 5; };
+      breakdown.push(n === 0 ? { label: 'First clear', coins: pays(R.specialFirst || 0) } : replayLine(pays(R.specialReplay || 0), now));
       d.specialClears[st.id] = n + 1;
+      if (diff) d.bestDifficulty[st.id] = Math.max(d.bestDifficulty[st.id] | 0, DL.indexOf(diff) + 1);
       starLine(st.id, r, breakdown);
     } else if (mode === 'endless') {
       var waves = Math.max(0, r.wavesSurvived | 0);
@@ -639,7 +745,7 @@
     // Boss kills pay win or lose (not in the legacy classic mode, which has no coin economy).
     var bk = r.bossKills || {};
     if (mode !== 'classic') {
-      ['monarch', 'eliteMonarch'].forEach(function (type) {
+      Object.keys(R.bossKill || {}).forEach(function (type) {
         var k = Math.max(0, bk[type] | 0);
         if (k > 0) breakdown.push({ label: enemyName(type) + (k > 1 ? ' x' + k : ''), coins: k * ((R.bossKill || {})[type] || 0) });
       });
@@ -659,6 +765,14 @@
 
     applyTaskProgress(r, now);
     refreshCounters();
+
+    // Evolved forms this run unlocked or perfected. A new one is worn at once unless the sprout already wears another.
+    var ranksNow = formRanks(), newForms = [];
+    (P().FORMS || []).forEach(function (f) {
+      if (ranksNow[f.id] <= ranksBefore[f.id]) return;
+      newForms.push({ id: f.id, name: f.name, art: f.art, sprout: f.sprout, rank: ranksNow[f.id], label: f.labels[ranksNow[f.id] - 1] });
+      if (!ranksBefore[f.id] && !d.forms[f.sprout]) d.forms[f.sprout] = f.id;
+    });
 
     var earned = 0;
     breakdown.forEach(function (x) { earned += addCoins(x.coins); });
@@ -691,7 +805,7 @@
       time: +r.time || 0, waves: r.wavesSurvived | 0, nextStageId: nextStageId(),
       stars: r.won && r.stageId && !r.daily ? starsFor(r) : 0, bestStars: (r.stageId && d.stars[r.stageId]) || 0,
       achievements: newAch.map(function (a) { return a.id; }), daily: r.daily || null,
-      mutators: muts.slice(), mutatorBonus: mutBonus,
+      mutators: muts.slice(), mutatorBonus: mutBonus, newForms: newForms, difficulty: r.difficulty || '',
       completedContracts: completedContracts
     };
     commit('report');
@@ -974,6 +1088,8 @@
       if (!id || !isStageUnlocked(id)) return null;
       var out = { stageId: id };
       if (opts && Array.isArray(opts.mutators) && opts.mutators.length) out.mutators = opts.mutators.slice();
+      var diff = opts && find(difficulties(id), opts.difficulty);
+      if (diff && diff.open) out.difficulty = diff.id;
       if (opts && opts.seed != null) {
         if (typeof opts.seed === 'number' && isFinite(opts.seed)) {
           out.seed = opts.seed >>> 0;
@@ -984,6 +1100,12 @@
       }
       return out;
     },
+
+    forms: forms,
+    wearForm: wearForm,
+    collection: collection,
+    seenEnemies: seenEnemies,
+    difficulties: difficulties,
 
     upgradeInfo: upgradeInfo,
     buyUpgrade: buyUpgrade,

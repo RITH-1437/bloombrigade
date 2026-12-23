@@ -246,7 +246,7 @@
     var heroFoes = ['en-gloomling', 'en-banner'].map(function (k) {
       return '<img class="foe" alt="" src="' + esc(assetSrc(k)) + '">';
     }).join('');
-    var tabs = [['stages', 'flag', 'Stages'], ['upgrades', 'upgrade', 'Upgrades'], ['tasks', 'task', 'Tasks'], ['garden', 'sprout', 'Coin Garden']];
+    var tabs = [['stages', 'flag', 'Stages'], ['upgrades', 'upgrade', 'Upgrades'], ['tasks', 'task', 'Tasks'], ['garden', 'sprout', 'Coin Garden'], ['collection', 'book', 'Collection']];
     var tabHtml = tabs.map(function (t) {
       return '<button class="tab" role="tab" data-act="tab" data-id="' + t[0] + '" aria-selected="false">' + ico(t[1], 'tab-i i-' + t[0]) +
         '<span class="tab-l">' + t[2] + '</span><span class="tab-badge" data-badge="' + t[0] + '" hidden></span></button>';
@@ -569,7 +569,8 @@
       var extra = {};
       if (muts.length) extra.mutators = muts.slice();
       if (seed) extra.seed = seed;
-      var opts = (muts.length || seed) ? mcall('startOptions', id, extra) : mcall('startOptions', id);
+      if (this.levelPick && this.levelPick[id]) extra.difficulty = this.levelPick[id]; // Challenge stages
+      var opts = Object.keys(extra).length ? mcall('startOptions', id, extra) : mcall('startOptions', id);
       if (!opts) { sfx('denied'); return false; }
       g.start(opts);
       this.stageCat = BB.Stages.categoryOf(BB.Stages.get(id)); // the menu reopens on this page
@@ -634,6 +635,17 @@
       else if (act === 'back') { this._setHowto(false, true); }
       else if (act === 'cat') { this.stageCat = id; this._renderTab(true); sfx('select'); }
       else if (act === 'tab') { this._setTab(id, false); sfx('select'); }
+      else if (act === 'level') { // data-id: "<stage>:<difficulty>"
+        var lv = id.split(':');
+        this.levelPick = this.levelPick || {};
+        this.levelPick[lv[0]] = lv[1];
+        this._renderTab(); sfx('select');
+      }
+      else if (act === 'wear') { // data-id: "<sprout>:<form>", form empty for the base sprout
+        var wf = id.split(':'), wr = mcall('wearForm', wf[0], wf[1] || null) || { ok: false };
+        sfx(wr.ok ? 'purchase' : 'denied');
+        this._renderTab();
+      }
       else if (act === 'buy') this._buy(id, el);
       else if (act === 'upgInfo') { this.upgId = id; this._openModal('upgrade'); sfx('select'); }
       else if (act === 'refund') { this.refundConfirm = true; this._renderTab(); this._focus('[data-act="refundNo"]'); }
@@ -848,7 +860,7 @@
   };
 
   Hud.prototype._setTab = function (id, focus) {
-    if (['stages', 'upgrades', 'tasks', 'garden'].indexOf(id) < 0) return;
+    if (['stages', 'upgrades', 'tasks', 'garden', 'collection'].indexOf(id) < 0) return;
     if (this.tab !== id) this.refundConfirm = false;
     this.tab = id;
     this._refreshMenu();
@@ -1178,6 +1190,7 @@
     if (this.tab === 'upgrades') html = this._htmlUpgrades();
     else if (this.tab === 'tasks') html = this._htmlTasks();
     else if (this.tab === 'garden') html = this._htmlGarden();
+    else if (this.tab === 'collection') html = this._htmlCollection();
     else html = this._htmlStages();
     // keep scroll position and keyboard focus across re-renders of the same tab
     var same = !toTop && body.getAttribute('data-tab') === this.tab;
@@ -1215,6 +1228,41 @@
     if (b.indexOf('silly') >= 0) return 'b-silly';
     return 'b-plain';
   }
+  /** Small map of a stage's lawn, drawn from its rules, so what you see is what you will play on. */
+  var mapCache = {};
+  var MAP_LOOK = { swamp: ['#6f8a34', '#617a2c'], frost: ['#d7ebf8', '#c3dff2'], moon: ['#46568f', '#3d4b80'], sky: ['#7cc653', '#6cb846'], rush: ['#d9ae70', '#cd9f5f'],
+    roof: ['#c9683f', '#b85a34'], dusk: ['#5a7a86', '#4f6d79'], lawn: ['#8fd05c', '#7fc24e'] };
+  function stageMap(id) {
+    if (mapCache[id]) return mapCache[id];
+    var r = null;
+    try { r = BB.Stages.buildRules(id, null); } catch (e) { return ''; }
+    var look = MAP_LOOK[r.theme] || (r.roof ? MAP_LOOK.roof : r.dusk ? MAP_LOOK.dusk : MAP_LOOK.lawn), out = '', row, col;
+    function rect(x, y, w, h, f, extra) { out += '<rect x="' + x + '" y="' + y + '" width="' + w + '" height="' + h + '" fill="' + f + '"' + (extra || '') + '/>'; }
+    function each(list, fn) { (list || []).forEach(function (t) { if (Array.isArray(t)) fn(t[0], t[1]); else fn(t.row, t.col); }); }
+    for (row = 0; row < 5; row++) for (col = 0; col < 9; col++) {
+      rect(col * 10, row * 10, 10, 10, r.lanesOpen && r.lanesOpen[row] === false ? '#8a6238' : look[(row + col) % 2]);
+    }
+    each(r.water, function (a, b) { rect(b * 10, a * 10, 10, 10, '#3fb4d8'); out += '<path d="M' + (b * 10 + 2) + ' ' + (a * 10 + 5) + 'q1.5-1.6 3 0t3 0" stroke="#c4f0fb" stroke-width="1" fill="none"/>'; });
+    each(r.gaps, function (a, b) { rect(b * 10, a * 10, 10, 10, '#a9dcf5'); out += '<ellipse cx="' + (b * 10 + 5) + '" cy="' + (a * 10 + 6) + '" rx="3.6" ry="1.6" fill="#fff"/>'; });
+    if (r.platform) out += '<rect x="' + (r.platform.cols[0] * 10 + 1) + '" y="' + (r.platform.rows[0] * 10 + 1.5) + '" width="' + (r.platform.cols.length * 10 - 2) + '" height="7" rx="3.4" fill="#5fae3c" stroke="#7a4d2a" stroke-width="1.2"/>';
+    (r.links || []).forEach(function (L) { L.to.forEach(function (to) { if (to !== L.row) out += '<path d="M' + (L.col * 10 + 5) + ' ' + (L.row * 10 + 5) + 'V' + (to * 10 + 5) + '" stroke="#7a4d2a" stroke-width="3.4" stroke-dasharray="1.4 0.8"/>'; }); });
+    each(r.blocked, function (a, b) { out += '<circle cx="' + (b * 10 + 5) + '" cy="' + (a * 10 + 5) + '" r="3.6" fill="#8d8f98" stroke="#5b5d66" stroke-width="1"/>'; });
+    each(r.poison && r.poison.tiles, function (a, b) { out += '<ellipse cx="' + (b * 10 + 5) + '" cy="' + (a * 10 + 5) + '" rx="5" ry="4.2" fill="#c3e63c" stroke="#4b5f14" stroke-width="1"/>'; });
+    if (r.cold) [[1, 2], [3, 6], [0, 7], [4, 3], [2, 4]].forEach(function (t) { var x = t[1] * 10 + 5, y = t[0] * 10 + 5; out += '<path d="M' + (x - 3) + ' ' + y + 'h6M' + (x - 1.5) + ' ' + (y - 2.6) + 'l3 5.2M' + (x + 1.5) + ' ' + (y - 2.6) + 'l-3 5.2" stroke="#4b93c9" stroke-width="1"/>'; });
+    if (r.moon) { rect(0, 0, 90, 50, '#0c0d2c', ' opacity="0.55"'); rect(30, 0, 30, 50, '#dbe6ff', ' opacity="0.5"'); }
+    if (r.rush) for (col = 0; col < 5; col++) out += '<path transform="translate(' + (9 + col * 13.5) + ' 27) scale(' + (col === 4 ? 1.15 : 0.95) + ')" d="M-5 5L-6-3-2 0 0-5 2 0 6-3 5 5z" fill="' + (col === 4 ? '#ffd23a' : '#a8321f') + '" stroke="#5a2412" stroke-width="0.8"/>';
+    if (r.fog) rect(r.fog.fromCol * 10, 0, 90 - r.fog.fromCol * 10, 50, '#f3f0ff', ' opacity="0.62"');
+    if (r.conveyor) { rect(0, 0, 90, 6, '#6b4a2c'); for (col = 0; col < 6; col++) rect(3 + col * 15, 1, 8, 4, '#f2d489', ' rx="1"'); }
+    if (r.laneSpeed) r.laneSpeed.forEach(function (v, i) { if (v > 1) out += '<path d="M70 ' + (i * 10 + 2) + 'l-4 3 4 3M64 ' + (i * 10 + 2) + 'l-4 3 4 3" stroke="#fff" stroke-width="1.6" fill="none"/>'; });
+    return (mapCache[id] = '<span class="mp"><svg viewBox="0 0 90 50" preserveAspectRatio="none" aria-hidden="true">' + out + '</svg></span>');
+  }
+  function ratingHtml(n) {
+    var out = '<span class="dif d' + n + '" role="img" title="Difficulty ' + n + ' of 5" aria-label="Difficulty ' + n + ' of 5">';
+    for (var i = 1; i <= 5; i++) out += '<i' + (i <= n ? ' class="on"' : '') + '></i>';
+    return out + '</span>';
+  }
+  function firstCoins(n) { return n > 0 ? '<span class="rw rw-coin" title="First clear reward">' + coinIco('sm') + '+' + fmtInt(n) + '</span>' : ''; }
+
   function stageRef(num0, name) { return (num0 ? 'Stage ' + num0 + ' \u00b7 ' : '') + (name || ''); }
 
   Hud.prototype._htmlMutatorBar = function () {
@@ -1286,6 +1334,7 @@
       return '<button class="cat-tab c-' + k.id + (k.id === cat ? ' is-on' : '') + '" type="button" role="tab" data-act="cat" data-id="' + k.id + '" aria-selected="' + (k.id === cat) + '">' +
         esc(k.name) + (mine.length ? '<span class="cat-n">' + (won === mine.length ? ico('check') : '') + won + ' / ' + mine.length + '</span>' : '') + '</button>';
     }).join('') + '</div>';
+    if (cat === 'challenge') return html + this._htmlChallenges(spec, CAT);
     if (cat !== 'normal') camp = [];
     var prevSprouts = [], curArea = null, AREAS = prog().AREAS || [];
     var rl = mcall('replaysLeft');
@@ -1328,7 +1377,7 @@
         ' title="' + esc('Stage ' + n + ': ' + st.name + (st.milestone ? ' (milestone)' : '') + (st.desc ? ' \u2014 ' + st.desc : '')) + '">' +
         '<span class="sc-top"><span class="sc-num">' + (st.cleared ? ico('check') : n) + '</span><span class="sc-name">' + esc(st.name) + '</span>' +
         (st.mutatorBest > 0 ? '<span class="mut-best sc-mut" title="Cleared with ' + st.mutatorBest + (st.mutatorBest === 1 ? ' mutator' : ' mutators') + '">&#9889;' + st.mutatorBest + '</span>' : '') + '</span>' +
-        (st.cleared ? starsHtml(st.stars, 'sc-stars') : '') +
+        '<span class="sc-map">' + stageMap(st.id) + ratingHtml(st.rating) + (st.cleared ? starsHtml(st.stars, 'sc-stars') : firstCoins(st.coins)) + '</span>' +
         '<span class="sc-sprouts">' + sprouts + '</span>' + newRow + reward + foot + '</button>';
     }
     if (cat === 'normal') return html + '</div>';
@@ -1357,7 +1406,8 @@
         (sp.mutatorBest > 0 ? '<span class="mut-best sc-mut" title="Cleared with ' + sp.mutatorBest + (sp.mutatorBest === 1 ? ' mutator' : ' mutators') + '">&#9889;' + sp.mutatorBest + '</span>' : '') +
         (sp.cleared ? '<span class="sc-state s-done">' + ico('check') + '</span>' : lk ? '<span class="sc-state s-lock">' + ico('lock') + '</span>' : '') + '</span>' +
         '<span class="sp-name">' + esc(sp.name) + (sp.cleared ? starsHtml(sp.stars, 'sp-stars') : '') + '</span>' +
-        '<span class="sp-desc">' + esc(sp.desc || '') + '</span>' +
+        '<span class="sp-mid"><span class="sp-desc">' + esc(sp.desc || '') + '</span><span class="sp-map">' + stageMap(sp.id) + '</span></span>' +
+        '<span class="sp-meta">' + ratingHtml(sp.rating) + firstCoins(sp.coins) + '</span>' +
         (sp.boss ? '<span class="sp-boss">' + foeIco(sp.boss, 'sm') + '<span>' + (sp.bosses > 1 ? sp.bosses + ' bosses, last: ' : 'Wave 5 boss: ') + '<b>' + esc(enemyName(sp.boss)) + '</b></span></span>' : '') +
         spFoot + '</button>';
     }
@@ -1382,6 +1432,61 @@
       '</div>';
     html += '</div>';
     return html;
+  };
+
+  /** Challenges page: one large card per world, with its map, rules, difficulty choice and reward. */
+  Hud.prototype._htmlChallenges = function (list, CAT) {
+    var self = this, forms = {}, won = list.filter(function (s) { return s.cleared; }).length;
+    (mcall('forms') || []).forEach(function (f) { forms[f.id] = f; });
+    return secHead(esc(CAT.name), esc(CAT.desc), won + ' / ' + list.length + ' cleared') + '<div class="ch-grid">' + list.map(function (s) {
+      var f = forms[s.form], open = s.unlocked, levels = mcall('difficulties', s.id) || [];
+      var pick = (self.levelPick || {})[s.id] || 'standard', cur = levels.filter(function (l) { return l.id === pick; })[0] || {};
+      var state = !open ? '<span class="ch-state st-lock">' + ico('lock') + 'Locked</span>'
+        : s.stars >= 3 ? '<span class="ch-state st-perfect">' + ico('star') + 'Perfect</span>'
+        : s.cleared ? '<span class="ch-state st-done">' + ico('check') + 'Cleared</span>' : '<span class="ch-state st-new">New</span>';
+      var conds = open ? '' : '<ul class="ch-need">' +
+        '<li class="' + (s.requiresDone ? 'ok' : '') + '">' + ico(s.requiresDone ? 'check' : 'lock') + 'Clear ' + esc(stageRef(s.requiresNumber, s.requiresName)) + '</li>' +
+        (s.need ? '<li class="' + (s.need.have >= s.need.goal ? 'ok' : '') + '">' + ico(s.need.have >= s.need.goal ? 'check' : 'lock') + esc(s.need.text) + ' (' + s.need.have + ' / ' + s.need.goal + ')</li>' : '') + '</ul>';
+      var chips = open ? '<div class="ch-levels" role="group" aria-label="Difficulty">' + levels.map(function (l) {
+        return '<button type="button" class="ch-lv l-' + l.id + (l.id === pick ? ' is-on' : '') + '" data-act="level" data-id="' + s.id + ':' + l.id + '" aria-pressed="' + (l.id === pick) + '"' +
+          (l.open ? '' : ' disabled') + ' title="' + esc(l.open ? l.desc : 'Clear this stage on Standard first') + '">' + (l.done ? ico('check') : l.open ? '' : ico('lock')) + esc(l.name) + '</button>';
+      }).join('') + '</div><div class="ch-hint">' + esc(cur.desc || '') + '</div>' : '';
+      var reward = f ? '<div class="ch-reward' + (f.rank ? ' is-got' : '') + '"><span class="def-ico">' + imgTag(f.art, '', 'def', f.name) + '</span><span class="ch-rt"><b>' + esc(f.name) + '</b><span>' +
+        esc(f.rank === 0 ? 'Clear to grow this form of ' + defName(f.sprout) : f.rank === 1 ? 'Grown. 3 stars perfect it' : 'Perfected') + '</span></span>' + firstCoins(Math.round(s.coins * (cur.coins || 1) / 5) * 5) + '</div>' : '';
+      return '<article class="ch-card t-' + esc(s.type) + (open ? '' : ' is-locked') + (s.cleared ? ' is-cleared' : '') + '">' +
+        '<div class="ch-banner">' + stageMap(s.id) + '<span class="sp-badge">' + esc(s.badge) + '</span>' + state + '<span class="ch-foes">' + (s.boss ? foeIco(s.boss) : '') + '</span></div>' +
+        '<div class="ch-body"><div class="ch-title"><b>' + esc(s.name) + '</b>' + starsHtml(s.stars, 'sp-stars') + '</div>' +
+        '<div class="ch-line">' + ratingHtml(s.rating) + '<span>' + ico('flag') + esc(s.win) + '</span></div>' +
+        '<p>' + esc(s.desc) + '</p>' + conds + reward + chips +
+        '<button type="button" class="btn btn-small ch-play' + (s.cleared ? ' btn-dew' : '') + '" data-act="stage" data-id="' + esc(s.id) + '"' + (open ? '' : ' disabled') + '>' +
+        ico(!open ? 'lock' : s.cleared ? 'replay' : 'play', 'ico') + (!open ? 'Locked' : s.cleared ? 'Replay' : 'Play') +
+        (s.cleared && s.best && s.best.time != null ? '<span class="best-t">Best ' + esc(fmtTime(s.best.time)) + '</span>' : '') + '</button></div></article>';
+    }).join('') + '</div>';
+  };
+
+  /** Garden Collection: totals, every evolved form with what it takes, and the Gloomlings met so far. */
+  Hud.prototype._htmlCollection = function () {
+    var totals = mcall('collection') || [], forms = mcall('forms') || [], seen = mcall('seenEnemies') || {}, E = cfg().ENEMIES || {}, d = BB.Save.data;
+    var html = secHead('Garden Collection', 'Everything your garden has grown and met.') + '<div class="gc-totals">' + totals.map(function (t) {
+      var full = t.have >= t.goal;
+      return '<div class="gc-total' + (full ? ' is-full' : '') + '"><b>' + fmtInt(t.have) + '<small> / ' + fmtInt(t.goal) + '</small></b><span>' + esc(t.name) + '</span><i class="gc-bar"><i style="width:' + pct(t.have, t.goal) + '%"></i></i></div>';
+    }).join('') + '</div>';
+    html += secHead('Evolved forms', 'A form changes how a sprout fights. Wear it, or keep the original.') + '<div class="gc-forms">' + forms.map(function (f) {
+      var have = d.unlockedSprouts.indexOf(f.sprout) >= 0;
+      return '<div class="gc-form r' + f.rank + (f.worn ? ' is-worn' : '') + '"><div class="gc-evo"><span class="def-ico">' + imgTag('def-' + f.sprout, '', 'def', defName(f.sprout)) + '</span><span class="gc-arrow" aria-hidden="true">&#9654;</span>' +
+        '<span class="def-ico gc-art">' + imgTag(f.art, '', 'def', f.name) + '</span></div>' +
+        '<div class="gc-t"><b>' + esc(f.name) + (f.rank > 1 ? '<em>' + ico('star') + 'Perfected</em>' : '') + '</b><span class="gc-from">Form of ' + esc(defName(f.sprout)) + '</span>' +
+        '<span class="gc-eff">' + esc(f.label) + '</span>' +
+        (f.nextLabel ? '<span class="gc-next">Perfected: ' + esc(f.nextLabel) + '</span>' : '') +
+        (f.need ? '<span class="gc-need">' + ico(f.rank ? 'star' : 'lock') + esc(f.need) + '</span>' : '') +
+        (f.rank ? '<button type="button" class="btn btn-small ' + (f.worn ? 'btn-wood' : 'btn-dew') + '" data-act="wear" data-id="' + f.sprout + ':' + (f.worn ? '' : f.id) + '"' + (have ? '' : ' disabled') + '>' +
+          (!have ? 'Grow ' + esc(defName(f.sprout)) + ' first' : f.worn ? 'Wear the original' : 'Wear this form') + '</button>' : '') + '</div></div>';
+    }).join('') + '</div>';
+    html += secHead('Gloomlings', 'A Gloomling is met once a stage that sends it is open. Details are in the Almanac.') + '<div class="gc-foes">' + Object.keys(E).map(function (id) {
+      return '<div class="gc-foe' + (seen[id] ? '' : ' is-new') + (E[id].boss ? ' is-boss' : '') + '"' + (seen[id] ? ' title="' + esc(ENEMY_BLURBS[id] || '') + '"' : '') + '>' +
+        (seen[id] ? foeIco(id) : '<span class="gc-q" aria-hidden="true">?</span>') + '<span>' + (seen[id] ? esc(E[id].name) : 'Not met') + '</span></div>';
+    }).join('') + '</div>';
+    return html + this._htmlAchievements();
   };
 
   Hud.prototype._htmlUpgrades = function () {
@@ -1666,12 +1771,12 @@
       if (oldStars) oldStars.parentNode.removeChild(oldStars);
       if (lr.stars && !lr.daily) {
         titleEl.insertAdjacentHTML('afterend', '<div class="result-stars">' + starsHtml(lr.stars, 'lg') +
-          '<span class="rs-hint">' + (lr.stars >= 3 ? 'Perfect garden!' : lr.stars === 2 ? 'Lose no sprout for the third star' : 'Keep every house guard for a second star') +
+          '<span class="rs-hint">' + (lr.stars >= 3 ? 'Perfect garden!' : lr.stars === 2 && lr.difficulty === 'gentle' ? 'Play on Standard for the third star' : lr.stars === 2 ? 'Lose no sprout for the third star' : 'Keep every house guard for a second star') +
           '</span></div>');
       }
     }
     if (subEl) subEl.textContent = boss ? 'The ' + enemyName(boss) + ' has been defeated!' :
-      (lr.mode === 'special' ? 'A special stage conquered.' : (lr.stageName || label) + ' is safe. Every Gloomling was sent packing.');
+      (lr.mode === 'special' ? (r && r.theme ? 'A Challenge conquered on ' + (BB.Stages.difficultyOf(BB.Stages.get(lr.stageId), lr.difficulty) || {}).name + '.' : 'A special stage conquered.') : (lr.stageName || label) + ' is safe. Every Gloomling was sent packing.');
     var right = '';
     if (lr.newSprout) {
       var d = (cfg().DEFENDERS || {})[lr.newSprout] || {};
@@ -1682,6 +1787,13 @@
         '<div class="ns-blurb">' + esc(d.blurb || '') + '</div>' +
         '<div class="ns-hint">Joins your seed bar from the next stage. Upgrade it in the menu.</div></div></div>';
     }
+    (lr.newForms || []).forEach(function (nf) {
+      var f = (mcall('forms') || []).filter(function (x) { return x.id === nf.id; })[0];
+      if (!f) return;
+      right += '<div class="new-sprout new-form"><div class="ns-burst"><span class="def-ico xxl">' + imgTag(f.art, '', 'def', f.name) + '</span></div>' +
+        '<div class="ns-text"><div class="ns-k">' + ico('star') + (f.rank > 1 ? 'Form perfected!' : 'New form grown!') + '</div><div class="ns-name">' + esc(f.name) + '</div>' +
+        '<div class="ns-blurb">' + esc(f.label) + '</div><div class="ns-hint">' + (f.worn ? defName(f.sprout) + ' wears it now. Change it in Collection.' : 'Wear it in Collection.') + '</div></div></div>';
+    });
     var nu = Array.isArray(lr.newlyUnlockedStages) ? lr.newlyUnlockedStages : [];
     if (nu.length) {
       right += '<div class="new-stages"><span class="k">' + ico('flag') + 'Now open</span>' + nu.map(function (id) {
@@ -1706,7 +1818,7 @@
     btns.push('<button class="btn btn-wood" data-act="replay"' + (nextOk ? '' : ' data-primary="1"') + '>' + ico('replay', 'ico') + 'Replay</button>');
     if (hasMenu) btns.push('<button class="btn btn-wood" data-act="menu">' + ico('home', 'ico') + 'Menu</button>');
     this._fillButtons(scr, btns);
-    if (lr.newSprout || nu.length) {
+    if (lr.newSprout || nu.length || (lr.newForms || []).length) {
       var self = this, runId = lr.runId;
       setTimeout(function () { var cur = self._result(); if (self.shownScreen === 'WON' && cur && cur.runId === runId) sfx('unlock'); }, 1100);
     }
@@ -2010,13 +2122,7 @@
     var d = BB.Save && BB.Save.data;
     var have = {};
     ((d && d.unlockedSprouts) || ['dewbloom', 'pipPod']).forEach(function (id) { have[id] = true; });
-    // a Gloomling is "seen" once a stage that sends it is open
-    var seen = {};
-    (P.CAMPAIGN || []).concat(P.SPECIALS || []).forEach(function (st) {
-      if (mcall('isStageUnlocked', st.id) === false) return;
-      (st.enemies || []).forEach(function (t) { seen[t] = true; });
-      (st.waves || []).forEach(function (w) { (w.enemies || []).forEach(function (t) { seen[t] = true; }); });
-    });
+    var seen = mcall('seenEnemies') || {};
     var sprouts = (C.CARD_ORDER || Object.keys(defs)).map(function (id) {
       var s = defs[id] || {}, open = !!have[id], u = unlockStageFor(id);
       var info = mcall('upgradeInfo', id);

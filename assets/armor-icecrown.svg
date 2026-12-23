@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="80" height="58" viewBox="0 0 80 58">
+  <!-- Jagged ice crown (boss armor): original. Bloom Brigade, CC0. -->
+  <g stroke="#24132f" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round">
+    <path d="M9 48 L3 20 L14 30 L18 9 L27 27 L32 14 L40 2 L48 14 L53 27 L62 9 L66 30 L77 20 L71 48 Z" fill="#c3eeff"/>
+    <path d="M14 30 L18 9 L20 44 L12 46 Z M40 2 L48 14 L50 42 L40 42 Z M62 9 L66 30 L62 44 L56 42 Z M77 20 L71 48 L66 46 Z" fill="#7cc6ec" stroke="none"/>
+    <path d="M9 48 L3 20 L14 30 L18 9 L27 27 L32 14 L40 2 L48 14 L53 27 L62 9 L66 30 L77 20 L71 48 Z" fill="none"/>
+    <path d="M36 14 L34 36 M9 29 L12 40 M23 28 L25 38" fill="none" stroke="#ffffff" stroke-width="2.8"/>
+    <path d="M6 42 C26 38 54 38 74 42 L74 53 C54 57 26 57 6 53 Z" fill="#eafaff"/>
+    <path d="M74 47 C54 51 26 51 6 47 L6 53 C26 57 54 57 74 53 Z" fill="#a9d8f2" stroke="none"/>
+    <path d="M6 42 C26 38 54 38 74 42 L74 53 C54 57 26 57 6 53 Z" fill="none"/>
+    <path d="M40 38 L49 47 L40 57 L31 47 Z" fill="#3f8fe0"/><path d="M40 38 L49 47 L40 57 Z" fill="#2866b5" stroke="none"/><path d="M36 46 L40 42" fill="none" stroke="#dff4ff" stroke-width="2.2"/>
+    <path d="M40 38 L49 47 L40 57 L31 47 Z" fill="none"/>
+    <circle cx="17" cy="47.5" r="2.6" fill="#3f8fe0" stroke-width="2"/><circle cx="63" cy="47.5" r="2.6" fill="#3f8fe0" stroke-width="2"/>
+  </g>
+</svg>

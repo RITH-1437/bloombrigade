@@ -3,7 +3,7 @@
  * - Art (assets/*.svg): cache first; bump VERSION when art changes so the old cache is dropped.
  * tests/features.test.js checks that SHELL lists every script in index.html and every sprite in js/assets.js.
  */
-var VERSION = 'bb-v7';
+var VERSION = 'bb-v8';
 var SHELL = [
   './',
   'index.html',
@@ -14,6 +14,7 @@ var SHELL = [
   'js/util.js',
   'js/save.js',
   'js/stages.js',
+  'js/challenges.js',
   'js/meta.js',
   'js/cloud.js',
   'js/assets.js',
@@ -25,6 +26,7 @@ var SHELL = [
   'js/render.js',
   'js/render-lawn.js',
   'js/render-actors.js',
+  'js/render-challenge.js',
   'js/hud-menu.js',
   'js/hud.js',
   'js/main.js',
@@ -36,6 +38,11 @@ var SHELL = [
   'assets/en-splitter.svg', 'assets/en-dropling.svg', 'assets/en-paddler.svg', 'assets/en-skimmer.svg', 'assets/armor-shell.svg',
   'assets/en-puffer.svg', 'assets/en-grump.svg', 'assets/en-brute.svg', 'assets/armor-puff.svg', 'assets/armor-paper.svg',
   'assets/en-trotter.svg', 'assets/armor-hobby.svg',
+  'assets/en-toxling.svg', 'assets/en-swampQueen.svg', 'assets/armor-bloom.svg', 'assets/en-frostling.svg', 'assets/armor-ice.svg',
+  'assets/en-rimeKing.svg', 'assets/armor-icecrown.svg', 'assets/en-shade.svg', 'assets/en-kiter.svg', 'assets/armor-kite.svg',
+  'assets/def-hearthLamp.svg', 'assets/def-pipPod-venom.svg', 'assets/def-frostThistle-rime.svg', 'assets/def-dewbloom-moon.svg',
+  'assets/def-twinPod-gale.svg', 'assets/def-emberGourd-harvest.svg', 'assets/def-stonecap-crown.svg', 'assets/def-stonecap-crown-1.svg',
+  'assets/def-stonecap-crown-2.svg', 'assets/def-lumenBulb-beacon.svg', 'assets/def-brambleMat-iron.svg',
   'assets/armor-cap.svg', 'assets/armor-pot.svg', 'assets/armor-crown.svg', 'assets/armor-shield.svg',
   'assets/proj-seed.svg', 'assets/proj-frost.svg', 'assets/pickup-dew.svg', 'assets/sweeper.svg', 'assets/icon-shovel.svg',
   'assets/favicon.svg', 'assets/coin.svg', 'assets/tile-blocked.svg', 'assets/lane-closed.svg',

@@ -18,6 +18,7 @@ function loadAll() {
     'js/util.js',
     'js/save.js',
     'js/stages.js',
+    'js/challenges.js',
     'js/meta.js',
     'js/assets.js',
     'js/entities/projectiles.js',
@@ -582,7 +583,7 @@ test('first-clear unlock chain c1..c6: sprouts in order, next stage + specials o
   assert.deepEqual(BB.Save.data.unlockedSprouts.slice().sort(), C.CARD_ORDER.slice().sort());
   assert.equal(BB.Meta.coins(), expectCoins);
   assert.equal(BB.Meta.nextStageId(), P.CAMPAIGN[P.CAMPAIGN.length - 1].id, 'all cleared -> last stage');
-  for (const sp of P.SPECIALS) assert.equal(BB.Meta.isStageUnlocked(sp.id), true, sp.id);
+  for (const sp of P.SPECIALS) assert.equal(BB.Meta.isStageUnlocked(sp.id), !sp.needs, sp.id); // Boss Rush also needs Challenge clears
   // specials open exactly at their requirement
   freshMeta();
   const opened = {};
@@ -594,8 +595,8 @@ test('first-clear unlock chain c1..c6: sprouts in order, next stage + specials o
   assert.deepEqual(opened.c2.sort(), ['c3', 's-dusk']);
   assert.deepEqual(opened.c3.sort(), ['c4', 's-pool', 's-tiny']);
   assert.deepEqual(opened.c4.sort(), ['c5', 's-belt', 's-choke', 's-city', 's-roof', 's-silly']);
-  assert.deepEqual(opened.c5.sort(), ['c6', 's-ambush', 's-clop', 's-eave', 's-eclipse', 's-stand']);
-  assert.deepEqual(opened.c6.sort(), ['c7', 's-chimney', 's-column', 's-conservatory', 's-flood', 's-gauntlet', 's-monsoon', 's-twin']);
+  assert.deepEqual(opened.c5.sort(), ['c6', 's-ambush', 's-clop', 's-eave', 's-eclipse', 's-stand', 's-swamp']);
+  assert.deepEqual(opened.c6.sort(), ['c7', 's-chimney', 's-column', 's-conservatory', 's-flood', 's-frozen', 's-gauntlet', 's-monsoon', 's-twin']);
   assert.deepEqual(opened.c10.sort(), ['c11', 's-critical']);
   // a lost campaign report clears nothing
   freshMeta();

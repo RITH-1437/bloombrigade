@@ -177,18 +177,19 @@
     var row = num(d.row, 0);
     var col = num(d.col, 0);
     var x = num(d.x, colX(col)), y = num(d.y, rowY(row));
-    var animT = num(d.animT, time), phase = hash(num(d.id, 0)) * 6.28;
-    var calm = setting('reducedMotion', false);
+    if (d.slideT > 0) y += (num(d.slideFrom, row) - row) * c.TILE_H * d.slideT; // riding the floating platform
+    var animT = d.frozen ? 0 : num(d.animT, time), phase = hash(num(d.id, 0)) * 6.28;
+    var calm = d.frozen || setting('reducedMotion', false);
     var reedOnWater = type === 'reedLancer' && isWaterTile(game, row, col);
     var onPlanter = !!(d.mountedOn && d.mountedOn.type === 'planterPot');
     var onRaft = !!(d.mountedOn && !onPlanter);
     var onWater = type === 'lilyRaft' || onRaft || reedOnWater;
     var waterBob = (onWater && !calm) ? Math.sin(time * 2.6 + col * 1.1) * 2.5 : 0;
     y += waterBob + (onPlanter ? -12 : (onRaft ? -4 : 0));
-    var key = 'def-' + type;
+    var art = (d.stats && d.stats.art) || 'def-' + type, key = art; // an evolved form brings its own art
     if (type === 'stonecap') {
       var st = num(d.stage, 0);
-      if (st >= 2) key = 'def-stonecap-2'; else if (st >= 1) key = 'def-stonecap-1';
+      if (st >= 2) key = art + '-2'; else if (st >= 1) key = art + '-1';
     }
     var img = asset(key);
     if (!imgOk(img) && key !== 'def-' + type) { key = 'def-' + type; img = asset(key); }
@@ -379,7 +380,8 @@
       overlays.push({ color: '#fffbe0', a: pulse * 0.28 });
     }
 
-    if (flash > 0) overlays.push({ color: '#ffffff', a: flash * 0.7 });
+    if (flash > 0) overlays.push(game.time - d.poisoned < 0.3 ? { color: '#a8e02c', a: flash * 0.6 } : { color: '#ffffff', a: flash * 0.7 });
+    if (d.cold > 0.25) overlays.push({ color: '#cfeeff', a: (d.cold - 0.25) * 0.6 });
     var st0 = shovelTarget(game);
     if (st0 && st0.def === d) overlays.push({ color: '#ff3b30', a: 0.3 + 0.12 * Math.sin(time * 8) });
 
@@ -415,6 +417,7 @@
       ctx.fillStyle = type === 'frostThistle' ? 'rgba(220,245,255,' + (sa * 0.8).toFixed(3) + ')' : (type === 'reedLancer' ? 'rgba(180,255,240,' + (sa * 0.8).toFixed(3) + ')' : 'rgba(235,255,210,' + (sa * 0.7).toFixed(3) + ')');
       ctx.beginPath(); ctx.arc(x + 36, y - 58, 4 + (1 - sa) * 8, 0, Math.PI * 2); ctx.fill();
     }
+    if ((d.frozen || d.cold > 0.25) && this._coldOn) this._coldOn(ctx, d, x, y, time);
     // hp bar
     var hp = num(d.hp, 0), maxHp = num(d.maxHp, 0);
     if (!dying && type !== 'emberGourd' && maxHp > 0 && hp < maxHp) {
@@ -475,7 +478,8 @@
       if (!isBoss && type !== 'hopper' && !e.flying && !e.inWater && !calmE && up < 0.35) soft(ctx, '205,190,140', x + 12, y - 2, 15 + (0.35 - up) * 22, 6, 0.45 * (1 - up / 0.35) * spd);
       if (type === 'hopper') { lift = -Math.abs(Math.sin(t * 7 + phase)) * 10; sy = 1 + Math.sin(t * 14 + phase) * 0.06; sx = 1 / sy; rot = -0.08; }
       if (e.flying) { // drifting under its puffball
-        lift = -16 + (calmE ? 0 : Math.sin(t * 2.2 + phase) * 4); // low, so the top lane stays clear of the HUD sx = sy = 1; lean = 0;
+        lift = -16 + (calmE ? 0 : Math.sin(t * 2.2 + phase) * 4); // low, so the top lane stays clear of the HUD
+        sx = sy = 1; lean = 0;
         rot = calmE ? 0 : Math.sin(t * 1.6 + phase) * 0.07;
       }
       if (type === 'trotter' && armorOn(e)) { // rocking canter, low trot between bursts
@@ -768,6 +772,7 @@
         ctx.beginPath(); ctx.arc(x - 20 * ek + hb * 40 * ek, y + lift - 30 * ek - k * 50, 1.8, 0, Math.PI * 2); ctx.fill();
       }
     }
+    if ((e.holdT > 0 || e.poisonT > 0) && state !== 'DYING' && this._ailments) this._ailments(ctx, e, x, y + lift, 100 * s, time);
     // hp bar (only after damage)
     var hp = num(e.hp, 0), maxHp = num(e.maxHp, 0);
     var armorDamaged = armor && armor.maxHp && armor.hp < armor.maxHp;
@@ -787,7 +792,7 @@
     var gy = rowY(num(p.row, 0));
     shadow(ctx, x, gy, 9, 3, 0.8);
     var key = 'proj-' + type, img = asset(key);
-    soft(ctx, type === 'frost' ? '150,225,255' : '205,255,120', x, y, 24, 20, 0.6);
+    soft(ctx, p.poison ? '186,110,255' : p.pierce ? '150,226,255' : type === 'frost' ? '150,225,255' : '205,255,120', x, y, p.hold ? 38 : 24, p.hold ? 32 : 20, p.poison || p.hold ? 0.85 : 0.6);
     if (type === 'frost') {
       // icy trail
       for (var i = 1; i <= 4; i++) {
@@ -1020,7 +1025,7 @@
       case 'armorPop': {
         var akey = ARMOR_KEY[f.kind] || 'armor-cap';
         var img = asset(akey);
-        var asc = SPRITE_SCALE.enemy * (f.kind === 'crown' ? 1.35 : 1);
+        var asc = SPRITE_SCALE.enemy * (f.kind === 'crown' || f.kind === 'bloom' || f.kind === 'icecrown' ? 1.35 : 1);
         var tt2 = t * life;
         var ax = x + 70 * tt2, ay = y - 260 * tt2 + 700 * tt2 * tt2;
         ctx.globalAlpha = t > 0.7 ? (1 - t) / 0.3 : 1;
@@ -1231,6 +1236,10 @@
         }
         break;
       }
+      case 'breathWarn':
+      case 'breath':
+        if (this._breathFx) this._breathFx(ctx, f, t, time);
+        break;
       case 'splash': {
         // someone goes in or comes out of the water: rings and droplets
         ctx.strokeStyle = 'rgba(225,248,255,' + (0.9 * (1 - t)).toFixed(3) + ')'; ctx.lineWidth = 3 * (1 - t) + 1;

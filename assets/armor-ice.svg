@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="76" height="52" viewBox="0 0 76 52">
+  <!-- Chunky ice-block helmet: original. Bloom Brigade, CC0. -->
+  <g stroke="#24132f" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round">
+    <path d="M10 44 L12 14 L22 5 L52 4 L63 12 L65 44 Z" fill="#a9e2fa" fill-opacity="0.88"/>
+    <path d="M52 16 L63 12 L65 44 L54 44 Z" fill="#6cb9e2" stroke="none"/>
+    <path d="M12 14 L22 5 L52 4 L63 12 L52 16 Z" fill="#e6f9ff" stroke="none"/>
+    <path d="M12 14 L52 16 L63 12 M52 16 L54 44" fill="none" stroke="#5f9fc8" stroke-width="2.2"/>
+    <path d="M18 21 L17 38" fill="none" stroke="#ffffff" stroke-width="4.5"/><path d="M25 21 L24.5 30" fill="none" stroke="#ffffff" stroke-width="2.2"/>
+    <path d="M44 20 L38 27 L43 32 L37 40" fill="none" stroke="#ffffff" stroke-width="2"/>
+    <circle cx="31" cy="35" r="2.2" fill="none" stroke="#ffffff" stroke-width="1.6"/><circle cx="48" cy="37" r="1.5" fill="#ffffff" stroke="none"/>
+    <path d="M10 44 L12 14 L22 5 L52 4 L63 12 L65 44 Z" fill="none"/>
+    <path d="M5 45 C4 40 10 38 14 41 C18 37 25 38 28 41 C32 37 40 38 43 41 C47 37 54 38 57 41 C61 37 70 39 70 45 C70 49 68 50 65 49.5 L9 49.5 C6 50 5 48 5 45 Z" fill="#ffffff"/>
+    <path d="M6 46.5 L69 46.5 C69 49 67 50 65 49.5 L9 49.5 C7 50 6 48.5 6 46.5 Z" fill="#b9dcf0" stroke="none"/>
+    <path d="M5 45 C4 40 10 38 14 41 C18 37 25 38 28 41 C32 37 40 38 43 41 C47 37 54 38 57 41 C61 37 70 39 70 45 C70 49 68 50 65 49.5 L9 49.5 C6 50 5 48 5 45 Z" fill="none"/>
+  </g>
+</svg>

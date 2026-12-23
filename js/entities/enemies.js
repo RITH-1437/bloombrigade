@@ -142,6 +142,7 @@
     var count = def.summonCount || 0, type = def.summonType || 'gloomling';
     if (count <= 0) return;
     var rows = summonRows(e, game), used = [], x = e.x + 40;
+    if (BB.Challenges && game.hz) rows = rows.filter(function (r) { return r === e.row || !BB.Challenges.gapAhead(game, r, x); });
     for (var i = 0; i < count; i++) {
       var r = rows[i % rows.length];
       // land-only help is swapped for a water walker when water still lies ahead in that lane
@@ -212,6 +213,7 @@
 
   function updateBoss(e, def, dt, game) {
     checkPhase(e, def, game);
+    if (def.special && BB.Challenges && game && game.hz) BB.Challenges.bossSpecial(game, e, def, dt);
     if (def.summonEvery > 0) {
       e.summonT -= dt;
       if (e.summonT <= 0) { e.summonT += def.summonEvery; summon(e, def, game); }
@@ -258,6 +260,23 @@
     emit(game, 'splash', { row: e.row, x: e.x, y: e.y, enemy: e });
     if (game && game.addFx) game.addFx({ type: 'splash', x: e.x, y: e.y, life: 0.7 });
     Enemies.kill(e, game, 'water');
+  }
+
+  /** Venom Pod poison: ticks twice a second, around shields. Returns false when it was fatal. */
+  function poisonTick(e, dt, game) {
+    e.poisonT -= dt;
+    e.poisonTick = (e.poisonTick || 0.5) - dt;
+    if (e.poisonTick > 0) return true;
+    e.poisonTick += 0.5;
+    var dealt = Enemies.damage(e, e.poisonDps * 0.5, game, { source: 'poison', bypassShield: true });
+    if (e.poisonBy) e.poisonBy.totalDamage = (e.poisonBy.totalDamage || 0) + dealt;
+    return e.state !== 'DYING' && !e.dead;
+  }
+
+  /** Toxic Gloomling: leaves sludge on its tile, unless something flattened, burned or dropped it. */
+  function leavePoison(e, game, source) {
+    if (!BB.Challenges || !game || !game.hz || /^(sweeper|explosion|dawn|fall|water)$/.test(source)) return;
+    if (BB.Challenges.addPoison(game, e.row, colOf(e.x), 1.5)) emit(game, 'poisonDrop', { enemy: e });
   }
 
   /** Clip-Clop Gloomling: gallops in bursts while its hobby-horse holds. Returns the speed multiplier. */
@@ -335,7 +354,7 @@
       if (e.hitJitterT > 0) e.hitJitterT = Math.max(0, e.hitJitterT - dt);
       if (e.biteLingerT > 0) e.biteLingerT = Math.max(0, e.biteLingerT - dt);
       if (e.knockCd > 0) e.knockCd = Math.max(0, e.knockCd - dt);
-      e.y = BB.util.rowY(e.row);
+      e.y = BB.util.rowY(e.row) + (e.shiftT > 0 && BB.Challenges ? BB.Challenges.shiftY(e, dt) : 0);
 
       if (e.state === 'DYING') {
         e.actionState = 'DIE';
@@ -348,6 +367,13 @@
         updateBoss(e, def, dt, game);
         if (e.dead || e.state === 'DYING') return;
       }
+      if (e.poisonT > 0 && !poisonTick(e, dt, game)) return;
+      if (e.holdT > 0 && e.state !== 'LEAPING') { // frozen solid or caught in thorns: no steps, no bites
+        e.holdT = Math.max(0, e.holdT - dt);
+        e.biteAnticipate = 0;
+        e.actionState = e.hitJitterT > 0 ? 'HIT' : 'IDLE';
+        return;
+      }
 
       var slowed = e.slowT > 0;
       var moveMult = slowed ? (e.slowMult != null ? e.slowMult : C.SLOW_MOVE_MULT) : 1;
@@ -355,6 +381,14 @@
       var col = Math.floor((e.x - C.LAWN_X) / C.TILE_W);
       e.inWater = !!(game && typeof game.isWater === 'function' && e.state !== 'LEAPING' && !e.flying && game.isWater(e.row, col));
       if (e.inWater && sinks(e, def)) { sink(e, game); return; }
+      if (game && game.hz && game.hz.gaps && e.state !== 'LEAPING') {
+        BB.Challenges.divert(game, e);
+        if (!e.flying && !(e.shiftT > 0) && BB.Challenges.isGap(game, e.row, col)) { // nothing underfoot
+          emit(game, 'fall', { enemy: e, row: e.row, x: e.x, y: e.y });
+          Enemies.kill(e, game, 'fall');
+          return;
+        }
+      }
       if (e.inWater && !e.boss) {
         moveMult *= (game.rules && typeof game.rules.current === 'number' && game.rules.current > 0) ? game.rules.current : 1;
       }
@@ -400,6 +434,12 @@
           e.actionState = 'ATTACK';
           BB.Defenders.damage(target, def.biteDamage, game);
           emit(game, 'bite', { enemy: e, def: target });
+          if (def.biteChill && BB.Challenges && game && game.hz) BB.Challenges.chill(game, target, def.biteChill);
+          var thorns = target.stats && target.stats.thorns; // Crowned Stonecap
+          if (thorns) {
+            target.totalDamage = (target.totalDamage || 0) + Enemies.damage(e, thorns, game, { source: 'thorns', bypassShield: true });
+            if (e.dead || e.state === 'DYING') return;
+          }
           if (target.dead || target.state === 'DYING') e.target = null;
         } else if (e.biteLingerT > 0) {
           e.actionState = 'ATTACK';
@@ -436,8 +476,9 @@
       var C = BB.CFG;
       opts = opts || {};
       var def = statsFor(e.type, game) || {};
+      if (def.darkResist && BB.Challenges) amount *= BB.Challenges.hitMult(game, e, def);
       var metallic = !!(e.armor && (e.armor.kind === 'pot' || e.armor.metallic));
-      var slowBlocked = !!(e.armor && def.slowImmuneWhileArmored);
+      var slowBlocked = !!(def.slowImmune || (e.armor && def.slowImmuneWhileArmored));
       // A front shield (Shield Gloomling) stops seeds, but blasts and thorns go around it and hit the body.
       var aroundShield = !!(e.armor && e.armor.frontOnly && (opts.bypassShield || opts.source === 'explosion'));
       e.flash = C.HIT_FLASH;
@@ -465,6 +506,8 @@
         e.slowAttackMult = typeof opts.slowAttackMult === 'number' ? opts.slowAttackMult : C.SLOW_ATTACK_MULT;
         fx(game, { type: 'frost', x: e.x, y: e.y - 50, life: 0.5 });
       }
+      if (opts.poison) { e.poisonT = opts.poison.time; e.poisonDps = opts.poison.dps; e.poisonBy = opts.by || null; }
+      if (opts.hold && !e.boss && !slowBlocked) { e.holdT = Math.max(e.holdT || 0, opts.hold); e.holdKind = opts.holdKind || 'ice'; }
       emit(game, 'hit', { enemy: e, metallic: metallic, source: opts.source || 'projectile' });
       if (e.hp <= 0) {
         e.hp = 0;
@@ -517,7 +560,7 @@
       }
       if (game && game.stats) {
         game.stats.kills = (game.stats.kills || 0) + 1;
-        if (e.boss) {
+        if (e.boss && source !== 'dawn') {
           if (!game.stats.bossKills || typeof game.stats.bossKills !== 'object') game.stats.bossKills = {};
           game.stats.bossKills[e.type] = (game.stats.bossKills[e.type] || 0) + 1;
         }
@@ -526,7 +569,9 @@
       if (game && typeof game.dropSeedFor === 'function') game.dropSeedFor(e);
       if (game && typeof game.chargeSuper === 'function') game.chargeSuper();
       if (game && typeof game.weatherPop === 'function') game.weatherPop(e);
+      if (source === 'dawn') return; // driven off by the sunrise: nothing bursts, no boss was beaten
       split(e, game, source);
+      if ((statsFor(e.type, game) || {}).leavesPoison) leavePoison(e, game, source);
       if (e.boss) emit(game, 'bossDefeated', { enemy: e, type: e.type, source: source || 'unknown' });
     }
   };

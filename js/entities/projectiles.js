@@ -22,6 +22,8 @@
         slowDuration: typeof opts.slowDuration === 'number' ? opts.slowDuration : null,
         sourceDefId: opts.sourceDefId != null ? opts.sourceDefId : (opts.from != null ? opts.from : null),
         sourceDef: opts.sourceDef || null,
+        // Evolved forms: poison {dps, time}, hold (seconds frozen solid), pierce (Gloomlings it may still fly through)
+        poison: opts.poison || null, hold: opts.hold || 0, pierce: opts.pierce || 0, hits: null,
         age: 0,
         dead: false
       };
@@ -45,11 +47,13 @@
         var e = list[i];
         if (!e || e.dead || e.state === 'DYING' || e.row !== p.row) continue;
         if (e.x + half < prevX) continue;
+        if (p.hits && p.hits[e.id]) continue;
         if (e.x - half > p.x) break;
         var dealt = BB.Enemies.damage(e, p.damage, game, {
           source: 'projectile', slow: p.slow,
           slowMult: p.slowMult != null ? p.slowMult : undefined,
-          slowDuration: p.slowDuration != null ? p.slowDuration : undefined
+          slowDuration: p.slowDuration != null ? p.slowDuration : undefined,
+          poison: p.poison, hold: p.hold, by: p.sourceDef
         });
         if (dealt > 0) {
           var src = p.sourceDef;
@@ -62,6 +66,12 @@
         }
         if (game.addFx) {
           game.addFx({ type: 'splat', x: p.x, y: p.y, t: 0, life: 0.3, color: SPLAT_COLORS[p.type], projType: p.type });
+        }
+        if (p.pierce > 0) { // Gale Pod: on to the next one, weaker
+          p.pierce--;
+          (p.hits || (p.hits = {}))[e.id] = true;
+          p.damage = Math.round(p.damage * C.HAZARDS.PIERCE_FALLOFF);
+          continue;
         }
         p.dead = true;
         return;

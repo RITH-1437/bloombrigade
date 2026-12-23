@@ -24,7 +24,11 @@
     'en-puffer', 'en-grump', 'en-brute', 'armor-puff', 'armor-paper',
     'en-trotter', 'armor-hobby',
     // Rooftop update
-    'def-planterPot'
+    'def-planterPot',
+    // Challenge stages and evolved forms
+    'en-toxling', 'en-swampQueen', 'armor-bloom', 'en-frostling', 'armor-ice', 'en-rimeKing', 'armor-icecrown', 'en-shade', 'en-kiter', 'armor-kite',
+    'def-hearthLamp', 'def-pipPod-venom', 'def-frostThistle-rime', 'def-dewbloom-moon', 'def-twinPod-gale', 'def-emberGourd-harvest',
+    'def-stonecap-crown', 'def-stonecap-crown-1', 'def-stonecap-crown-2', 'def-lumenBulb-beacon', 'def-brambleMat-iron'
   ];
 
   var images = {};   // key -> Image (only when loaded OK)

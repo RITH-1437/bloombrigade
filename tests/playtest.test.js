@@ -11,7 +11,7 @@ const vm = require('vm');
 global.window = global;
 const ROOT = path.join(__dirname, '..');
 if (!global.BB || !global.BB.Meta || !global.BB.PROG) {
-  ['js/config.js', 'js/progression.js', 'js/util.js', 'js/save.js', 'js/stages.js', 'js/meta.js', 'js/assets.js',
+  ['js/config.js', 'js/progression.js', 'js/util.js', 'js/save.js', 'js/stages.js', 'js/challenges.js', 'js/meta.js', 'js/assets.js',
     'js/entities/projectiles.js', 'js/entities/defenders.js', 'js/entities/enemies.js', 'js/game.js'
   ].forEach((f) => vm.runInThisContext(fs.readFileSync(path.join(ROOT, f), 'utf8'), { filename: f }));
 }
