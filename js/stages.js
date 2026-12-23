@@ -201,6 +201,62 @@
     return rules;
   }
 
+  /**
+   * Optional stage mutators, applied to a freshly built rules object (mutates and returns it).
+   * mutatorIds: array of ids from PROG.MUTATORS (deduplicated; unknown ids ignored).
+   */
+  function applyMutators(rules, mutatorIds) {
+    if (!rules) return rules;
+    var defs = P().MUTATORS || [];
+    var byId = {};
+    defs.forEach(function (m) { if (m && m.id) byId[m.id] = m; });
+
+    var validIds = [], seen = {}, bonus = 0;
+    if (Array.isArray(mutatorIds)) {
+      mutatorIds.forEach(function (id) {
+        if (typeof id !== 'string' || seen[id] || !byId[id]) return;
+        seen[id] = true;
+        validIds.push(id);
+        if (typeof byId[id].coinBonus === 'number') bonus += byId[id].coinBonus;
+      });
+    }
+
+    rules.mutators = validIds;
+    rules.mutatorBonus = Math.round(bonus * 100) / 100;
+
+    function each(fn) {
+      Object.keys(rules.enemies || {}).forEach(function (id) {
+        if (!rules.enemies[id].boss) fn(rules.enemies[id]);
+      });
+    }
+
+    validIds.forEach(function (id) {
+      if (id === 'ironRoots') {
+        each(function (e) {
+          e.hp = Math.round(e.hp * 1.3);
+          if (e.armor) e.armor.hp = Math.round(e.armor.hp * 1.3);
+        });
+      } else if (id === 'swiftStride') {
+        each(function (e) {
+          e.speed *= 1.2;
+          if (e.speedAfterLeap) e.speedAfterLeap *= 1.2;
+        });
+      } else if (id === 'scarceSky') {
+        if (rules.skyDew) {
+          rules.skyDew.min *= 1.5;
+          rules.skyDew.max *= 1.5;
+          rules.skyDew.first *= 1.5;
+        }
+      } else if (id === 'glassHouse') {
+        rules.noGuards = true;
+      } else if (id === 'overbloom') {
+        rules.wildWeather = true;
+      }
+    });
+
+    return rules;
+  }
+
   function stageEnemyTypes(def, waves) {
     if (def && Array.isArray(def.enemies)) return def.enemies.slice();
     var seen = {}, out = [];
@@ -226,6 +282,10 @@
       skyDew: skyFrom(null),
       dusk: false,
       boss: null,
+      mutators: [],
+      mutatorBonus: 0,
+      noGuards: false,
+      wildWeather: false,
       upgrades: d.tiers,
       enemyTypes: stageEnemyTypes(null, waves),
       seed: CF.RNG_SEED
@@ -270,6 +330,10 @@
       fog: fogFrom(r),
       startDew: typeof r.startDew === 'number' ? r.startDew : null,
       boss: def.boss || null,
+      mutators: [],
+      mutatorBonus: 0,
+      noGuards: false,
+      wildWeather: false,
       upgrades: displayTiers,
       enemyTypes: kind === 'endless'
         ? (E.pool || []).map(function (p) { return p.id; })
@@ -348,6 +412,7 @@
     get specials() { return specials(); },
     buildRules: buildRules,
     applyDaily: applyDaily,
+    applyMutators: applyMutators,
     classicRules: classicRules,
     endlessWave: endlessWave,
     scaleEnemy: scaleEnemy,

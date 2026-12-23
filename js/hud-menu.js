@@ -437,12 +437,39 @@
     } catch (e) { /* ignore */ }
   };
 
+  // Selected mutator IDs on this Hud instance (persisted in memory across menu refreshes).
+  Hud.prototype._activeMutators = function () {
+    if (!Array.isArray(this.activeMutators)) this.activeMutators = [];
+    return this.activeMutators;
+  };
+
+  Hud.prototype._toggleMutator = function (id) {
+    if (!id) return;
+    var list = this._activeMutators();
+    var idx = list.indexOf(id);
+    if (idx >= 0) {
+      list.splice(idx, 1);
+      sfx('select');
+    } else {
+      list.push(id);
+      sfx('mutatorOn');
+    }
+    this._renderTab();
+  };
+
+  Hud.prototype._clearMutators = function () {
+    this.activeMutators = [];
+    sfx('select');
+    this._renderTab();
+  };
+
   // Start a stage through BB.Meta.startOptions (null when locked). With no id: the classic level.
   Hud.prototype._startStage = function (id) {
     var g = this.game;
     if (!g || typeof g.start !== 'function') return false;
     if (id && meta()) {
-      var opts = mcall('startOptions', id);
+      var muts = this._activeMutators();
+      var opts = muts.length ? mcall('startOptions', id, { mutators: muts.slice() }) : mcall('startOptions', id);
       if (!opts) { sfx('denied'); return false; }
       g.start(opts);
       return true;
@@ -529,6 +556,8 @@
       else if (act === 'resetNo') { this.resetConfirm = false; this._renderModal(); }
       else if (act === 'resetYes') this._resetSave();
       else if (act === 'daily') started = this._startDaily();
+      else if (act === 'toggleMut') this._toggleMutator(id);
+      else if (act === 'clearMut') this._clearMutators();
       else if (act === 'share') this._shareCard();
     } catch (e) {
       if (window.console) console.warn('[hud] overlay action failed', act, e);
@@ -981,6 +1010,34 @@
   }
   function stageRef(num0, name) { return (num0 ? 'Stage ' + num0 + ' \u00b7 ' : '') + (name || ''); }
 
+  Hud.prototype._htmlMutatorBar = function () {
+    var muts = mcall('mutators') || [];
+    if (!Array.isArray(muts) || !muts.length) return '';
+    var active = this._activeMutators();
+    var bonus = 0;
+    var activeCount = 0;
+    var pills = muts.map(function (m) {
+      if (!m || !m.id) return '';
+      var on = active.indexOf(m.id) >= 0;
+      var pctVal = Math.round(num(m.coinBonus, 0) * 100);
+      if (on) { bonus += num(m.coinBonus, 0); activeCount++; }
+      return '<button class="mut-pill' + (on ? ' is-on' : '') + '" type="button" data-act="toggleMut" data-id="' + esc(m.id) + '"' +
+        ' aria-pressed="' + (on ? 'true' : 'false') + '" title="' + esc(m.desc || m.name) + '">' +
+        '<span class="mut-nm">' + esc(m.name || m.id) + '</span>' +
+        (pctVal > 0 ? '<span class="mut-pct">+' + pctVal + '%</span>' : '') +
+        '</button>';
+    }).join('');
+    var bonusPct = Math.round(bonus * 100);
+    var summary = activeCount > 0
+      ? '<span class="mut-bonus">Active: +' + bonusPct + '% Bonus Coins</span>' +
+        '<button class="mut-clear" type="button" data-act="clearMut">Clear</button>'
+      : '<span class="mut-hint">Stack modifiers for extra coins on Campaign, Special &amp; Endless runs</span>';
+    return '<div class="mut-bar" aria-label="Garden Modifiers">' +
+      '<div class="mut-head"><span class="mut-title">&#9889; Garden Modifiers <span class="mut-sub">(Mutators)</span></span>' +
+      '<span class="mut-summary">' + summary + '</span></div>' +
+      '<div class="mut-pills">' + pills + '</div></div>';
+  };
+
   Hud.prototype._htmlStages = function () {
     var list = mcall('stageList') || [];
     var nid = mcall('nextStageId');
@@ -991,7 +1048,7 @@
       else if (s.kind === 'special') spec.push(s);
       else if (s.kind === 'endless') endless = s;
     }
-    var html = '';
+    var html = this._htmlMutatorBar();
     var prevSprouts = [], curArea = null, AREAS = prog().AREAS || [];
     var rl = mcall('replaysLeft');
     var replayNote = rl && isFinite(rl.cap) ? ico('replay') + 'Paid replays today: ' + rl.left + ' / ' + rl.cap : '';
@@ -1354,7 +1411,7 @@
     if (body) {
       body.innerHTML = '<div class="result-grid">' +
         '<div class="rg-col"><div class="stats stats-3">' + statHtml('Time', fmtTime(num(lr.time, time))) + statHtml('Popped', num(s.kills, 0)) +
-          statHtml('Planted', num(s.planted, 0)) + '</div>' + coinsBox(lr) + seedsBox(lr) + '</div>' +
+          statHtml('Planted', num(s.planted, 0)) + '</div>' + coinsBox(lr) + mutatorTagsBox(lr) + seedsBox(lr) + '</div>' +
         '<div class="rg-col">' + right + '</div></div>';
       wireImgs(body);
     }
@@ -1370,6 +1427,20 @@
       setTimeout(function () { var cur = self._result(); if (self.shownScreen === 'WON' && cur && cur.runId === runId) sfx('unlock'); }, 1100);
     }
   };
+
+  /** Active mutators summary chips on Victory / Defeat screens ('' when none were active). */
+  function mutatorTagsBox(lr) {
+    if (!lr || !Array.isArray(lr.mutators) || !lr.mutators.length) return '';
+    var defs = mcall('mutators') || (prog().MUTATORS || []);
+    var byId = {};
+    for (var i = 0; i < defs.length; i++) if (defs[i] && defs[i].id) byId[defs[i].id] = defs[i];
+    var bonusPct = Math.round(num(lr.mutatorBonus, 0) * 100);
+    var chips = lr.mutators.map(function (id) {
+      var m = byId[id];
+      return '<span class="mt-chip">' + esc((m && m.name) || id) + '</span>';
+    }).join('');
+    return '<div class="mut-tags"><span class="k">&#9889; Mutators' + (bonusPct > 0 ? ' (+' + bonusPct + '%)' : '') + '</span>' + chips + '</div>';
+  }
 
   /** Seed packets won in this match ('' when none dropped). */
   function seedsBox(lr) {
@@ -1410,7 +1481,7 @@
             '<div class="eh-stat"><span class="k">' + ico('clock') + 'Survived</span><b>' + esc(fmtTime(time)) + '</b></div>' +
             '<div class="eh-stat"><span class="k">' + ico('flag') + 'Waves</span><b>' + fmtInt(waves) + '</b></div>' +
             (lr && lr.newBest ? '<span class="badge eh-best">New best!</span>' : '') +
-          '</div>' + (lr ? coinsBox(lr) + seedsBox(lr) : '') + '</div>' +
+          '</div>' + (lr ? coinsBox(lr) + mutatorTagsBox(lr) + seedsBox(lr) : '') + '</div>' +
           '<div class="rg-col"><div class="best-table"><div class="k">' + ico('star') + 'Top runs</div>' +
             (rows ? '<ol>' + rows + '</ol>' : '<div class="cb-none">No runs recorded yet.</div>') + '</div></div></div>';
         wireImgs(body);
@@ -1435,7 +1506,7 @@
       '<div class="panel-inner lost-grid"><div class="lanes" aria-label="Lanes">' + rows5 + '</div><div class="stats">' + this._statsBlock() + '</div></div>';
     if (lr && num(lr.coinsEarned, 0) > 0) inner += coinsBox(lr, 'Coins kept');
     else if (lr) inner += '<div class="lost-tip">' + ico('upgrade') + '<span>Tip: upgrades and a different sprout mix can turn this stage around.</span></div>';
-    inner += seedsBox(lr);
+    inner += mutatorTagsBox(lr) + seedsBox(lr);
     if (body) { body.innerHTML = inner; wireImgs(body); }
     this._fillButtons(scr, ['<button class="btn btn-big" data-act="replay" data-primary="1">&#8635;&nbsp; Try again</button>'].concat(
       hasMenu ? ['<button class="btn btn-wood" data-act="menu">' + ico('home', 'ico') + 'Menu</button>'] : []));

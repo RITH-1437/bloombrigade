@@ -1763,3 +1763,167 @@ body.needs-landscape #rotate-guard { display: flex; }
   object-fit: cover;
   border: 1.5px solid #2f6e22;
 }
+
+/* ------------------------------------------------------------------ Garden Modifiers (Mutators) */
+.mut-bar {
+  margin-bottom: 10px;
+  padding: 8px 12px 9px;
+  border-radius: 14px;
+  background: linear-gradient(180deg, #fffaf0, #f3dfb6);
+  border: 2.5px solid #c99a60;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.7), 0 3px 0 #b58550;
+}
+.mut-head {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 10px;
+  margin-bottom: 6px;
+}
+.mut-title {
+  font-size: 14.5px;
+  font-weight: 900;
+  letter-spacing: 0.3px;
+  text-transform: uppercase;
+  color: var(--wood-dark);
+  white-space: nowrap;
+}
+.mut-sub {
+  font-size: 12px;
+  font-weight: 800;
+  text-transform: none;
+  color: #8a5a2e;
+}
+.mut-summary {
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.mut-hint {
+  font-size: 12.5px;
+  font-weight: 700;
+  color: #8a5a2e;
+}
+.mut-bonus {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 10px;
+  border-radius: 999px;
+  font-size: 12.5px;
+  font-weight: 900;
+  color: #5a3200;
+  background: linear-gradient(180deg, #fff09a, #ffc23a);
+  box-shadow: inset 0 0 0 1.5px #b9781b, 0 2px 0 #9a6412;
+  white-space: nowrap;
+}
+.mut-clear {
+  padding: 2px 10px 3px;
+  border: 2px solid #8a5a2e;
+  border-radius: 999px;
+  font-family: var(--font);
+  font-size: 12px;
+  font-weight: 900;
+  color: var(--ink);
+  background: linear-gradient(180deg, #fff8e6, #e5c994);
+  cursor: pointer;
+  transition: transform 0.08s ease, filter 0.1s ease;
+}
+.mut-clear:hover { filter: brightness(1.06); transform: translateY(-1px); }
+.mut-clear:focus { outline: none; }
+.mut-clear:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
+
+.mut-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+.mut-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 10px 6px 12px;
+  border: 2.5px solid #b88b52;
+  border-radius: 999px;
+  font-family: var(--font);
+  font-size: 13px;
+  font-weight: 800;
+  color: var(--ink);
+  background: linear-gradient(180deg, #fffdf7, #f4e2bc);
+  box-shadow: 0 2px 0 #a87b44;
+  cursor: pointer;
+  transition: transform 0.08s ease, box-shadow 0.08s ease, filter 0.1s ease, background 0.1s ease;
+}
+.mut-pill:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 4px 0 #a87b44;
+  filter: brightness(1.03);
+}
+.mut-pill:active {
+  transform: translateY(1px);
+  box-shadow: 0 1px 0 #a87b44;
+}
+.mut-pill:focus { outline: none; }
+.mut-pill:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
+.mut-pill .mut-pct {
+  padding: 1px 6px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 900;
+  color: #6e3f19;
+  background: rgba(185, 120, 27, 0.16);
+}
+.mut-pill.is-on {
+  color: #3b1c04;
+  border-color: #a8640e;
+  background: linear-gradient(180deg, #fff2a6, #ffca45);
+  box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.55), 0 3px 0 #8a4f0a, 0 0 0 2px rgba(255, 216, 90, 0.5);
+}
+.mut-pill.is-on:hover {
+  box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.6), 0 4px 0 #8a4f0a, 0 0 0 2px rgba(255, 216, 90, 0.65);
+}
+.mut-pill.is-on .mut-pct {
+  color: #fff8dc;
+  background: #8a4f0a;
+}
+
+/* Results screen active mutator chips */
+.mut-tags {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px 7px;
+  margin-top: 8px;
+  padding: 7px 11px;
+  border-radius: 12px;
+  font-size: 13px;
+  font-weight: 800;
+  color: #5a3200;
+  background: linear-gradient(180deg, #fff8d8, #fae096);
+  box-shadow: inset 0 0 0 2px #d99a2a;
+  text-align: left;
+}
+.mut-tags .k {
+  font-size: 12.5px;
+  font-weight: 900;
+  text-transform: uppercase;
+  letter-spacing: 0.3px;
+  color: #7a4208;
+  margin-right: 2px;
+  white-space: nowrap;
+}
+.mut-tags .mt-chip {
+  padding: 1px 9px;
+  border-radius: 999px;
+  font-size: 12.5px;
+  font-weight: 900;
+  color: #3b1c04;
+  background: rgba(255, 255, 255, 0.72);
+  box-shadow: inset 0 0 0 1.5px rgba(154, 100, 18, 0.45);
+  white-space: nowrap;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mut-pill, .mut-clear { transition: none; }
+}

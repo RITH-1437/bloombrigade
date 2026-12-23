@@ -162,7 +162,7 @@
     e.slamT = def.slamEvery;
     var d = game.defenderAt ? game.defenderAt(s.row, s.col) : null;
     var destroyed = false;
-    if (d && !d.dead && d.type !== 'emberGourd') {
+    if (slammable(d)) {
       BB.Defenders.damage(d, 99999, game);
       destroyed = !!(d.dead || d.state === 'DYING');
     }

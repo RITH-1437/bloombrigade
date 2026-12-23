@@ -29,7 +29,8 @@
     plant: 0.05, denied: 0.12, shovel: 0.1, explode: 0.08, leap: 0.1, sweeper: 0.15, defenderDie: 0.08,
     select: 0.04, flagWarn: 0.5, waveStart: 0.3, finalWave: 0.5, win: 1, lose: 1, pause: 0.1, resume: 0.1, start: 0.3,
     bossPhase: 0.6, bossSummon: 0.4, bossSlamWarn: 0.3, bossSlam: 0.3, bossKnockback: 0.3, bossDefeated: 1.5,
-    bossArrive: 1, weatherWarn: 1, thunder: 0.4, superReady: 0.5, superBloom: 0.3, coin: 0.06, purchase: 0.15, unlock: 0.8
+    bossArrive: 1, weatherWarn: 1, thunder: 0.4, superReady: 0.5, superBloom: 0.3, coin: 0.06, purchase: 0.15, unlock: 0.8,
+    mutatorOn: 0.08
   };
 
   var ctx = null;
@@ -567,11 +568,18 @@
     },
     bossPhase: function (d) {
       var enr = d && d.phase >= 3;
+      // Deeper resonant bass swell
+      tone({ type: 'sine', f0: enr ? 46 : 55, f1: enr ? 74 : 66, dur: 1.15, glideT: 0.65, vol: enr ? 0.3 : 0.22, attack: 0.12 });
+      tone({ type: 'triangle', f0: enr ? 68 : 82, f1: enr ? 110 : 98, dur: 0.95, glideT: 0.55, vol: 0.14, lp: 420, attack: 0.08 });
+      // Swampy regal growl
       tone({ type: 'sawtooth', f0: enr ? 82 : 110, f1: enr ? 165 : 147, dur: 0.9, glideT: 0.5, vol: 0.14, lp: 900, attack: 0.04,
         vib: { rate: enr ? 9 : 5, depth: enr ? 14 : 6 } });
       tone({ type: 'square', f0: enr ? 123 : 165, f1: enr ? 247 : 220, dur: 0.8, glideT: 0.5, vol: 0.06, lp: 1400, attack: 0.04 });
       noise({ ftype: 'bandpass', f0: 300, f1: 900, dur: 0.7, vol: 0.14, q: 2, attack: 0.1 });
-      if (enr) tone({ type: 'sine', f0: 55, dur: 1.0, vol: 0.25, attack: 0.02 });
+      // Metallic crown ring (inharmonic resonant bell partials)
+      tone({ type: 'triangle', f0: enr ? 1175 : 1047, dur: 0.68, vol: 0.09, delay: 0.05, attack: 0.004 });
+      tone({ type: 'sine', f0: enr ? 1865 : 1661, dur: 0.74, vol: 0.07, delay: 0.05, attack: 0.004 });
+      tone({ type: 'sine', f0: enr ? 2794 : 2489, dur: 0.56, vol: 0.045, delay: 0.07, attack: 0.004 });
     },
     bossSummon: function () {
       // bubbling puddle: a few quick rising blips
@@ -582,11 +590,15 @@
       tone({ type: 'triangle', f0: 90, f1: 60, dur: 0.4, vol: 0.12 });
     },
     bossSlamWarn: function () {
-      // rising whoosh + ticking warning
-      noise({ ftype: 'bandpass', f0: 300, f1: 1800, dur: 0.85, vol: 0.14, q: 2.2, attack: 0.3, glideT: 0.8 });
-      tone({ type: 'square', f0: 880, dur: 0.06, vol: 0.05, lp: 2500 });
-      tone({ type: 'square', f0: 880, dur: 0.06, vol: 0.05, lp: 2500, delay: 0.35 });
-      tone({ type: 'square', f0: 988, dur: 0.06, vol: 0.06, lp: 2500, delay: 0.7 });
+      // Low warning thrum + rising whoosh
+      tone({ type: 'triangle', f0: 92, f1: 138, dur: 0.85, glideT: 0.75, vol: 0.18, lp: 450, attack: 0.04, vib: { rate: 10, depth: 8 } });
+      noise({ ftype: 'bandpass', f0: 300, f1: 1800, dur: 0.85, vol: 0.14, q: 2.2, attack: 0.28, glideT: 0.8 });
+      // Crisp two-tone rising warning chime/pulse that cuts through chaotic waves
+      tone({ type: 'triangle', f0: 880, dur: 0.14, vol: 0.1, attack: 0.004 });
+      tone({ type: 'sine', f0: 1320, dur: 0.12, vol: 0.06, attack: 0.004 });
+      tone({ type: 'triangle', f0: 1175, dur: 0.18, vol: 0.12, delay: 0.28, attack: 0.004 });
+      tone({ type: 'sine', f0: 1760, dur: 0.16, vol: 0.07, delay: 0.28, attack: 0.004 });
+      tone({ type: 'square', f0: 1397, dur: 0.09, vol: 0.06, lp: 3200, delay: 0.62, attack: 0.003 });
     },
     bossSlam: function () {
       noise({ ftype: 'lowpass', f0: 2600, f1: 120, dur: 0.6, vol: 0.5, q: 0.9, attack: 0.002 });
@@ -655,6 +667,12 @@
         tone({ type: 'sine', f0: notes[i] * 2, dur: 0.18, vol: 0.03, delay: i * 0.075 + 0.02 });
       }
       tone({ type: 'sine', f0: 2637, dur: 0.6, vol: 0.03, delay: 0.45, vib: { rate: 9, depth: 20 } });
+    },
+    mutatorOn: function () {
+      // crisp crystalline harmonic toggle ping
+      tone({ type: 'sine', f0: 1047, dur: 0.18, vol: 0.11, attack: 0.003 });
+      tone({ type: 'triangle', f0: 1568, dur: 0.22, vol: 0.08, delay: 0.03, attack: 0.003 });
+      tone({ type: 'sine', f0: 2637, dur: 0.28, vol: 0.05, delay: 0.055, attack: 0.004 });
     }
   };
 

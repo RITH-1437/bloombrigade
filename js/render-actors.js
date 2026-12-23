@@ -468,7 +468,8 @@
 
     var hgt = isBoss ? 110 * bs * SPRITE_SCALE.enemy : 110 * s; // on-screen height (px) of the body
     var bodyCy = y + lift + sink - hgt * 0.45;
-    var ap = 0.5 + 0.5 * Math.sin(time * 9);
+    var ap = calmE ? 0.5 : (0.5 + 0.5 * Math.sin(time * 9));
+    var cbE = setting('colorblind', false);
 
     // shadow (shrinks while airborne)
     var air = clamp(-lift / 80, 0, 1);
@@ -483,20 +484,63 @@
         ctx.restore();
       }
       if (e.enraged) {
-        var ar = hgt * (0.72 + 0.06 * ap);
+        var eRgb = cbE ? '255,155,20' : '255,65,30';
+        var eRim = cbE ? '255,215,90' : '255,150,80';
+        // Pulsing ground aura ring beneath the boss (high-contrast even in misty/dusk stages)
+        ctx.save();
+        ctx.translate(x, y - 2);
+        ctx.scale(1, 0.34);
+        var gag = ctx.createRadialGradient(0, 0, 8 * bs, 0, 0, 56 * bs);
+        gag.addColorStop(0, 'rgba(' + eRgb + ',' + ((0.45 + 0.15 * ap) * alpha).toFixed(3) + ')');
+        gag.addColorStop(0.65, 'rgba(' + eRgb + ',' + ((0.22 + 0.12 * ap) * alpha).toFixed(3) + ')');
+        gag.addColorStop(1, 'rgba(' + eRgb + ',0)');
+        ctx.fillStyle = gag;
+        ctx.beginPath(); ctx.arc(0, 0, 56 * bs, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = 'rgba(' + eRim + ',' + ((0.55 + 0.35 * ap) * alpha).toFixed(3) + ')';
+        ctx.lineWidth = (calmE ? 3 : 3.2 + 1.8 * ap) * bs;
+        ctx.beginPath(); ctx.arc(0, 0, (40 + (calmE ? 2 : 6 * ap)) * bs, 0, Math.PI * 2); ctx.stroke();
+        ctx.strokeStyle = 'rgba(255,245,210,' + ((0.35 + 0.3 * ap) * alpha).toFixed(3) + ')';
+        ctx.lineWidth = 1.8 * bs;
+        ctx.beginPath(); ctx.arc(0, 0, (30 + (calmE ? 1 : 3 * ap)) * bs, 0, Math.PI * 2); ctx.stroke();
+        ctx.restore();
+
+        // Body glow
+        var ar = hgt * (0.72 + (calmE ? 0.02 : 0.06 * ap));
         var ag = ctx.createRadialGradient(x, bodyCy, hgt * 0.15, x, bodyCy, ar);
-        ag.addColorStop(0, 'rgba(255,90,40,' + (0.42 * alpha).toFixed(3) + ')');
-        ag.addColorStop(0.6, 'rgba(230,30,40,' + ((0.18 + 0.1 * ap) * alpha).toFixed(3) + ')');
-        ag.addColorStop(1, 'rgba(200,20,40,0)');
+        ag.addColorStop(0, 'rgba(' + eRgb + ',' + (0.42 * alpha).toFixed(3) + ')');
+        ag.addColorStop(0.6, 'rgba(' + (cbE ? '235,120,0' : '230,30,40') + ',' + ((0.18 + 0.1 * ap) * alpha).toFixed(3) + ')');
+        ag.addColorStop(1, 'rgba(' + (cbE ? '220,100,0' : '200,20,40') + ',0)');
         ctx.fillStyle = ag; ctx.beginPath(); ctx.arc(x, bodyCy, ar, 0, Math.PI * 2); ctx.fill();
-        // flame tongues licking up around the silhouette
-        for (var fi = 0; fi < 7; fi++) {
-          var fh = hash(fi * 13 + num(e.id, 0));
-          var fk = (time * 1.4 + fh) % 1;
-          var fxx = x - hgt * 0.36 + fh * hgt * 0.72;
-          var fyy = y + lift - hgt * (0.15 + 0.85 * fk);
-          ctx.fillStyle = 'rgba(255,' + (90 + Math.floor(fh * 80)) + ',40,' + (0.55 * (1 - fk) * alpha).toFixed(3) + ')';
-          ctx.beginPath(); ctx.ellipse(fxx, fyy, 4 + 3 * (1 - fk), 9 * (1 - fk) + 3, 0, 0, Math.PI * 2); ctx.fill();
+
+        if (!calmE) {
+          // Flame tongues licking up around the silhouette
+          for (var fi = 0; fi < 7; fi++) {
+            var fh = hash(fi * 13 + num(e.id, 0));
+            var fk = (time * 1.4 + fh) % 1;
+            var fxx = x - hgt * 0.36 + fh * hgt * 0.72;
+            var fyy = y + lift - hgt * (0.15 + 0.85 * fk);
+            ctx.fillStyle = cbE
+              ? 'rgba(255,' + (155 + Math.floor(fh * 65)) + ',25,' + (0.55 * (1 - fk) * alpha).toFixed(3) + ')'
+              : 'rgba(255,' + (90 + Math.floor(fh * 80)) + ',40,' + (0.55 * (1 - fk) * alpha).toFixed(3) + ')';
+            ctx.beginPath(); ctx.ellipse(fxx, fyy, 4 + 3 * (1 - fk), 9 * (1 - fk) + 3, 0, 0, Math.PI * 2); ctx.fill();
+          }
+          // Rising ember & crown sparks
+          for (var si = 0; si < 8; si++) {
+            var sh = hash(si * 19 + num(e.id, 0) + 7);
+            var sk = (time * 1.15 + sh) % 1;
+            var sxx = x + (sh - 0.5) * hgt * 0.85 + Math.sin(time * 5 + si * 2.1) * 7;
+            var syy = y + lift - hgt * (0.28 + 0.92 * sk);
+            var sa2 = (1 - sk) * (sk < 0.15 ? sk / 0.15 : 1) * alpha;
+            ctx.fillStyle = (si % 2 === 0 ? 'rgba(255,245,190,' : 'rgba(' + eRim + ',') + (0.9 * sa2).toFixed(3) + ')';
+            if (si % 3 === 0) star4(ctx, sxx, syy, 3.2 + 3 * (1 - sk));
+            else { ctx.beginPath(); ctx.arc(sxx, syy, 2 + 2.2 * (1 - sk), 0, Math.PI * 2); ctx.fill(); }
+          }
+        } else {
+          // Reduced-motion fallback: subtle static crown ember glints
+          ctx.fillStyle = 'rgba(' + eRim + ',' + (0.45 * alpha).toFixed(3) + ')';
+          for (var ci = 0; ci < 3; ci++) {
+            star4(ctx, x + (ci - 1) * hgt * 0.24, y + lift - hgt * 0.96 - (ci === 1 ? 8 : 0), 3.8);
+          }
         }
       }
     }
@@ -505,7 +549,7 @@
     if (elite) overlays.push({ color: ELITE_TINT, a: 0.42 });
     if (burning) overlays.push({ color: '#2a1408', a: 0.55 });
     if (slowed) overlays.push({ color: '#6fc6ff', a: 0.42 });
-    if (isBoss && e.enraged && state !== 'DYING') overlays.push({ color: '#ff2a1a', a: 0.16 + 0.16 * ap });
+    if (isBoss && e.enraged && state !== 'DYING') overlays.push({ color: cbE ? '#ff9f1c' : '#ff2a1a', a: calmE ? 0.2 : (0.16 + 0.16 * ap) });
     if (flash > 0) overlays.push({ color: '#ffffff', a: flash * 0.7 });
     if (pf > 0) overlays.push({ color: '#fff6e0', a: pf * 0.6 });
     if (deathFlash > 0) overlays.push({ color: '#ffffff', a: deathFlash });
@@ -601,7 +645,7 @@
     var armorDamaged = armor && armor.maxHp && armor.hp < armor.maxHp;
     if (state !== 'DYING' && maxHp > 0 && (hp < maxHp || armorDamaged)) {
       var topY = isBoss ? y + lift - hgt - 16 : y + lift - (key === 'en-hopper' ? 124 : 112) * s;
-      hpBar(ctx, x, topY, isBoss ? 70 : 40, hp / maxHp, isBoss ? (e.enraged ? '#ff5a3c' : '#d27bff') : '#c46bff',
+      hpBar(ctx, x, topY, isBoss ? 70 : 40, hp / maxHp, isBoss ? (e.enraged ? (cbE ? '#ff9f1c' : '#ff5a3c') : '#d27bff') : '#c46bff',
             armor && armor.maxHp ? armor.hp / armor.maxHp : null);
     }
   };
@@ -923,36 +967,89 @@
         break;
       }
       case 'slamWarn': {
-        // telegraph: pulsing red tile + a shadow growing as the blow comes down
+        // telegraph: urgency-shifted tile, pulsing ground crosshair/brackets, shrinking radial countdown ring
         var tile = fxTile(f);
         var tt3 = t * life;
-        var pr = 0.5 + 0.5 * Math.sin(tt3 * (12 + 26 * t));
+        var rem = 1 - t; // 1 -> 0 shrinking inward as impact approaches
         var c3 = C();
         var P3 = pal();
-        ctx.fillStyle = 'rgba(' + P3.warn + ',' + ((0.16 + 0.26 * pr) * (0.6 + 0.4 * t)).toFixed(3) + ')';
+        var cb3 = setting('colorblind', false);
+        var calm3 = setting('reducedMotion', false);
+        var pr = calm3 ? 0.55 : (0.5 + 0.5 * Math.sin(tt3 * (12 + 26 * t)));
+        // Urgency color shift: amber->vivid orange in colorblind mode; warm orange-red->hot crimson normally
+        var urgRgb = cb3
+          ? '255,' + Math.round(195 - 75 * t) + ',' + Math.round(50 - 50 * t)
+          : '255,' + Math.round(115 - 83 * t) + ',' + Math.round(48 - 24 * t);
+        var hiRgb = cb3
+          ? '255,' + Math.round(236 - 16 * t) + ',' + Math.round(170 + 45 * t)
+          : '255,' + Math.round(220 + 25 * t) + ',' + Math.round(180 + 50 * t);
+
+        // Threatened tile wash & border
+        ctx.fillStyle = 'rgba(' + urgRgb + ',' + ((0.14 + 0.24 * pr) * (0.65 + 0.35 * t)).toFixed(3) + ')';
         roundRect(ctx, tile.x0 + 4, tile.y0 + 4, c3.TILE_W - 8, c3.TILE_H - 8, 12); ctx.fill();
-        ctx.strokeStyle = 'rgba(' + P3.warnLine + ',' + (0.6 + 0.4 * pr).toFixed(3) + ')';
-        ctx.lineWidth = 3 + 2 * pr;
-        ctx.setLineDash([12, 8]); ctx.lineDashOffset = -tt3 * 40;
-        ctx.stroke(); ctx.setLineDash([]);
-        // corner brackets
-        ctx.strokeStyle = 'rgba(255,235,220,' + (0.5 + 0.5 * pr).toFixed(3) + ')'; ctx.lineWidth = 3; ctx.lineCap = 'round';
-        var bx0 = tile.x0 + 8, by0 = tile.y0 + 8, bx1 = tile.x0 + c3.TILE_W - 8, by1 = tile.y0 + c3.TILE_H - 8, bk = 14;
+        ctx.strokeStyle = 'rgba(' + urgRgb + ',' + (0.62 + 0.36 * pr).toFixed(3) + ')';
+        ctx.lineWidth = 2.8 + (calm3 ? 0.8 : 2 * pr);
+        ctx.setLineDash([12, 8]);
+        if (!calm3) ctx.lineDashOffset = -tt3 * 40;
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        // Corner brackets (tighten slightly inward as impact nears)
+        var inset = 8 + (calm3 ? 2 : (2 + 4 * t));
+        var bx0 = tile.x0 + inset, by0 = tile.y0 + inset;
+        var bx1 = tile.x0 + c3.TILE_W - inset, by1 = tile.y0 + c3.TILE_H - inset, bk = 14;
+        ctx.strokeStyle = 'rgba(' + hiRgb + ',' + (0.58 + 0.4 * pr).toFixed(3) + ')';
+        ctx.lineWidth = 3; ctx.lineCap = 'round';
         ctx.beginPath();
         ctx.moveTo(bx0, by0 + bk); ctx.lineTo(bx0, by0); ctx.lineTo(bx0 + bk, by0);
         ctx.moveTo(bx1 - bk, by0); ctx.lineTo(bx1, by0); ctx.lineTo(bx1, by0 + bk);
         ctx.moveTo(bx1, by1 - bk); ctx.lineTo(bx1, by1); ctx.lineTo(bx1 - bk, by1);
         ctx.moveTo(bx0 + bk, by1); ctx.lineTo(bx0, by1); ctx.lineTo(bx0, by1 - bk);
         ctx.stroke();
-        // growing impact shadow
+
+        // Ground center coordinates
+        var gcx = tile.cx, gcy = tile.cy - 4;
+
+        // Growing impact shadow
         var srx = 10 + 34 * t;
         ctx.fillStyle = 'rgba(25,8,20,' + (0.22 + 0.4 * t).toFixed(3) + ')';
-        ctx.beginPath(); ctx.ellipse(tile.cx, tile.cy - 4, srx, srx * 0.36, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.ellipse(gcx, gcy, srx, srx * 0.36, 0, 0, Math.PI * 2); ctx.fill();
         ctx.fillStyle = 'rgba(25,8,20,' + (0.25 * t).toFixed(3) + ')';
-        ctx.beginPath(); ctx.ellipse(tile.cx, tile.cy - 4, srx * 0.55, srx * 0.2, 0, 0, Math.PI * 2); ctx.fill();
-        // warning badge bobbing above the tile
-        var wy = tile.y0 + 18 + Math.sin(tt3 * 10) * 3;
-        ctx.fillStyle = P3.warnHex; ctx.strokeStyle = '#3a0c0c'; ctx.lineWidth = 3; ctx.lineJoin = 'round';
+        ctx.beginPath(); ctx.ellipse(gcx, gcy, srx * 0.55, srx * 0.2, 0, 0, Math.PI * 2); ctx.fill();
+
+        // Pulsing ground crosshair on the threatened tile
+        var chOuter = 36 + (calm3 ? 0 : 3 * pr), chInner = 11;
+        ctx.strokeStyle = 'rgba(' + hiRgb + ',' + (0.5 + 0.42 * pr).toFixed(3) + ')';
+        ctx.lineWidth = 2.4; ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(gcx - chOuter, gcy); ctx.lineTo(gcx - chInner, gcy);
+        ctx.moveTo(gcx + chInner, gcy); ctx.lineTo(gcx + chOuter, gcy);
+        ctx.moveTo(gcx, gcy - chOuter * 0.44); ctx.lineTo(gcx, gcy - chInner * 0.44);
+        ctx.moveTo(gcx, gcy + chInner * 0.44); ctx.lineTo(gcx, gcy + chOuter * 0.44);
+        ctx.stroke();
+
+        // Crisp shrinking radial countdown ring centered on the target tile
+        ctx.save();
+        ctx.translate(gcx, gcy);
+        ctx.scale(1, 0.52);
+        // Outer reference boundary
+        ctx.strokeStyle = 'rgba(' + urgRgb + ',0.35)';
+        ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.arc(0, 0, 44, 0, Math.PI * 2); ctx.stroke();
+        // Shrinking countdown ring (rem = 1 - t/life)
+        var ringR = 7 + 37 * rem;
+        ctx.strokeStyle = 'rgba(' + urgRgb + ',' + (0.85 + 0.15 * t).toFixed(3) + ')';
+        ctx.lineWidth = 4.5 + 2.5 * t;
+        ctx.beginPath(); ctx.arc(0, 0, ringR, 0, Math.PI * 2); ctx.stroke();
+        ctx.strokeStyle = 'rgba(' + hiRgb + ',' + (0.8 + 0.2 * t).toFixed(3) + ')';
+        ctx.lineWidth = 1.8;
+        ctx.beginPath(); ctx.arc(0, 0, ringR, 0, Math.PI * 2); ctx.stroke();
+        ctx.restore();
+
+        // Warning badge above the tile (static under reducedMotion)
+        var wy = tile.y0 + 18 + (calm3 ? 0 : Math.sin(tt3 * 10) * 3);
+        ctx.fillStyle = cb3 ? (t > 0.65 ? '#ff7b00' : P3.warnHex) : (t > 0.65 ? '#ff1f1f' : P3.warnHex);
+        ctx.strokeStyle = '#3a0c0c'; ctx.lineWidth = 3; ctx.lineJoin = 'round';
         ctx.beginPath(); ctx.moveTo(tile.cx, wy - 14); ctx.lineTo(tile.cx + 14, wy + 11); ctx.lineTo(tile.cx - 14, wy + 11); ctx.closePath();
         ctx.fill(); ctx.stroke();
         ctx.fillStyle = '#fff6e8';

@@ -287,7 +287,8 @@
       { id: 'm-specials', title: 'Special forces',  desc: 'Clear every special stage', stat: 'specialsCleared', goal: 4, reward: 400, max: true },
       { id: 'm-marsh',    title: 'Mist walker',     desc: 'Clear every Misty Marsh stage', stat: 'campaignCleared', goal: 12, reward: 500, max: true },
       { id: 'm-garden',   title: 'Coin gardener',   desc: 'Raise and sell 5 crops in the Coin Garden', stat: 'gardenHarvests', goal: 5, reward: 80 },
-      { id: 'm-endless',  title: 'Unbending',       desc: 'Survive 20 waves in one Endless run', stat: 'endlessWavesBest', goal: 20, reward: 250, max: true }
+      { id: 'm-endless',  title: 'Unbending',       desc: 'Survive 20 waves in one Endless run', stat: 'endlessWavesBest', goal: 20, reward: 250, max: true },
+      { id: 'm-mutator',  title: 'Daredevil',       desc: 'Win 3 runs with a Mutator active', stat: 'mutatorWins', goal: 3, reward: 200 }
     ],
 
     // Coin Garden: plant a seed, raise it through STAGES equal growth stages, sell the full-grown crop.
@@ -323,6 +324,15 @@
       ]
     },
 
+    // Optional stage mutators: toggled before a run for extra difficulty and coin rewards.
+    MUTATORS: [
+      { id: 'ironRoots',   name: 'Iron Swarm',   desc: 'Gloomlings have +30% HP and armor.',         coinBonus: 0.25 },
+      { id: 'swiftStride', name: 'Bramble Rush', desc: 'Gloomlings walk 20% faster.',                coinBonus: 0.25 },
+      { id: 'scarceSky',   name: 'Dry Canopy',   desc: 'Sky dew drops 50% less often.',              coinBonus: 0.30 },
+      { id: 'glassHouse',  name: 'No Guards',    desc: 'House Sweeper Beetles are disabled.',        coinBonus: 0.40 },
+      { id: 'overbloom',   name: 'Wild Weather', desc: 'Weather rolls in twice as fast (all stages).', coinBonus: 0.20 }
+    ],
+
     // Achievements: granted automatically (no claim) the first time their rule is met; `reward` coins are paid then.
     // `rule` names are evaluated in js/meta.js.
     ACHIEVEMENTS: [
@@ -335,7 +345,8 @@
       { id: 'a-endless30', title: 'Unbreakable',     desc: 'Survive 30 waves in one Endless run',             rule: 'endless30',     reward: 300 },
       { id: 'a-daily',     title: 'Daily dew',       desc: 'Win a Daily Challenge',                           rule: 'dailyWin',      reward: 50 },
       { id: 'a-tier3',     title: 'Full bloom',      desc: 'Raise any sprout to Tier 3',                      rule: 'tier3',         reward: 100 },
-      { id: 'a-hoard',     title: 'Coin hoard',      desc: 'Hold 2,000 coins at once',                        rule: 'hoard',         reward: 100 }
+      { id: 'a-hoard',     title: 'Coin hoard',      desc: 'Hold 2,000 coins at once',                        rule: 'hoard',         reward: 100 },
+      { id: 'a-mutator-3', title: 'Wild gardener',   desc: 'Win a stage with 3 or more Mutators active',      rule: 'mutator3',      reward: 250 }
     ]
   };
 })();

@@ -362,6 +362,7 @@
     this._bossIntro = {};   // enemy id -> time its bar started its intro slide
     // menu hub state
     this.tab = 'stages';
+    this.activeMutators = [];
     this.refundConfirm = false;
     this.flash = {};        // key -> real ms until which the card pulses / shakes
     this.coinShown = null;
@@ -552,6 +553,7 @@
       this._drawButtons(ctx, game);
       this._drawWave(ctx, game, t);
       this._drawWeather(ctx, game, t);
+      this._drawMutatorBadge(ctx, game);
       this._drawDenyTile(ctx, game, t);
       this._drawBoss(ctx, game, t);
       this._drawBanner(ctx, game, t);
@@ -1250,7 +1252,10 @@
   Hud.prototype._drawWeather = function (ctx, game, t) {
     var w = game.weather, W = cfg().WEATHER, d = w && w.id && W ? W.TYPES[w.id] : null;
     if (!d || game.state === 'WON' || game.state === 'LOST') return;
-    var on = w.state === 'ON', x = L.wave.x + 100, y = L.wave.y + L.wave.h - 3, bw = 188, bh = 30;
+    var r = rulesOf(game);
+    var hasMuts = !!(r && Array.isArray(r.mutators) && r.mutators.length > 0);
+    var on = w.state === 'ON', bw = hasMuts ? 180 : 188, bh = 30;
+    var x = hasMuts ? L.wave.x + 12 : L.wave.x + 100, y = L.wave.y + L.wave.h - 3;
     ctx.save();
     if (!on) ctx.globalAlpha = 0.65 + 0.35 * Math.sin(t * 9);
     ctx.fillStyle = 'rgba(0,0,0,0.3)'; rr(ctx, x + 1, y + 3, bw, bh, 11); ctx.fill();
@@ -1261,6 +1266,52 @@
     strokeText(ctx, on ? d.name : d.name + '...', x + 40, y + 12, '#ffffff', '#24140a', 3);
     ctx.fillStyle = 'rgba(0,0,0,0.35)'; rr(ctx, x + 40, y + 21, bw - 54, 4, 2); ctx.fill();
     if (on) { ctx.fillStyle = d.bad ? '#e2b8ff' : '#c6f3ff'; rr(ctx, x + 40, y + 21, Math.max(2, (bw - 54) * clamp(w.t / W.TIME, 0, 1)), 4, 2); ctx.fill(); }
+    ctx.restore();
+  };
+
+  /** Compact gold/amber mutator pill hanging under the right side of the HUD wave panel. */
+  Hud.prototype._drawMutatorBadge = function (ctx, game) {
+    if (game.state === 'WON' || game.state === 'LOST') return;
+    var r = rulesOf(game);
+    if (!r || !Array.isArray(r.mutators) || !r.mutators.length) return;
+    var count = r.mutators.length;
+    var bonus = num(r.mutatorBonus, 0);
+    if (!(bonus > 0) && BB.PROG && Array.isArray(BB.PROG.MUTATORS)) {
+      var list = BB.PROG.MUTATORS;
+      for (var i = 0; i < r.mutators.length; i++) {
+        for (var j = 0; j < list.length; j++) {
+          if (list[j] && list[j].id === r.mutators[i] && typeof list[j].coinBonus === 'number') bonus += list[j].coinBonus;
+        }
+      }
+    }
+    var pct = Math.round(bonus * 100);
+    var label = '\u26a1 ' + count + (count === 1 ? ' Mutator' : ' Mutators') + (pct > 0 ? ' (+' + pct + '%)' : '');
+    ctx.save();
+    fitText(ctx, label, 162, 12.5, '900');
+    var pw = Math.min(182, Math.ceil(ctx.measureText(label).width) + 22);
+    var ph = 24;
+    var px = L.wave.x + L.wave.w - pw - 12;
+    var py = L.wave.y + L.wave.h - 3;
+    ctx.fillStyle = 'rgba(0,0,0,0.32)';
+    rr(ctx, px + 1, py + 3, pw, ph, ph / 2);
+    ctx.fill();
+    var g = ctx.createLinearGradient(0, py, 0, py + ph);
+    g.addColorStop(0, '#fff09a');
+    g.addColorStop(0.55, '#ffc83d');
+    g.addColorStop(1, '#d98c1c');
+    ctx.fillStyle = g;
+    rr(ctx, px, py, pw, ph, ph / 2);
+    ctx.fill();
+    ctx.lineWidth = 2.5;
+    ctx.strokeStyle = '#5a2d08';
+    ctx.stroke();
+    ctx.fillStyle = 'rgba(255,255,255,0.45)';
+    rr(ctx, px + 6, py + 2.5, Math.max(0, pw - 12), 3, 1.5);
+    ctx.fill();
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillStyle = '#3b1c04';
+    ctx.fillText(label, px + pw / 2, py + ph / 2 + 0.5);
     ctx.restore();
   };
 
@@ -1635,92 +1686,199 @@
     var hit = this.hitTest(p.x, p.y);
     var key = hit ? hit.type + ':' + (hit.id || '') : null;
     if (key !== this.hoverKey) { this.hoverKey = key; this.hoverT = t; }
-    if (!hit || t - this.hoverT < 0.25) return;
+    if (!hit || t - this.hoverT < 0.16) return;
     var C = cfg();
-    var title, body, extra = '', anchorX, y = 126;
+    var title, body, extra = '', extraCol = '#1d6a8f', badge = '', hotkey = '';
+    var anchorX = 0, y = 126, besideSuper = false;
     if (hit.type === 'card') {
       var def = defStats(game, hit.id) || {};
       var idx = cardOrder(game).indexOf(hit.id);
       var card = (game.cards || {})[hit.id] || {};
       var cost = num(card.cost, num(def.cost, 0));
       var tier = tierOf(game, hit.id);
-      title = (def.name || hit.id) + (tier > 0 ? '  \u2605 Tier ' + tier : '') + '   [' + (idx + 1) + ']';
+      var cdLeft = Math.max(0, num(card.cooldownLeft, 0));
+      var dew = Math.floor(num(game.dew, 0));
+      title = def.name || hit.id;
+      badge = tier > 0 ? 'T' + tier : '';
+      hotkey = idx >= 0 ? '[' + (idx + 1) + ']' : '';
       body = def.blurb || ((C.DEFENDERS || {})[hit.id] || {}).blurb || '';
-      extra = cost + ' dew  \u00b7  regrows in ' + num(def.cooldown, 0) + 's';
-      if (num(card.cooldownLeft, 0) > 0) extra = 'Regrowing: ' + Math.ceil(card.cooldownLeft) + 's left';
-      else if (num(game.dew, 0) < cost) extra = 'Need ' + (cost - Math.floor(num(game.dew, 0))) + ' more dew';
+      if (cdLeft > 0) {
+        extra = 'Ready in ' + cdLeft.toFixed(1) + 's';
+        extraCol = '#b53924';
+      } else if (dew < cost) {
+        extra = 'Need ' + (cost - dew) + ' more dew';
+        extraCol = '#b53924';
+      } else {
+        extra = cost + ' dew  \u00b7  ' + num(def.cooldown, 0) + 's regrow';
+        extraCol = '#1d6a8f';
+      }
       var r = this._cardRect(idx < 0 ? 0 : idx);
       anchorX = r.x + r.w / 2;
     } else if (hit.type === 'shovel') {
-      title = 'Dig up   [S]';
+      title = 'Dig up';
+      hotkey = '[S]';
       body = 'Remove a sprout and get ' + Math.round(num(C.SHOVEL_REFUND, 0.5) * 100) + '% of its dew back.';
       anchorX = L.shovel.x + L.shovel.w / 2;
     } else if (hit.type === 'super') {
-      title = 'Super Bloom   [Q]';
-      body = 'Supercharge one sprout: rapid fire, a dew shower, a double shell and more.';
-      extra = game.superReady && game.superReady() ? 'Ready! Tap here, then tap a sprout' : 'Pop ' + (num(game.superNeed, 0) - num(game.superCharge, 0)) + ' more Gloomlings';
-      anchorX = L.super.x;
-      y = L.super.y - L.super.r - 86;
+      var charge = Math.max(0, Math.floor(num(game.superCharge, 0)));
+      var need = Math.max(1, Math.floor(num(game.superNeed, 1)));
+      var isReady = (game.superReady && game.superReady()) || charge >= need;
+      title = 'Super Bloom';
+      hotkey = '[Q]';
+      extra = isReady ? 'READY \u2014 click a sprout!' : charge + '/' + need + ' pops';
+      extraCol = isReady ? '#23661a' : '#1d6a8f';
+      body = 'Supercharge one sprout: rapid fire, a dew shower, or a double shell.';
+      besideSuper = true;
+    } else if (hit.type === 'speed') {
+      var spd = 1;
+      try { spd = BB.app && BB.app.getSpeed ? BB.app.getSpeed() : 1; } catch (e) { spd = 1; }
+      title = 'Game Speed';
+      hotkey = '[X]';
+      body = spd > 1 ? 'Running at ' + spd + 'x speed. Click for 1x.' : 'Running at 1x speed. Click for 2x.';
+      anchorX = L.speed.x + L.speed.w / 2;
     } else if (hit.type === 'pause') {
-      title = 'Pause   [Esc]';
+      title = 'Pause';
+      hotkey = '[Esc]';
       body = 'Take a breather.';
       anchorX = L.pause.x + L.pause.w / 2;
     } else if (hit.type === 'fullscreen') {
       var fs = !!(BB.app && BB.app.isFullscreen && BB.app.isFullscreen());
-      title = 'Fullscreen   [F]';
+      title = 'Fullscreen';
+      hotkey = '[F]';
       body = fs ? 'Exit fullscreen mode.' : 'Expand the garden to fullscreen.';
       anchorX = L.fullscreen.x + L.fullscreen.w / 2;
     } else {
       var m = !!(BB.Audio && BB.Audio.isMuted && BB.Audio.isMuted());
-      title = 'Sound   [M]';
+      title = 'Sound';
+      hotkey = '[M]';
       body = m ? 'Sound is off. Click to turn it on.' : 'Sound is on. Click to mute.';
       anchorX = L.mute.x + L.mute.w / 2;
     }
-    var a = clamp((t - this.hoverT - 0.25) / 0.15, 0, 1);
+    var a = clamp((t - this.hoverT - 0.16) / 0.12, 0, 1);
     ctx.save();
     ctx.globalAlpha = a;
     ctx.font = '900 16px ' + FONT;
-    var w1 = ctx.measureText(title).width;
+    var wTitle = ctx.measureText(title).width;
+    var wBadge = 0;
+    if (badge) {
+      ctx.font = '900 11px ' + FONT;
+      wBadge = ctx.measureText(badge).width + 18;
+    }
+    var wKey = 0;
+    if (hotkey) {
+      ctx.font = '900 12px ' + FONT;
+      wKey = ctx.measureText(hotkey).width + 14;
+    }
+    var wHead = wTitle + wBadge + wKey + (wBadge ? 6 : 0) + (wKey ? 8 : 0);
     ctx.font = '700 13px ' + FONT;
     var w2 = ctx.measureText(body).width;
     ctx.font = '800 13px ' + FONT;
     var w3 = extra ? ctx.measureText(extra).width : 0;
-    var w = Math.max(w1, w2, w3) + 28;
-    var h = extra ? 74 : 56;
-    var x = clamp(anchorX - w / 2, 8, 1272 - w);
-    ctx.fillStyle = 'rgba(0,0,0,0.3)';
+    var w = clamp(Math.max(wHead, w2, w3) + 28, 140, 440);
+    var h = extra ? 76 : 58;
+    var x;
+    if (besideSuper) {
+      x = clamp(L.super.x + L.super.r + 14, 8, 1272 - w);
+      y = clamp(L.super.y - h / 2, 8, 712 - h);
+    } else {
+      x = clamp(anchorX - w / 2, 8, 1272 - w);
+      y = clamp(y, 8, 712 - h);
+    }
+    // shadow + wooden-parchment card
+    ctx.fillStyle = 'rgba(20,10,4,0.38)';
     rr(ctx, x + 2, y + 4, w, h, 12);
     ctx.fill();
-    ctx.fillStyle = '#fff4d6';
+    var bg = ctx.createLinearGradient(0, y, 0, y + h);
+    bg.addColorStop(0, '#fff9e6');
+    bg.addColorStop(1, '#f3dca8');
+    ctx.fillStyle = bg;
     rr(ctx, x, y, w, h, 12);
     ctx.fill();
     ctx.lineWidth = 3;
-    ctx.strokeStyle = '#6e3f19';
+    ctx.strokeStyle = '#5a3214';
     ctx.stroke();
-    ctx.fillStyle = '#fff4d6';
-    ctx.beginPath();
-    ctx.moveTo(anchorX - 8, y + 1.5);
-    ctx.lineTo(anchorX, y - 8);
-    ctx.lineTo(anchorX + 8, y + 1.5);
-    ctx.closePath();
-    ctx.fill();
-    ctx.beginPath();
-    ctx.moveTo(anchorX - 8, y);
-    ctx.lineTo(anchorX, y - 8);
-    ctx.lineTo(anchorX + 8, y);
+    ctx.lineWidth = 1.5;
+    ctx.strokeStyle = 'rgba(255,255,255,0.55)';
+    rr(ctx, x + 2.5, y + 2.5, w - 5, h - 5, 9.5);
     ctx.stroke();
+    // pointer arrow
+    if (besideSuper) {
+      var ay = clamp(L.super.y, y + 16, y + h - 16);
+      ctx.fillStyle = '#faf0cf';
+      ctx.beginPath();
+      ctx.moveTo(x + 1.5, ay - 7);
+      ctx.lineTo(x - 8, ay);
+      ctx.lineTo(x + 1.5, ay + 7);
+      ctx.closePath();
+      ctx.fill();
+      ctx.lineWidth = 3;
+      ctx.strokeStyle = '#5a3214';
+      ctx.beginPath();
+      ctx.moveTo(x, ay - 7);
+      ctx.lineTo(x - 8, ay);
+      ctx.lineTo(x, ay + 7);
+      ctx.stroke();
+    } else {
+      var ax = clamp(anchorX, x + 16, x + w - 16);
+      ctx.fillStyle = '#fff9e6';
+      ctx.beginPath();
+      ctx.moveTo(ax - 7, y + 1.5);
+      ctx.lineTo(ax, y - 8);
+      ctx.lineTo(ax + 7, y + 1.5);
+      ctx.closePath();
+      ctx.fill();
+      ctx.lineWidth = 3;
+      ctx.strokeStyle = '#5a3214';
+      ctx.beginPath();
+      ctx.moveTo(ax - 7, y);
+      ctx.lineTo(ax, y - 8);
+      ctx.lineTo(ax + 7, y);
+      ctx.stroke();
+    }
+    // header: name + optional tier badge + right-aligned hotkey
+    var tx = x + 14;
     ctx.textAlign = 'left';
     ctx.textBaseline = 'top';
     ctx.font = '900 16px ' + FONT;
     ctx.fillStyle = '#3b2412';
-    ctx.fillText(title, x + 14, y + 10);
-    ctx.font = '700 13px ' + FONT;
-    ctx.fillStyle = '#5a3d22';
-    ctx.fillText(body, x + 14, y + 32);
+    ctx.fillText(title, tx, y + 10);
+    if (badge) {
+      var bx = tx + wTitle + 8, by = y + 10, bw0 = wBadge - 4, bh0 = 18;
+      ctx.fillStyle = '#ffd85a';
+      rr(ctx, bx, by, bw0, bh0, 9);
+      ctx.fill();
+      ctx.lineWidth = 1.5;
+      ctx.strokeStyle = '#9a6412';
+      ctx.stroke();
+      ctx.font = '900 11px ' + FONT;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillStyle = '#4a2810';
+      ctx.fillText(badge, bx + bw0 / 2, by + bh0 / 2 + 0.5);
+    }
+    if (hotkey) {
+      ctx.font = '900 12px ' + FONT;
+      ctx.textAlign = 'right';
+      ctx.textBaseline = 'top';
+      ctx.fillStyle = '#7a4a1f';
+      ctx.fillText(hotkey, x + w - 14, y + 12);
+    }
+    // status / blurb lines
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'top';
     if (extra) {
-      ctx.fillStyle = '#1d6a8f';
+      ctx.fillStyle = extraCol;
       ctx.font = '800 13px ' + FONT;
-      ctx.fillText(extra, x + 14, y + 51);
+      ctx.fillText(extra, x + 14, y + 32);
+      ctx.font = '700 13px ' + FONT;
+      ctx.fillStyle = '#5a3d22';
+      fitText(ctx, body, w - 28, 13, '700');
+      ctx.fillText(body, x + 14, y + 52);
+    } else {
+      ctx.font = '700 13px ' + FONT;
+      ctx.fillStyle = '#5a3d22';
+      fitText(ctx, body, w - 28, 13, '700');
+      ctx.fillText(body, x + 14, y + 33);
     }
     ctx.restore();
   };

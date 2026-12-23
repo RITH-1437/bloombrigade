@@ -73,6 +73,7 @@
 
   function campaign() { return P().CAMPAIGN || []; }
   function specials() { return P().SPECIALS || []; }
+  function mutators() { return (P().MUTATORS || []).slice(); }
   function endlessId() { return (P().ENDLESS && P().ENDLESS.id) || 'endless'; }
   function find(list, id) { for (var i = 0; i < list.length; i++) if (list[i].id === id) return list[i]; return null; }
   function defName(id) { var d = CFG().DEFENDERS && CFG().DEFENDERS[id]; return d ? d.name : id; }
@@ -145,7 +146,8 @@
       sprouts: (st.sprouts || []).slice(), newEnemies: newEnemies, boss: st.boss || null, bosses: BB.Stages.bossList(st).length,
       requiresName: prev ? prev.name : null, requiresNumber: prev ? i : null,
       unlocks: st.unlocks || null, best: d.stageProgress.best[st.id] || null,
-      stars: d.stars[st.id] | 0, area: st.area || 1, fog: !!(st.rules && st.rules.fog)
+      stars: d.stars[st.id] | 0, area: st.area || 1, fog: !!(st.rules && st.rules.fog),
+      mutatorBest: (d.mutatorClears && d.mutatorClears[st.id]) | 0
     };
   }
 
@@ -160,7 +162,8 @@
       badge: st.badge || '', desc: st.desc || '',
       sprouts: orderedUnlocked(), newEnemies: roster, boss: st.boss || null, bosses: BB.Stages.bossList(st).length,
       requiresName: req ? req.name : null, requiresNumber: reqIdx, unlocks: null,
-      best: d.stageProgress.best[st.id] || null, stars: d.stars[st.id] | 0
+      best: d.stageProgress.best[st.id] || null, stars: d.stars[st.id] | 0,
+      mutatorBest: (d.mutatorClears && d.mutatorClears[st.id]) | 0
     };
   }
 
@@ -400,6 +403,7 @@
       case 'dailyWin': return c.dailyWins >= 1;
       case 'tier3': return c.maxTier >= 3;
       case 'hoard': return d.coins >= 2000;
+      case 'mutator3': return !!(r && r.won && Array.isArray(r.mutators) && r.mutators.length >= 3);
       default: return false;
     }
   }
@@ -557,6 +561,25 @@
       if (waves > d.counters.endlessWavesBest) d.counters.endlessWavesBest = waves;
     }
 
+    var muts = Array.isArray(r.mutators) ? r.mutators : [];
+    var mutBonus = (typeof r.mutatorBonus === 'number' && r.mutatorBonus > 0) ? r.mutatorBonus : 0;
+    if (muts.length > 0 && mutBonus > 0) {
+      var isStageWin = !!(r.won && (mode === 'campaign' || mode === 'special'));
+      var baseCoins = 0;
+      for (var bi = 0; bi < breakdown.length; bi++) baseCoins += breakdown[bi].coins || 0;
+      if ((isStageWin || mode === 'endless') && baseCoins > 0) {
+        var extra = Math.max(5, Math.floor(baseCoins * mutBonus / 5) * 5);
+        breakdown.push({ label: 'Mutators (+' + Math.round(mutBonus * 100) + '%)', coins: extra });
+      }
+      if (isStageWin) {
+        d.counters.mutatorWins = (d.counters.mutatorWins | 0) + 1;
+        if (r.stageId && !r.daily) {
+          if (!d.mutatorClears) d.mutatorClears = {};
+          d.mutatorClears[r.stageId] = Math.max(d.mutatorClears[r.stageId] | 0, muts.length);
+        }
+      }
+    }
+
     if (r.won && r.stageId && (mode === 'campaign' || mode === 'special') && +r.time > 0) {
       var b = d.stageProgress.best[r.stageId];
       if (!b || r.time < b.time) d.stageProgress.best[r.stageId] = { time: +r.time };
@@ -607,7 +630,8 @@
       coinsEarned: earned, breakdown: breakdown, seeds: gotSeeds, newSprout: newSprout, newlyUnlockedStages: newly, newBest: newBest,
       time: +r.time || 0, waves: r.wavesSurvived | 0, nextStageId: nextStageId(),
       stars: r.won && r.stageId && !r.daily ? starsFor(r) : 0, bestStars: (r.stageId && d.stars[r.stageId]) || 0,
-      achievements: newAch.map(function (a) { return a.id; }), daily: r.daily || null
+      achievements: newAch.map(function (a) { return a.id; }), daily: r.daily || null,
+      mutators: muts.slice(), mutatorBonus: mutBonus
     };
     commit('report');
     return Meta.lastResult;
@@ -884,7 +908,13 @@
       return null;
     },
     isStageUnlocked: isStageUnlocked,
-    startOptions: function (id) { return id && isStageUnlocked(id) ? { stageId: id } : null; },
+    mutators: mutators,
+    startOptions: function (id, opts) {
+      if (!id || !isStageUnlocked(id)) return null;
+      var out = { stageId: id };
+      if (opts && Array.isArray(opts.mutators) && opts.mutators.length) out.mutators = opts.mutators.slice();
+      return out;
+    },
 
     upgradeInfo: upgradeInfo,
     buyUpgrade: buyUpgrade,

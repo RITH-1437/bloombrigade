@@ -25,7 +25,7 @@
   var MAX_COINS = 1e9;
   var DAY_RE = /^\d{4}-\d{2}-\d{2}$/;
   var SPROUTS = ['dewbloom', 'pipPod', 'stonecap', 'emberGourd', 'frostThistle', 'twinPod', 'lumenBulb', 'brambleMat'];
-  var COUNTERS = ['monarchKills', 'gardenHarvests', 'endlessWavesBest', 'campaignCleared', 'specialsCleared', 'maxTier', 'dailyWins'];
+  var COUNTERS = ['monarchKills', 'gardenHarvests', 'endlessWavesBest', 'campaignCleared', 'specialsCleared', 'maxTier', 'dailyWins', 'mutatorWins'];
   // Player settings (Settings panel). Volumes are 0..1.
   var SETTINGS_DEFAULTS = { muted: false, musicVol: 0.5, sfxVol: 0.8, shake: true, reducedMotion: false, colorblind: false };
 
@@ -98,7 +98,8 @@
       stars: {},                              // stageId -> best stars 1..3 (campaign + special)
       replays: { day: '', paid: 0 },          // paid replay clears today (REWARDS.replayDailyCap)
       achievements: {},                       // id -> 'YYYY-MM-DD' unlocked
-      daily: { day: '', won: false, bestTime: 0 } // today's Daily Challenge
+      daily: { day: '', won: false, bestTime: 0 }, // today's Daily Challenge
+      mutatorClears: {}                       // stageId -> max mutator count cleared
     };
   }
 
@@ -257,6 +258,15 @@
         d.daily.won = src.daily.won === true;
         d.daily.bestTime = num(src.daily.bestTime, 0, 0);
       }
+    }
+    if (isObj(src.mutatorClears)) {
+      var endlessStageId = (PR.ENDLESS && PR.ENDLESS.id) || 'endless';
+      Object.keys(src.mutatorClears).forEach(function (k) {
+        var n = int(src.mutatorClears[k], 0, null, 0);
+        if (n > 0 && (stageIds[k] || k === endlessStageId || !Object.keys(stageIds).length)) {
+          d.mutatorClears[k] = n;
+        }
+      });
     }
 
     if (isObj(src.stats) && isObj(src.stats.legacyBest)) d.stats.legacyBest = legacyBestOf(src.stats.legacyBest);

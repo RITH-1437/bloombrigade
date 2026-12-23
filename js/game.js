@@ -75,7 +75,8 @@
         maxActive: C.SKY_DEW_MAX_ACTIVE != null ? C.SKY_DEW_MAX_ACTIVE : 6,
         value: C.SKY_DEW_VALUE != null ? C.SKY_DEW_VALUE : 10
       },
-      dusk: false, boss: null, upgrades: ups, enemyTypes: [], seed: C.RNG_SEED
+      dusk: false, boss: null, mutators: [], mutatorBonus: 0, noGuards: false, wildWeather: false,
+      upgrades: ups, enemyTypes: [], seed: C.RNG_SEED
     };
   }
 
@@ -217,8 +218,9 @@
       this.decals = [];
 
       this.sweepers = [];
+      var swState = (this.rules && this.rules.noGuards) ? 'USED' : 'READY';
       for (r = 0; r < C.ROWS; r++) {
-        this.sweepers.push({ row: r, x: C.SWEEPER_X, y: U.rowY(r), state: 'READY' });
+        this.sweepers.push({ row: r, x: C.SWEEPER_X, y: U.rowY(r), state: swState });
       }
 
       var rules = this.rules;
@@ -317,6 +319,13 @@
         BB.Stages.applyDaily(this.rules, opts.daily.modifier, opts.daily.day);
         if (this._startOpts) this._startOpts.daily = opts.daily;
       }
+      if (opts && Array.isArray(opts.mutators) && opts.mutators.length && BB.Stages && typeof BB.Stages.applyMutators === 'function') {
+        BB.Stages.applyMutators(this.rules, opts.mutators);
+        if (this.rules.mutators && this.rules.mutators.length) {
+          if (!this._startOpts) this._startOpts = {};
+          this._startOpts.mutators = this.rules.mutators.slice();
+        }
+      }
       this.seed = fixedSeed != null ? fixedSeed : this._pickSeed(stageId);
       this.runId = newRunId();
       this._matchEnded = false;
@@ -355,6 +364,8 @@
       return {
         runId: this.runId, mode: this.rules.mode, stageId: this.rules.stageId, level: this.rules.level, won: !!won,
         seed: this.seed >>> 0, daily: this.rules.daily ? this.rules.daily.day : null,
+        mutators: (this.rules && Array.isArray(this.rules.mutators)) ? this.rules.mutators.slice() : [],
+        mutatorBonus: (this.rules && typeof this.rules.mutatorBonus === 'number') ? this.rules.mutatorBonus : 0,
         sproutsLost: s.sproutsLost | 0, plantedTypes: Object.assign({}, s.plantedTypes || {}),
         seeds: Object.assign({}, s.seeds || {}),
         time: this.time, wavesSurvived: s.wavesSurvived | 0, kills: s.kills | 0, planted: s.planted | 0,
@@ -518,9 +529,11 @@
       this._wxRng = BB.util.makeRng((seed ^ 0x6a09e667) >>> 0); // its own RNG: lanes, waves and drops stay as they were
       this._boltT = 0; this._lastWeather = null;
       this.weather = { id: null, state: 'CLEAR', t: Infinity };
-      // The first stage and the classic level stay simple.
-      if (!W || r.mode === 'classic' || (r.mode === 'campaign' && r.number <= 1)) return;
-      this.weather.t = W.FIRST_MIN + this._wxRng() * (W.FIRST_MAX - W.FIRST_MIN);
+      var wild = !!r.wildWeather;
+      // The first stage and the classic level stay simple (unless wildWeather mutator is active).
+      if (!W || (!wild && (r.mode === 'classic' || (r.mode === 'campaign' && r.number <= 1)))) return;
+      var mult = wild ? 0.5 : 1;
+      this.weather.t = (W.FIRST_MIN + this._wxRng() * (W.FIRST_MAX - W.FIRST_MIN)) * mult;
     }
 
     /** A number from the active weather, or dflt when the sky is clear or this weather does not change it. */
@@ -551,7 +564,8 @@
           this.emit('weatherStart', { id: w.id });
         } else {
           var was = w.id;
-          w.id = null; w.state = 'CLEAR'; w.t = W.GAP_MIN + this._wxRng() * (W.GAP_MAX - W.GAP_MIN);
+          var gapMult = (this.rules && this.rules.wildWeather) ? 0.5 : 1;
+          w.id = null; w.state = 'CLEAR'; w.t = (W.GAP_MIN + this._wxRng() * (W.GAP_MAX - W.GAP_MIN)) * gapMult;
           this.emit('weatherEnd', { id: was });
         }
       }
