@@ -663,9 +663,10 @@
     if ((k === 'Enter' || k === ' ') && onLawn && kbCell) {
       if (actAtKeyCursor()) { ev.preventDefault(); return; }
     }
-    if (k >= '1' && k <= '9') {
+    if ((k >= '1' && k <= '9') || k === '0') {
       var order = (game.rules && game.rules.cardOrder) || CFG.CARD_ORDER;
-      var id = order[parseInt(k, 10) - 1];
+      var idx = k === '0' ? 9 : parseInt(k, 10) - 1;
+      var id = order[idx];
       if (id) { pickCard(id); refreshHover(); }
     }
   }

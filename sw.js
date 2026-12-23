@@ -31,7 +31,7 @@ var SHELL = [
   'assets/app-icon.svg',
   'assets/def-dewbloom.svg', 'assets/def-pipPod.svg', 'assets/def-stonecap.svg', 'assets/def-stonecap-1.svg',
   'assets/def-stonecap-2.svg', 'assets/def-emberGourd.svg', 'assets/def-frostThistle.svg', 'assets/def-twinPod.svg',
-  'assets/def-lumenBulb.svg', 'assets/def-brambleMat.svg',
+  'assets/def-lumenBulb.svg', 'assets/def-brambleMat.svg', 'assets/def-lilyRaft.svg', 'assets/def-reedLancer.svg',
   'assets/en-gloomling.svg', 'assets/en-hopper.svg', 'assets/en-banner.svg', 'assets/en-monarch.svg',
   'assets/en-splitter.svg', 'assets/en-dropling.svg',
   'assets/armor-cap.svg', 'assets/armor-pot.svg', 'assets/armor-crown.svg', 'assets/armor-shield.svg',

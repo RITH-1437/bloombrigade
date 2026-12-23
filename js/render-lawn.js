@@ -30,6 +30,21 @@
   var star4 = K.star4;
   var tileDenied = K.tileDenied;
 
+  function waterMapOf(rules) {
+    if (!rules || !Array.isArray(rules.water) || !rules.water.length) return null;
+    var c = C(), map = {}, count = 0;
+    for (var i = 0; i < rules.water.length; i++) {
+      var w = rules.water[i];
+      if (!w) continue;
+      var r = Number(w[0]), col = Number(w[1]);
+      if (r >= 0 && r < c.ROWS && col >= 0 && col < c.COLS && laneOpen(rules, r)) {
+        map[r + ':' + col] = true;
+        count++;
+      }
+    }
+    return count ? map : null;
+  }
+
   // ---------------------------------------------------------------- background
   /** Cache key for the static backdrop: anything in rules that changes the lawn, plus which tile sprites are ready. */
   function backgroundSig(rules) {
@@ -43,6 +58,10 @@
     var bs = [];
     for (i = 0; i < bl.length; i++) if (bl[i]) bs.push((bl[i][0] | 0) + ':' + (bl[i][1] | 0));
     parts.push(bs.sort().join(','));
+    var wt = Array.isArray(rules.water) ? rules.water : [];
+    var ws = [];
+    for (i = 0; i < wt.length; i++) if (wt[i]) ws.push((wt[i][0] | 0) + ':' + (wt[i][1] | 0));
+    parts.push(ws.sort().join(','));
     parts.push(imgOk(asset('tile-blocked')) ? 'T' : 't', imgOk(asset('lane-closed')) ? 'L' : 'l');
     return parts.join('|');
   }
@@ -454,12 +473,135 @@
         g.beginPath(); g.ellipse(bx0 + TW / 2, by0 + TH * 0.72, 30, 22, 0, 0, Math.PI * 2); g.fill(); g.stroke();
       }
     }
+
+    // Water Pool tiles: layered turquoise/teal pond gradient, pebbles, caustics, and sandy-moss shoreline banks
+    var wmap = waterMapOf(rules);
+    if (wmap) {
+      g.save();
+      for (r = 0; r < c.ROWS; r++) {
+        for (col = 0; col < c.COLS; col++) {
+          if (!wmap[r + ':' + col]) continue;
+          var wx0 = LX + col * TW, wy0 = LY + r * TH;
+          var evenW = (r + col) % 2 === 0;
+          // Lush turquoise -> teal pond gradient
+          var wg = g.createLinearGradient(wx0, wy0, wx0, wy0 + TH);
+          wg.addColorStop(0, evenW ? '#42b2d2' : '#3ca8c8');
+          wg.addColorStop(0.55, evenW ? '#3094b6' : '#2c8cae');
+          wg.addColorStop(1, evenW ? '#2682a4' : '#227a9b');
+          g.fillStyle = wg;
+          g.fillRect(wx0, wy0, TW, TH);
+
+          // Subtle submerged pebbles
+          var seedW = r * 41 + col * 17;
+          for (i = 0; i < 3; i++) {
+            var px = wx0 + 16 + hash(seedW + i * 7 + 3) * (TW - 32);
+            var py = wy0 + 20 + hash(seedW + i * 11 + 5) * (TH - 36);
+            var prx = 5 + hash(seedW + i * 13) * 6;
+            var pry = 2.6 + hash(seedW + i * 19) * 3;
+            g.fillStyle = i % 2 === 0 ? 'rgba(18, 74, 96, 0.28)' : 'rgba(110, 195, 210, 0.16)';
+            g.beginPath();
+            g.ellipse(px, py, prx, pry, hash(seedW + i) * 0.6 - 0.3, 0, Math.PI * 2);
+            g.fill();
+          }
+
+          // Subtle static caustic highlights (also ensures reduced-motion mode looks rippled)
+          g.strokeStyle = 'rgba(185, 246, 255, 0.22)';
+          g.lineWidth = 1.6;
+          g.lineCap = 'round';
+          for (i = 0; i < 2; i++) {
+            var cx0 = wx0 + 18 + hash(seedW + i * 23 + 9) * (TW - 44);
+            var cy0 = wy0 + 22 + hash(seedW + i * 29 + 2) * (TH - 44);
+            g.beginPath();
+            g.arc(cx0 + 10, cy0, 10 + hash(seedW + i * 31) * 6, 0.25, Math.PI - 0.35);
+            g.stroke();
+          }
+
+          // Faint tile grid sheen between adjacent water tiles
+          if (wmap[r + ':' + (col + 1)]) {
+            g.fillStyle = 'rgba(190, 245, 255, 0.10)';
+            g.fillRect(wx0 + TW - 1, wy0, 1.5, TH);
+          }
+          if (wmap[(r + 1) + ':' + col]) {
+            g.fillStyle = 'rgba(190, 245, 255, 0.10)';
+            g.fillRect(wx0, wy0 + TH - 1, TW, 1.5);
+          }
+
+          // Shoreline banks on any side adjacent to a non-water tile
+          var adjTop = !wmap[(r - 1) + ':' + col];
+          var adjBot = !wmap[(r + 1) + ':' + col];
+          var adjLeft = !wmap[r + ':' + (col - 1)];
+          var adjRight = !wmap[r + ':' + (col + 1)];
+
+          if (adjTop) {
+            var shTop = g.createLinearGradient(0, wy0, 0, wy0 + 18);
+            shTop.addColorStop(0, 'rgba(14, 58, 78, 0.42)'); shTop.addColorStop(1, 'rgba(14, 58, 78, 0)');
+            g.fillStyle = shTop; g.fillRect(wx0, wy0 + 6, TW, 14);
+            g.fillStyle = '#c4ae7d'; g.fillRect(wx0, wy0 + 3, TW, 4.5);
+            g.fillStyle = '#5a9442'; g.fillRect(wx0, wy0, TW, 3.5);
+          }
+          if (adjBot) {
+            var shBot = g.createLinearGradient(0, wy0 + TH - 14, 0, wy0 + TH - 4);
+            shBot.addColorStop(0, 'rgba(180, 245, 255, 0)'); shBot.addColorStop(1, 'rgba(180, 245, 255, 0.24)');
+            g.fillStyle = shBot; g.fillRect(wx0, wy0 + TH - 14, TW, 10);
+            g.fillStyle = '#c4ae7d'; g.fillRect(wx0, wy0 + TH - 7, TW, 4);
+            g.fillStyle = '#4f863b'; g.fillRect(wx0, wy0 + TH - 3.5, TW, 3.5);
+          }
+          if (adjLeft) {
+            var shLeft = g.createLinearGradient(wx0, 0, wx0 + 16, 0);
+            shLeft.addColorStop(0, 'rgba(14, 58, 78, 0.34)'); shLeft.addColorStop(1, 'rgba(14, 58, 78, 0)');
+            g.fillStyle = shLeft; g.fillRect(wx0 + 5, wy0, 12, TH);
+            g.fillStyle = '#c4ae7d'; g.fillRect(wx0 + 3, wy0, 4, TH);
+            g.fillStyle = '#5a9442'; g.fillRect(wx0, wy0, 3.5, TH);
+          }
+          if (adjRight) {
+            var shRight = g.createLinearGradient(wx0 + TW - 14, 0, wx0 + TW - 4, 0);
+            shRight.addColorStop(0, 'rgba(14, 58, 78, 0)'); shRight.addColorStop(1, 'rgba(14, 58, 78, 0.26)');
+            g.fillStyle = shRight; g.fillRect(wx0 + TW - 14, wy0, 10, TH);
+            g.fillStyle = '#c4ae7d'; g.fillRect(wx0 + TW - 7, wy0, 4, TH);
+            g.fillStyle = '#4f863b'; g.fillRect(wx0 + TW - 3.5, wy0, 3.5, TH);
+          }
+        }
+      }
+      g.restore();
+    }
+  };
+
+  Renderer.prototype._waterRipples = function (ctx, rules, time) {
+    var wmap = waterMapOf(rules);
+    if (!wmap) return;
+    var c = C(), LX = c.LAWN_X, LY = c.LAWN_Y, TW = c.TILE_W, TH = c.TILE_H;
+    var still = setting('reducedMotion', false);
+    var t = still ? 0 : time;
+    ctx.save();
+    ctx.lineCap = 'round';
+    for (var r = 0; r < c.ROWS; r++) {
+      for (var col = 0; col < c.COLS; col++) {
+        if (!wmap[r + ':' + col]) continue;
+        var wx0 = LX + col * TW, wy0 = LY + r * TH;
+        var seed = r * 53 + col * 19;
+        for (var i = 0; i < 3; i++) {
+          var h1 = hash(seed + i * 7 + 1), h2 = hash(seed + i * 11 + 4);
+          var drift = ((h1 + t * (0.09 + h2 * 0.05)) % 1);
+          var rx = wx0 + 12 + drift * (TW - 24);
+          var ry = wy0 + 18 + h2 * (TH - 36) + Math.sin(t * 1.6 + seed + i * 2) * 2.5;
+          var shimmer = Math.sin(drift * Math.PI) * (0.28 + 0.18 * Math.sin(t * 2.4 + seed + i * 1.7));
+          if (shimmer < 0.04) continue;
+          ctx.strokeStyle = 'rgba(215, 252, 255, ' + shimmer.toFixed(3) + ')';
+          ctx.lineWidth = 1.8;
+          ctx.beginPath();
+          ctx.moveTo(rx - 9, ry);
+          ctx.quadraticCurveTo(rx, ry - 3.2, rx + 9, ry);
+          ctx.stroke();
+        }
+      }
+    }
+    ctx.restore();
   };
 
   Renderer.prototype._ambient = function (ctx, game, time) {
     var c = C(), HX = c.LAWN_X + c.COLS * c.TILE_W;
     var rules = rulesOf(game), marsh = !!(rules && rules.fog), dusk = !!(rules && rules.dusk);
-    this._lawnLife(ctx, time, marsh, dusk);
+    this._lawnLife(ctx, time, marsh, dusk, rules);
     // breathing gloom mist at the hedge
     var a = 0.16 + 0.06 * Math.sin(time * 0.9);
     var mg = ctx.createLinearGradient(HX - 60, 0, c.STAGE_W, 0);
@@ -480,11 +622,13 @@
     ctx.globalAlpha = 1;
   };
 
-  /** Living lawn: drifting cloud shade, swaying grass, petals and butterflies. Under the actors, so lanes stay readable. */
-  Renderer.prototype._lawnLife = function (ctx, time, marsh, dusk) {
+  /** Living lawn: drifting cloud shade, animated water ripples, swaying grass, petals and butterflies. Under the actors, so lanes stay readable. */
+  Renderer.prototype._lawnLife = function (ctx, time, marsh, dusk, rules) {
     var c = C(), LX = c.LAWN_X, LY = c.LAWN_Y, LW = c.COLS * c.TILE_W, LH = c.ROWS * c.TILE_H, i, x, y, h1, h2;
+    var wmap = waterMapOf(rules);
     ctx.save();
     ctx.beginPath(); ctx.rect(LX, LY, LW, LH); ctx.clip();
+    if (wmap) this._waterRipples(ctx, rules, time);
     if (!dusk) {
       for (i = 0; i < 3; i++) {
         x = LX - 260 + ((i * 480 + time * 13) % (LW + 520));
@@ -493,7 +637,7 @@
         soft(ctx, '12,50,40', x + 120, y + 30, 170, 70, 0.13);
       }
     }
-    // swaying blades, one path for all of them
+    // swaying blades, one path for all of them (skip water tiles)
     ctx.strokeStyle = dusk ? 'rgba(110,150,130,0.55)' : (marsh ? 'rgba(48,112,84,0.8)' : 'rgba(52,128,42,0.8)');
     ctx.lineWidth = 2; ctx.lineCap = 'round';
     ctx.beginPath();
@@ -501,6 +645,10 @@
       h1 = hash(i * 13 + 5); h2 = hash(i * 17 + 9);
       x = LX + 8 + h1 * (LW - 16);
       y = LY + (1 + Math.floor(h2 * c.ROWS)) * c.TILE_H - 3 - hash(i + 60) * 8;
+      if (wmap) {
+        var gr = Math.floor((y - LY) / c.TILE_H), gc = Math.floor((x - LX) / c.TILE_W);
+        if (wmap[gr + ':' + gc]) continue;
+      }
       var sway = Math.sin(time * 1.7 + x * 0.013 + h2 * 2) * 4;
       for (var b = -1; b <= 1; b++) {
         var len = 11 + (b === 0 ? 5 : 0);
@@ -615,24 +763,56 @@
       return;
     }
     if (sel && sel.type === 'card' && sel.id) {
-      var valid = h.valid !== false && !occupant && !denied;
+      var waterBlocked = h.reason === 'water';
+      var valid = h.valid !== false && !denied && (!occupant || occupant.type === 'lilyRaft');
+      if (waterBlocked) valid = false;
       // lane guide
       var P0 = pal();
-      ctx.fillStyle = valid ? 'rgba(255,255,220,0.07)' : 'rgba(' + P0.bad + ',0.05)';
+      ctx.fillStyle = valid ? 'rgba(255,255,220,0.07)' : (waterBlocked ? 'rgba(76,224,245,0.07)' : 'rgba(' + P0.bad + ',0.05)');
       ctx.fillRect(c.LAWN_X, y0, c.COLS * c.TILE_W, c.TILE_H);
-      ctx.fillStyle = valid ? 'rgba(' + P0.good + ',' + (0.18 + 0.08 * pulse).toFixed(3) + ')' : 'rgba(' + P0.bad + ',0.25)';
-      roundRect(ctx, x0 + 3, y0 + 3, c.TILE_W - 6, c.TILE_H - 6, 10); ctx.fill();
-      ctx.strokeStyle = valid ? 'rgba(' + P0.goodLine + ',0.95)' : 'rgba(' + P0.badLine + ',0.95)';
-      ctx.lineWidth = 3; ctx.stroke();
-      if (!occupant) {
+      if (waterBlocked) {
+        ctx.fillStyle = 'rgba(76, 224, 245, ' + (0.16 + 0.06 * pulse).toFixed(3) + ')';
+        roundRect(ctx, x0 + 3, y0 + 3, c.TILE_W - 6, c.TILE_H - 6, 10); ctx.fill();
+        ctx.strokeStyle = 'rgba(255, 188, 72, 0.95)';
+        ctx.lineWidth = 3; ctx.stroke();
+        ctx.save();
+        ctx.setLineDash([6, 4]);
+        ctx.strokeStyle = 'rgba(130, 242, 255, 0.85)';
+        ctx.lineWidth = 1.6;
+        roundRect(ctx, x0 + 7, y0 + 7, c.TILE_W - 14, c.TILE_H - 14, 7); ctx.stroke();
+        ctx.restore();
+      } else {
+        ctx.fillStyle = valid ? 'rgba(' + P0.good + ',' + (0.18 + 0.08 * pulse).toFixed(3) + ')' : 'rgba(' + P0.bad + ',0.25)';
+        roundRect(ctx, x0 + 3, y0 + 3, c.TILE_W - 6, c.TILE_H - 6, 10); ctx.fill();
+        ctx.strokeStyle = valid ? 'rgba(' + P0.goodLine + ',0.95)' : 'rgba(' + P0.badLine + ',0.95)';
+        ctx.lineWidth = 3; ctx.stroke();
+      }
+      if (!occupant || occupant.type === 'lilyRaft') {
         var img = asset('def-' + sel.id);
         ctx.save();
-        ctx.globalAlpha = 0.5;
+        ctx.globalAlpha = waterBlocked ? 0.36 : 0.5;
         ctx.translate(colX(col), rowY(row));
         var s = SPRITE_SCALE.defender;
         ctx.scale(s, s);
-        if (imgOk(img)) this._sprite(ctx, img, 'def-' + sel.id, valid ? null : [{ color: pal().badHex, a: 0.45 }]);
+        if (imgOk(img)) this._sprite(ctx, img, 'def-' + sel.id, valid ? null : [{ color: waterBlocked ? '#ffb84d' : pal().badHex, a: 0.42 }]);
         else this._fallbackDefender(ctx, sel.id);
+        ctx.restore();
+      }
+      if (waterBlocked) {
+        // Subtle "Lily Raft" pill hint inside the tile
+        var pw = 76, ph = 20;
+        var px = x0 + (c.TILE_W - pw) / 2, py = y0 + c.TILE_H - ph - 8;
+        ctx.save();
+        ctx.fillStyle = 'rgba(12, 42, 58, 0.90)';
+        roundRect(ctx, px, py, pw, ph, 10); ctx.fill();
+        ctx.strokeStyle = 'rgba(126, 240, 255, 0.85)';
+        ctx.lineWidth = 1.4; ctx.stroke();
+        ctx.fillStyle = '#4cd97b';
+        ctx.beginPath(); ctx.arc(px + 10, py + ph / 2, 3.5, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#eefdff';
+        ctx.font = 'bold 11px ' + (K.FONT || 'sans-serif');
+        ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+        ctx.fillText('Lily Raft', px + 18, py + ph / 2 + 0.5);
         ctx.restore();
       }
       return;
@@ -672,6 +852,7 @@
 
   /** Shovel target: red X drawn above the defender (after the rows). */
   Renderer.prototype._hoverTop = function (ctx, game, time) {
+    this._drawnMounts = null;
     var t = shovelTarget(game);
     if (!t) return;
     var c = C();
@@ -701,6 +882,7 @@
       else if (game && game.sweepers && game.sweepers[r] && game.sweepers[r].state === 'USED') state = 'LOST';
       this._guardPost(ctx, gx, rowY(r), r, state, time);
     }
+    if (typeof this._mounts === 'function') this._mounts(ctx, game, time);
   };
 
   Renderer.prototype._guardPost = function (ctx, x, y, row, state, time) {

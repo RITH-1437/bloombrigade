@@ -1,0 +1,58 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="120" height="120" viewBox="0 0 120 120">
+  <!-- Reed Lancer: original amphibious cattail reed sprout with poised lance crest. Bloom Brigade, CC0. -->
+  <g stroke="#1e2a1d" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round">
+    <!-- Subtle aqua water-ripple base -->
+    <ellipse cx="58" cy="111" rx="34" ry="7" fill="#7be5f2" stroke="none" opacity="0.35"/>
+
+    <!-- Back reed blades -->
+    <path d="M52 108 C36 92 22 68 18 36 C32 54 44 76 54 104 Z" fill="#2c8f73"/>
+    <path d="M62 108 C74 90 88 68 96 42 C82 58 72 78 62 104 Z" fill="#29856b"/>
+
+    <!-- Slender amphibious stalk -->
+    <path d="M58 110 C55 96 61 84 58 70" fill="none" stroke-width="11"/>
+    <path d="M58 110 C55 96 61 84 58 70" fill="none" stroke="#36a682" stroke-width="5"/>
+
+    <!-- Base splayed leaves -->
+    <path d="M58 112 C38 114 18 106 12 92 C30 86 48 94 58 109 Z" fill="#44bf96"/>
+    <path d="M58 112 C78 114 96 106 102 92 C84 86 68 94 58 109 Z" fill="#35a37e"/>
+
+    <!-- Poised lance-tip reed crest / cattail spearhead angled forward-right -->
+    <path d="M66 36 C78 24 94 14 108 10 C100 24 88 38 74 46 Z" fill="#5ce3cc"/>
+    <path d="M74 34 L102 14" fill="none" stroke="#d8fff8" stroke-width="2.5"/>
+    <!-- Velvety cattail crest band at base of lance -->
+    <ellipse cx="75" cy="36" rx="11" ry="6.5" fill="#7a4528" transform="rotate(-34 75 36)"/>
+    <ellipse cx="73" cy="34" rx="5" ry="2.2" fill="#a86741" stroke="none" transform="rotate(-34 73 34)"/>
+
+    <!-- Aqua leaf collar around neck -->
+    <path d="M36 74 C44 64 58 62 78 72 C72 84 58 88 46 84 C40 82 36 78 36 74 Z" fill="#5be0c8"/>
+    <path d="M38 74 C30 78 24 84 26 90 C36 88 44 84 48 79 Z" fill="#3ec4b0"/>
+    <path d="M76 72 C84 74 92 80 90 86 C80 86 72 82 68 78 Z" fill="#36b2a0"/>
+
+    <!-- Head / cattail reed sprout body -->
+    <path d="M56 26 C74 26 82 40 80 58 C78 74 68 82 56 82 C42 82 32 72 32 56 C32 38 40 26 56 26 Z" fill="#49c99b"/>
+    <!-- Shading on right/bottom of head -->
+    <path d="M80 58 C78 74 68 82 56 82 C45 82 38 77 35 69 C45 77 61 78 70 69 C76 63 77 52 77 42 C79 47 80 52 80 58 Z" fill="#309e79" stroke="none"/>
+    <!-- Glossy highlight on left brow -->
+    <path d="M40 38 C37 44 36 52 38 60" fill="none" stroke="#ffffff" stroke-opacity="0.6" stroke-width="3.2"/>
+    <!-- Re-stroke head outline -->
+    <path d="M56 26 C74 26 82 40 80 58 C78 74 68 82 56 82 C42 82 32 72 32 56 C32 38 40 26 56 26 Z" fill="none"/>
+
+    <!-- Top sprout crest leaf -->
+    <path d="M54 27 C48 16 40 12 32 14 C36 22 44 27 54 27 Z" fill="#5be0c8"/>
+    <path d="M56 27 C56 15 62 8 70 8 C68 18 63 24 56 27 Z" fill="#44bf96"/>
+
+    <!-- Bright expressive eyes & determined brow -->
+    <ellipse cx="52" cy="52" rx="4.6" ry="6.2" fill="#1e2a1d" stroke="none"/>
+    <ellipse cx="69" cy="51" rx="4.2" ry="5.8" fill="#1e2a1d" stroke="none"/>
+    <circle cx="53.5" cy="49.5" r="1.9" fill="#ffffff" stroke="none"/>
+    <circle cx="70.4" cy="48.8" r="1.8" fill="#ffffff" stroke="none"/>
+    <circle cx="50.8" cy="54.2" r="1" fill="#8ef7ea" stroke="none"/>
+    <circle cx="67.8" cy="53.2" r="0.9" fill="#8ef7ea" stroke="none"/>
+    <!-- Determined little brow & smile -->
+    <path d="M46 43 L57 45" fill="none" stroke-width="2.8"/>
+    <path d="M64 44 L74 42" fill="none" stroke-width="2.8"/>
+    <ellipse cx="43" cy="61" rx="4.4" ry="2.5" fill="#ff9ec4" stroke="none" opacity="0.75"/>
+    <ellipse cx="74" cy="60" rx="3.8" ry="2.2" fill="#ff9ec4" stroke="none" opacity="0.75"/>
+    <path d="M56 62 Q61 66 66 61" fill="none" stroke-width="2.8"/>
+  </g>
+</svg>

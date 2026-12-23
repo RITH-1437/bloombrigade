@@ -160,6 +160,40 @@
     return out;
   }
 
+  function waterFrom(r) {
+    var CF = C(), out = [], seen = {};
+    if (!r || !r.water) return out;
+    function add(row, col) {
+      if (!Number.isInteger(row) || !Number.isInteger(col) || row < 0 || row >= CF.ROWS || col < 0 || col >= CF.COLS) return;
+      var k = row + ',' + col;
+      if (seen[k]) return;
+      seen[k] = true;
+      out.push([row, col]);
+    }
+    if (Array.isArray(r.water)) {
+      r.water.forEach(function (t) {
+        if (Array.isArray(t)) add(t[0], t[1]);
+      });
+    } else if (typeof r.water === 'object' && Array.isArray(r.water.rows) && Array.isArray(r.water.cols)) {
+      r.water.rows.forEach(function (row) {
+        r.water.cols.forEach(function (col) {
+          add(row, col);
+        });
+      });
+    }
+    return out;
+  }
+
+  function normalizeSeed(raw) {
+    if (typeof raw === 'number' && isFinite(raw)) return (raw >>> 0);
+    if (typeof raw === 'string') {
+      var s = raw.trim();
+      if (!s) return null;
+      return hashStr(s);
+    }
+    return null;
+  }
+
   function skyFrom(r) {
     var CF = C();
     r = r || {};
@@ -279,6 +313,8 @@
       waves: waves,
       lanesOpen: lanesFrom(null),
       blocked: [],
+      water: [],
+      current: 1,
       skyDew: skyFrom(null),
       dusk: false,
       boss: null,
@@ -292,10 +328,15 @@
     };
   }
 
-  function buildRules(stageId, save) {
+  function buildRules(stageId, save, opts) {
     var kind = stageId ? kindOf(stageId) : 'classic';
     var def = stageId ? get(stageId) : null;
-    if (kind === 'classic' || !def) return classicRules();
+    var customSeed = normalizeSeed((opts && opts.seed != null) ? opts.seed : (save && save.seed != null ? save.seed : null));
+    if (kind === 'classic' || !def) {
+      var cr = classicRules();
+      if (customSeed != null) cr.seed = customSeed;
+      return cr;
+    }
 
     var CF = C();
     var upgrades = save && save.upgrades ? save.upgrades : null;
@@ -303,11 +344,19 @@
     var d = buildDefenders(upgrades);
     var level = Math.max(1, def.level | 0);
     var r = def.rules || {};
+    var water = waterFrom(r);
+    var current = (r && typeof r.current === 'number') ? r.current : 1;
 
     var cardOrder;
     if (kind === 'campaign') cardOrder = (def.sprouts || []).filter(function (id) { return !!CF.DEFENDERS[id]; });
     else cardOrder = orderedSprouts(unlocked);
     if (!cardOrder.length) cardOrder = ['dewbloom', 'pipPod'];
+
+    if (water.length > 0) {
+      ['lilyRaft', 'reedLancer'].forEach(function (id) {
+        if (CF.DEFENDERS[id] && cardOrder.indexOf(id) < 0) cardOrder.push(id);
+      });
+    }
 
     var displayTiers = {};
     cardOrder.forEach(function (id) { displayTiers[id] = d.tiers[id] || 0; });
@@ -325,6 +374,8 @@
       waves: waves,
       lanesOpen: lanesFrom(r),
       blocked: blockedFrom(r),
+      water: water,
+      current: current,
       skyDew: skyFrom(r),
       dusk: !!r.dusk,
       fog: fogFrom(r),
@@ -333,14 +384,14 @@
       mutators: [],
       mutatorBonus: 0,
       noGuards: false,
-      wildWeather: false,
+      wildWeather: !!r.wildWeather,
       upgrades: displayTiers,
       enemyTypes: kind === 'endless'
         ? (E.pool || []).map(function (p) { return p.id; })
             .concat((E.pool || []).some(function (p) { return p.id === 'splitter'; }) ? ['dropling'] : [])
             .concat(['eliteMonarch'])
         : stageEnemyTypes(def, waves),
-      seed: kind === 'endless' ? hashStr('bb-endless') : CF.RNG_SEED
+      seed: customSeed != null ? customSeed : (kind === 'endless' ? hashStr('bb-endless') : CF.RNG_SEED)
     };
   }
 

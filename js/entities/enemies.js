@@ -115,9 +115,10 @@
     emit(game, 'bossSummon', { enemy: e, type: type, rows: used });
   }
 
-  /** A sprout a slam can actually hurt (not arming, not phased out). */
+  /** A sprout a slam can actually hurt (not arming, not phased out, not an empty raft). */
   function slammable(d) {
-    return !!(d && !d.dead && d.state !== 'DYING' && d.state !== 'PHASED_OUT' && !d.untargetable && d.type !== 'emberGourd');
+    return !!(d && !d.dead && d.state !== 'DYING' && d.state !== 'PHASED_OUT' && !d.untargetable &&
+      d.type !== 'emberGourd' && d.type !== 'lilyRaft');
   }
 
   /** The occupied tile nearest the boss: its own row first, else a neighbouring row within 3 columns. */
@@ -222,6 +223,7 @@
         slowT: 0, slowMult: null, slowAttackMult: null, burnT: 0, flash: 0, animT: rand(game) * 2, dyingT: 0,
         revealT: REVEAL_TIME, hitJitterT: 0, biteAnticipate: 0, biteLingerT: 0,
         leapT: 0, leapFromX: 0, leapToX: 0, hasLeapt: false,
+        inWater: false,
         target: null, biteT: 0, dead: false,
         boss: !!def.boss, elite: !!def.elite, scale: def.scale || 1, phase: 1, enraged: false
       };
@@ -264,6 +266,11 @@
       var slowed = e.slowT > 0;
       var moveMult = slowed ? (e.slowMult != null ? e.slowMult : C.SLOW_MOVE_MULT) : 1;
       if (game && game.weatherStat) moveMult *= game.weatherStat('walkMult', 1);
+      var col = Math.floor((e.x - C.LAWN_X) / C.TILE_W);
+      e.inWater = !!(game && typeof game.isWater === 'function' && e.state !== 'LEAPING' && game.isWater(e.row, col));
+      if (e.inWater && !e.boss) {
+        moveMult *= (game.rules && typeof game.rules.current === 'number' && game.rules.current > 0) ? game.rules.current : 1;
+      }
       var biteMult = slowed ? (e.slowAttackMult != null ? e.slowAttackMult : C.SLOW_ATTACK_MULT) : 1;
 
       if (e.state === 'LEAPING') {
@@ -283,6 +290,7 @@
       if (target) {
         if (def.leapDuration && !e.hasLeapt && !e.boss) {
           e.state = 'LEAPING';
+          e.inWater = false;
           e.leapT = 0;
           e.leapFromX = e.x;
           e.leapToX = target.x - C.TILE_W * 0.75;

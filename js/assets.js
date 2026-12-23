@@ -17,7 +17,9 @@
     'plot-empty', 'plot-sprout', 'plot-ready',
     'icon-lock', 'icon-task', 'icon-upgrade', 'icon-endless', 'icon-boss',
     // Misty Marsh update
-    'def-lumenBulb', 'def-brambleMat', 'en-splitter', 'en-dropling', 'armor-shield'
+    'def-lumenBulb', 'def-brambleMat', 'en-splitter', 'en-dropling', 'armor-shield',
+    // Water Pool update
+    'def-lilyRaft', 'def-reedLancer'
   ];
 
   var images = {};   // key -> Image (only when loaded OK)

@@ -75,21 +75,94 @@
     }
   };
 
+  // ---------------------------------------------------------------- water helpers & mounts
+  function isWaterTile(game, row, col) {
+    var rules = rulesOf(game);
+    if (!rules || !Array.isArray(rules.water) || !rules.water.length) return false;
+    var r0 = row | 0, c0 = col | 0;
+    for (var i = 0; i < rules.water.length; i++) {
+      var w = rules.water[i];
+      if (w && (w[0] | 0) === r0 && (w[1] | 0) === c0) return true;
+    }
+    return false;
+  }
+
+  function waterRipples(ctx, x, y, rx, ry, time, phase, alpha, calm) {
+    ctx.save();
+    ctx.globalAlpha *= clamp(alpha, 0, 1);
+    for (var i = 0; i < 2; i++) {
+      var u = calm ? (0.35 + i * 0.42) : ((time * 0.55 + phase * 0.16 + i * 0.5) % 1);
+      var rScale = 0.72 + u * 0.52;
+      var a = (1 - u) * 0.54;
+      ctx.strokeStyle = 'rgba(195, 248, 255, ' + a.toFixed(3) + ')';
+      ctx.lineWidth = 2.2 - u * 0.9;
+      ctx.beginPath();
+      ctx.ellipse(x, y, rx * rScale, ry * rScale, 0, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  /** Renders all lilyRaft mounts underneath normal defenders (handles game.mounts 1D/2D and game.defenders). */
+  Renderer.prototype._mounts = function (ctx, game, time) {
+    var list = [];
+    function addMount(m) {
+      if (!m || m.dead || m.type !== 'lilyRaft') return;
+      if (list.indexOf(m) === -1) list.push(m);
+    }
+    if (game && Array.isArray(game.mounts)) {
+      for (var i = 0; i < game.mounts.length; i++) {
+        var rowOrItem = game.mounts[i];
+        if (Array.isArray(rowOrItem)) {
+          for (var j = 0; j < rowOrItem.length; j++) addMount(rowOrItem[j]);
+        } else {
+          addMount(rowOrItem);
+        }
+      }
+    }
+    if (game && Array.isArray(game.defenders)) {
+      for (var k = 0; k < game.defenders.length; k++) addMount(game.defenders[k]);
+    }
+    this._drawnMounts = list;
+    if (!list.length) return;
+    list.sort(function (a, b) {
+      var dr = num(a.row, 0) - num(b.row, 0);
+      return dr !== 0 ? dr : num(a.x, 0) - num(b.x, 0);
+    });
+    for (var m = 0; m < list.length; m++) {
+      ctx.save();
+      try { this._defender(ctx, list[m], game, time, true); } catch (err) { this.lastError = err; }
+      ctx.restore();
+    }
+  };
+
   // ---------------------------------------------------------------- defenders
   Renderer.prototype._fallbackDefender = function (ctx, type) {
-    ctx.fillStyle = DEF_COLORS[type] || '#8bd36a';
+    var col = DEF_COLORS[type] || (type === 'lilyRaft' ? '#47be65' : (type === 'reedLancer' ? '#49c99b' : '#8bd36a'));
+    ctx.fillStyle = col;
     ctx.strokeStyle = '#1e2a1d'; ctx.lineWidth = 4;
+    if (type === 'lilyRaft') {
+      ctx.beginPath(); ctx.ellipse(0, -14, 44, 15, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      return;
+    }
     ctx.beginPath(); ctx.ellipse(0, -46, 32, 38, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
     ctx.fillStyle = '#1e2a1d';
     ctx.beginPath(); ctx.arc(-8, -52, 4, 0, Math.PI * 2); ctx.arc(10, -52, 4, 0, Math.PI * 2); ctx.fill();
   };
 
-  Renderer.prototype._defender = function (ctx, d, game, time) {
+  Renderer.prototype._defender = function (ctx, d, game, time, fromMounts) {
+    if (!fromMounts && d && d.type === 'lilyRaft' && this._drawnMounts && this._drawnMounts.indexOf(d) !== -1) return;
     var c = C();
     var type = d.type || 'pipPod';
     var row = num(d.row, 0);
-    var x = num(d.x, colX(num(d.col, 0))), y = num(d.y, rowY(row));
+    var col = num(d.col, 0);
+    var x = num(d.x, colX(col)), y = num(d.y, rowY(row));
     var animT = num(d.animT, time), phase = hash(num(d.id, 0)) * 6.28;
+    var calm = setting('reducedMotion', false);
+    var reedOnWater = type === 'reedLancer' && isWaterTile(game, row, col);
+    var onWater = type === 'lilyRaft' || !!d.mountedOn || reedOnWater;
+    var waterBob = (onWater && !calm) ? Math.sin(time * 2.6 + col * 1.1) * 2.5 : 0;
+    y += waterBob + (d.mountedOn ? -4 : 0);
     var key = 'def-' + type;
     if (type === 'stonecap') {
       var st = num(d.stage, 0);
@@ -112,8 +185,7 @@
     var sy = 1 + w * 0.04, sx = 1 / sy, ox = 0, rot = Math.sin(animT * 1.3 + phase) * 0.025;
     var overlays = [];
     // Living idle: stems bend in a shared breeze that rolls across the lawn (roots stay put), plus a small happy hop now and then.
-    var calm = setting('reducedMotion', false);
-    var rooted = type === 'stonecap' || type === 'brambleMat' || type === 'emberGourd';
+    var rooted = type === 'stonecap' || type === 'brambleMat' || type === 'emberGourd' || type === 'lilyRaft';
     var bend = 0, hop = 0;
     if (!rooted) {
       rot *= 0.4;
@@ -132,6 +204,7 @@
     }
     if (type === 'stonecap') { sy = 1 + w * 0.022; sx = 1 / sy; rot = Math.sin(animT * 0.9 + phase) * 0.018; }
     if (type === 'brambleMat') { sy = 1 + w * 0.02; sx = 1 / sy; rot = 0; }
+    if (type === 'lilyRaft') { sy = 1 + w * 0.015; sx = 1 / sy; rot = 0; }
     if (type === 'lumenBulb') {
       var lg = ctx.createRadialGradient(x, y - 54, 6, x, y - 54, 58);
       var la = 0.22 + 0.08 * Math.sin(time * 2.4 + phase);
@@ -139,7 +212,7 @@
       lg.addColorStop(1, 'rgba(255,236,150,0)');
       ctx.fillStyle = lg; ctx.beginPath(); ctx.arc(x, y - 54, 58, 0, Math.PI * 2); ctx.fill();
     }
-    if (d.boosted && (type === 'pipPod' || type === 'twinPod' || type === 'frostThistle')) {
+    if (d.boosted && (type === 'pipPod' || type === 'twinPod' || type === 'frostThistle' || type === 'reedLancer')) {
       ctx.fillStyle = 'rgba(255,240,170,' + (0.55 + 0.35 * Math.sin(time * 5 + phase)).toFixed(3) + ')';
       star4(ctx, x + 22, y - 86, 4.5);
     }
@@ -260,9 +333,15 @@
       }
     }
 
-    // drop shadow
-    var shW = type === 'stonecap' ? 36 : 28;
-    shadow(ctx, x, y + 1, shW * (1 + swell * 0.2) * (1 - hop * 0.008), 8, alpha * (1 - hop * 0.01));
+    // water ripples (lilyRaft / reedLancer on water) or drop shadow
+    if (type === 'lilyRaft') {
+      waterRipples(ctx, x, y + 3, 44, 13, time, phase, alpha, calm);
+    } else if (reedOnWater) {
+      waterRipples(ctx, x, y + 2, 32, 10, time, phase, alpha, calm);
+    } else {
+      var shW = type === 'stonecap' ? 36 : 28;
+      shadow(ctx, x, y + 1, shW * (1 + swell * 0.2) * (1 - hop * 0.008), 8, alpha * (1 - hop * 0.01));
+    }
 
     // dewbloom glow
     var pulse = clamp(num(d.pulse, 0), 0, 1);
@@ -309,8 +388,8 @@
       ctx.fillStyle = fg; ctx.beginPath(); ctx.arc(fx0, fy0, fr * 2, 0, Math.PI * 2); ctx.fill();
     }
     // muzzle puff
-    if (sa > 0.3 && (type === 'pipPod' || type === 'twinPod' || type === 'frostThistle')) {
-      ctx.fillStyle = type === 'frostThistle' ? 'rgba(220,245,255,' + (sa * 0.8).toFixed(3) + ')' : 'rgba(235,255,210,' + (sa * 0.7).toFixed(3) + ')';
+    if (sa > 0.3 && (type === 'pipPod' || type === 'twinPod' || type === 'frostThistle' || type === 'reedLancer')) {
+      ctx.fillStyle = type === 'frostThistle' ? 'rgba(220,245,255,' + (sa * 0.8).toFixed(3) + ')' : (type === 'reedLancer' ? 'rgba(180,255,240,' + (sa * 0.8).toFixed(3) + ')' : 'rgba(235,255,210,' + (sa * 0.7).toFixed(3) + ')');
       ctx.beginPath(); ctx.arc(x + 36, y - 58, 4 + (1 - sa) * 8, 0, Math.PI * 2); ctx.fill();
     }
     // hp bar
@@ -367,8 +446,8 @@
       if (type === 'banner') { lift *= 1.6; lean *= 1.3; }           // proud march
       if (e.armor && e.armor.kind === 'shield') { lean = 0.10 + lean * 0.4; rot *= 0.6; } // pushes behind the shield
       if (calmE) { rot *= 0.5; lean *= 0.4; lift *= 0.6; }
-      // dust under each footfall
-      if (!isBoss && type !== 'hopper' && !calmE && up < 0.35) soft(ctx, '205,190,140', x + 12, y - 2, 15 + (0.35 - up) * 22, 6, 0.45 * (1 - up / 0.35) * spd);
+      // dust under each footfall (skip when wading in water)
+      if (!isBoss && type !== 'hopper' && !e.inWater && !calmE && up < 0.35) soft(ctx, '205,190,140', x + 12, y - 2, 15 + (0.35 - up) * 22, 6, 0.45 * (1 - up / 0.35) * spd);
       if (type === 'hopper') { lift = -Math.abs(Math.sin(t * 7 + phase)) * 10; sy = 1 + Math.sin(t * 14 + phase) * 0.06; sx = 1 / sy; rot = -0.08; }
       if (isBoss) { // heavy, lumbering gait
         var bw = Math.sin(t * 3.2 + phase);
@@ -471,9 +550,13 @@
     var ap = calmE ? 0.5 : (0.5 + 0.5 * Math.sin(time * 9));
     var cbE = setting('colorblind', false);
 
-    // shadow (shrinks while airborne)
+    // shadow (shrinks while airborne) and wading ripples when in water
     var air = clamp(-lift / 80, 0, 1);
-    shadow(ctx, x, y + 1, 28 * (isBoss ? bs * 1.3 : 1) * (1 - air * 0.5), 8 * (isBoss ? bs : 1) * (1 - air * 0.5), alpha * (1 - air * 0.4));
+    if (e.inWater && state !== 'DYING' && state !== 'LEAPING') {
+      waterRipples(ctx, x, y + 2, 30 * (isBoss ? bs * 1.25 : 1), 9 * (isBoss ? bs : 1), time, phase, alpha, calmE);
+    } else {
+      shadow(ctx, x, y + 1, 28 * (isBoss ? bs * 1.3 : 1) * (1 - air * 0.5), 8 * (isBoss ? bs : 1) * (1 - air * 0.5), alpha * (1 - air * 0.4));
+    }
 
     if (isBoss && state !== 'DYING') {
       if (elite) {

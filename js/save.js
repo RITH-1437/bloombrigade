@@ -37,6 +37,11 @@
     var C = BB.CFG;
     return (C && C.CARD_ORDER) ? C.CARD_ORDER.slice() : SPROUTS.slice();
   }
+  function extraUpgradeIds() {
+    var base = sproutIds(), C = BB.CFG;
+    var all = (C && C.DEFENDERS) ? Object.keys(C.DEFENDERS) : ['lilyRaft', 'reedLancer'];
+    return all.filter(function (id) { return base.indexOf(id) < 0; });
+  }
   function startSprouts() { return ['dewbloom', 'pipPod']; }
 
   /* ------------------------------------------------------------------ storage */
@@ -122,6 +127,12 @@
 
     if (isObj(src.upgrades)) {
       sproutIds().forEach(function (id) { d.upgrades[id] = int(src.upgrades[id], 0, 3, 0); });
+      extraUpgradeIds().forEach(function (id) {
+        if (Object.prototype.hasOwnProperty.call(src.upgrades, id)) {
+          var v = int(src.upgrades[id], 0, 3, 0);
+          if (v > 0) d.upgrades[id] = v;
+        }
+      });
     }
 
     var campaign = PR.CAMPAIGN || [], specials = PR.SPECIALS || [];
@@ -336,6 +347,10 @@
 
     sproutIds().forEach(function (id) {
       m.upgrades[id] = Math.max(a.upgrades[id] || 0, b.upgrades[id] || 0);
+    });
+    extraUpgradeIds().forEach(function (id) {
+      var v = Math.max(a.upgrades[id] || 0, b.upgrades[id] || 0);
+      if (v > 0) m.upgrades[id] = v;
     });
 
     // Union of cleared campaign stages

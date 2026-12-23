@@ -215,6 +215,36 @@
           W(22, 10, 0.4, 1.0, [BAN, POT, CAP, HOP, ELITE], { flag: true, boss: true, bossMult: { hp: 0.7, armor: 0.7 } }),
           W(24, 12, 0.35, 1.0, [POT, HOP, CAP, POT, G]),
           W(30, 14, 0.3, 1.1, [ELITE, BAN, POT, HOP, CAP, MON], { flag: true, final: true, boss: true })
+        ] },
+      { id: 's-pool', name: 'Split Current', badge: 'Water pool', requires: 'c3', level: 4, boss: ELITE,
+        desc: 'A rushing water pool cuts through the middle lanes. Float Lily Rafts or plant Reed Lancers directly on the water.',
+        rules: { water: { rows: [1, 2, 3], cols: [3, 4, 5] }, current: 0.85 },
+        waves: [
+          W(20, 0, 0, 2.0, [G, G]),
+          W(22, 10, 0.4, 1.8, [CAP, G, G]),
+          W(22, 10, 0.4, 1.6, [G, CAP, HOP, G]),
+          W(24, 12, 0.4, 1.4, [CAP, BAN, HOP, G, G]),
+          W(28, 14, 0.3, 1.0, [BAN, CAP, HOP, G, CAP, ELITE], { flag: true, final: true, boss: true })
+        ] },
+      { id: 's-flood', name: 'Flooded Gauntlet', badge: 'Flooded boss', requires: 'c6', level: 7, boss: MON,
+        desc: 'A wide river floods every lane. Hold the banks and rafts against an Elite Monarch, then the Mire Monarch.',
+        rules: { water: { rows: [0, 1, 2, 3, 4], cols: [3, 4, 5] }, current: 1.1 },
+        waves: [
+          W(18, 0, 0, 1.6, [CAP, G, G]),
+          W(22, 10, 0.4, 1.4, [POT, CAP, HOP, G]),
+          W(24, 12, 0.35, 1.0, [BAN, CAP, HOP, G, ELITE], { flag: true, boss: true, bossMult: { hp: 0.7, armor: 0.7 } }),
+          W(24, 12, 0.35, 1.2, [POT, HOP, CAP, POT, G]),
+          W(30, 14, 0.3, 1.1, [BAN, POT, HOP, CAP, G, MON], { flag: true, final: true, boss: true })
+        ] },
+      { id: 's-monsoon', name: 'Low-Dew Monsoon', badge: 'Monsoon', requires: 'c6', level: 8, boss: MON,
+        desc: 'Dusk storm over a flooded garden: scarce sky dew and wild weather. Dewblooms on rafts are vital.',
+        rules: { dusk: true, skyDewMin: 6, skyDewMax: 8, skyDewFirst: 5, skyDewValue: 25, wildWeather: true, water: { rows: [1, 2, 3], cols: [2, 3, 4, 5] }, current: 1.15 },
+        waves: [
+          W(20, 0, 0, 1.6, [CAP, G, HOP]),
+          W(22, 10, 0.4, 1.4, [POT, CAP, G, HOP]),
+          W(24, 12, 0.35, 1.0, [BAN, POT, CAP, HOP, ELITE], { flag: true, boss: true, bossMult: { hp: 0.7, armor: 0.7 } }),
+          W(24, 12, 0.35, 1.1, [POT, HOP, CAP, POT, G]),
+          W(30, 14, 0.3, 1.1, [ELITE, BAN, POT, HOP, CAP, MON], { flag: true, final: true, boss: true })
         ] }
     ],
 
@@ -267,7 +297,11 @@
       lumenBulb: { labels: ['Neighbours fire 20% faster', 'Lights a 5x5 area', 'Neighbours fire 25% faster'],
         tiers: [ { boostFireMult: 0.8 }, { boostFireMult: 0.8, lightRadius: 2 }, { boostFireMult: 0.75, lightRadius: 2 } ] },
       brambleMat: { labels: ['+25% thorn damage', '+50% thorn damage', 'Thorns also slow'],
-        tiers: [ { tickDamage: 15 }, { tickDamage: 18 }, { tickDamage: 18, slows: true } ] }
+        tiers: [ { tickDamage: 15 }, { tickDamage: 18 }, { tickDamage: 18, slows: true } ] },
+      lilyRaft: { labels: ['+50% HP', '650 HP, 4s cooldown', '900 HP, 3s cooldown'],
+        tiers: [ { hp: 450 }, { hp: 650, cooldown: 4 }, { hp: 900, cooldown: 3 } ] },
+      reedLancer: { labels: ['+6 damage', '38 dmg, faster fire', '44 dmg, double volley'],
+        tiers: [ { damage: 32 }, { damage: 38, fireInterval: 1.2 }, { damage: 44, fireInterval: 1.08, burstCount: 2, burstGap: 0.14 } ] }
     },
 
     // Tasks. `stat` names refer to fields of the match report (see docs/META.md). Daily tasks: 3 chosen per local day
@@ -285,7 +319,7 @@
       { id: 'm-first',    title: 'First bloom',     desc: 'Clear Stage 1', stat: 'campaignCleared', goal: 1, reward: 50, max: true },
       { id: 'm-tier2',    title: 'Green thumb',     desc: 'Upgrade any sprout to Tier 2', stat: 'maxTier', goal: 2, reward: 100, max: true },
       { id: 'm-monarch',  title: 'Dethroned',       desc: 'Defeat the Mire Monarch', stat: 'monarchKills', goal: 1, reward: 300 },
-      { id: 'm-specials', title: 'Special forces',  desc: 'Clear every special stage', stat: 'specialsCleared', goal: 4, reward: 400, max: true },
+      { id: 'm-specials', title: 'Special forces',  desc: 'Clear every special stage', stat: 'specialsCleared', goal: 7, reward: 400, max: true },
       { id: 'm-marsh',    title: 'Mist walker',     desc: 'Clear every Misty Marsh stage', stat: 'campaignCleared', goal: 12, reward: 500, max: true },
       { id: 'm-garden',   title: 'Coin gardener',   desc: 'Raise and sell 5 crops in the Coin Garden', stat: 'gardenHarvests', goal: 5, reward: 80 },
       { id: 'm-endless',  title: 'Unbending',       desc: 'Survive 20 waves in one Endless run', stat: 'endlessWavesBest', goal: 20, reward: 250, max: true },

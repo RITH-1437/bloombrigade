@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="120" height="120" viewBox="0 0 120 120">
+  <!-- Lily Raft: original floating lilypad mount with pink lotus bud. Bloom Brigade, CC0. -->
+  <g stroke-linejoin="round" stroke-linecap="round">
+    <!-- Soft aqua water reflection & ripple underneath -->
+    <ellipse cx="60" cy="107" rx="54" ry="11" fill="#8be8f5" opacity="0.32"/>
+    <ellipse cx="60" cy="105" rx="48" ry="8.5" fill="#1b6b85" opacity="0.35"/>
+    <ellipse cx="60" cy="108" rx="55" ry="10.5" fill="none" stroke="#c8f8ff" stroke-width="2" opacity="0.55"/>
+
+    <!-- Broad emerald lilypad raft with front-right notch -->
+    <g stroke="#1e2a1d" stroke-width="3.5">
+      <!-- Pad underside thickness rim -->
+      <path d="M10 92 C10 107 34 113 60 113 C82 113 102 108 109 98 L82 95 L110 90 C108 79 86 73 60 73 C32 73 10 80 10 92 Z" fill="#2b7e43"/>
+      <!-- Pad top surface -->
+      <path d="M10 89 C10 103 34 109 60 109 C81 109 100 104 108 95 L79 91 L109 86 C106 75 85 69 60 69 C32 69 10 76 10 89 Z" fill="#47be65"/>
+      <!-- Soft inner lighter center -->
+      <ellipse cx="56" cy="88" rx="34" ry="12" fill="#64d67c" stroke="none" opacity="0.65"/>
+      <!-- Subtle rim highlight -->
+      <path d="M18 83 C26 75 44 72 64 72" fill="none" stroke="#a6f0b0" stroke-width="2.5" opacity="0.75"/>
+      <!-- Radial veins -->
+      <g fill="none" stroke="#26733b" stroke-width="2.2">
+        <path d="M58 89 C46 86 30 85 16 88"/>
+        <path d="M58 89 C46 81 36 76 26 75"/>
+        <path d="M58 89 C58 81 58 75 60 71"/>
+        <path d="M58 89 C70 82 82 77 95 77"/>
+        <path d="M58 89 C48 95 36 101 25 103"/>
+        <path d="M58 89 C60 96 61 102 62 107"/>
+        <path d="M58 89 C71 95 82 100 94 102"/>
+      </g>
+      <!-- Center dimple -->
+      <ellipse cx="58" cy="89" rx="5.5" ry="2.6" fill="#2c8444" stroke="none"/>
+      <!-- Crisp outer contour -->
+      <path d="M10 89 C10 103 34 109 60 109 C81 109 100 104 108 95 L79 91 L109 86 C106 75 85 69 60 69 C32 69 10 76 10 89 Z" fill="none"/>
+
+      <!-- Cute pink lotus bud perched on the left rim -->
+      <g transform="translate(26, 78)">
+        <!-- Small green sepals -->
+        <path d="M-10 3 C-12 -3 -6 -6 0 -2 C6 -6 12 -3 10 3 C5 6 -5 6 -10 3 Z" fill="#3a9d52" stroke-width="2.6"/>
+        <!-- Outer pink petals -->
+        <path d="M-9 2 C-13 -7 -7 -16 -1 -18 C-4 -10 -3 -3 -1 2 Z" fill="#f274a8" stroke-width="2.6"/>
+        <path d="M9 2 C13 -7 7 -16 1 -18 C4 -10 3 -3 1 2 Z" fill="#f274a8" stroke-width="2.6"/>
+        <!-- Center lotus bud petal -->
+        <path d="M0 -21 C-7 -13 -7 -3 0 3 C7 -3 7 -13 0 -21 Z" fill="#ffa8cc" stroke-width="2.8"/>
+        <!-- Glossy petal highlight -->
+        <ellipse cx="-2.2" cy="-10" rx="1.8" ry="4.5" fill="#fff0f6" stroke="none" transform="rotate(10 -2.2 -10)"/>
+      </g>
+
+      <!-- Tiny glistening dewdrop on the right-front pad -->
+      <circle cx="84" cy="82" r="3.4" fill="#b4f0ff" stroke-width="2"/>
+      <circle cx="83" cy="81" r="1.2" fill="#ffffff" stroke="none"/>
+    </g>
+  </g>
+</svg>

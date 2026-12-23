@@ -150,6 +150,18 @@
         plantUnderFoes: true,    // ground thorns: may be laid under a Gloomling
         tickInterval: 0.5, tickDamage: 12, reachX: 46,
         blurb: 'Thorny ground mat. Hurts every Gloomling that walks over it; it cannot be bitten.'
+      },
+      // Aquatic sprouts (water pool stages)
+      lilyRaft: {
+        name: 'Lily Raft', cost: 25, cooldown: 5, initialCooldown: 0, hp: 300,
+        mount: true, aquatic: true, waterOnly: true,
+        blurb: 'Floats on water so any ground sprout can grow on top.'
+      },
+      reedLancer: {
+        name: 'Reed Lancer', cost: 125, cooldown: 7.5, initialCooldown: 0, hp: 350,
+        fireInterval: 1.35, damage: 26, projectile: 'seed',
+        aquatic: true, amphibious: true, waterFireMult: 0.8, waterDamageMult: 1.2,
+        blurb: 'Amphibious shooter. Plants on water or land (+20% speed & dmg on water).'
       }
     },
 

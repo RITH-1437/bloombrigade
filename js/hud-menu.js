@@ -422,9 +422,14 @@
       self._setTab(ids[(i2 + ids.length) % ids.length], true);
       ev.preventDefault();
     });
-    // Settings sliders: apply live, save on every step.
+    // Challenge seed input & Settings sliders: apply live without re-rendering the tab.
     ov.addEventListener('input', function (ev) {
-      var t = ev.target, key = t && t.getAttribute && t.getAttribute('data-set');
+      var t = ev.target;
+      if (t && t.getAttribute && t.getAttribute('data-part') === 'seedInput') {
+        self.customSeed = String(t.value || '').slice(0, 20);
+        return;
+      }
+      var key = t && t.getAttribute && t.getAttribute('data-set');
       if (!key) return;
       var v = Math.max(0, Math.min(100, +t.value || 0));
       try { BB.Meta.setSetting(key, v / 100); } catch (e) { /* ignore */ }
@@ -540,13 +545,31 @@
     this._renderTab();
   };
 
+  Hud.prototype._setSeedValue = function (val) {
+    this.customSeed = String(val == null ? '' : val).slice(0, 20);
+    var inp = this.overlay && this.overlay.querySelector('[data-part="seedInput"]');
+    if (inp) inp.value = this.customSeed;
+  };
+
+  Hud.prototype._randomSeed = function () {
+    var chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+    var out = 'BB-';
+    for (var i = 0; i < 6; i++) out += chars.charAt(Math.floor(Math.random() * chars.length));
+    this._setSeedValue(out);
+    sfx('select');
+  };
+
   // Start a stage through BB.Meta.startOptions (null when locked). With no id: the classic level.
   Hud.prototype._startStage = function (id) {
     var g = this.game;
     if (!g || typeof g.start !== 'function') return false;
     if (id && meta()) {
       var muts = this._activeMutators();
-      var opts = muts.length ? mcall('startOptions', id, { mutators: muts.slice() }) : mcall('startOptions', id);
+      var seed = typeof this.customSeed === 'string' ? this.customSeed.trim() : '';
+      var extra = {};
+      if (muts.length) extra.mutators = muts.slice();
+      if (seed) extra.seed = seed;
+      var opts = (muts.length || seed) ? mcall('startOptions', id, extra) : mcall('startOptions', id);
       if (!opts) { sfx('denied'); return false; }
       g.start(opts);
       return true;
@@ -636,6 +659,8 @@
       else if (act === 'toggleMut') this._toggleMutator(id);
       else if (act === 'presetMut') this._presetMutator(id);
       else if (act === 'clearMut') this._clearMutators();
+      else if (act === 'randSeed') this._randomSeed();
+      else if (act === 'clearSeed') { this._setSeedValue(''); sfx('select'); }
       else if (act === 'pickBlessing') {
         if (g && typeof g.pickBlessing === 'function' && g.pickBlessing(id)) {
           sfx('unlock');
@@ -1154,6 +1179,7 @@
   }
   function badgeClass(b) {
     b = String(b || '').toLowerCase();
+    if (b.indexOf('pool') >= 0 || b.indexOf('water') >= 0 || b.indexOf('flood') >= 0 || b.indexOf('monsoon') >= 0) return 'b-pool';
     if (b.indexOf('dew') >= 0 || b.indexOf('dusk') >= 0) return 'b-dusk';
     if (b.indexOf('lane') >= 0 || b.indexOf('choke') >= 0) return 'b-split';
     if (b.indexOf('boss') >= 0) return 'b-boss';
@@ -1197,11 +1223,19 @@
       ? '<span class="mut-bonus">Active: +' + bonusPct + '% Bonus Coins</span>' +
         '<button class="mut-clear" type="button" data-act="clearMut">Clear</button>'
       : '<span class="mut-hint">Stack modifiers for extra coins on Campaign, Special &amp; Endless runs</span>';
+    var seedVal = typeof this.customSeed === 'string' ? this.customSeed : '';
+    var seedCtl = '<div class="seed-ctl" aria-label="Challenge Seed">' +
+      '<span class="seed-lbl">Seed</span>' +
+      '<input class="seed-input" type="text" data-part="seedInput" maxlength="20" placeholder="Random seed" value="' + esc(seedVal) + '"' +
+        ' title="Optional deterministic seed to share or replay a run" autocomplete="off" spellcheck="false">' +
+      '<button class="seed-btn" type="button" data-act="randSeed" title="Roll a random challenge seed">&#127922;</button>' +
+      '<button class="seed-btn seed-clear" type="button" data-act="clearSeed" title="Clear seed">&times;</button>' +
+      '</div>';
     return '<div class="mut-bar" aria-label="Garden Modifiers">' +
       '<div class="mut-head"><span class="mut-title">&#9889; Garden Modifiers <span class="mut-sub">(Mutators)</span></span>' +
       '<span class="mut-presets" aria-label="Modifier presets">' + presets + '</span>' +
       '<span class="mut-summary">' + summary + '</span></div>' +
-      '<div class="mut-pills">' + pills + '</div></div>';
+      '<div class="mut-pills">' + pills + seedCtl + '</div></div>';
   };
 
   Hud.prototype._htmlStages = function () {

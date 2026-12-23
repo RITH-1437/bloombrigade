@@ -30,7 +30,7 @@
     select: 0.04, flagWarn: 0.5, waveStart: 0.3, finalWave: 0.5, win: 1, lose: 1, pause: 0.1, resume: 0.1, start: 0.3,
     bossPhase: 0.6, bossSummon: 0.4, bossSlamWarn: 0.3, bossSlam: 0.3, bossKnockback: 0.3, bossDefeated: 1.5,
     bossArrive: 1, weatherWarn: 1, thunder: 0.4, superReady: 0.5, superBloom: 0.3, coin: 0.06, purchase: 0.15, unlock: 0.8,
-    mutatorOn: 0.08, blessingOffer: 0.5, blessingPick: 0.3
+    mutatorOn: 0.08, blessingOffer: 0.5, blessingPick: 0.3, splash: 0.08
   };
 
   var ctx = null;
@@ -695,6 +695,15 @@
       tone({ type: 'sine', f0: 2350, dur: 0.52, vol: 0.055, delay: 0.07, attack: 0.003 });
       tone({ type: 'triangle', f0: 3136, dur: 0.42, vol: 0.035, delay: 0.11, attack: 0.003 });
       tone({ type: 'sine', f0: 4186, dur: 0.35, vol: 0.022, delay: 0.14, attack: 0.003 });
+    },
+    splash: function (d) {
+      // pleasant water-plop + soft filtered splash
+      var pan = panFromX(d && d.x);
+      var b = rnd(0.95, 1.07);
+      tone({ type: 'sine', f0: 250 * b, f1: 680 * b, dur: 0.095, vol: 0.22, attack: 0.004, glideT: 0.085, pan: pan });
+      tone({ type: 'sine', f0: 520 * b, f1: 1020 * b, dur: 0.075, vol: 0.11, delay: 0.045, attack: 0.004, glideT: 0.065, pan: pan });
+      noise({ ftype: 'bandpass', f0: 1900, f1: 720, dur: 0.19, vol: 0.16, q: 1.4, attack: 0.008, pan: pan });
+      noise({ ftype: 'highpass', f0: 2600, dur: 0.11, vol: 0.06, delay: 0.02, attack: 0.006, pan: pan });
     }
   };
 
@@ -721,7 +730,7 @@
     'bite', 'defenderDie', 'explode', 'leap', 'sweeper', 'flagWarn', 'waveStart', 'finalWave', 'win', 'lose',
     'pause', 'resume', 'start', 'superReady', 'superBloom', 'weatherWarn', 'thunder',
     'bossPhase', 'bossSummon', 'bossSlamWarn', 'bossSlam', 'bossKnockback', 'bossDefeated',
-    'blessingOffer', 'blessingPick'];
+    'blessingOffer', 'blessingPick', 'splash'];
 
   function detach() {
     if (!attachedGame || !handlers) return;

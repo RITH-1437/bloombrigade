@@ -67,7 +67,7 @@
     return {
       mode: 'classic', kind: 'classic', stageId: 'classic', stageName: 'Classic Lawn', level: 1, number: 0, badge: '', desc: '',
       cardOrder: C.CARD_ORDER.slice(), defenders: defs, enemies: clone(C.ENEMIES), waves: clone(C.WAVES || []),
-      lanesOpen: rows, blocked: [],
+      lanesOpen: rows, blocked: [], water: [], current: 1,
       skyDew: {
         first: C.SKY_DEW_FIRST != null ? C.SKY_DEW_FIRST : 3.5,
         min: C.SKY_DEW_MIN != null ? C.SKY_DEW_MIN : 3.0,
@@ -155,6 +155,15 @@
       return !!(this._blockedSet && this._blockedSet[row + ',' + col]);
     }
 
+    isWater(row, col) {
+      return !!(this._waterSet && this._waterSet[row + ',' + col]);
+    }
+
+    mountAt(row, col) {
+      if (!this._inBounds(row, col) || !this.mounts) return null;
+      return this.mounts[row][col] || null;
+    }
+
     /** Fog (Misty Marsh): is this tile hidden? Columns >= rules.fog.fromCol are, unless a Lumen Bulb lights them. */
     isFogged(row, col) {
       var fog = this.rules && this.rules.fog;
@@ -206,10 +215,13 @@
       this._skyRng = U.makeRng((seed + 0x9e3779b9) >>> 0);
 
       this.grid = [];
+      this.mounts = [];
       for (r = 0; r < C.ROWS; r++) {
         var row = [];
-        for (c = 0; c < C.COLS; c++) row.push(null);
+        var mRow = [];
+        for (c = 0; c < C.COLS; c++) { row.push(null); mRow.push(null); }
         this.grid.push(row);
+        this.mounts.push(mRow);
       }
       this.defenders = [];
       this.enemies = [];
@@ -229,6 +241,11 @@
       for (var b = 0; b < (rules.blocked || []).length; b++) {
         var bt = rules.blocked[b];
         if (bt) this._blockedSet[bt[0] + ',' + bt[1]] = true;
+      }
+      this._waterSet = {};
+      for (var wi = 0; wi < (rules.water || []).length; wi++) {
+        var wt = rules.water[wi];
+        if (wt) this._waterSet[wt[0] + ',' + wt[1]] = true;
       }
       this._openRows = [];
       for (r = 0; r < C.ROWS; r++) if (this.laneOpen(r)) this._openRows.push(r);
@@ -315,13 +332,29 @@
       this._wd = { since: 0, lastHp: 0, warnFor: -1, queue: [], lastRow: -1 };
     }
 
-    /** start(opts): opts = {stageId}. No opts / no stageId -> classic rules. */
+    /** start(opts): opts = {stageId, seed, daily, mutators}. No opts / no stageId -> classic rules. */
     start(opts) {
       var stageId = opts && opts.stageId ? opts.stageId : null;
-      var fixedSeed = opts && typeof opts.seed === 'number' ? (opts.seed >>> 0) : null;
-      this._startOpts = stageId ? { stageId: stageId } : null;
-      if (stageId && fixedSeed != null) this._startOpts.seed = fixedSeed;
+      var fixedSeed = null;
+      if (opts && opts.seed != null) {
+        if (typeof opts.seed === 'number' && isFinite(opts.seed)) {
+          fixedSeed = opts.seed >>> 0;
+        } else if (typeof opts.seed === 'string') {
+          var sStr = opts.seed.trim();
+          if (sStr.length > 0) {
+            if (BB.Stages && typeof BB.Stages._hash === 'function') fixedSeed = BB.Stages._hash(sStr);
+            else {
+              var sh = 0x811c9dc5;
+              for (var si = 0; si < sStr.length; si++) { sh ^= sStr.charCodeAt(si); sh = Math.imul(sh, 0x01000193); }
+              fixedSeed = sh >>> 0;
+            }
+          }
+        }
+      }
+      this._startOpts = stageId ? { stageId: stageId } : (fixedSeed != null ? {} : null);
+      if (fixedSeed != null && this._startOpts) this._startOpts.seed = fixedSeed;
       this.rules = buildRules(stageId);
+      if (fixedSeed != null && this.rules) this.rules.seed = fixedSeed;
       if (opts && opts.daily && BB.Stages && typeof BB.Stages.applyDaily === 'function') {
         BB.Stages.applyDaily(this.rules, opts.daily.modifier, opts.daily.day);
         if (this._startOpts) this._startOpts.daily = opts.daily;
@@ -459,7 +492,21 @@
       if (!def || !card) return { ok: false, reason: 'unknown' };
       if (!this.laneOpen(row)) return { ok: false, reason: 'closed' };
       if (this.isBlocked(row, col)) return { ok: false, reason: 'blocked' };
-      if (this.grid[row][col]) return { ok: false, reason: 'occupied' };
+      var onWater = this.isWater(row, col);
+      var existing = this.grid[row][col];
+      var mount = this.mounts ? this.mounts[row][col] : null;
+      if (def.mount) {
+        if (!onWater) return { ok: false, reason: 'land' };
+        if (mount || existing) return { ok: false, reason: 'occupied' };
+      } else if (def.amphibious) {
+        if (existing) return { ok: false, reason: 'occupied' };
+      } else if (onWater) {
+        if (def.groundOnly || defId === 'brambleMat') return { ok: false, reason: 'nomount' };
+        if (!mount) return { ok: false, reason: 'water' };
+        if (existing) return { ok: false, reason: 'occupied' };
+      } else {
+        if (existing) return { ok: false, reason: 'occupied' };
+      }
       // A Gloomling standing on the tile blocks planting (no dew or cooldown is spent). Sprouts that are meant to go
       // under Gloomlings (Ember Gourd's blast, Bramble Mat's ground thorns) set plantUnderFoes and skip this check.
       if (!def.plantUnderFoes && this.enemyOnTile(row, col)) return { ok: false, reason: 'enemy' };
@@ -505,10 +552,20 @@
       this.dew -= def.cost;
       card.cooldownTotal = def.cooldown;
       card.cooldownLeft = def.cooldown;
-      this.grid[row][col] = d;
+      var onWater = this.isWater(row, col);
+      if (def.mount) {
+        this.mounts[row][col] = d;
+        d.isMount = true;
+      } else {
+        this.grid[row][col] = d;
+        if (onWater && this.mounts && this.mounts[row][col]) {
+          d.mountedOn = this.mounts[row][col];
+        }
+      }
       this.defenders.push(d);
       this.stats.planted++;
       this.stats.plantedTypes[defId] = (this.stats.plantedTypes[defId] || 0) + 1;
+      if (onWater) this.emit('splash', { row: row, col: col, x: d.x, y: d.y, def: d });
       this.addFx({ type: 'plant', x: d.x, y: d.y, t: -0.14, life: 0.5 });
       this.emit('plant', { def: d, row: row, col: col, id: defId });
       return true;
@@ -517,7 +574,7 @@
     tryShovel(row, col) {
       if (this.state !== STATES.PLAYING) { this.emit('denied', { reason: 'state' }); return false; }
       if (!this._inBounds(row, col)) { this.emit('denied', { reason: 'bounds' }); return false; }
-      var d = this.grid[row][col];
+      var d = this.grid[row][col] || (this.mounts ? this.mounts[row][col] : null);
       if (!d) { this.emit('denied', { reason: 'empty', row: row, col: col }); return false; }
       var C = BB.CFG, def = this._defStats(d.type);
       var cost = def ? def.cost : 0;
@@ -617,8 +674,11 @@
     canSuper(row, col) {
       if (this.state !== STATES.PLAYING) return { ok: false, reason: 'state' };
       if (!this.superReady()) return { ok: false, reason: 'charge' };
-      var d = this.defenderAt(row, col);
-      if (!d) return { ok: false, reason: 'nosprout' };
+      var d = this._inBounds(row, col) ? this.grid[row][col] : null;
+      if (!d) {
+        if (this.mountAt(row, col)) return { ok: false, reason: 'nosuper' };
+        return { ok: false, reason: 'nosprout' };
+      }
       if (d.type === 'emberGourd' || d.state === 'PHASED_OUT') return { ok: false, reason: 'nosuper' };
       return { ok: true, reason: '' };
     }
@@ -638,12 +698,15 @@
 
     defenderAt(row, col) {
       if (!this._inBounds(row, col)) return null;
-      return this.grid[row][col] || null;
+      return this.grid[row][col] || (this.mounts ? this.mounts[row][col] : null) || null;
     }
 
     removeDefender(d) {
       if (!d) return;
-      if (this._inBounds(d.row, d.col) && this.grid[d.row][d.col] === d) this.grid[d.row][d.col] = null;
+      if (this._inBounds(d.row, d.col)) {
+        if (this.grid[d.row][d.col] === d) this.grid[d.row][d.col] = null;
+        if (this.mounts && this.mounts[d.row][d.col] === d) this.mounts[d.row][d.col] = null;
+      }
       d.dead = true;
     }
 
@@ -1350,10 +1413,13 @@
 
     _cleanup() {
       var C = BB.CFG, M = C.CLEANUP_MARGIN, minX = -M, maxX = C.STAGE_W + M, minY = -M, maxY = C.STAGE_H + M;
-      var grid = this.grid, self = this;
+      var grid = this.grid, mounts = this.mounts, self = this;
       compact(this.defenders, function (d) {
         if (d.dead) {
-          if (self._inBounds(d.row, d.col) && grid[d.row][d.col] === d) grid[d.row][d.col] = null;
+          if (self._inBounds(d.row, d.col)) {
+            if (grid[d.row][d.col] === d) grid[d.row][d.col] = null;
+            if (mounts && mounts[d.row][d.col] === d) mounts[d.row][d.col] = null;
+          }
           return false;
         }
         return true;

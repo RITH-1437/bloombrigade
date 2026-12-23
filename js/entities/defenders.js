@@ -3,7 +3,7 @@
   'use strict';
   var BB = (window.BB = window.BB || {});
 
-  var SHOOTERS = { pipPod: true, frostThistle: true, twinPod: true };
+  var SHOOTERS = { pipPod: true, frostThistle: true, twinPod: true, reedLancer: true };
   var PULSE_RAMP = 1.5;      // Dewbloom glow ramps up over the last 1.5s before producing
   var SHOOT_ANIM = 0.14;     // 40ms lunge + 100ms recoil settle
   var ANTIC_WINDOW = 0.05;   // ultra-fast 50ms plant wind-up
@@ -32,7 +32,13 @@
   function fire(d, def, game) {
     if (!game.spawnProjectile) return;
     var C = BB.CFG, frost = def.projectile === 'frost';
-    var opts = { damage: def.damage, slow: frost, from: d.id, sourceDefId: d.id, sourceDef: d };
+    var onWater = false;
+    if (d.type === 'reedLancer') {
+      onWater = !!(game && typeof game.isWater === 'function' && game.isWater(d.row, d.col));
+      d.waterBoosted = onWater;
+    }
+    var dmg = onWater ? Math.round(def.damage * (def.waterDamageMult || 1.2)) : def.damage;
+    var opts = { damage: dmg, slow: frost, from: d.id, sourceDefId: d.id, sourceDef: d };
     if (frost) {
       // Upgrade tiers travel on the projectile so the hit applies this shooter's slow.
       opts.slowMult = def.slowMult != null ? def.slowMult : C.SLOW_MOVE_MULT;
@@ -44,6 +50,11 @@
   }
 
   function updateShooter(d, def, dt, game) {
+    var onWater = false;
+    if (d.type === 'reedLancer') {
+      onWater = !!(game && typeof game.isWater === 'function' && game.isWater(d.row, d.col));
+      d.waterBoosted = onWater;
+    }
     if (d.superT > 0) { // Super Bloom: a stream of seeds, target or not
       var S = BB.CFG.SUPER, gap = S.RAPID_GAP / (def.burstCount || 1);
       d.superFireT -= dt;
@@ -76,7 +87,8 @@
         var count = def.burstCount || 1;
         d.burstLeft = count - 1;
         d.burstT = def.burstGap || 0.16;
-        d.fireT += def.fireInterval * boostMult(d, game);
+        var waterMult = onWater ? (def.waterFireMult || 0.8) : 1;
+        d.fireT += def.fireInterval * boostMult(d, game) * waterMult;
         if (d.fireT < 0) d.fireT = 0;
       }
     } else {
@@ -216,8 +228,9 @@
     d.dead = true;
   }
 
-  /** Super Bloom: supercharges one planted sprout. Returns false for sprouts that cannot use it (an armed Ember Gourd). */
+  /** Super Bloom: supercharges one planted sprout. Returns false for sprouts that cannot use it (an armed Ember Gourd or empty Lily Raft). */
   function superBloom(d, game) {
+    if (!d || d.type === 'lilyRaft') return false;
     var S = BB.CFG.SUPER, def = statsFor(d.type, game), i;
     if (SHOOTERS[d.type]) {
       d.superT = S.RAPID_TIME; d.superFireT = 0;
@@ -261,6 +274,7 @@
         animT: rand(game) * 2, flash: 0, shootAnim: 0, pulse: 0,
         revealT: REVEAL_TIME, dropT: DROP_TIME, anticT: 0, hitJitterT: 0, genBounceT: 0,
         fuse: 0, stage: 0, dead: false,
+        waterBoosted: !!(type === 'reedLancer' && game && typeof game.isWater === 'function' && game.isWater(row, col)),
         totalDamage: 0, totalDew: 0,
         // internal timers
         fireT: FIRST_SHOT_DELAY, burstLeft: 0, burstT: 0,
@@ -294,6 +308,7 @@
       else if (d.type === 'dewbloom') updateDewbloom(d, def, dt, game);
       else if (d.type === 'stonecap') d.stage = stageFor(d, def);
       else if (d.type === 'brambleMat') updateBramble(d, def, dt, game);
+      else if (d.type === 'lilyRaft') d.state = 'IDLE';
       else if (d.type === 'emberGourd') {
         d.state = 'ARMING';
         d.fuse -= dt;

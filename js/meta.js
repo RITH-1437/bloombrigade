@@ -200,9 +200,11 @@
     var d = S(), U = (P().UPGRADES || {})[defId];
     if (!U || !CFG().DEFENDERS || !CFG().DEFENDERS[defId]) return null;
     var tier = d.upgrades[defId] | 0, c = costs();
-    var locked = d.unlockedSprouts.indexOf(defId) < 0;
+    var defObj = CFG().DEFENDERS[defId];
+    var locked = defObj && defObj.aquatic ? !isStageUnlocked('s-pool') : d.unlockedSprouts.indexOf(defId) < 0;
     var unlockStage = null;
-    campaign().forEach(function (s) { if (!unlockStage && s.unlocks === defId) unlockStage = s; });
+    if (defObj && defObj.aquatic) unlockStage = find(campaign(), 'c3');
+    else campaign().forEach(function (s) { if (!unlockStage && s.unlocks === defId) unlockStage = s; });
     var nextCost = tier < 3 ? c[tier] : null;
     var reason = locked ? 'locked' : (tier >= 3 ? 'max' : (d.coins < nextCost ? 'coins' : ''));
     var labels = (U.labels || []).slice();
@@ -913,6 +915,14 @@
       if (!id || !isStageUnlocked(id)) return null;
       var out = { stageId: id };
       if (opts && Array.isArray(opts.mutators) && opts.mutators.length) out.mutators = opts.mutators.slice();
+      if (opts && opts.seed != null) {
+        if (typeof opts.seed === 'number' && isFinite(opts.seed)) {
+          out.seed = opts.seed >>> 0;
+        } else if (typeof opts.seed === 'string') {
+          var trimmed = opts.seed.trim();
+          if (trimmed.length > 0) out.seed = hashStr(trimmed);
+        }
+      }
       return out;
     },
 

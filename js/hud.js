@@ -77,6 +77,9 @@
     closed: 'This lane is closed off',
     occupied: 'Something already grows there',
     enemy: 'A Gloomling is standing there',
+    water: 'Place a Lily Raft first to grow on water',
+    land: 'Lily Rafts only float on water',
+    nomount: 'Bramble Mat only grows on dry ground',
     charge: 'Pop more Gloomlings to fill Super Bloom',
     nosprout: 'Pick one of your sprouts for Super Bloom',
     nosuper: 'Ember Gourd is about to burst. Pick another sprout'
@@ -89,7 +92,9 @@
     frostThistle: ['#bfefff', '#4fa8d8'],
     twinPod: ['#6fd07a', '#257a3a'],
     lumenBulb: ['#fff2a0', '#e0b020'],
-    brambleMat: ['#9bbf6a', '#4a6e2a']
+    brambleMat: ['#9bbf6a', '#4a6e2a'],
+    lilyRaft: ['#8ce0b0', '#2b8a64'],
+    reedLancer: ['#8ce6f0', '#2b7d9a']
   };
 
   function cfg() { return BB.CFG || {}; }
@@ -363,6 +368,7 @@
     // menu hub state
     this.tab = 'stages';
     this.activeMutators = [];
+    this.customSeed = '';
     this.refundConfirm = false;
     this.flash = {};        // key -> real ms until which the card pulses / shakes
     this.coinShown = null;
@@ -474,7 +480,8 @@
       if (id) this.denyCard[id] = t;
     } else if (reason === 'cooldown') {
       if (id) this.denyCard[id] = t;
-    } else if (reason === 'blocked' || reason === 'closed' || reason === 'enemy') {
+    } else if (reason === 'blocked' || reason === 'closed' || reason === 'enemy' ||
+      reason === 'water' || reason === 'land' || reason === 'nomount') {
       if (id) this.denyCard[id] = t;
       this._toast(DENY_TEXT[reason], 'deny');
       if (typeof d.row === 'number' && typeof d.col === 'number') this.denyTile = { row: d.row, col: d.col, t: t, reason: reason };
@@ -506,11 +513,12 @@
     return false;
   };
 
-  // Six cards fill the seed bar at full width; with 7-8 sprouts (Misty Marsh) the cards narrow to fit the same span.
+  // Six cards fill the seed bar at full width; with 7-10 sprouts the cards narrow to fit the same span.
   Hud.prototype._cardRect = function (i) {
-    var n = Math.max(6, cardOrder(this.game).length);
+    var n = Math.min(10, Math.max(6, cardOrder(this.game).length));
     if (n <= 6) return { x: L.cardX + i * (L.cardW + L.cardGap), y: L.cardY, w: L.cardW, h: L.cardH };
-    var span = 6 * L.cardW + 5 * L.cardGap, gap = 5;
+    var span = 6 * L.cardW + 5 * L.cardGap;
+    var gap = n >= 9 ? 4 : 5;
     var w = Math.floor((span - (n - 1) * gap) / n);
     return { x: L.cardX + i * (w + gap), y: L.cardY, w: w, h: L.cardH };
   };
@@ -522,7 +530,7 @@
       if (Math.hypot(x - B.x, y - B.y) <= B.r + 4) return { type: 'super' };
       if (y > 118) return null;
       var order = cardOrder(this.game);
-      for (var i = 0; i < order.length; i++) {
+      for (var i = 0; i < order.length && i < 10; i++) {
         var r = this._cardRect(i);
         if (inRect(x, y, { x: r.x - 3, y: r.y - 8, w: r.w + 6, h: r.h + 10 })) return { type: 'card', id: order[i] };
       }
@@ -745,7 +753,7 @@
     var hov = this.pointer ? this.hitTest(this.pointer.x, this.pointer.y) : null;
     var slots = Math.max(order.length, (C.CARD_ORDER || []).length);
     for (var s = order.length; s < Math.min(slots, 6); s++) this._drawEmptySlot(ctx, this._cardRect(s));
-    for (var i = 0; i < order.length && i < 9; i++) {
+    for (var i = 0; i < order.length && i < 10; i++) {
       var id = order[i];
       var def = defStats(game, id) || { name: id, cost: 0 };
       var tier = tierOf(game, id);
@@ -840,10 +848,10 @@
       ctx.lineWidth = 1.5;
       ctx.strokeStyle = afford ? '#4f9cc4' : '#c43d2a';
       ctx.stroke();
-      drawDewDrop(ctx, cx0 + 10, cy0 + ch / 2, 6.5);
-      ctx.font = '900 13px ' + FONT;
+      drawDewDrop(ctx, cx0 + (cw < 44 ? 8 : 10), cy0 + ch / 2, cw < 44 ? 5.5 : 6.5);
+      fitText(ctx, String(cost), cw - 15, cw < 44 ? 11 : 13, '900');
       ctx.fillStyle = afford ? '#124a66' : '#a8321f';
-      ctx.fillText(String(cost), cx0 + cw / 2 + 6, cy0 + ch / 2 + 1);
+      ctx.fillText(String(cost), cx0 + cw / 2 + (cw < 44 ? 5 : 6), cy0 + ch / 2 + 1);
       ctx.lineWidth = selected ? 4 : 3;
       ctx.strokeStyle = selected ? '#ffcf3a' : denying ? '#c43d2a' : '#6e3f19';
       rr(ctx, x, y, w, h, 12);
@@ -907,7 +915,7 @@
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
       ctx.fillStyle = selected ? '#4a2810' : '#fff4d6';
-      ctx.fillText(String(i + 1), x + 9, y + 10);
+      ctx.fillText(i === 9 ? '0' : String(i + 1), x + 9, y + 10);
       ctx.restore();
     }
   };
@@ -1793,8 +1801,13 @@
       var dew = Math.floor(num(game.dew, 0));
       title = def.name || hit.id;
       badge = tier > 0 ? 'T' + tier : '';
-      hotkey = idx >= 0 ? '[' + (idx + 1) + ']' : '';
+      hotkey = idx >= 0 ? '[' + (idx === 9 ? '0' : (idx + 1)) + ']' : '';
       body = def.blurb || ((C.DEFENDERS || {})[hit.id] || {}).blurb || '';
+      if (hit.id === 'lilyRaft') {
+        body = 'Water-only mount \u00b7 carries ground sprouts';
+      } else if (hit.id === 'reedLancer') {
+        body = 'Amphibious (+20% on water)' + (body && body.toLowerCase().indexOf('amphibious') < 0 ? ' \u00b7 ' + body : '');
+      }
       if (cdLeft > 0) {
         extra = 'Ready in ' + cdLeft.toFixed(1) + 's';
         extraCol = '#b53924';
@@ -1991,6 +2004,7 @@
     var buffs = [];
     if (num(def.superT, 0) > 0) buffs.push({ text: 'Super!', bg: '#ffe26a', fg: '#5a2d08', bd: '#b9781b' });
     if (def.boosted) buffs.push({ text: 'Boosted', bg: '#c8f0ff', fg: '#124a66', bd: '#4fa8d8' });
+    if (def.waterBoosted) buffs.push({ text: 'Water +20%', bg: '#bff5ee', fg: '#0d4f52', bd: '#2aa89e' });
 
     var dmg = Math.floor(num(def.totalDamage, 0));
     var dew = Math.floor(num(def.totalDew, 0));
@@ -2013,7 +2027,14 @@
     var wHead = wTitle + (wBadge ? wBadge + 8 : 0);
     ctx.font = '800 12px ' + FONT;
     var wTel = tel ? ctx.measureText(tel).width : 0;
-    var w = clamp(Math.max(wHead, wTel, 152) + 26, 176, 260);
+    var wBuffs = 0;
+    if (buffs.length) {
+      ctx.font = '900 11px ' + FONT;
+      for (var bi = 0; bi < buffs.length; bi++) {
+        wBuffs += Math.ceil(ctx.measureText(buffs[bi].text).width) + 14 + (bi > 0 ? 6 : 0);
+      }
+    }
+    var w = clamp(Math.max(wHead, wTel, wBuffs, 152) + 26, 176, 280);
     var h = 56 + (buffs.length ? 22 : 0) + (tel ? 18 : 0);
 
     var tileX = num(C.LAWN_X, 220) + cell.col * num(C.TILE_W, 100);

@@ -961,6 +961,7 @@ button:disabled { cursor: default; }
 }
 .sp-badge .i { width: 14px; height: 14px; }
 .sp-badge.b-dusk { background: linear-gradient(180deg, #8a7ad8, #3e2f8a); box-shadow: 0 2px 0 #221a54; }
+.sp-badge.b-pool { background: linear-gradient(180deg, #3ec4b8, #147482); box-shadow: 0 2px 0 #0c4854; }
 .sp-badge.b-split { background: linear-gradient(180deg, #c49a62, #7a4a1f); box-shadow: 0 2px 0 #4a2810; }
 .sp-badge.b-boss { background: linear-gradient(180deg, #f07a5c, #a8321f); box-shadow: 0 2px 0 #6e1410; }
 .sp-badge.b-plain { background: linear-gradient(180deg, #8fdc5c, #3c8a2c); }
@@ -969,6 +970,7 @@ button:disabled { cursor: default; }
 .sp-desc { font-size: 12.5px; font-weight: 700; line-height: 1.25; color: #6e4a28; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .sp-boss { display: flex; align-items: center; gap: 6px; font-size: 12.5px; font-weight: 800; color: #a8321f; min-width: 0; white-space: nowrap; overflow: hidden; }
 .sp-card.b-dusk:not(.is-locked) { background: linear-gradient(180deg, #f2efff, #dcd4f4); border-color: #8a7ad8; box-shadow: 0 3px 0 #6a5ab8, 0 6px 10px rgba(40, 30, 90, 0.2); }
+.sp-card.b-pool:not(.is-locked) { background: linear-gradient(180deg, #effdf9, #cdeee8); border-color: #2c9898; box-shadow: 0 3px 0 #1b6f75, 0 6px 10px rgba(16, 84, 92, 0.22); }
 .sp-card.b-split:not(.is-locked) { background: linear-gradient(180deg, #fff7e6, #ecd5ac); }
 .sp-card.b-boss:not(.is-locked) { background: linear-gradient(180deg, #fff1ea, #f3d0c0); border-color: #c4643a; box-shadow: 0 3px 0 #a8321f, 0 6px 10px rgba(110, 30, 20, 0.2); }
 .sp-card.endless { background: linear-gradient(180deg, #effaff, #cfeaf6); border-color: #4fa8d8; box-shadow: 0 3px 0 #2f7fa8, 0 6px 10px rgba(20, 70, 100, 0.2); }
@@ -1837,7 +1839,74 @@ body.needs-landscape #rotate-guard { display: flex; }
 .mut-pills {
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
   gap: 7px;
+}
+.seed-ctl {
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  flex: 0 0 auto;
+  padding: 3px 6px 3px 10px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.52);
+  box-shadow: inset 0 0 0 2px rgba(154, 100, 38, 0.34);
+}
+.seed-lbl {
+  font-size: 11.5px;
+  font-weight: 900;
+  letter-spacing: 0.35px;
+  text-transform: uppercase;
+  color: #7a4a1f;
+  white-space: nowrap;
+}
+.seed-input {
+  width: 124px;
+  min-width: 0;
+  padding: 3px 9px;
+  border: 2px solid #b88b52;
+  border-radius: 999px;
+  font-family: var(--font);
+  font-size: 12.5px;
+  font-weight: 800;
+  color: var(--ink);
+  background: #fffdf7;
+  -webkit-user-select: text;
+  user-select: text;
+  transition: border-color 0.12s ease, box-shadow 0.12s ease;
+}
+.seed-input::placeholder { color: #a88864; font-weight: 700; }
+.seed-input:focus {
+  outline: none;
+  border-color: #2f8fc8;
+  box-shadow: 0 0 0 3px rgba(127, 217, 255, 0.45);
+}
+.seed-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 26px;
+  height: 26px;
+  padding: 0 6px;
+  border: 2px solid #9a6a36;
+  border-radius: 999px;
+  font-family: var(--font);
+  font-size: 13px;
+  font-weight: 900;
+  line-height: 1;
+  color: var(--ink);
+  background: linear-gradient(180deg, #fffdf5, #ebd3a0);
+  box-shadow: 0 2px 0 #8a5a2e;
+  cursor: pointer;
+  transition: transform 0.08s ease, filter 0.1s ease;
+}
+.seed-btn:hover { filter: brightness(1.06); transform: translateY(-1px); }
+.seed-btn:active { transform: translateY(1px); box-shadow: 0 1px 0 #8a5a2e; }
+.seed-btn:focus { outline: none; }
+.seed-btn:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
+@container tabbody (max-width: 860px) {
+  .seed-ctl { margin-left: 0; }
 }
 .mut-pill {
   display: inline-flex;
@@ -1925,7 +1994,7 @@ body.needs-landscape #rotate-guard { display: flex; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .mut-pill, .mut-clear, .mut-pre, .blessing-card, .bl-card, .lb-tab { transition: none; }
+  .mut-pill, .mut-clear, .mut-pre, .seed-btn, .seed-input, .blessing-card, .bl-card, .lb-tab { transition: none; }
   .blessing-panel { animation: none; }
 }
 
