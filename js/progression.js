@@ -278,6 +278,7 @@
       { id: 'special', name: 'Special',        desc: '5 waves, up to 3 bosses with the strongest last, and a twist for every type.' },
       { id: 'boss',    name: 'Boss Gauntlets', desc: 'Three bosses each. Bring your best upgrades.' },
       { id: 'challenge', name: 'Challenges',   desc: 'Five worlds with their own rules, foes and music. Each one grows an evolved sprout form.' },
+      { id: 'expedition', name: 'Expeditions', desc: 'Five gardens with a goal of their own. Waves keep coming until you reach it.' },
       { id: 'sandbox', name: 'Sandbox',        desc: 'A new daily twist, and waves that never stop. Does not change campaign progress.' }
     ],
 
@@ -299,7 +300,13 @@
       { id: 'frost',  name: 'Frozen Garden',      category: 'challenge', desc: 'Keep your sprouts warm.' },
       { id: 'moon',   name: 'Moonlight Survival', category: 'challenge', desc: 'Hold out in the dark until dawn.' },
       { id: 'sky',    name: 'Sky Garden',         category: 'challenge', desc: 'Bridges, gaps and a floating platform.' },
-      { id: 'rush',   name: 'Boss Rush',          category: 'challenge', desc: 'One boss after another. Everything you have carries over.' }
+      { id: 'rush',   name: 'Boss Rush',          category: 'challenge', desc: 'One boss after another. Everything you have carries over.' },
+      // Expedition types: the id is the theme, and the kind of goal in js/expeditions.js
+      { id: 'harvest',  name: 'Harvest Defense', category: 'expedition', desc: 'Pick ripe crops before they are eaten.' },
+      { id: 'crystal',  name: 'Crystal Garden',  category: 'expedition', desc: 'Wake the crystals with your seeds.' },
+      { id: 'guardian', name: 'Guardian Bloom',  category: 'expedition', desc: 'Protect one giant flower.' },
+      { id: 'rift',     name: 'Rift Dimension',  category: 'expedition', desc: 'Close the holes the Gloomlings come from.' },
+      { id: 'time',     name: 'Time Garden',     category: 'expedition', desc: 'Play the same minute again, with your echoes.' }
     ],
 
     // Special stages: unlocked when `requires` (a campaign stage id) is cleared. They use every sprout the
@@ -592,10 +599,92 @@
           W(22, 10, 0, 2.0, [FRO, ICE, CAP, FRO, POT, ICE, FRO, HOP, RIME], { boss: true, bossMult: { hp: 1.3, armor: 1.3 } }),
           W(22, 10, 0, 1.8, [POT, CAP, GRU, POT, HOP, GRU, CAP, POT, HOP, POT, ELITE], { boss: true, bossMult: { hp: 2, armor: 2 } }),
           W(28, 14, 0, 1.6, [BAN, POT, GRU, CAP, POT, HOP, GRU, POT, CAP, POT, HOP, GRU, POT, MON], { flag: true, final: true, boss: true, bossMult: { hp: 1.7, armor: 1.7 } })
+        ] },
+
+      // ---- Expeditions: won by reaching rules.objective (js/expeditions.js), not by outlasting the wave list. After wave 5 the waves
+      // from repeat.from on come again, repeat.hp tougher each time, until the goal is reached or missed. Each one lends a Crystal Canopy
+      // sprout (rules.give) and, once cleared, grows that sprout's evolved form.
+      { id: 's-harvest', type: 'harvest', name: 'Harvest Defense', badge: 'Harvest', requires: 'c7', level: 6, rating: 2,
+        win: 'Pick 55 crops before sunset', lose: 'The sun sets on a half-empty cart, or a lane is breached twice',
+        desc: 'Eight beds of sunny pumpkins ripen on the lawn. Tap them when they are ripe, or wait for gold and risk a hungry Gloomling.',
+        rules: { noWeather: true, startDew: 150, give: ['solarVine'],
+          objective: { kind: 'harvest', beds: [[0, 3], [0, 5], [1, 4], [2, 3], [2, 5], [3, 4], [4, 3], [4, 5]], grow: [13, 14, 16], offset: 1.5,
+            quota: 55, limit: 240, golden: 2, dew: 5, eatTime: 2.4, repeat: { from: 2, hp: 0.12 } } },
+        tuning: { gentle: { foe: 0.8, rules: { startDew: 225, objective: { quota: 40 } } },
+          fierce: { foe: 1.2, rules: { objective: { quota: 65, eatTime: 1.8 } } } },
+        waves: [
+          W(20, 0, 0, 2.0, [G, G]),
+          W(20, 10, 0.4, 1.8, [HOP, G, CAP]),
+          W(20, 10, 0.4, 1.6, [CAP, HOP, G, HOP]),
+          W(20, 10, 0.4, 1.4, [HOP, POT, CAP, HOP, G]),
+          W(22, 12, 0.35, 1.2, [BAN, HOP, CAP, POT, HOP, CAP, G], { flag: true, final: true })
+        ] },
+      { id: 's-crystal', type: 'crystal', name: 'Crystal Garden', badge: 'Crystals', requires: 'c8', level: 5, rating: 3,
+        win: 'Light all three crystals and keep them lit for 25 seconds', lose: 'Night falls before the crystals shine, or a lane is breached twice',
+        desc: 'Three crystals sleep in the lawn. Seeds flying past wake them, and a lit crystal splits seeds into the lanes beside it.',
+        rules: { noWeather: true, startDew: 200, give: ['prismLily'],
+          objective: { kind: 'crystal', tiles: [[0, 5], [2, 6], [4, 5]], power: 1300, drain: 0.05, dimAt: 0.4, refract: 0.35, hold: 25, limit: 330,
+            swarm: [CRY, G, CAP, CRY, G, HOP, CRY], repeat: { from: 2, hp: 0.12 } } },
+        tuning: { gentle: { foe: 0.8, rules: { startDew: 275, objective: { power: 1000, limit: 390 } } },
+          fierce: { foe: 1.2, rules: { objective: { power: 1600, drain: 0.07, limit: 300, swarmHp: 1.2 } } } },
+        waves: [
+          W(20, 0, 0, 2.0, [G, G]),
+          W(22, 10, 0.4, 1.8, [CRY, G, CAP]),
+          W(22, 10, 0.4, 1.6, [CAP, CRY, G, HOP]),
+          W(24, 12, 0.35, 1.4, [CRY, POT, CRY, CAP, G]),
+          W(26, 12, 0.3, 1.2, [BAN, CRY, CAP, HOP, CRY, POT, G], { flag: true, final: true })
+        ] },
+      { id: 's-guardian', type: 'guardian', name: 'Guardian Bloom', badge: 'Protect', requires: 'c9', level: 6, boss: ELITE, rating: 4,
+        win: 'Grow the Guardian Bloom to full size', lose: 'The Guardian Bloom is eaten, or a lane is breached twice',
+        desc: 'One giant bud feeds on every Gloomling you pop. Its scent lures them in from the lanes beside it. Do not let them reach it.',
+        rules: { noWeather: true, startDew: 225, give: ['healingMoss'],
+          objective: { kind: 'guardian', tile: [2, 3], hp: 3000, need: 38, bossUnits: 8, superUnits: 3, lure: 1.8, lureShare: 0.5,
+            burst: { radius: 2.6, damage: 160, heal: 0.3 }, repeat: { from: 2, hp: 0.12 } } },
+        tuning: { gentle: { foe: 0.7, boss: 0.6, rules: { startDew: 325, objective: { hp: 4500, need: 32, lureShare: 0.35 } } },
+          fierce: { foe: 1.2, boss: 1.3, rules: { objective: { hp: 2400, need: 44 } } } },
+        waves: [
+          W(20, 0, 0, 2.0, [G, G]),
+          W(22, 10, 0.4, 1.8, [G, LEE, CAP]),
+          W(22, 10, 0.4, 1.6, [LEE, CAP, G, HOP, G]),
+          W(24, 12, 0.35, 1.4, [LEE, POT, CAP, LEE, G, CAP]),
+          W(28, 14, 0.3, 1.3, [BAN, LEE, CAP, G, LEE, POT, HOP, ELITE], { flag: true, final: true, boss: true, bossMult: { hp: 1.1, armor: 1.1 } })
+        ] },
+      { id: 's-rift', type: 'rift', name: 'Rift Dimension', badge: 'Rifts', requires: 'c10', level: 7, boss: ELITE, rating: 4,
+        win: 'Close six rifts and seal the Great Rift', lose: 'Five rifts stay open for 12 seconds, or a lane is breached twice',
+        desc: 'Rifts tear open in the middle of the lawn, and Gloomlings climb out or step from one to the next. Shoot them shut.',
+        rules: { noWeather: true, startDew: 250, give: ['mirrorFern'],
+          objective: { kind: 'rift', cols: [5, 8], first: 45, every: 25, calm: 8, warm: 9, spawnEvery: 19, hp: 320, great: 3, max: 5, strain: 12, need: 7, dew: 25,
+            harder: 0.05, foes: [G, G, CAP, G, HOP, CAP, MIR], boss: { type: ELITE, hp: 1 }, repeat: { from: 2, hp: 0.12 } } },
+        tuning: { gentle: { foe: 0.8, rules: { startDew: 325, objective: { every: 30, hp: 260, boss: { hp: 0.7 } } } },
+          fierce: { foe: 1.2, rules: { objective: { every: 23, spawnEvery: 17, boss: { hp: 1.3 } } } } },
+        waves: [
+          W(22, 0, 0, 2.0, [G]),
+          W(26, 12, 0.3, 1.8, [G, CAP]),
+          W(26, 12, 0.3, 1.8, [CAP, G, HOP]),
+          W(28, 14, 0.3, 1.6, [MIR, CAP, G, G]),
+          W(28, 14, 0.3, 1.5, [BAN, CAP, MIR, HOP, G], { flag: true, final: true })
+        ] },
+      { id: 's-time', type: 'time', name: 'Time Garden', badge: 'Time loop', requires: 'c11', level: 8, boss: ELITE, rating: 5,
+        win: 'Survive all three time loops', lose: 'A lane is breached twice in one loop',
+        desc: 'Every loop ends with a rewind: the lawn is cleared, the Gloomlings come again, tougher, and what you planted returns as an echo.',
+        rules: { noWeather: true, startDew: 250, give: ['crystalThorn'],
+          objective: { kind: 'time', echo: 0.5, drag: 0.55, first: 20, gap: 21, loops: [
+            { waves: [0, 1, 2], length: 85, foe: 1.1 },
+            { waves: [0, 1, 2, 3], length: 105, foe: 1.5, dew: 300 },
+            { waves: [1, 2, 3, 4], foe: 2, dew: 350 }
+          ] } },
+        tuning: { gentle: { foe: 0.8, boss: 0.7, rules: { startDew: 325, objective: { echo: 0.65 } } },
+          fierce: { foe: 1.2, boss: 1.3, rules: { objective: { echo: 0.4 } } } },
+        waves: [
+          W(20, 0, 0, 1.8, [G, CAP]),
+          W(22, 10, 0.4, 1.6, [CAP, G, HOP, G]),
+          W(22, 10, 0.4, 1.5, [CAP, POT, BUR, G, CAP]),
+          W(24, 12, 0.35, 1.4, [POT, BUR, CAP, HOP, G, POT]),
+          W(28, 14, 0.3, 1.3, [BAN, POT, CAP, BUR, HOP, CAP, POT, ELITE], { flag: true, final: true, boss: true, bossMult: { hp: 1.2, armor: 1.2 } })
         ] }
     ],
 
-    // Difficulty of a Challenge stage (stage.tuning holds what each one changes). coins multiplies the clear reward; maxStars caps the stars;
+    // Difficulty of a Challenge stage or an Expedition (stage.tuning holds what each one changes). coins multiplies the clear reward; maxStars caps the stars;
     // Fierce opens once the stage has been cleared on Standard.
     DIFFICULTIES: [
       { id: 'gentle',   name: 'Gentle',   desc: 'Weaker foes and slower hazards. Up to 2 stars.', coins: 0.6, maxStars: 2 },
@@ -605,7 +694,7 @@
 
     // Evolved forms: one per sprout, worn instead of the base sprout once unlocked (Collection tab). They add to the upgrade tiers and
     // never change cost or cooldown. ranks[0] when unlocked, ranks[1] when perfected; both are worked out from the save, nothing is bought.
-    //   unlock.stage: clear that Challenge stage; perfected with 3 stars there.
+    //   unlock.stage: clear that Challenge stage or Expedition; perfected with 3 stars there.
     //   unlock.stars: earn that many stars in total; perfected with the sprout at Tier 3.
     FORMS: [
       { id: 'venomPod', sprout: 'pipPod', name: 'Venom Pod', art: 'def-pipPod-venom', unlock: { stage: 's-swamp' },
@@ -631,7 +720,23 @@
         ranks: [{ boostRadius: 2 }, { boostRadius: 3 }] },
       { id: 'ironBramble', sprout: 'brambleMat', name: 'Iron Bramble', art: 'def-brambleMat-iron', unlock: { stars: 45 },
         labels: ['Holds each Gloomling for 0.8s the first time it steps on', 'Holds each Gloomling for 1.4s the first time it steps on'],
-        ranks: [{ snare: 0.8 }, { snare: 1.4 }] }
+        ranks: [{ snare: 0.8 }, { snare: 1.4 }] },
+      // One per Expedition, for the Crystal Canopy sprout that stage lends you
+      { id: 'auroraLily', sprout: 'prismLily', name: 'Aurora Lily', art: 'def-prismLily-aurora', unlock: { stage: 's-crystal' },
+        labels: ['Forked bolts slow by 20% for 2s', 'Forked bolts slow by 35% for 3s'],
+        ranks: [{ forkSlow: { mult: 0.8, time: 2 } }, { forkSlow: { mult: 0.65, time: 3 } }] },
+      { id: 'heartMoss', sprout: 'healingMoss', name: 'Heart Moss', art: 'def-healingMoss-heart', unlock: { stage: 's-guardian' },
+        labels: ['Sprouts next to it take 10% less damage', 'Sprouts next to it take 20% less damage'],
+        ranks: [{ guard: 0.9 }, { guard: 0.8 }] },
+      { id: 'riftFern', sprout: 'mirrorFern', name: 'Rift Fern', art: 'def-mirrorFern-rift', unlock: { stage: 's-rift' },
+        labels: ['Copied seeds fly on through 1 Gloomling', 'Copied seeds fly on through 2 Gloomlings'],
+        ranks: [{ copyPierce: 1 }, { copyPierce: 2 }] },
+      { id: 'harvestVine', sprout: 'solarVine', name: 'Harvest Vine', art: 'def-solarVine-harvest', unlock: { stage: 's-harvest' },
+        labels: ['Grows 25% faster', 'Grows 50% faster'],
+        ranks: [{ growRate: 1.25 }, { growRate: 1.5 }] },
+      { id: 'clockThorn', sprout: 'crystalThorn', name: 'Clock Thorn', art: 'def-crystalThorn-clock', unlock: { stage: 's-time' },
+        labels: ['Every 4th strike stops time for its targets, 0.8s', 'Every 3rd strike stops time for its targets, 1s'],
+        ranks: [{ holdEvery: 4, holdTime: 0.8 }, { holdEvery: 3, holdTime: 1 }] }
     ],
 
     // Endless Survival: always open; uses the player's unlocked sprouts. Waves are generated deterministically.
@@ -721,6 +826,7 @@
       { id: 'm-monarch',  title: 'Dethroned',       desc: 'Defeat the Mire Monarch', stat: 'monarchKills', goal: 1, reward: 300 },
       { id: 'm-specials', title: 'Special forces',  desc: 'Clear every Special and Boss Gauntlet stage', stat: 'specialsCleared', goal: 21, reward: 400, max: true },
       { id: 'm-challenges', title: 'World gardener', desc: 'Clear all five Challenge stages', stat: 'challengesCleared', goal: 5, reward: 500, max: true },
+      { id: 'm-expeditions', title: 'Pathfinder',   desc: 'Clear all five Expeditions', stat: 'expeditionsCleared', goal: 5, reward: 500, max: true },
       { id: 'm-marsh',    title: 'Mist walker',     desc: 'Clear every Misty Marsh stage', stat: 'campaignCleared', goal: 12, reward: 500, max: true },
       { id: 'm-canopy',   title: 'Canopy climber',  desc: 'Clear every Crystal Canopy stage', stat: 'campaignCleared', goal: 18, reward: 700, max: true },
       { id: 'm-garden',   title: 'Coin gardener',   desc: 'Raise and sell 5 crops in the Coin Garden', stat: 'gardenHarvests', goal: 5, reward: 80 },
@@ -805,6 +911,11 @@
       { id: 'a-fierce5',   title: 'Nothing scares me', desc: 'Clear all five Challenge stages on Fierce',     rule: 'fierce:5',         reward: 500 },
       { id: 'a-forms3',    title: 'New leaves',      desc: 'Unlock 3 evolved forms',                          rule: 'forms:3',          reward: 150 },
       { id: 'a-perfect',   title: 'Perfect strain',  desc: 'Perfect an evolved form',                         rule: 'perfect:1',        reward: 150 },
+      { id: 'a-harvest',   title: 'Full cart',       desc: 'Clear Harvest Defense',                           rule: 'cleared:s-harvest',  reward: 100 },
+      { id: 'a-crystal',   title: 'Bright idea',     desc: 'Clear Crystal Garden',                            rule: 'cleared:s-crystal',  reward: 100 },
+      { id: 'a-guardian',  title: 'Bodyguard',       desc: 'Clear Guardian Bloom',                            rule: 'cleared:s-guardian', reward: 100 },
+      { id: 'a-rift',      title: 'Door closer',     desc: 'Clear Rift Dimension',                            rule: 'cleared:s-rift',     reward: 100 },
+      { id: 'a-time',      title: 'Deja vu',         desc: 'Clear Time Garden',                               rule: 'cleared:s-time',     reward: 150 },
       { id: 'a-stars60',   title: 'Night sky',       desc: 'Earn 60 stars in total',                          rule: 'stars:60',         reward: 300 }
     ],
 

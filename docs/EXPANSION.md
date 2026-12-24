@@ -38,3 +38,20 @@ Each step is committed with its own tests.
 | Crystal Monarch | Marks planted tiles, then drops shards on them; its crown grows back at every new phase |
 | Light well (`rules.wells`) | The sprout on it works 35% faster |
 | Shardfall (`rules.shardfall`) | Marked tiles are hit after a warning, sprouts and Gloomlings alike |
+
+## Expeditions
+
+`js/expeditions.js` (`BB.Expeditions`) owns the goal of a stage. A stage opts in with `rules.objective = {kind, ...}`; the live state is `game.ex`,
+which is `null` everywhere else. `BB.Expeditions.result(game)` decides the win and the goal's own loss, and a lane breached twice still loses.
+After wave 5 the waves from `repeat.from` come again, `repeat.hp` tougher each time.
+
+| Stage | Opens with | Won by | Lost by | Lends / grows |
+| :--- | :--- | :--- | :--- | :--- |
+| Harvest Defense | Stage 7 | Picking 55 crops; golden ones count double but must be left standing longer | Sunset (4:00) | Solar Vine / Harvest Vine |
+| Crystal Garden | Stage 8 | Lighting three crystals with seeds and keeping them lit for 25 s through a last swarm | Nightfall (5:30) | Prism Lily / Aurora Lily |
+| Guardian Bloom | Stage 9 | Growing one giant flower with pops; its scent lures Gloomlings over | The flower being eaten | Healing Moss / Heart Moss |
+| Rift Dimension | Stage 10 | Closing six rifts, then the Great Rift and its boss | Five rifts open for 12 s | Mirror Fern / Rift Fern |
+| Time Garden | Stage 11 | Surviving three loops; plantings return as echoes at half strength | Only breaches; guards return with every loop | Crystal Thorn / Clock Thorn |
+
+Adding one: a new kind in `K` (js/expeditions.js), a stage and a type in `js/progression.js`, a theme and a row painter in
+`js/render-expedition.js`, a song in `js/audio.js`, a colour in `GOAL_LOOK` (js/hud.js) and `MAP_LOOK` (js/hud-menu.js). The validator checks the data.

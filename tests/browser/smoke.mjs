@@ -26,7 +26,7 @@ const check = (ok, msg) => { if (!ok) failures.push(msg); };
 
 const browser = await chromium.launch(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {});
 try {
-  for (const [w, h] of VIEWPORTS) {
+  await Promise.all(VIEWPORTS.map(async ([w, h]) => { // each page has its own storage, so the sizes run side by side
     const tag = `${w}x${h}`;
     const page = await browser.newPage({ viewport: { width: w, height: h } });
     const errors = [];
@@ -116,10 +116,20 @@ try {
     });
     check(daily && daily.state === 'PLAYING' && daily.daily, `${tag}: Daily Challenge starts`);
 
+    // Every Expedition runs for a minute and draws without errors.
+    const goals = await page.evaluate(() => BB.PROG.SPECIALS.filter((s) => BB.Stages.categoryOf(s) === 'expedition').map((s) => {
+      const g = BB.app.game; g.toMenu(); g.start({ stageId: s.id, seed: 3 });
+      let label = '';
+      for (let i = 0; i < 12 && g.state === 'PLAYING'; i++) { BB.app.step(60 * 5); label = BB.Expeditions.status(g).label; }
+      return { id: s.id, kind: g.ex && g.ex.kind, label, renderErr: String(BB.app.renderer.lastError || '') };
+    }));
+    check(goals.length === 5, `${tag}: five Expeditions`);
+    for (const o of goals) check(o.kind && o.label && !o.renderErr, `${tag}: ${o.id} ${JSON.stringify(o)}`);
+
     check(errors.length === 0, `${tag}: ${errors.length} page/console errors:\n  ` + errors.join('\n  '));
     console.log(`${tag}: bot ${bot.state} in ${bot.time}s, marsh cards ${marsh.cards}, errors ${errors.length}`);
     await page.close();
-  }
+  }));
 } finally {
   await browser.close();
 }

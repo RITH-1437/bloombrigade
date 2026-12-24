@@ -14,7 +14,7 @@ global.window = global;
 const ROOT = path.join(__dirname, '..');
 
 if (!global.BB || !global.BB.Meta || !global.BB.PROG) {
-  ['js/config.js', 'js/progression.js', 'js/util.js', 'js/save.js', 'js/stages.js', 'js/challenges.js', 'js/meta.js', 'js/assets.js',
+  ['js/config.js', 'js/progression.js', 'js/util.js', 'js/save.js', 'js/stages.js', 'js/challenges.js', 'js/expeditions.js', 'js/meta.js', 'js/assets.js',
     'js/entities/projectiles.js', 'js/entities/defenders.js', 'js/entities/enemies.js', 'js/game.js'
   ].forEach((f) => vm.runInThisContext(fs.readFileSync(path.join(ROOT, f), 'utf8'), { filename: f }));
 }
@@ -429,9 +429,10 @@ test('reset save wipes progress but keeps a backup', () => {
   assert.ok(global.localStorage.getItem(BB.Save.BACKUP_KEY));
 });
 
-test('milestones count every special stage and every Challenge', () => {
-  const challenges = P.SPECIALS.filter((s) => BB.Stages.categoryOf(s) === 'challenge').length;
-  assert.equal(P.MILESTONES.find((m) => m.id === 'm-specials').goal, P.SPECIALS.length - challenges);
+test('milestones count every special stage, every Challenge and every Expedition', () => {
+  const inCat = (c) => P.SPECIALS.filter((s) => BB.Stages.categoryOf(s) === c).length, challenges = inCat('challenge');
+  assert.equal(P.MILESTONES.find((m) => m.id === 'm-specials').goal, P.SPECIALS.length - challenges - inCat('expedition'));
+  assert.equal(P.MILESTONES.find((m) => m.id === 'm-expeditions').goal, inCat('expedition'));
   assert.equal(P.MILESTONES.find((m) => m.id === 'm-challenges').goal, challenges);
 });
 

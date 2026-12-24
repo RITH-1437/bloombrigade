@@ -195,6 +195,8 @@
     }
   }
 
+  K.THEMES = THEMES; K.grade = grade; // js/render-expedition.js adds five more themes
+
   Renderer.prototype._paintTheme = function (g, rules) {
     var paint = THEMES[rules.theme];
     if (!paint) return;

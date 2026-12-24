@@ -515,7 +515,7 @@
 
     var E = P().ENDLESS || {};
     return {
-      mode: kind, kind: kind, category: category, type: def.type || '', theme: category === 'challenge' ? def.type : (r.theme || ''), difficulty: diff ? diff.id : '', stageId: def.id, stageName: def.name, level: level, number: number,
+      mode: kind, kind: kind, category: category, type: def.type || '', theme: category === 'challenge' || category === 'expedition' ? def.type : (r.theme || ''), difficulty: diff ? diff.id : '', stageId: def.id, stageName: def.name, level: level, number: number,
       badge: def.badge || (def.boss ? 'Boss' : ''), desc: def.desc || '',
       cardOrder: cardOrder,
       defenders: d.defenders,
@@ -539,6 +539,7 @@
       gaps: r.gaps || null,
       links: r.links || null,
       platform: r.platform || null,
+      objective: r.objective || null,
       lanesOpen: lanesFrom(r),
       blocked: blockedFrom(r),
       water: water,

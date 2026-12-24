@@ -21,7 +21,9 @@ test('Bosses: the last boss of the last wave is the strongest in every stage tha
   const counts = {};
   for (const st of stages()) {
     const list = BB.Stages.bossList(st);
-    assert.equal(!!st.boss, list.length > 0, st.id + ' declares its boss');
+    const goal = (st.rules && st.rules.objective) || {}; // Rift Dimension: its boss steps out of the last rift, not out of a wave
+    if (goal.boss) assert.equal(goal.boss.type, st.boss, st.id);
+    else assert.equal(!!st.boss, list.length > 0, st.id + ' declares its boss');
     if (!list.length) continue;
     counts[st.id] = list.length;
     const last = list[list.length - 1];
@@ -37,7 +39,7 @@ test('Bosses: the last boss of the last wave is the strongest in every stage tha
     st.waves.forEach((w, i) => assert.equal(!!w.boss, list.some((b) => b.wave === i), st.id + ' wave ' + (i + 1) + ' boss flag'));
   }
   assert.deepEqual(counts, { c6: 2, c10: 2, c12: 3, c16: 1, c18: 2, 's-dusk': 1, 's-choke': 2, 's-gauntlet': 3, 's-conservatory': 3, 's-pool': 1, 's-flood': 2, 's-monsoon': 3, 's-roof': 2, 's-chimney': 3, 's-belt': 1, 's-column': 2, 's-stand': 1, 's-city': 1, 's-clop': 1, 's-silly': 1, 's-tiny': 1,
-    's-ambush': 1, 's-eave': 2, 's-eclipse': 1, 's-twin': 3, 's-critical': 3, 's-swamp': 1, 's-frozen': 1, 's-moon': 1, 's-sky': 1, 's-rush': 5 });
+    's-ambush': 1, 's-eave': 2, 's-eclipse': 1, 's-twin': 3, 's-critical': 3, 's-swamp': 1, 's-frozen': 1, 's-moon': 1, 's-sky': 1, 's-rush': 5, 's-guardian': 1, 's-time': 1 });
 });
 
 test('Bosses: in play they arrive in order with their own strength, and only the last is the final boss', () => {

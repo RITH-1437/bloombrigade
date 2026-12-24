@@ -116,6 +116,8 @@
     occupied: 'Something already grows there',
     enemy: 'A Gloomling is standing there',
     gap: 'Nothing grows on open sky',
+    taken: 'That tile is part of the goal',
+    guardian: 'The Guardian Bloom stays where it is',
     water: 'Place a Lily Raft first to grow on water',
     land: 'Lily Rafts only float on water',
     nomount: 'Bramble Mat only grows on dry ground',
@@ -468,18 +470,19 @@
       var idx = d && typeof d.index === 'number' ? d.index : -1;
       var r = rulesOf(self.game);
       var waves = (r && Array.isArray(r.waves) ? r.waves : null) || cfg().WAVES || [];
+      if (self.game.ex) { self.warnFinal = !!(d && d.final); return; } // Expeditions: the waves go on
       self.warnFinal = !!((d && d.final) || (!isEndless(self.game) && idx >= 0 && waves[idx] && waves[idx].final));
     });
     on('flagWarn', function (d) { // the banner names a boss that comes with the next wave
-      var ws = (rulesOf(self.game) || {}).waves;
-      self.warnBoss = !!(d && ws && ws[d.index] && ws[d.index].boss);
+      var ws = (rulesOf(self.game) || {}).waves, w = d && (self.game.ex ? self.game._waveAt(d.index) : ws && ws[d.index]);
+      self.warnBoss = !!(w && w.boss);
     });
     on('finalWave', function () { self.warnFinal = true; });
     on('start', function () {
       self._onStart(); self._sync(true);
       var r = rulesOf(self.game), P = BB.PROG || {};
       if (!r || !r.category || r.category === 'normal') return;
-      if (r.category === 'challenge') { self._toast(r.stageName + ' \u00b7 ' + (BB.Stages.difficultyOf(BB.Stages.get(r.stageId), r.difficulty) || {}).name, 'good'); return; }
+      if (r.category === 'challenge' || r.category === 'expedition') { self._toast(r.stageName + ' \u00b7 ' + (BB.Stages.difficultyOf(BB.Stages.get(r.stageId), r.difficulty) || {}).name, 'good'); return; }
       var pick = function (list, id) { return (list || []).filter(function (o) { return o.id === id; })[0]; };
       var cat = pick(P.STAGE_CATEGORIES, r.category), type = pick(P.STAGE_TYPES, r.type);
       if (cat) self._toast(cat.name + ': ' + (r.daily ? 'Daily Challenge' : type ? type.name : r.stageName), r.category === 'boss' ? 'boss' : 'good');
@@ -511,7 +514,7 @@
     on('moonbeam', function () { once('beam', 'The moonbeam moved. Sprouts inside it work 50% faster', 'good'); });
     on('surpriseWarn', function () { self._toast('Something is stirring under the lawn!', 'boss'); });
     on('dawn', function () { self._toast('Dawn! The Gloomlings melt away', 'good'); });
-    on('laneShift', function () { once('bridge', 'They cross the bridges into other lanes!', 'boss'); });
+    on('laneShift', function (d) { if (d.lured) once('lure', 'The scent lures them to the Guardian Bloom!', 'boss'); else once('bridge', 'They cross the bridges into other lanes!', 'boss'); });
     on('platformWarn', function () { self._toast('The platform is about to move, with everything on it', 'good'); });
     on('bossSpit', function () { once('spit', 'The Swamp Queen poisons the ground under your sprouts!', 'boss'); });
     on('bossBreathWarn', function () { once('breath', 'Frost breath! Lantern light keeps it off', 'boss'); });
@@ -521,6 +524,19 @@
     on('leech', function () { once('leech', 'A Leech heals with every bite. Pop it before it feeds', 'boss'); });
     on('shardWarn', function () { once('shards', 'Crystal shards are falling! They hit sprouts and Gloomlings alike', 'boss'); });
     on('bossShardWarn', function () { once('bossShards', 'Marked tiles are about to be hit. Dig up what you want to save', 'boss'); });
+    on('crystalLit', function (d) { self._toast('Crystal lit! It splits seeds into the lanes beside it', 'good'); });
+    on('crystalDim', function (d) { self._toast('The crystal in lane ' + (d.row + 1) + ' went dark! Clear the Gloomlings off it', 'boss'); });
+    on('crystalAwake', function () { self._toast('All crystals shine! Keep them lit while the swarm comes', 'boss'); });
+    on('guardianBurst', function (d) { self._toast(d.stage === 3 ? 'Almost in full bloom!' : 'A burst of petals! The Guardian Bloom is healed', 'good'); });
+    on('guardianHurt', function () { self._toast('The Guardian Bloom is badly hurt!', 'boss'); });
+    on('riftOpen', function () { once('rift', 'A rift! Gloomlings climb out until you shoot it shut', 'boss'); });
+    on('warp', function () { once('warp', 'They step into one rift and out of another!', 'boss'); });
+    on('riftStrain', function () { self._toast('Too many rifts! Close one before the garden tears apart', 'boss'); });
+    on('riftGreat', function () { self._toast('The Great Rift! Seal it and it is over', 'boss'); });
+    on('cropRipe', function (d) { if (d.golden) once('gold', 'Golden! It counts double', 'good'); else once('ripe', 'Ripe! Tap it now, or wait for gold and count it double', 'good'); });
+    on('cropEaten', function () { once('eaten', 'They eat your crops! Stop them before they reach the beds', 'boss'); });
+    on('timeWarn', function () { self._toast('Time is about to rewind...', 'boss'); });
+    on('timeRewind', function (d) { self._toast('Loop ' + (d.loop + 1) + '! ' + (d.echoes ? 'Your sprouts return as echoes' : 'Nothing was planted, so no echoes'), 'good'); });
     on('fall', function () { once('fall', 'It fell right through the clouds!', 'good'); });
     on('weatherWarn', function (d) {
       var w = cfg().WEATHER.TYPES[d.id];
@@ -573,7 +589,7 @@
       if (id) this.denyCard[id] = t;
     } else if (reason === 'blocked' || reason === 'closed' || reason === 'enemy' ||
       reason === 'water' || reason === 'land' || reason === 'nomount' ||
-      reason === 'roof' || reason === 'notroof' || reason === 'gap') {
+      reason === 'roof' || reason === 'notroof' || reason === 'gap' || reason === 'taken' || reason === 'guardian') {
       if (id) this.denyCard[id] = t;
       this._toast(DENY_TEXT[reason], 'deny');
       if (typeof d.row === 'number' && typeof d.col === 'number') this.denyTile = { row: d.row, col: d.col, t: t, reason: reason };
@@ -689,6 +705,7 @@
       this._drawGuardMargin(ctx, game, t);
       this._drawWeather(ctx, game, t);
       this._drawStatus(ctx, game, t);
+      this._drawGoalCard(ctx, game, t);
       this._drawMutatorBadge(ctx, game);
       this._drawDenyTile(ctx, game, t);
       this._drawBoss(ctx, game, t);
@@ -1571,6 +1588,7 @@
     var wave = game.wave || {};
     var r = rulesOf(game);
     if (isEndless(game)) { this._drawWaveEndless(ctx, game, t); return; }
+    if (game.ex) { this._drawWaveGoal(ctx, game, t); return; }
     var rw = r && Array.isArray(r.waves) ? r.waves.length : 0;
     var total = Math.max(1, num(wave.total, rw || (cfg().WAVES || []).length || 1));
     var index = num(wave.index, 0); // waves started so far
@@ -1920,6 +1938,48 @@
   }
 
   // Endless: "Wave N" and the elapsed survival time instead of a progress bar.
+  /** Expeditions: the wave panel shows how far the goal is, not the waves. */
+  var GOAL_LOOK = { crystal: ['#b8f4ff', '#3fb8dc', '#1f6f96', 'xp-crystal'], guardian: ['#ffd3e6', '#ff7fb4', '#b43a72', 'xp-guardian-open'], rift: ['#e2c4ff', '#9a5cf0', '#5526a0', 'relic-rift'],
+    harvest: ['#ffe9a0', '#ffb52e', '#b86a10', 'xp-crop-ripe'], time: ['#ccf6f0', '#4cc0b8', '#1d7a78', 'relic-time'] };
+  Hud.prototype._drawWaveGoal = function (ctx, game, t) {
+    var W = L.wave, B = L.bar, s = BB.Expeditions.status(game), look = GOAL_LOOK[s.kind], frac = clamp(num(s.frac, 0), 0, 1), won = game.state === 'WON';
+    this._drawPlank(ctx, W.x, W.y, W.w, W.h, 16);
+    ctx.save();
+    var cw = this._drawChip(ctx, this._chipText(game), W.x + 16, W.y + 15, 190, 'special');
+    var text = won ? 'Goal reached!' : s.label + (s.value ? ' \u00b7 ' + s.value : '');
+    ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
+    fitText(ctx, text, W.w - 50 - cw, 18, '900');
+    strokeText(ctx, text, W.x + W.w - 20, W.y + 27, s.alert && !won && Math.sin(t * 8) > 0 ? '#ffb08a' : '#fff4d6', '#4a2810', 4);
+    ctx.fillStyle = '#3a200c'; rr(ctx, B.x - 3, B.y - 3, B.w + 6, B.h + 6, (B.h + 6) / 2); ctx.fill();
+    ctx.fillStyle = '#5a3a1e'; rr(ctx, B.x, B.y, B.w, B.h, B.h / 2); ctx.fill();
+    if (won) frac = 1;
+    var fw = Math.max(B.h, B.w * frac), g = ctx.createLinearGradient(0, B.y, 0, B.y + B.h);
+    g.addColorStop(0, look[0]); g.addColorStop(0.5, look[1]); g.addColorStop(1, look[2]);
+    ctx.fillStyle = g; rr(ctx, B.x, B.y, fw, B.h, B.h / 2); ctx.fill();
+    ctx.fillStyle = 'rgba(255,255,255,0.35)'; rr(ctx, B.x + 5, B.y + 3, Math.max(0, fw - 10), 4, 2); ctx.fill();
+    var img = BB.Assets && BB.Assets.get ? BB.Assets.get(look[3]) : null;
+    if (img && (img.naturalWidth || img.width)) { var ih = 36, iw = ih * img.width / img.height; ctx.drawImage(img, clamp(B.x + B.w * frac, B.x + 14, B.x + B.w - 14) - iw / 2, B.y + B.h / 2 - ih / 2 - 3, iw, ih); }
+    ctx.restore();
+  };
+
+  /** The goal in words over the lawn for the first seconds of a stage that has one. Taps go through it. */
+  var GOAL_TIME = 7;
+  Hud.prototype._drawGoalCard = function (ctx, game, t) {
+    var r = rulesOf(game), time = num(game.time, 0);
+    if (!r || time >= GOAL_TIME || (game.state !== 'PLAYING' && game.state !== 'PAUSED')) return;
+    var st = r.stageId && BB.Stages && BB.Stages.get(r.stageId);
+    if (!st || !st.win) return;
+    var a = Math.min(1, time * 4, (GOAL_TIME - time) * 1.6), w = 620, h = st.lose ? 148 : 112, x = 670 - w / 2, y = 530 + (1 - Math.min(1, time * 4)) * 18;
+    ctx.save(); ctx.globalAlpha = a;
+    ctx.fillStyle = 'rgba(0,0,0,0.35)'; rr(ctx, x + 2, y + 6, w, h, 20); ctx.fill();
+    ctx.fillStyle = '#fff6dc'; rr(ctx, x, y, w, h, 20); ctx.fill(); ctx.lineWidth = 5; ctx.strokeStyle = '#6e3f19'; ctx.stroke();
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    fitText(ctx, r.stageName, w - 60, 26, '900'); strokeText(ctx, r.stageName, x + w / 2, y + 30, '#ffd85a', '#4a2810', 5);
+    ctx.fillStyle = '#2a6a1d'; fitText(ctx, 'Goal: ' + st.win, w - 48, 19, '900'); ctx.fillText('Goal: ' + st.win, x + w / 2, y + 72);
+    if (st.lose) { ctx.fillStyle = '#a8321f'; fitText(ctx, 'You lose if: ' + st.lose, w - 48, 16, '800'); ctx.fillText('You lose if: ' + st.lose, x + w / 2, y + 108); }
+    ctx.restore();
+  };
+
   Hud.prototype._drawWaveEndless = function (ctx, game, t) {
     var W = L.wave, B = L.bar;
     var wave = game.wave || {};

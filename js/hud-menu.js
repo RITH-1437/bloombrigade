@@ -61,6 +61,7 @@
     sun: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="5" fill="currentColor"/><g stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/></g></svg>',
     share: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="18" cy="5.5" r="3" fill="currentColor"/><circle cx="6" cy="12" r="3" fill="currentColor"/><circle cx="18" cy="18.5" r="3" fill="currentColor"/><path d="M8.6 10.7l6.8-3.9M8.6 13.3l6.8 3.9" stroke="currentColor" stroke-width="2.2"/></svg>',
     expand: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+    warn: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5L23 21H1z" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M12 9v5.5M12 17.6v.6" stroke="#fff6dc" stroke-width="2.6" stroke-linecap="round"/></svg>',
     trophy: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4h12v4a6 6 0 0 1-12 0V4z" fill="currentColor"/><path d="M6 6H3.5a2 2 0 0 0 0 4H6M18 6h2.5a2 2 0 0 1 0 4H18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><path d="M12 14v4M8 20h8" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg>'
   };
   function ico(name, cls) { return '<span class="i' + (cls ? ' ' + cls : '') + '">' + (SVG[name] || '') + '</span>'; }
@@ -1252,6 +1253,7 @@
   /** Small map of a stage's lawn, drawn from its rules, so what you see is what you will play on. */
   var mapCache = {};
   var MAP_LOOK = { swamp: ['#6f8a34', '#617a2c'], frost: ['#d7ebf8', '#c3dff2'], moon: ['#46568f', '#3d4b80'], sky: ['#7cc653', '#6cb846'], rush: ['#d9ae70', '#cd9f5f'], canopy: ['#7cc4b0', '#6db5a4'],
+    crystal: ['#8f96d8', '#8088cc'], guardian: ['#a8d98a', '#9bce7c'], rift: ['#7a62bc', '#6d55b0'], harvest: ['#d9cc6e', '#cdbf60'], time: ['#a8c49a', '#9ab88e'],
     roof: ['#c9683f', '#b85a34'], dusk: ['#5a7a86', '#4f6d79'], lawn: ['#8fd05c', '#7fc24e'] };
   function stageMap(id) {
     if (mapCache[id]) return mapCache[id];
@@ -1272,6 +1274,14 @@
     if (r.cold) [[1, 2], [3, 6], [0, 7], [4, 3], [2, 4]].forEach(function (t) { var x = t[1] * 10 + 5, y = t[0] * 10 + 5; out += '<path d="M' + (x - 3) + ' ' + y + 'h6M' + (x - 1.5) + ' ' + (y - 2.6) + 'l3 5.2M' + (x + 1.5) + ' ' + (y - 2.6) + 'l-3 5.2" stroke="#4b93c9" stroke-width="1"/>'; });
     each(r.wells, function (a, b) { out += '<ellipse cx="' + (b * 10 + 5) + '" cy="' + (a * 10 + 5) + '" rx="4.4" ry="3.4" fill="#e2fbff" stroke="#4a7fc0" stroke-width="1"/>'; });
     if (r.shardfall) [[1, 3], [3, 5], [0, 6], [4, 2], [2, 7]].forEach(function (t) { out += '<path d="M' + (t[1] * 10 + 5) + ' ' + (t[0] * 10 + 9) + 'l-2.6-5 1.6-3h2l1.6 3z" fill="#d6f6ff" stroke="#5a4fb0" stroke-width="0.8"/>'; });
+    var goal = r.objective;
+    if (goal) {
+      each(goal.beds, function (a, b) { out += '<circle cx="' + (b * 10 + 5) + '" cy="' + (a * 10 + 5.4) + '" r="3.8" fill="#ffb52e" stroke="#8a4a0c" stroke-width="1"/><path d="M' + (b * 10 + 5) + ' ' + (a * 10 + 1.8) + 'v7" stroke="#c97a14" stroke-width="0.8"/>'; });
+      each(goal.tiles, function (a, b) { out += '<path d="M' + (b * 10 + 5) + ' ' + (a * 10 + 0.4) + 'l3.2 3.4-1.2 5.8h-4l-1.2-5.8z" fill="#a8f0ff" stroke="#2c4a8c" stroke-width="1"/>'; });
+      if (goal.tile) for (var p = 0; p < 6; p++) out += '<ellipse transform="translate(' + (goal.tile[1] * 10 + 5) + ' ' + (goal.tile[0] * 10 + 5) + ') rotate(' + p * 60 + ')" cx="6" cy="0" rx="4.6" ry="3" fill="#ff8fbf" stroke="#a83268" stroke-width="0.8"/>' + (p === 5 ? '<circle cx="' + (goal.tile[1] * 10 + 5) + '" cy="' + (goal.tile[0] * 10 + 5) + '" r="3.4" fill="#ffd85a" stroke="#a83268" stroke-width="0.8"/>' : '');
+      if (goal.kind === 'rift') [[0, 6], [1, 8], [2, 5], [3, 7], [4, 6]].forEach(function (t) { out += '<ellipse cx="' + (t[1] * 10 + 5) + '" cy="' + (t[0] * 10 + 5) + '" rx="3.4" ry="4.4" fill="#1c0a3e" stroke="#d9b0ff" stroke-width="1.2"/>'; });
+      if (goal.kind === 'time') out += '<circle cx="45" cy="25" r="19" fill="#fff6d8" fill-opacity="0.55" stroke="#7a5420" stroke-width="2"/><path d="M45 11V25L54 31" stroke="#7a5420" stroke-width="2.6" fill="none" stroke-linecap="round"/>';
+    }
     if (r.moon) { rect(0, 0, 90, 50, '#0c0d2c', ' opacity="0.55"'); rect(30, 0, 30, 50, '#dbe6ff', ' opacity="0.5"'); }
     if (r.rush) for (col = 0; col < 5; col++) out += '<path transform="translate(' + (9 + col * 13.5) + ' 27) scale(' + (col === 4 ? 1.15 : 0.95) + ')" d="M-5 5L-6-3-2 0 0-5 2 0 6-3 5 5z" fill="' + (col === 4 ? '#ffd23a' : '#a8321f') + '" stroke="#5a2412" stroke-width="0.8"/>';
     if (r.fog) rect(r.fog.fromCol * 10, 0, 90 - r.fog.fromCol * 10, 50, '#f3f0ff', ' opacity="0.62"');
@@ -1372,7 +1382,7 @@
         esc(k.name) + (mine.length ? '<span class="cat-n">' + (won === mine.length ? ico('check') : '') + won + ' / ' + mine.length + '</span>' : '') + '</button>';
     }).join('') + '</div>';
     if (cat !== 'normal') html += this._htmlLoadout();
-    if (cat === 'challenge') return html + this._htmlChallenges(spec, CAT);
+    if (cat === 'challenge' || cat === 'expedition') return html + this._htmlChallenges(spec, CAT);
     if (cat !== 'normal') camp = [];
     var prevSprouts = [], curArea = null, AREAS = prog().AREAS || [];
     var rl = mcall('replaysLeft');
@@ -1473,6 +1483,14 @@
   };
 
   /** Challenges page: one large card per world, with its map, rules, difficulty choice and reward. */
+  // Expeditions: how a goal was missed (game.loseReason)
+  var LOST_WHY = {
+    nightfall: ['Night has fallen!', 'The crystals did not shine in time', 'More shooters in a crystal\u2019s lane wake it sooner. Keep Gloomlings off its tile.'],
+    guardian: ['The Guardian Bloom is gone!', 'The Gloomlings ate it', 'Its scent lures them in from the lanes beside it. Guard those lanes too.'],
+    rifts: ['The garden tore apart!', 'Five rifts stayed open too long', 'An Ember Gourd next to a rift closes it at once.'],
+    sunset: ['The sun has set!', 'The cart was not full', 'Golden crops count double. Pop Gloomlings before they reach the beds.']
+  };
+
   Hud.prototype._htmlChallenges = function (list, CAT) {
     var self = this, forms = {}, won = list.filter(function (s) { return s.cleared; }).length;
     (mcall('forms') || []).forEach(function (f) { forms[f.id] = f; });
@@ -1495,7 +1513,8 @@
         '<div class="ch-banner">' + stageMap(s.id) + '<span class="sp-badge">' + esc(s.badge) + '</span>' + state + '<span class="ch-foes">' + (s.boss ? foeIco(s.boss) : '') + '</span></div>' +
         '<div class="ch-body"><div class="ch-title"><b>' + esc(s.name) + '</b>' + starsHtml(s.stars, 'sp-stars') + '</div>' +
         '<div class="ch-line">' + ratingHtml(s.rating) + '<span>' + ico('flag') + esc(s.win) + '</span></div>' +
-        '<p>' + esc(s.desc) + '</p>' + conds + reward + chips +
+        (s.lose ? '<div class="ch-line ch-lose"><span>' + ico('warn') + esc(s.lose) + '</span></div>' : '') +
+        '<p>' + esc(s.desc) + '</p>' + (s.lends ? '<div class="ch-lend">' + defIco(s.lends, 'sm') + '<span>Lends you ' + esc(defName(s.lends)) + ' for this stage</span></div>' : '') + conds + reward + chips +
         '<button type="button" class="btn btn-small ch-play' + (s.cleared ? ' btn-dew' : '') + '" data-act="stage" data-id="' + esc(s.id) + '"' + (open ? '' : ' disabled') + '>' +
         ico(!open ? 'lock' : s.cleared ? 'replay' : 'play', 'ico') + (!open ? 'Locked' : s.cleared ? 'Replay' : 'Play') +
         (s.cleared && s.best && s.best.time != null ? '<span class="best-t">Best ' + esc(fmtTime(s.best.time)) + '</span>' : '') + '</button></div></article>';
@@ -1814,7 +1833,7 @@
       }
     }
     if (subEl) subEl.textContent = boss ? 'The ' + enemyName(boss) + ' has been defeated!' :
-      (lr.mode === 'special' ? (r && r.theme ? 'A Challenge conquered on ' + (BB.Stages.difficultyOf(BB.Stages.get(lr.stageId), lr.difficulty) || {}).name + '.' : 'A special stage conquered.') : (lr.stageName || label) + ' is safe. Every Gloomling was sent packing.');
+      (lr.mode === 'special' ? (r && r.difficulty ? (r.category === 'expedition' ? 'Goal reached on ' : 'A Challenge conquered on ') + (BB.Stages.difficultyOf(BB.Stages.get(lr.stageId), lr.difficulty) || {}).name + '.' : 'A special stage conquered.') : (lr.stageName || label) + ' is safe. Every Gloomling was sent packing.');
     var right = '';
     if (lr.newSprout) {
       var d = (cfg().DEFENDERS || {})[lr.newSprout] || {};
@@ -1939,7 +1958,8 @@
       return;
     }
     if (card) card.className = 'panel result' + (lr ? ' result-lost' : '');
-    if (titleEl) titleEl.textContent = 'The Gloomlings got in!';
+    var why = LOST_WHY[g.loseReason];
+    if (titleEl) titleEl.textContent = why ? why[0] : 'The Gloomlings got in!';
     var row = typeof g.lostRow === 'number' ? g.lostRow : -1;
     var rows5 = '', n = num(cfg().ROWS, 5);
     var r = rulesOf(g);
@@ -1947,12 +1967,12 @@
       var closed = r && Array.isArray(r.lanesOpen) && r.lanesOpen[k] === false;
       rows5 += '<div class="lane' + (k === row ? ' fell' : '') + (closed ? ' closed' : '') + '"><b>' + (k + 1) + '</b><span></span></div>';
     }
-    var laneTxt = row >= 0 ? 'Lane ' + (row + 1) + ' was breached a second time \u2014 its guard was already spent' : 'A lane was breached twice';
+    var laneTxt = why ? why[1] : row >= 0 ? 'Lane ' + (row + 1) + ' was breached a second time \u2014 its guard was already spent' : 'A lane was breached twice';
     var stageTxt = lr ? this._stageLabel(lr.stageId) : (this._chipText(g) || '');
     var inner = '<div class="lost-head"><div class="lost-lane">' + esc(laneTxt) + '</div>' + (stageTxt ? '<div class="lost-stage">' + esc(stageTxt) + '</div>' : '') + '</div>' +
-      '<div class="panel-inner lost-grid"><div class="lanes" aria-label="Lanes">' + rows5 + '</div><div class="stats">' + this._statsBlock() + '</div></div>';
+      '<div class="panel-inner lost-grid' + (why ? ' no-lanes' : '') + '">' + (why ? '' : '<div class="lanes" aria-label="Lanes">' + rows5 + '</div>') + '<div class="stats">' + this._statsBlock() + '</div></div>';
     if (lr && num(lr.coinsEarned, 0) > 0) inner += coinsBox(lr, 'Coins kept');
-    else if (lr) inner += '<div class="lost-tip">' + ico('upgrade') + '<span>Tip: upgrades and a different sprout mix can turn this stage around.</span></div>';
+    else if (lr) inner += '<div class="lost-tip">' + ico('upgrade') + '<span>Tip: ' + esc(why ? why[2] : 'upgrades and a different sprout mix can turn this stage around.') + '</span></div>';
     inner += mutatorTagsBox(lr) + seedsBox(lr);
     if (body) { body.innerHTML = inner; wireImgs(body); }
     this._fillButtons(scr, ['<button class="btn btn-big" data-act="replay" data-primary="1">&#8635;&nbsp; Try again</button>'].concat(

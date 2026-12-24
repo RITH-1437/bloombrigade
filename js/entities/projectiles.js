@@ -119,6 +119,7 @@
         p.dead = true;
         return;
       }
+      if (game && game.ex) BB.Expeditions.onSeed(game, p, prevX); // crystals and rifts
     }
   };
 

@@ -408,6 +408,7 @@
   function autoCollectDew() {
     if (!game || game.state !== 'PLAYING') return;
     if (!BB.Meta || typeof BB.Meta.setting !== 'function' || !BB.Meta.setting('autoCollectDew')) return;
+    if (game.ex) BB.Expeditions.auto(game);
     var list = game.pickups;
     if (!list || !list.length) return;
     for (var i = 0; i < list.length; i++) {
@@ -584,7 +585,7 @@
     pointer = pt;
     setHudPointer(pt);
     if (!pt) return;
-    if (game.state === 'PLAYING') game.tryCollectAt(pt.x, pt.y); // forgiving: hovering dew collects it
+    if (game.state === 'PLAYING') game.tryCollectAt(pt.x, pt.y, true); // forgiving: hovering dew collects it
     refreshHover();
     var hit = hud && typeof hud.hitTest === 'function' ? safe('hud.hitTest', function () { return hud.hitTest(pt.x, pt.y); }) : null;
     canvas.style.cursor = hit ? 'pointer' : (game.selected ? 'crosshair' : 'default');

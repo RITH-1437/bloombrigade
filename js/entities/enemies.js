@@ -402,6 +402,7 @@
       }
 
       if (e.digT > 0) { e.digT = Math.max(0, e.digT - dt); e.actionState = 'REVEAL'; return; } // shaking off the dirt
+      if (game && game.ex && BB.Expeditions.halts(game, e)) { e.state = 'WALKING'; e.actionState = e.hitJitterT > 0 ? 'HIT' : 'ATTACK'; return; } // busy eating a crop
       var slowed = e.slowT > 0;
       var moveMult = slowed ? (e.slowMult != null ? e.slowMult : C.SLOW_MOVE_MULT) : 1;
       if (game && game.weatherStat) moveMult *= game.weatherStat('walkMult', 1);
@@ -598,6 +599,7 @@
       emit(game, 'enemyDie', { enemy: e, source: source || 'unknown' });
       if (game && typeof game.dropSeedFor === 'function') game.dropSeedFor(e);
       if (game && typeof game.chargeSuper === 'function') game.chargeSuper();
+      if (game && game.ex) BB.Expeditions.onPop(game, e);
       if (game && typeof game.weatherPop === 'function') game.weatherPop(e);
       if (source === 'dawn') return; // driven off by the sunrise: nothing bursts, no boss was beaten
       split(e, game, source);

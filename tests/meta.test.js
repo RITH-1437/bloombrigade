@@ -18,7 +18,7 @@ function loadAll() {
     'js/util.js',
     'js/save.js',
     'js/stages.js',
-    'js/challenges.js',
+    'js/challenges.js', 'js/expeditions.js',
     'js/meta.js',
     'js/assets.js',
     'js/entities/projectiles.js',
@@ -597,7 +597,7 @@ test('first-clear unlock chain c1..c6: sprouts in order, next stage + specials o
   assert.deepEqual(opened.c4.sort(), ['c5', 's-belt', 's-choke', 's-city', 's-roof', 's-silly']);
   assert.deepEqual(opened.c5.sort(), ['c6', 's-ambush', 's-clop', 's-eave', 's-eclipse', 's-stand', 's-swamp']);
   assert.deepEqual(opened.c6.sort(), ['c7', 's-chimney', 's-column', 's-conservatory', 's-flood', 's-frozen', 's-gauntlet', 's-monsoon', 's-twin']);
-  assert.deepEqual(opened.c10.sort(), ['c11', 's-critical']);
+  assert.deepEqual(opened.c10.sort(), ['c11', 's-critical', 's-rift']);
   // a lost campaign report clears nothing
   freshMeta();
   BB.Meta.applyReport(report({ stageId: 'c1', won: false }));

@@ -39,7 +39,7 @@ test('Validator: catches duplicate ids, missing wave tiers, special rules in the
 test('Categories: every stage is on exactly one page, and the Daily and Endless are sandbox', () => {
   const cat = (id) => BB.Stages.categoryOf(BB.Stages.get(id));
   for (const s of P.CAMPAIGN) assert.equal(cat(s.id), 'normal');
-  for (const s of P.SPECIALS) assert.ok(['special', 'boss', 'challenge'].includes(cat(s.id)), s.id);
+  for (const s of P.SPECIALS) assert.ok(['special', 'boss', 'challenge', 'expedition'].includes(cat(s.id)), s.id);
   for (const id of ['s-ambush', 's-eave', 's-eclipse', 's-twin', 's-critical']) assert.equal(cat(id), 'special', id);
   assert.equal(cat('s-gauntlet'), 'boss');
   assert.equal(cat('endless'), 'sandbox');

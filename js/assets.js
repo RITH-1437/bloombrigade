@@ -33,7 +33,10 @@
     'def-prismLily', 'def-healingMoss', 'def-solarVine', 'def-mirrorFern', 'def-crystalThorn', 'def-prismLily-aurora',
     'def-healingMoss-heart', 'def-mirrorFern-rift', 'def-solarVine-harvest', 'def-crystalThorn-clock', 'en-crystalling', 'en-burrower',
     'en-mirrorling', 'en-leechling', 'en-crystalMonarch', 'armor-crystal', 'armor-mirror', 'armor-crystalcrown',
-    'proj-prism', 'proj-shard'
+    'proj-prism', 'proj-shard',
+    // Expeditions
+    'xp-crystal', 'xp-guardian', 'xp-guardian-open', 'xp-crop', 'xp-crop-ripe',
+    'relic-crystal', 'relic-guardian', 'relic-rift', 'relic-harvest', 'relic-time'
   ];
 
   var images = {};   // key -> Image (only when loaded OK)

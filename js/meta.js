@@ -86,7 +86,8 @@
     c.campaignCleared = Math.max(c.campaignCleared, campaign().filter(function (s) { return d.stageProgress.cleared[s.id]; }).length);
     var won = specials().filter(function (s) { return (d.specialClears[s.id] | 0) > 0; });
     c.challengesCleared = Math.max(c.challengesCleared, won.filter(isChallenge).length);
-    c.specialsCleared = Math.max(c.specialsCleared, won.length - won.filter(isChallenge).length);
+    c.expeditionsCleared = Math.max(c.expeditionsCleared, won.filter(isExpedition).length);
+    c.specialsCleared = Math.max(c.specialsCleared, won.filter(function (s) { return !isChallenge(s) && !isExpedition(s); }).length);
     var mt = 0;
     for (var k in d.upgrades) if (d.upgrades[k] > mt) mt = d.upgrades[k];
     c.maxTier = Math.max(c.maxTier, mt);
@@ -95,6 +96,7 @@
   /* ------------------------------------------------------------------ stages */
 
   function isChallenge(st) { return !!st && BB.Stages.categoryOf(st) === 'challenge'; }
+  function isExpedition(st) { return !!st && BB.Stages.categoryOf(st) === 'expedition'; }
   function challengesWon() { var d = S(); return specials().filter(function (s) { return isChallenge(s) && d.specialClears[s.id] > 0; }).length; }
 
   /** Second unlock condition of a special stage (stage.needs): {text, have, goal} or null. */
@@ -174,13 +176,13 @@
     (st.waves || []).forEach(function (w) { (w.enemies || []).forEach(function (t) { if (!seen[t]) { seen[t] = true; roster.push(t); } }); });
     var form = (P().FORMS || []).filter(function (f) { return f.unlock.stage === st.id; })[0] || null;
     return {
-      rating: BB.Stages.ratingOf(st), coins: d.specialClears[st.id] ? 0 : (P().REWARDS || {}).specialFirst || 0, need: needOf(st), win: st.win || '',
+      rating: BB.Stages.ratingOf(st), coins: d.specialClears[st.id] ? 0 : (P().REWARDS || {}).specialFirst || 0, need: needOf(st), win: st.win || '', lose: st.lose || '', lends: st.lose ? (BB.Stages.rulesOf(st).give || [])[0] || null : null,
       form: form ? form.id : null, bestDifficulty: d.bestDifficulty[st.id] | 0, tuned: !!st.tuning,
       requiresDone: !st.requires || !!d.stageProgress.cleared[st.requires],
       id: st.id, name: st.name, kind: 'special', category: BB.Stages.categoryOf(st), type: st.type || '', number: null, level: st.level,
       unlocked: isStageUnlocked(st.id), cleared: (d.specialClears[st.id] | 0) > 0, clears: d.specialClears[st.id] | 0,
       badge: st.badge || '', desc: st.desc || '',
-      sprouts: orderedUnlocked(), newEnemies: roster, boss: st.boss || null, bosses: BB.Stages.bossList(st).length,
+      sprouts: orderedUnlocked(), newEnemies: roster, boss: st.boss || null, bosses: BB.Stages.bossList(st).length || (st.boss ? 1 : 0),
       requiresName: req ? req.name : null, requiresNumber: reqIdx, unlocks: null,
       best: d.stageProgress.best[st.id] || null, stars: d.stars[st.id] | 0,
       mutatorBest: (d.mutatorClears && d.mutatorClears[st.id]) | 0
@@ -516,7 +518,7 @@
         case 'stage': return !!d.stageProgress.cleared[m[2]];
         case 'cleared': return (d.specialClears[m[2]] | 0) > 0;
         case 'challenges': return challengesWon() >= n;
-        case 'fierce': return Object.keys(d.bestDifficulty).filter(function (k) { return d.bestDifficulty[k] >= 3; }).length >= n;
+        case 'fierce': return specials().filter(function (s) { return isChallenge(s) && d.bestDifficulty[s.id] >= 3; }).length >= n;
         case 'forms': return ids.filter(function (k) { return ranks[k] > 0; }).length >= n;
         case 'perfect': return ids.filter(function (k) { return ranks[k] > 1; }).length >= n;
         case 'stars': return BB.Stages.starTotal(d) >= n;

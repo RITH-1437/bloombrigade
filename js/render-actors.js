@@ -171,6 +171,7 @@
   };
 
   Renderer.prototype._defender = function (ctx, d, game, time, fromMounts) {
+    if (d && d.guardian) { this._guardian(ctx, d, game, time); return; }
     if (!fromMounts && d && isMountType(d.type) && this._drawnMounts && this._drawnMounts.indexOf(d) !== -1) return;
     var c = C();
     var type = d.type || 'pipPod';

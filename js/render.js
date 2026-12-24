@@ -138,6 +138,7 @@
       if (!setting('reducedMotion', false)) this._safe(ctx, function () { self._ambient(ctx, game, time); });
       this._each(ctx, game.decals, function (d) { self._decal(ctx, d); });
       if (game.hz && this._challengeUnder) this._safe(ctx, function () { self._challengeUnder(ctx, game, time); });
+      var goal = !!(game.ex && this._expeditionRow);
       this._safe(ctx, function () { self._hover(ctx, game, time); });
       this._safe(ctx, function () { self._guardPosts(ctx, game, time); });
       this._each(ctx, game.sweepers, function (s) { if (laneOpen(rulesOf(game), num(s.row, 0))) self._sweeper(ctx, s, time); });
@@ -159,6 +160,7 @@
       for (r = 0; r < rows; r++) {
         byRowD[r].sort(function (a, b) { return num(a.x, 0) - num(b.x, 0); });
         byRowE[r].sort(function (a, b) { return num(b.x, 0) - num(a.x, 0); });
+        if (goal) this._safe(ctx, function () { self._expeditionRow(ctx, game, r, time); });
         this._each(ctx, byRowD[r], function (d) { self._defender(ctx, d, game, time); });
         this._each(ctx, byRowE[r], function (e) { self._enemy(ctx, e, game, time); });
       }
@@ -172,6 +174,7 @@
       if (rules && rules.fog) this._safe(ctx, function () { self._fog(ctx, game, time); });
       if (game.weather && game.weather.state === 'ON') this._safe(ctx, function () { self._weather(ctx, game, time); });
       if (game.hz && this._challengeOver) this._safe(ctx, function () { self._challengeOver(ctx, game, time); });
+      if (goal) this._safe(ctx, function () { self._expeditionOver(ctx, game, time); });
       if (rules && rules.dusk) this._safe(ctx, function () { self._duskTop(ctx, game, time); });
     } catch (err) {
       this.lastError = err;

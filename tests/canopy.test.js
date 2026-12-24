@@ -12,7 +12,7 @@ const store = {};
 const ctx = vm.createContext({ console, Math, performance, Date, JSON,
   localStorage: { getItem: (k) => (k in store ? store[k] : null), setItem: (k, v) => { store[k] = String(v); }, removeItem: (k) => { delete store[k]; } } });
 ctx.window = ctx;
-for (const f of ['config', 'progression', 'util', 'save', 'stages', 'challenges', 'meta', 'entities/projectiles', 'entities/defenders', 'entities/enemies', 'game']) {
+for (const f of ['config', 'progression', 'util', 'save', 'stages', 'challenges', 'expeditions', 'meta', 'entities/projectiles', 'entities/defenders', 'entities/enemies', 'game']) {
   vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'js', f + '.js'), 'utf8'), ctx, { filename: f + '.js' });
 }
 const BB = ctx.BB, C = BB.CFG, P = BB.PROG, STEP = C.SIM_STEP, X = (c) => BB.util.colX(c);

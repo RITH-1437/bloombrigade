@@ -26,7 +26,7 @@
   var DAY_RE = /^\d{4}-\d{2}-\d{2}$/;
   var SPROUTS = ['dewbloom', 'pipPod', 'stonecap', 'emberGourd', 'frostThistle', 'twinPod', 'lumenBulb', 'brambleMat',
     'prismLily', 'healingMoss', 'solarVine', 'mirrorFern', 'crystalThorn'];
-  var COUNTERS = ['monarchKills', 'gardenHarvests', 'endlessWavesBest', 'campaignCleared', 'specialsCleared', 'challengesCleared', 'maxTier', 'dailyWins', 'mutatorWins'];
+  var COUNTERS = ['monarchKills', 'gardenHarvests', 'endlessWavesBest', 'campaignCleared', 'specialsCleared', 'challengesCleared', 'expeditionsCleared', 'maxTier', 'dailyWins', 'mutatorWins'];
   // Player settings (Settings panel). Volumes are 0..1.
   var SETTINGS_DEFAULTS = { muted: false, musicVol: 0.5, sfxVol: 0.8, shake: true, reducedMotion: false, colorblind: false, autoCollectDew: false };
 
@@ -316,8 +316,12 @@
     // Lifetime counters can never be below what the progress already proves.
     var clearedCount = campaign.filter(function (st) { return d.stageProgress.cleared[st.id]; }).length;
     d.counters.campaignCleared = Math.max(d.counters.campaignCleared, clearedCount);
-    var challenges = Object.keys(d.specialClears).filter(function (k) { return specIds[k] && specIds[k].tuning; }).length;
-    d.counters.specialsCleared = Math.max(d.counters.specialsCleared, Object.keys(d.specialClears).length - challenges);
+    var catOf = {};
+    (PR.STAGE_TYPES || []).forEach(function (t) { catOf[t.id] = t.category; });
+    var clearedIn = function (cat) { return Object.keys(d.specialClears).filter(function (k) { return specIds[k] && catOf[specIds[k].type] === cat; }).length; };
+    var challenges = clearedIn('challenge'), expeditions = clearedIn('expedition');
+    d.counters.specialsCleared = Math.max(d.counters.specialsCleared, Object.keys(d.specialClears).length - challenges - expeditions);
+    d.counters.expeditionsCleared = Math.max(d.counters.expeditionsCleared, expeditions);
     d.counters.challengesCleared = Math.max(d.counters.challengesCleared, challenges);
     var maxT = 0;
     Object.keys(d.upgrades).forEach(function (k) { if (d.upgrades[k] > maxT) maxT = d.upgrades[k]; });

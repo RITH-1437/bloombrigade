@@ -3,7 +3,7 @@
  * - Art (assets/*.svg): cache first; bump VERSION when art changes so the old cache is dropped.
  * tests/features.test.js checks that SHELL lists every script in index.html and every sprite in js/assets.js.
  */
-var VERSION = 'bb-v9';
+var VERSION = 'bb-v10';
 var SHELL = [
   './',
   'index.html',
@@ -15,6 +15,7 @@ var SHELL = [
   'js/save.js',
   'js/stages.js',
   'js/challenges.js',
+  'js/expeditions.js',
   'js/meta.js',
   'js/cloud.js',
   'js/assets.js',
@@ -27,6 +28,7 @@ var SHELL = [
   'js/render-lawn.js',
   'js/render-actors.js',
   'js/render-challenge.js',
+  'js/render-expedition.js',
   'js/hud-menu.js',
   'js/hud.js',
   'js/main.js',
@@ -48,6 +50,8 @@ var SHELL = [
   'assets/def-solarVine-harvest.svg', 'assets/def-crystalThorn-clock.svg', 'assets/en-crystalling.svg', 'assets/en-burrower.svg',
   'assets/en-mirrorling.svg', 'assets/en-leechling.svg', 'assets/en-crystalMonarch.svg', 'assets/armor-crystal.svg',
   'assets/armor-mirror.svg', 'assets/armor-crystalcrown.svg', 'assets/proj-prism.svg', 'assets/proj-shard.svg',
+  'assets/xp-crystal.svg', 'assets/xp-guardian.svg', 'assets/xp-guardian-open.svg', 'assets/xp-crop.svg', 'assets/xp-crop-ripe.svg',
+  'assets/relic-crystal.svg', 'assets/relic-guardian.svg', 'assets/relic-rift.svg', 'assets/relic-harvest.svg', 'assets/relic-time.svg',
   'assets/armor-cap.svg', 'assets/armor-pot.svg', 'assets/armor-crown.svg', 'assets/armor-shield.svg',
   'assets/proj-seed.svg', 'assets/proj-frost.svg', 'assets/pickup-dew.svg', 'assets/sweeper.svg', 'assets/icon-shovel.svg',
   'assets/favicon.svg', 'assets/coin.svg', 'assets/tile-blocked.svg', 'assets/lane-closed.svg',

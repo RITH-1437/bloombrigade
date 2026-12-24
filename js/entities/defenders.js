@@ -38,6 +38,7 @@
       d.waterBoosted = onWater;
     }
     var dmg = onWater ? Math.round(def.damage * (def.waterDamageMult || 1.2)) : def.damage;
+    if (d.echo) dmg = Math.max(1, Math.round(dmg * d.echo)); // Time Garden: an echo of a sprout from the last loop
     var opts = { damage: dmg, slow: frost, from: d.id, sourceDefId: d.id, sourceDef: d };
     if (frost) {
       // Upgrade tiers travel on the projectile so the hit applies this shooter's slow.
@@ -47,7 +48,7 @@
     // Evolved forms travel on the seed: Venom Pod, Gale Pod, Rime Thistle
     if (def.poison) opts.poison = def.poison;
     if (def.pierce) opts.pierce = def.pierce;
-    if (def.forkDamage) opts.fork = { damage: def.forkDamage, slow: def.forkSlow || null }; // Prism Lily
+    if (def.forkDamage) opts.fork = { damage: Math.max(1, Math.round(def.forkDamage * (d.echo || 1))), slow: def.forkSlow || null }; // Prism Lily
     if (def.freezeEvery) { d.shots = (d.shots || 0) + 1; if (d.shots % def.freezeEvery === 0) opts.hold = def.freezeTime; }
     game.spawnProjectile(def.projectile || 'seed', d.row, d.x + 30, d.y - 58, opts);
     var fern = !(d.superT > 0) && game.defenderAt ? game.defenderAt(d.row, d.col + 1) : null;
@@ -107,6 +108,8 @@
     }
   }
 
+  function echoDew(d, v) { return d.echo ? Math.round(v * d.echo / 5) * 5 : v; }
+
   /** Solar Vine: grows with age, and its dew drops grow with it. */
   function vineStage(d, def) { return d.age >= def.growAt[1] ? 2 : d.age >= def.growAt[0] ? 1 : 0; }
   function updateVine(d, def, dt, game) {
@@ -123,7 +126,7 @@
     d.produceT -= dt * rate;
     d.pulse = d.produceT <= PULSE_RAMP ? BB.util.clamp(1 - d.produceT / PULSE_RAMP, 0, 1) : Math.max(0, d.pulse - dt * 2.5);
     if (d.produceT > 0) return;
-    var v = def.growValues[d.stage];
+    var v = echoDew(d, def.growValues[d.stage]);
     if (game.spawnPickup) game.spawnPickup(d.x + 10, d.y - 60, d.y - 20, v, { source: 'plant', fromDewbloom: false });
     d.totalDew = (d.totalDew || 0) + v;
     if (game.emit) game.emit('dewSpawn', { def: d, x: d.x + 10, y: d.y - 60 });
@@ -145,7 +148,7 @@
     var hold = def.holdEvery && d.strikes % def.holdEvery === 0 ? def.holdTime : 0; // Clock Thorn
     lane.forEach(function (e) {
       if (e.burrowed) BB.Enemies.surface(e, game);
-      var dealt = BB.Enemies.damage(e, def.strikeDamage * (all ? 4 : 1), game, { source: 'thorns', pierceArmor: true, hold: hold, holdKind: 'thorn' });
+      var dealt = BB.Enemies.damage(e, def.strikeDamage * (all ? 4 : 1) * (d.echo || 1), game, { source: 'thorns', pierceArmor: true, hold: hold, holdKind: 'thorn' });
       d.totalDamage = (d.totalDamage || 0) + dealt;
       if (game.addFx) game.addFx({ type: 'spike', x: e.x, y: e.y, life: 0.35 });
     });
@@ -173,6 +176,7 @@
       return;
     }
     var target = game.firstEnemyAhead ? game.firstEnemyAhead(d.row, d.x) : null;
+    if (!target && game.ex) target = BB.Expeditions.aim(game, d); // a sleeping crystal or a rift
 
     // Finish an in-progress burst even if the target just died (feels right, wastes at most 1 seed).
     if (d.burstLeft > 0) {
@@ -306,7 +310,7 @@
     }
     if (d.produceT <= 0) {
       // Marked so the game can credit stats.dewFromDewbloom when it is collected.
-      if (game.spawnPickup) game.spawnPickup(d.x + 10, d.y - 60, d.y - 20, def.produceValue, { source: 'plant', fromDewbloom: true });
+      if (game.spawnPickup) game.spawnPickup(d.x + 10, d.y - 60, d.y - 20, echoDew(d, def.produceValue), { source: 'plant', fromDewbloom: true });
       d.totalDew = (d.totalDew || 0) + (def.produceValue || 0);
       if (def.bonusEvery && (d.drops = (d.drops || 0) + 1) % def.bonusEvery === 0 && game.spawnPickup) { // Moonbloom
         game.spawnPickup(d.x - 14, d.y - 66, d.y - 34, def.bonusValue, { source: 'plant', fromDewbloom: true });
@@ -329,7 +333,7 @@
     for (var i = 0; i < list.length; i++) {
       var e = list[i];
       if (!e || e.dead || e.state === 'DYING') continue;
-      var dealt = BB.Enemies.damage(e, def.damage, game, { source: 'explosion' });
+      var dealt = BB.Enemies.damage(e, def.damage * (d.echo || 1), game, { source: 'explosion' });
       if (dealt > 0) d.totalDamage = (d.totalDamage || 0) + dealt;
       if (!e.dead && e.state !== 'DYING') e.burnT = C.BURN_DURATION;
       else popped++;
@@ -340,6 +344,7 @@
       game.addFx({ type: 'float', x: d.x, y: d.y - 90, life: 1.1, text: '+' + popped * def.blastDew, value: popped * def.blastDew, color: '#ffd85a' });
     }
     if (BB.Challenges && game.hz) BB.Challenges.onBlast(game, d.row, d.col, Math.floor(def.radiusTilesX), Math.floor(def.radiusTilesY));
+    if (game.ex) BB.Expeditions.onBlast(game, d.row, d.col, Math.floor(def.radiusTilesX), Math.floor(def.radiusTilesY), def.damage);
     if (game.addShake) game.addShake(def.shakeMag, def.shakeTime);
     if (game.addDecal) game.addDecal({ type: 'scorch', x: d.x, y: d.y, r: 70, t: 0, life: def.decalLife });
     if (game.addFx) game.addFx({ type: 'burst', x: d.x, y: d.y - 30, t: 0, life: 0.7, r: Math.max(rx, ry) });
@@ -354,6 +359,7 @@
   /** Super Bloom: supercharges one planted sprout. Returns false for sprouts that cannot use it (an armed Ember Gourd or empty Lily Raft / Planter Pot). */
   function superBloom(d, game) {
     if (!d || d.type === 'lilyRaft' || d.type === 'planterPot') return false;
+    if (d.guardian) return BB.Expeditions.superBloom(game);
     var S = BB.CFG.SUPER, def = statsFor(d.type, game), i;
     if (d.frozen && BB.Challenges) BB.Challenges.warm(game, d);
     if (def.warmRadius) { // Hearth Lantern: one warm breath over the whole garden
@@ -452,6 +458,7 @@
       else if (d.shootAnim > 0) d.actionState = 'ATTACK';
       else if (d.state !== 'PHASED_OUT') d.actionState = 'IDLE';
 
+      if (d.guardian) return; // lives in js/expeditions.js
       if (d.frozen) { // iced over (js/challenges.js): stands there and does nothing
         d.state = 'IDLE'; d.pulse = 0;
         if (d.type === 'stonecap') d.stage = stageFor(d, def);
