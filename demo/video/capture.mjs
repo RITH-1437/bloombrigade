@@ -1,7 +1,7 @@
 /* Records every shot from the live build, frame by frame, plus a log of the game's own sound events.
- *   node demo/video/capture.mjs [ad|trailer] [shotId ...]
+ *   node demo/video/capture.mjs [ad|trailer|promo] [shotId ...]
  * WORK = output folder for frames (default: <tmp>/bloom-video). CHROMIUM_PATH = an existing Chromium. GAME_URL = another build.
- * The page's clock is ours: each frame advances requestAnimationFrame, performance.now and CSS animations by exactly 1/30 s,
+ * The page's clock is ours: each frame advances requestAnimationFrame, performance.now and CSS animations by exactly one frame,
  * so a slow computer still gives smooth video. Saved progress is seeded in a throwaway browser profile; matches are really played.
  */
 import { chromium } from 'playwright';
@@ -43,8 +43,9 @@ for (const [name, cut] of Object.entries(CUTS)) if (!only || only === name) for 
 const browser = await chromium.launch(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {});
 
 async function shoot({ name, cut, s }) {
+  const fps = cut.fps || FPS;
   const tall = s.view === 'tall';
-  const size = tall ? (s.dom === 'win' ? [540, 960, 2] : s.dom === 'upgrades' ? [360, 640, 3] : s.dom ? [432, 768, 2.5] : [540, 960, 3]) : (s.dom ? [1920, 1080, 1] : [1920, 1080, cut.h > cut.w ? 2 : 1.5]);
+  const size = tall ? (s.dom === 'win' ? [540, 960, 2] : s.dom === 'upgrades' ? [360, 640, 3] : s.dom ? [432, 768, 2.5] : [540, 960, 3]) : cut.clips ? [1920, 1080, cut.w / 1920] : (s.dom ? [1920, 1080, 1] : [1920, 1080, cut.h > cut.w ? 2 : 1.5]);
   const dir = path.join(WORK, name, s.id);
   fs.rmSync(dir, { recursive: true, force: true }); fs.mkdirSync(dir, { recursive: true });
   const ctx = await browser.newContext({ viewport: { width: size[0], height: size[1] }, deviceScaleFactor: size[2] });
@@ -91,12 +92,12 @@ async function shoot({ name, cut, s }) {
         if (!cam) return;
         const u = innerWidth / 1280, z = 1280 / cam[2], b = document.body.style; // move the page itself, so text stays sharp
         b.transformOrigin = '0 0'; b.transform = `translate(${-cam[0] * u * z}px, ${-cam[1] * u * z}px) scale(${z})`;
-      }, [1000 / FPS, cam]);
+      }, [1000 / fps, cam]);
       await page.screenshot({ path: file, type: 'jpeg', quality: 95 });
     } else {
       const data = await page.evaluate(async ([i, ms, speed, cam, w, h]) => {
         window.__f = i;
-        const extra = Math.max(0, Math.round((speed - 1) * 2)); // the loop itself runs two 1/60 s steps a frame
+        const extra = Math.max(0, Math.round((speed - 1) * ms * 0.06)); // the loop itself runs the first 1/60 s steps
         if (extra) BB.app.step(extra);
         __tick(ms);
         const c = document.getElementById('game');
@@ -105,7 +106,7 @@ async function shoot({ name, cut, s }) {
         const z = c.width / 1280;
         if (cam) x.drawImage(c, cam[0] * z, cam[1] * z, cam[2] * z, cam[3] * z, 0, 0, w, h); else x.drawImage(c, 0, 0, w, h);
         return o.toDataURL('image/jpeg', 0.94).slice(23);
-      }, [i, 1000 / FPS, s.speed || 1, cam, cut.w, cut.h]);
+      }, [i, 1000 / fps, s.speed || 1, cam, cut.w, cut.h]);
       fs.writeFileSync(file, Buffer.from(data, 'base64'));
     }
   }

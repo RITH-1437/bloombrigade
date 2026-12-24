@@ -33,10 +33,26 @@ export const CUTS = {
     { id: 'clear', beats: 4, dom: 'win', stage: 'c6', seed: 11, text: '' },
     { id: 'cta', beats: 8, dom: 'fresh', text: 'Play *free* in your browser', style: 'cta' },
   ] },
+  /* Source clips for the animated promo (promo.js): the whole frame at 60 fps, no titles, no camera. Length in seconds. */
+  promo: { w: 2560, h: 1440, fps: 60, clips: true, shots: [
+    { id: 'hook', secs: 2.7, stage: 'c6', seed: 11, at: 133.5 },
+    { id: 'plant', secs: 3.8, stage: 'c5', seed: 8, at: 14, speed: 18 },
+    { id: 'lanes', secs: 4.2, stage: 'c5', seed: 8, at: 101.0 },
+    { id: 'super', secs: 3.4, stage: 'c6', seed: 1, at: 104.0 },
+    { id: 'final', secs: 2.4, stage: 'c6', seed: 1, at: 135.8 },
+    { id: 'fog', secs: 2.8, stage: 'c8', seed: 11, at: 80.9 },
+    { id: 'crystal', secs: 2.8, stage: 'c14', seed: 1, at: 111.3 },
+    { id: 'boss', secs: 2.8, stage: 'c6', seed: 11, at: 122.0 },
+    { id: 'boss2', secs: 2.8, stage: 'c18', seed: 16, at: 145.8 },
+    { id: 'upgrade', secs: 1.9, dom: 'upgrades' },
+    { id: 'garden', secs: 0.02, dom: 'garden' },
+    { id: 'win', secs: 0.02, dom: 'win', stage: 'c6', seed: 11 },
+  ] },
 };
 /** Frame ranges: [first, end) of every shot in a cut. */
 export function frames(cut) {
   let b = 0;
+  if (cut.clips) return cut.shots.map((s) => ({ ...s, from: 0, end: Math.max(1, Math.round(s.secs * cut.fps)) }));
   const at = (x) => Math.round((x * 60 / BPM) * FPS);
   return cut.shots.map((s) => { const r = { ...s, from: at(b), end: at(b + s.beats) }; b += s.beats; return r; });
 }

@@ -117,5 +117,5 @@ async function build(name) {
   await run('ffmpeg', ['-v', 'error', '-y', '-f', 'concat', '-safe', '0', '-i', txt, '-i', wav, '-map', '0:v', '-map', '1:a', '-c:v', 'copy', '-c:a', 'aac', '-b:a', '256k', '-movflags', '+faststart', '-t', String(total), out]);
   console.log(name, total.toFixed(2) + 's', (fs.statSync(out).size / 1e6).toFixed(1) + ' MB ->', path.relative(process.cwd(), out));
 }
-await Promise.all((process.argv[2] ? [process.argv[2]] : Object.keys(CUTS)).map(build));
+await Promise.all((process.argv[2] ? [process.argv[2]] : Object.keys(CUTS).filter((k) => !CUTS[k].clips)).map(build));
 await browser.close();

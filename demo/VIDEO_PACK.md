@@ -1,14 +1,15 @@
 # Bloom Brigade: promo video pack
 
-**1.** Two finished cuts: a 15.3 s vertical ad and a 34.3 s launch trailer, both recorded from `https://bloom-brigade.vercel.app/` on 24 December 2026.
+**1.** Three finished cuts: a 38.9 s animated promo (the main one), a 15.3 s vertical ad and a 34.3 s launch trailer, all recorded from `https://bloom-brigade.vercel.app/` on 24 December 2026.
 **2.** Every gameplay frame is a real match, played by a small bot that only makes legal moves. Every cut lands on the beat of the game's own CC0 music.
-**3.** No voiceover, by choice: music, game sounds and on-screen text carry both cuts. Before posting, check each upload with the platform's own preview.
+**3.** No voiceover, by choice: music, game sounds and on-screen text carry every cut. Before posting, check each upload with the platform's own preview.
 
 | File | What it is |
 |---|---|
+| `bloom-brigade-promo-16x9.mp4` | **Animated promo**, both cuts combined and rebuilt with motion graphics, 1920x1080, 60 fps |
 | `bloom-brigade-ad-9x16.mp4` | Commercial cut, 1080x1920, 30 fps |
 | `bloom-brigade-launch-trailer-16x9.mp4` | Launch trailer, 1920x1080, 30 fps |
-| `video/` | Shot list and scripts that rebuild both videos |
+| `video/` | Shot list and scripts that rebuild all three videos |
 
 The older `bloom-brigade-trailer.mp4` is untouched. Stop posting it: it says 12 stages (there are now 18), and it shows the browser toolbar and a signed-in account name.
 
@@ -82,6 +83,29 @@ Vertical shots come from two sources. **Crop** is a 405x720 window of the 1280x7
 
 ---
 
+## Animated promo (16:9, 38.9 s, 60 fps)
+
+The best of both cuts, rebuilt as one film. Letters, signs, sprouts, coins and transitions are all animated with the game's own art. Gameplay is real footage.
+
+| Timecode | Scene | Animation | How the next scene arrives |
+|---|---|---|---|
+| 0:00.0 | "This garden bites back": the Ember Gourd blast | Music muffled, then the blast lands, slow motion, words slam in | Leaf storm |
+| 0:03.3 | Logo | Letters drop in, eight sprouts hop up in a row | Circle closes on a sprout |
+| 0:06.2 | Plant sprouts, gather dew | The lawn slides in one lane at a time; dew flies to the counter | Whip pan |
+| 0:09.5 | Hold all five lanes | Count from 1 to 5 as each lane lights up | A seed flies into the camera |
+| 0:12.8 | Super Bloom | Petal burst, a flower opens behind the words | Ring of petals |
+| 0:15.7 | Three blasts at once | Three slanted panels, one "Boom!" per beat | Zoom through |
+| 0:18.2 | 3 worlds, 18 stages | World names with their characters | Diagonal slash, then crystal shards |
+| 0:22.3 | Upgrade every sprout, grow coins | Tilted menu cards, coin showers | Leaf storm |
+| 0:25.7 | "Then the boss…" | Darkness, eyes open, music goes under water | Hit on the beat |
+| 0:26.9 | Mire Monarch, then Crystal Monarch | Camera shake, speed lines, crystal burst | Crystal shards |
+| 0:31.4 | Eight quick cuts, then "Stage 6 cleared!" | Two cuts per beat, then confetti | Zoom, then leaf storm |
+| 0:34.3 | Play free in your browser + URL | A cursor clicks the button; Pip Pod pops one last Gloomling | End |
+
+Rebuild: `node demo/video/capture.mjs promo`, then `node demo/video/promo.mjs`. Scenes, words and timing are in `video/promo.js`. To check one moment without a full render: `node demo/video/promo.mjs still 40`, where 40 is a beat.
+
+---
+
 ## 4. Capture and export runbook
 
 ### Rebuild with the scripts (how these were made)
@@ -89,7 +113,8 @@ Vertical shots come from two sources. **Crop** is a 405x720 window of the 1280x7
 ```bash
 npm install && npx playwright install chromium
 node demo/video/capture.mjs            # records every shot from the live site
-node demo/video/build.mjs              # writes both MP4s into demo/
+node demo/video/build.mjs              # writes the ad and the trailer into demo/
+node demo/video/promo.mjs              # renders the animated promo into demo/
 node demo/video/capture.mjs ad hook    # re-record one shot, then build again
 ```
 
