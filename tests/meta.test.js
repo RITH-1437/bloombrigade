@@ -579,7 +579,8 @@ test('first-clear unlock chain c1..c6: sprouts in order, next stage + specials o
     order.push(lr.newSprout);
     assert.equal(BB.Meta.progress().cleared, i + 1);
   }
-  assert.deepEqual(order, ['stonecap', 'frostThistle', 'emberGourd', 'twinPod', null, 'lumenBulb', 'brambleMat', null, null, null, null, 'prismLily', 'healingMoss', 'solarVine', 'mirrorFern', 'crystalThorn', null, 'kettlePoppy', 'basaltBud', 'gustDandelion', 'phoenixBloom', null, null, null]);
+  assert.deepEqual(order, ['stonecap', 'frostThistle', 'emberGourd', 'twinPod', null, 'lumenBulb', 'brambleMat', null, null, null, null, 'prismLily', 'healingMoss', 'solarVine', 'mirrorFern', 'crystalThorn', null, 'kettlePoppy', 'basaltBud', 'gustDandelion', 'phoenixBloom', null, null, 'sunLance',
+    null, 'rustNettle', null, null, null, null]);
   assert.deepEqual(BB.Save.data.unlockedSprouts.slice().sort(), C.CARD_ORDER.slice().sort());
   assert.equal(BB.Meta.coins(), expectCoins);
   assert.equal(BB.Meta.nextStageId(), P.CAMPAIGN[P.CAMPAIGN.length - 1].id, 'all cleared -> last stage');

@@ -141,7 +141,7 @@
       case 'produceInterval': return 'Drops every ' + s(a) + ' \u2192 ' + s(b);
       case 'fireInterval': return 'Fires every ' + s(a) + ' \u2192 ' + s(b);
       case 'hp': return 'HP ' + fmtInt(a) + ' \u2192 ' + fmtInt(b);
-      case 'damage': return 'Blast ' + fmtInt(a) + ' \u2192 ' + fmtInt(b);
+      case 'damage': return (a >= 300 ? 'Blast ' : 'Damage ') + fmtInt(a) + ' \u2192 ' + fmtInt(b);
       case 'radiusTilesX': return 'Blast width ' + Math.round(a * 2) + ' \u2192 ' + Math.round(b * 2) + ' tiles';
       case 'cooldown': return 'Regrows in ' + s(a) + ' \u2192 ' + s(b);
       case 'slowMult': return 'Foes slowed to ' + Math.round(a * 100) + '% \u2192 ' + Math.round(b * 100) + '%';
@@ -153,6 +153,9 @@
       case 'copyDamage': return 'Copies hit for ' + Math.round(a * 100) + '% \u2192 ' + Math.round(b * 100) + '%';
       case 'strikeDamage': return 'Spikes hit for ' + a + ' \u2192 ' + b;
       case 'strikeEvery': return 'Spikes every ' + s(a) + ' \u2192 ' + s(b);
+      case 'lanceDamage': return 'Beam ' + a + ' \u2192 ' + b;
+      case 'lanceEvery': return 'Fires every ' + s(a) + ' \u2192 ' + s(b);
+      case 'armorMult': return 'Damage to armor \u00d7' + a + ' \u2192 \u00d7' + b;
       case 'splash': return 'Splash ' + a.damage + ' \u2192 ' + b.damage;
       case 'bake': return 'Eruptions heal ' + Math.round(a * 100) + '% \u2192 ' + Math.round(b * 100) + '%';
       case 'gustEvery': return 'Blows every ' + s(a) + ' \u2192 ' + s(b);
@@ -186,6 +189,11 @@
     if (s.forkDamage) add('Damage per fork', s.forkDamage, String(s.forkDamage));
     if (s.healAmount) add('Healing per second', s.healAmount / s.healEvery, r1(s.healAmount / s.healEvery) + ' HP');
     if (s.copyDamage) add('Copied seeds hit for', s.copyDamage, Math.round(s.copyDamage * 100) + '%');
+    if (s.armorMult) add('Damage to armor', s.armorMult, '\u00d7' + s.armorMult);
+    if (s.lanceEvery) {
+      add('Beam damage', s.lanceDamage, String(s.lanceDamage));
+      add('Fires every', s.lanceEvery, r1(s.lanceEvery) + 's', true);
+    }
     if (s.splash) add('Splash damage', s.splash.damage, String(s.splash.damage));
     if (s.bake) add('Health an eruption gives back', s.bake, Math.round(s.bake * 100) + '%');
     if (s.gustEvery) {
@@ -213,7 +221,7 @@
     }
     if (s.lightRadius) {
       var side = s.lightRadius * 2 + 1;
-      add('Neighbours\u2019 firing wait', s.boostFireMult, '\u2212' + Math.round((1 - s.boostFireMult) * 100) + '%', true);
+      if (s.boostFireMult) add('Neighbours\u2019 firing wait', s.boostFireMult, '\u2212' + Math.round((1 - s.boostFireMult) * 100) + '%', true);
       add('Lights up', side, side + '\u00d7' + side + ' tiles');
     }
     if (s.tickDamage) {
@@ -1434,11 +1442,12 @@
     if (b.indexOf('stampede') >= 0) return 'b-clop';
     if (b.indexOf('silly') >= 0) return 'b-silly';
     if (b.indexOf('vents') >= 0) return 'b-vents';
+    if (b.indexOf('nightmare') >= 0) return 'b-night';
     return 'b-plain';
   }
   /** Small map of a stage's lawn, drawn from its rules, so what you see is what you will play on. */
   var mapCache = {};
-  var MAP_LOOK = { swamp: ['#6f8a34', '#617a2c'], frost: ['#d7ebf8', '#c3dff2'], moon: ['#46568f', '#3d4b80'], sky: ['#7cc653', '#6cb846'], rush: ['#d9ae70', '#cd9f5f'], canopy: ['#7cc4b0', '#6db5a4'], ember: ['#b98a68', '#ab7d5d'],
+  var MAP_LOOK = { swamp: ['#6f8a34', '#617a2c'], frost: ['#d7ebf8', '#c3dff2'], moon: ['#46568f', '#3d4b80'], sky: ['#7cc653', '#6cb846'], rush: ['#d9ae70', '#cd9f5f'], canopy: ['#7cc4b0', '#6db5a4'], ember: ['#b98a68', '#ab7d5d'], citadel: ['#7a76a8', '#6b6798'],
     crystal: ['#8f96d8', '#8088cc'], guardian: ['#a8d98a', '#9bce7c'], rift: ['#7a62bc', '#6d55b0'], harvest: ['#d9cc6e', '#cdbf60'], time: ['#a8c49a', '#9ab88e'],
     roof: ['#c9683f', '#b85a34'], dusk: ['#5a7a86', '#4f6d79'], lawn: ['#8fd05c', '#7fc24e'] };
   function stageMap(id) {
@@ -1455,7 +1464,8 @@
     each(r.gaps, function (a, b) { rect(b * 10, a * 10, 10, 10, '#a9dcf5'); out += '<ellipse cx="' + (b * 10 + 5) + '" cy="' + (a * 10 + 6) + '" rx="3.6" ry="1.6" fill="#fff"/>'; });
     if (r.platform) out += '<rect x="' + (r.platform.cols[0] * 10 + 1) + '" y="' + (r.platform.rows[0] * 10 + 1.5) + '" width="' + (r.platform.cols.length * 10 - 2) + '" height="7" rx="3.4" fill="#5fae3c" stroke="#7a4d2a" stroke-width="1.2"/>';
     (r.links || []).forEach(function (L) { L.to.forEach(function (to) { if (to !== L.row) out += '<path d="M' + (L.col * 10 + 5) + ' ' + (L.row * 10 + 5) + 'V' + (to * 10 + 5) + '" stroke="#7a4d2a" stroke-width="3.4" stroke-dasharray="1.4 0.8"/>'; }); });
-    each(r.blocked, function (a, b) { out += '<circle cx="' + (b * 10 + 5) + '" cy="' + (a * 10 + 5) + '" r="3.6" fill="#8d8f98" stroke="#5b5d66" stroke-width="1"/>'; });
+    each(r.gates && r.gates.tiles, function (a, b) { var x = b * 10 + 5, y = a * 10 + 9; out += '<path d="M' + (x - 3.4) + ' ' + y + 'v-4a3.4 3.4 0 0 1 6.8 0v4z" fill="#7a3fe0" stroke="#1c1232" stroke-width="1.4"/><circle cx="' + x + '" cy="' + (y - 3.4) + '" r="1.3" fill="#f0c8ff"/>'; });
+    each((r.blocked || []).filter(function (t) { return !(r.gates && r.gates.tiles.some(function (g) { return g[0] === t[0] && g[1] === t[1]; })); }), function (a, b) { out += '<circle cx="' + (b * 10 + 5) + '" cy="' + (a * 10 + 5) + '" r="3.6" fill="#8d8f98" stroke="#5b5d66" stroke-width="1"/>'; });
     each(r.poison && r.poison.tiles, function (a, b) { out += '<ellipse cx="' + (b * 10 + 5) + '" cy="' + (a * 10 + 5) + '" rx="5" ry="4.2" fill="#c3e63c" stroke="#4b5f14" stroke-width="1"/>'; });
     if (r.cold) [[1, 2], [3, 6], [0, 7], [4, 3], [2, 4]].forEach(function (t) { var x = t[1] * 10 + 5, y = t[0] * 10 + 5; out += '<path d="M' + (x - 3) + ' ' + y + 'h6M' + (x - 1.5) + ' ' + (y - 2.6) + 'l3 5.2M' + (x + 1.5) + ' ' + (y - 2.6) + 'l-3 5.2" stroke="#4b93c9" stroke-width="1"/>'; });
     each(r.wells, function (a, b) { out += '<ellipse cx="' + (b * 10 + 5) + '" cy="' + (a * 10 + 5) + '" rx="4.4" ry="3.4" fill="#e2fbff" stroke="#4a7fc0" stroke-width="1"/>'; });
@@ -1470,6 +1480,7 @@
       if (goal.kind === 'rift') [[0, 6], [1, 8], [2, 5], [3, 7], [4, 6]].forEach(function (t) { out += '<ellipse cx="' + (t[1] * 10 + 5) + '" cy="' + (t[0] * 10 + 5) + '" rx="3.4" ry="4.4" fill="#1c0a3e" stroke="#d9b0ff" stroke-width="1.2"/>'; });
       if (goal.kind === 'time') out += '<circle cx="45" cy="25" r="19" fill="#fff6d8" fill-opacity="0.55" stroke="#7a5420" stroke-width="2"/><path d="M45 11V25L54 31" stroke="#7a5420" stroke-width="2.6" fill="none" stroke-linecap="round"/>';
     }
+    if (r.eclipse) { rect(0, 0, 90, 50, '#0c0d2c', ' opacity="0.3"'); out += '<circle cx="80" cy="10" r="6.4" fill="#ffd45a"/><circle cx="81.4" cy="8.8" r="5.2" fill="#160c30"/>'; }
     if (r.moon) { rect(0, 0, 90, 50, '#0c0d2c', ' opacity="0.55"'); rect(30, 0, 30, 50, '#dbe6ff', ' opacity="0.5"'); }
     if (r.rush) for (col = 0; col < 5; col++) out += '<path transform="translate(' + (9 + col * 13.5) + ' 27) scale(' + (col === 4 ? 1.15 : 0.95) + ')" d="M-5 5L-6-3-2 0 0-5 2 0 6-3 5 5z" fill="' + (col === 4 ? '#ffd23a' : '#a8321f') + '" stroke="#5a2412" stroke-width="0.8"/>';
     if (r.fog) rect(r.fog.fromCol * 10, 0, 90 - r.fog.fromCol * 10, 50, '#f3f0ff', ' opacity="0.62"');
@@ -1497,7 +1508,10 @@
       '<path d="M0 100Q90 88 180 98T300 92V120H0z" fill="#3f9a86"/><g fill="#d6fff4" opacity=".85"><circle cx="130" cy="84" r="3"/><circle cx="150" cy="58" r="2.2"/><circle cx="116" cy="50" r="2"/><circle cx="172" cy="80" r="2.4"/></g>',
     4: '<rect width="300" height="120" fill="#5a2438"/><rect y="30" width="300" height="50" fill="#c4502a" opacity=".55"/><circle cx="216" cy="44" r="34" fill="#ff9a3c" opacity=".3"/><path d="M118 96L182 34q10 7 18 3t18 1q8 4 14-3l56 61z" fill="#4a2a3a"/><path d="M182 34q10 7 18 3t18 1q8 4 14-3l-6-8q-20 7-38 0z" fill="#ff8a2a"/>' +
       '<path d="M200 38l-7 20 8 10-9 24M218 39l8 18-6 12 10 22" stroke="#ff7a2a" stroke-width="5" fill="none" stroke-linejoin="round"/><path d="M200 38l-7 20 8 10-9 24M218 39l8 18-6 12 10 22" stroke="#ffe07a" stroke-width="1.8" fill="none"/><g fill="#8a7280" opacity=".7"><circle cx="204" cy="16" r="9"/><circle cx="216" cy="9" r="11"/><circle cx="232" cy="3" r="12"/></g>' +
-      '<path d="M0 88Q80 76 160 88T300 82V120H0z" fill="#7a4a3a"/><g stroke="#2c1a28" stroke-width="1.6"><path d="M22 104V72h11v32zM33 104V62h12v42zM45 104V78h11v26z" fill="#6b6278"/><path d="M112 108V88h9v20zM121 108V82h10v26z" fill="#5a5268"/></g><path d="M0 106Q90 96 180 104T300 98V120H0z" fill="#4a2c30"/><g fill="#ffc04a"><circle cx="78" cy="58" r="2.2"/><circle cx="100" cy="40" r="1.7"/><circle cx="150" cy="62" r="2"/><circle cx="60" cy="34" r="1.6"/><circle cx="262" cy="60" r="2"/></g>'
+      '<path d="M0 88Q80 76 160 88T300 82V120H0z" fill="#7a4a3a"/><g stroke="#2c1a28" stroke-width="1.6"><path d="M22 104V72h11v32zM33 104V62h12v42zM45 104V78h11v26z" fill="#6b6278"/><path d="M112 108V88h9v20zM121 108V82h10v26z" fill="#5a5268"/></g><path d="M0 106Q90 96 180 104T300 98V120H0z" fill="#4a2c30"/><g fill="#ffc04a"><circle cx="78" cy="58" r="2.2"/><circle cx="100" cy="40" r="1.7"/><circle cx="150" cy="62" r="2"/><circle cx="60" cy="34" r="1.6"/><circle cx="262" cy="60" r="2"/></g>',
+    5: '<rect width="300" height="120" fill="#1d1440"/><rect y="46" width="300" height="50" fill="#5a3a94" opacity=".55"/><g fill="#fff"><circle cx="112" cy="14" r="1.4"/><circle cx="146" cy="34" r="1.1"/><circle cx="160" cy="10" r="1.3"/><circle cx="284" cy="52" r="1.2"/><circle cx="90" cy="38" r="1"/></g><circle cx="256" cy="28" r="24" fill="#ffd45a" opacity=".22"/><circle cx="256" cy="28" r="17" fill="#ffd45a"/><circle cx="259" cy="25" r="14.5" fill="#160c30"/>' +
+      '<g stroke="#120a26" stroke-width="2" stroke-linejoin="round"><path d="M150 100V56h12v8h10V44l12-16 12 16v14h14V30l14-20 14 20v28h10V46l10-12 10 12v18h12v36z" fill="#3a2a66"/><path d="M224 10l14 20v70h-16V30z" fill="#2a1c4e"/></g><path d="M208 100V84a10 10 0 0 1 20 0v16z" fill="#b46cff" stroke="#120a26" stroke-width="2"/><g fill="#ffe07a"><rect x="181" y="50" width="6" height="9" rx="3"/><rect x="221" y="38" width="6" height="10" rx="3"/><rect x="255" y="52" width="5" height="8" rx="2.5"/></g>' +
+      '<path d="M0 94Q80 84 160 96T300 90V120H0z" fill="#4b4478"/><path d="M0 108Q90 98 180 106T300 102V120H0z" fill="#2f2856"/>'
   };
   /** The campaign worlds as big cards; the picked one shows its stages below. */
   function worldCards(camp, AREAS, pick) {

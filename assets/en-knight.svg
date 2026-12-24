@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="100" height="110" viewBox="0 0 100 110">
+  <!-- Gloom Knight, a Gloomling in a breastplate: original. Bloom Brigade, CC0. -->
+  <g stroke="#24132f" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round">
+    <path d="M24 107 C12 108 6 103 11 97 C18 92 19 82 20 72 C18 60 19 52 21 44 C24 26 36 15 52 15 C70 15 82 29 82 48 C82 66 80 82 84 93 C92 98 94 105 85 107 C68 110 42 110 24 107 Z" fill="#6d6aa8"/><path d="M82 48 C82 66 80 82 84 93 C92 98 94 105 85 107 C75 109 66 109 58 109 C71 100 74 80 72 62 C70 48 73 36 76 27 C80 33 82 40 82 48 Z" fill="#4a4680" stroke="none"/><path d="M24 107 C12 108 6 103 11 97 C18 92 19 82 20 72 C18 60 19 52 21 44 C24 26 36 15 52 15 C70 15 82 29 82 48 C82 66 80 82 84 93 C92 98 94 105 85 107 C68 110 42 110 24 107 Z" fill="none"/>
+    <path d="M19 66 C36 74 64 74 82 65 C82 78 81 88 84 96 C64 103 38 103 17 97 C20 88 19 77 19 66 Z" fill="#a7b0c2"/>
+    <path d="M82 65 C82 78 81 88 84 96 C78 98 70 100 61 101 C68 92 70 80 68 70 C73 69 78 67 82 65 Z" fill="#6f788e" stroke="none"/>
+    <path d="M19 66 C36 74 64 74 82 65 C82 78 81 88 84 96 C64 103 38 103 17 97 C20 88 19 77 19 66 Z" fill="none"/>
+    <path d="M44 77 L58 77 L57 88 L51 94 L45 88 Z" fill="#8a5ad0" stroke-width="2.8"/><path d="M51 80 L51 90 M47 84 L55 84" fill="none" stroke="#f3dcff" stroke-width="2.2"/>
+    <circle cx="27" cy="75" r="2.2" fill="#e8edf5" stroke="none"/><circle cx="73" cy="75" r="2.2" fill="#4a5266" stroke="none"/><circle cx="26" cy="92" r="2.2" fill="#e8edf5" stroke="none"/>
+    <path d="M28 34 C33 26 41 22 50 21" fill="none" stroke="#a9a6e0" stroke-width="4"/><ellipse cx="32" cy="50" rx="6" ry="7" fill="#ffd45a"/><ellipse cx="49" cy="48.5" rx="5.5" ry="6.5" fill="#ffd45a"/><circle cx="30" cy="51.4" r="2.6" fill="#24132f" stroke="none"/><circle cx="47" cy="50" r="2.4" fill="#24132f" stroke="none"/><path d="M24 41 L38 45 M56 40 L44 43" fill="none" stroke-width="3.6"/><path d="M28 63 L46 62" fill="none" stroke-width="3"/>
+    <path d="M4 88 L22 80 L26 86 L8 96 Z" fill="#6d6aa8"/><path d="M8 100 L2 46 L8 36 L14 46 L13 99 Z" fill="#dfe6f0"/><path d="M8 40 L8 90" fill="none" stroke="#8d97ab" stroke-width="2.4"/><path d="M0 90 L20 87" fill="none" stroke-width="8"/><path d="M0 90 L20 87" fill="none" stroke="#ffb13c" stroke-width="3.6"/>
+  </g>
+</svg>

@@ -470,6 +470,7 @@
     }
     if ((d.frozen || d.cold > 0.25) && this._coldOn) this._coldOn(ctx, d, x, y, time);
     if ((d.ash > 0 || d.burntAt != null || d.guardedAt != null) && this._ashOn) this._ashOn(ctx, d, x, y, num(game && game.time, 0), time);
+    if (d.hexT > 0 && this._hexOn) this._hexOn(ctx, d, x, y, time);
     // hp bar
     var hp = num(d.hp, 0), maxHp = num(d.maxHp, 0);
     if (!dying && type !== 'emberGourd' && maxHp > 0 && hp < maxHp) {
@@ -828,6 +829,11 @@
     if (flash > 0) overlays.push({ color: '#ffffff', a: flash * 0.7 });
     if (pf > 0) overlays.push({ color: '#fff6e0', a: pf * 0.6 });
     if (deathFlash > 0) overlays.push({ color: '#ffffff', a: deathFlash });
+    if (e.stats && e.stats.fade && state !== 'DYING' && BB.Challenges && game && game.hz) { // Phantoms fade in and out
+      var seen = BB.Challenges.isFaded(game, e) ? 0.34 : 1;
+      e.seenA = e.seenA == null || calmE ? seen : e.seenA + clamp(seen - e.seenA, -0.06, 0.06);
+      alpha *= e.seenA;
+    }
 
     ctx.save();
     ctx.globalAlpha = alpha;
@@ -967,7 +973,7 @@
   // ---------------------------------------------------------------- projectiles
   Renderer.prototype._projectile = function (ctx, p, alpha, time) {
     if (p.dead) return;
-    var type = p.type === 'frost' || p.type === 'prism' || p.type === 'shard' || p.type === 'coal' || p.type === 'flame' ? p.type : 'seed';
+    var type = p.type === 'frost' || p.type === 'prism' || p.type === 'shard' || p.type === 'coal' || p.type === 'flame' || p.type === 'rust' ? p.type : 'seed';
     var step = num(C().SIM_STEP, 1 / 60);
     var x = num(p.x, 0) + num(p.vx, 0) * step * clamp(alpha, 0, 1), y = num(p.y, 0);
     var gy = rowY(num(p.row, 0));
@@ -977,7 +983,7 @@
     }
     shadow(ctx, x, gy, 9, 3, 0.8);
     var key = 'proj-' + type, img = asset(key);
-    soft(ctx, p.poison ? '186,110,255' : p.pierce ? '150,226,255' : type === 'frost' ? '150,225,255' : type === 'prism' ? '244,190,255' : type === 'shard' ? '210,240,255' : type === 'coal' || type === 'flame' ? '255,150,60' : '205,255,120', x, y, p.hold ? 38 : 24, p.hold ? 32 : 20, p.poison || p.hold ? 0.85 : 0.6);
+    soft(ctx, p.poison ? '186,110,255' : p.pierce ? '150,226,255' : type === 'frost' ? '150,225,255' : type === 'prism' ? '244,190,255' : type === 'shard' ? '210,240,255' : type === 'coal' || type === 'flame' || type === 'rust' ? '255,150,60' : '205,255,120', x, y, p.hold ? 38 : 24, p.hold ? 32 : 20, p.poison || p.hold ? 0.85 : 0.6);
     if (type === 'frost') {
       // icy trail
       for (var i = 1; i <= 4; i++) {
@@ -1508,6 +1514,9 @@
       case 'breathWarn':
       case 'breath':
         if (this._breathFx) this._breathFx(ctx, f, t, time);
+        break;
+      case 'lance': case 'hex':
+        if (this._gloomFx) this._gloomFx(ctx, f, t, time);
         break;
       case 'ash': case 'fire': case 'fireWarn': case 'puff': case 'gust':
         if (this._emberFx) this._emberFx(ctx, f, t, time);

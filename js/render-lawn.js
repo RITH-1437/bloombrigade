@@ -709,6 +709,7 @@
       if (!b) continue;
       r = Number(b[0]); col = Number(b[1]);
       if (!(r >= 0 && r < c.ROWS && col >= 0 && col < c.COLS) || !laneOpen(rules, r)) continue;
+      if (rules.gates && rules.gates.tiles.some(function (t) { return t[0] === r && t[1] === col; })) continue; // drawn live (js/render-challenge.js)
       var bx0 = LX + col * TW, by0 = LY + r * TH;
       if (isRoof) {
         // Brick chimney / roof vent obstacle

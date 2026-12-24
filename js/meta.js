@@ -179,7 +179,7 @@
     (st.waves || []).forEach(function (w) { (w.enemies || []).forEach(function (t) { if (!seen[t]) { seen[t] = true; roster.push(t); } }); });
     var form = (P().FORMS || []).filter(function (f) { return f.unlock.stage === st.id; })[0] || null;
     return {
-      rating: BB.Stages.ratingOf(st), coins: d.specialClears[st.id] ? 0 : (P().REWARDS || {}).specialFirst || 0, need: needOf(st), win: st.win || '', lose: st.lose || '', lends: st.lose ? (BB.Stages.rulesOf(st).give || [])[0] || null : null,
+      rating: BB.Stages.ratingOf(st), coins: d.specialClears[st.id] ? 0 : st.firstCoins || (P().REWARDS || {}).specialFirst || 0, need: needOf(st), win: st.win || '', lose: st.lose || '', lends: st.lose ? (BB.Stages.rulesOf(st).give || [])[0] || null : null,
       form: form ? form.id : null, bestDifficulty: d.bestDifficulty[st.id] | 0, tuned: !!st.tuning,
       requiresDone: !st.requires || !!d.stageProgress.cleared[st.requires],
       id: st.id, name: st.name, kind: 'special', category: BB.Stages.categoryOf(st), type: st.type || '', number: null, level: st.level,
@@ -848,7 +848,7 @@
     } else if (mode === 'special' && r.won && (st = find(specials(), r.stageId))) {
       var n = d.specialClears[st.id] | 0;
       var DL = P().DIFFICULTIES || [], diff = st.tuning ? find(DL, r.difficulty) : null, pays = function (c) { return Math.round(c * (diff ? diff.coins : 1) / 5) * 5; };
-      breakdown.push(n === 0 ? { label: 'First clear', coins: pays(R.specialFirst || 0) } : replayLine(pays(R.specialReplay || 0), now));
+      breakdown.push(n === 0 ? { label: 'First clear', coins: pays(st.firstCoins || R.specialFirst || 0) } : replayLine(pays(st.replayCoins || R.specialReplay || 0), now));
       d.specialClears[st.id] = n + 1;
       if (diff) d.bestDifficulty[st.id] = Math.max(d.bestDifficulty[st.id] | 0, DL.indexOf(diff) + 1);
       starLine(st.id, r, breakdown);

@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="100" height="110" viewBox="0 0 100 110">
+  <!-- Gravecaller, a hooded Gloomling with a grave bell: original. Bloom Brigade, CC0. -->
+  <g stroke="#24132f" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round">
+    <path d="M24 107 C12 108 6 103 11 97 C18 92 19 82 20 72 C18 60 19 52 21 44 C24 26 36 15 52 15 C70 15 82 29 82 48 C82 66 80 82 84 93 C92 98 94 105 85 107 C68 110 42 110 24 107 Z" fill="#5b7a5e"/><path d="M82 48 C82 66 80 82 84 93 C92 98 94 105 85 107 C75 109 66 109 58 109 C71 100 74 80 72 62 C70 48 73 36 76 27 C80 33 82 40 82 48 Z" fill="#3c5744" stroke="none"/><path d="M24 107 C12 108 6 103 11 97 C18 92 19 82 20 72 C18 60 19 52 21 44 C24 26 36 15 52 15 C70 15 82 29 82 48 C82 66 80 82 84 93 C92 98 94 105 85 107 C68 110 42 110 24 107 Z" fill="none"/>
+    <path d="M15 98 C22 80 14 58 20 38 C28 14 44 4 62 8 C80 12 88 32 86 54 C84 74 90 86 92 100 C84 98 76 98 70 104 C74 80 72 66 62 60 C64 42 54 30 42 32 C28 34 24 48 25 62 C26 78 24 90 15 98 Z" fill="#4a4460"/>
+    <path d="M62 8 C80 12 88 32 86 54 C84 74 90 86 92 100 C84 98 76 98 70 104 C78 78 80 36 62 8 Z" fill="#322d46" stroke="none"/>
+    <path d="M15 98 C22 80 14 58 20 38 C28 14 44 4 62 8 C80 12 88 32 86 54 C84 74 90 86 92 100 C84 98 76 98 70 104 C74 80 72 66 62 60 C64 42 54 30 42 32 C28 34 24 48 25 62 C26 78 24 90 15 98 Z" fill="none"/>
+    <path d="M29 24 C35 16 44 12 54 13" fill="none" stroke="#8a83a8" stroke-width="3.6"/>
+    <ellipse cx="32" cy="53" rx="6" ry="7" fill="#c8ff8a"/><ellipse cx="49" cy="51.5" rx="5.5" ry="6.5" fill="#c8ff8a"/><circle cx="30" cy="54.4" r="2.6" fill="#24132f" stroke="none"/><circle cx="47" cy="53" r="2.4" fill="#24132f" stroke="none"/><path d="M26 44 L38 47 M55 43 L45 45" fill="none" stroke-width="3"/><path d="M30 69 L35 66 L40 69 L45 66" fill="none" stroke-width="3"/>
+    <path d="M50 80 C40 74 28 72 18 70 C12 73 13 80 20 81 C30 83 40 88 50 90 Z" fill="#5b7a5e"/>
+    <path d="M14 62 L14 72" fill="none" stroke-width="6"/><path d="M4 94 C7 90 6 82 8 76 C10 70 20 70 22 76 C24 82 23 90 26 94 Z" fill="#d9b04a"/><path d="M22 76 C24 82 23 90 26 94 L17 94 C19 86 19 80 17 72 C19 72 21 74 22 76 Z" fill="#a37a26" stroke="none"/><path d="M4 94 C7 90 6 82 8 76 C10 70 20 70 22 76 C24 82 23 90 26 94 Z" fill="none"/><circle cx="15" cy="97" r="3.4" fill="#ffe07a" stroke-width="2.4"/>
+  </g>
+</svg>

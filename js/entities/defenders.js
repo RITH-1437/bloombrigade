@@ -3,7 +3,7 @@
   'use strict';
   var BB = (window.BB = window.BB || {});
 
-  var SHOOTERS = { pipPod: true, frostThistle: true, twinPod: true, reedLancer: true, prismLily: true, kettlePoppy: true, phoenixBloom: true };
+  var SHOOTERS = { pipPod: true, frostThistle: true, twinPod: true, reedLancer: true, prismLily: true, kettlePoppy: true, phoenixBloom: true, rustNettle: true };
   var PULSE_RAMP = 1.5;      // Dewbloom glow ramps up over the last 1.5s before producing
   var SHOOT_ANIM = 0.14;     // 40ms lunge + 100ms recoil settle
   var ANTIC_WINDOW = 0.05;   // ultra-fast 50ms plant wind-up
@@ -50,12 +50,13 @@
     // Evolved forms travel on the seed: Venom Pod, Gale Pod, Rime Thistle
     if (def.poison) opts.poison = def.poison;
     if (def.pierce) opts.pierce = def.pierce;
+    if (def.armorMult) opts.armorMult = def.armorMult; // Rust Nettle
     if (def.forkDamage) opts.fork = { damage: Math.max(1, Math.round(def.forkDamage * (d.echo || 1))), slow: def.forkSlow || null }; // Prism Lily
     if (def.splash) opts.splash = { damage: Math.max(1, Math.round(def.splash.damage * (d.echo || 1))), radius: def.splash.radius }; // Kettle Poppy
     if (def.freezeEvery) { d.shots = (d.shots || 0) + 1; if (d.shots % def.freezeEvery === 0) opts.hold = def.freezeTime; }
     game.spawnProjectile(def.projectile || 'seed', d.row, d.x + 30, d.y - 58, opts);
     var fern = !(d.superT > 0) && game.defenderAt ? game.defenderAt(d.row, d.col + 1) : null;
-    if (fern && fern.type === 'mirrorFern' && !fern.dead && !fern.frozen) queueCopy(fern, def.projectile || 'seed', opts);
+    if (fern && fern.type === 'mirrorFern' && !fern.dead && !fern.frozen && !(fern.hexT > 0)) queueCopy(fern, def.projectile || 'seed', opts);
     d.shootAnim = SHOOT_ANIM;
     if (game.emit) game.emit('shoot', { type: def.projectile || 'seed', def: d });
   }
@@ -189,6 +190,31 @@
       e.target = null; e.biteAnticipate = 0; e.puffW = 0; e.state = 'WALKING';
     });
     return n;
+  }
+
+  /* ---- Gloom Citadel sprouts */
+
+  /** Sun Lance: one beam, everybody ahead in the lane. */
+  function updateLance(d, def, dt, game) {
+    d.lanceT = (d.lanceT == null ? 0.8 : d.lanceT) - dt * (game.weatherStat ? game.weatherStat('fireRate', 1) : 1) * workRate(d, game) * (game.feverFireMult ? game.feverFireMult() : 1);
+    var target = game.firstEnemyAhead ? game.firstEnemyAhead(d.row, d.x) : null;
+    d.state = target ? 'ATTACKING' : 'IDLE';
+    d.pulse = BB.util.clamp(1 - d.lanceT / 1.2, 0, 1); // the bud glows before it fires
+    if (d.lanceT > 0) return;
+    if (!target) { d.lanceT = 0; return; }
+    d.lanceT = def.lanceEvery * boostMult(d, game);
+    lance(d, d.row, d.x, def.lanceDamage, game);
+  }
+  function lance(d, row, x, damage, game) {
+    var C = BB.CFG, n = 0;
+    game.enemiesInRow(row).slice().forEach(function (e) {
+      if (!e || e.dead || e.state === 'DYING' || e.burrowed || e.x < x - 10 || e.x > C.TARGET_MAX_X) return;
+      d.totalDamage = (d.totalDamage || 0) + BB.Enemies.damage(e, damage * (d.echo || 1), game, { source: 'lance', bypassShield: true, by: d });
+      n++;
+    });
+    d.shootAnim = SHOOT_ANIM; d.actionState = 'ATTACK';
+    if (game.addFx) game.addFx({ type: 'lance', x: x + 26, y: BB.util.rowY(row) - 62, x1: C.LAWN_X + C.COLS * C.TILE_W + 60, life: 0.45 });
+    if (game.emit) game.emit('lance', { def: d, row: row, count: n });
   }
 
   /** Sprouts inside the moonbeam (Moonlight Survival) or on a light well (Crystal Canopy) work faster, sprouts under ash (Ember Hollow) slower. */
@@ -397,6 +423,7 @@
     if (d.guardian) return BB.Expeditions.superBloom(game);
     var S = BB.CFG.SUPER, def = statsFor(d.type, game), i;
     if (d.frozen && BB.Challenges) BB.Challenges.warm(game, d);
+    d.hexT = 0;
     if (def.warmRadius) { // Hearth Lantern: one warm breath over the whole garden
       game.defenders.forEach(function (o) { if (!o.dead && BB.Challenges) BB.Challenges.warm(game, o); });
       d.superT = 1.2;
@@ -458,6 +485,10 @@
       for (i = 0; i < BB.CFG.ROWS; i++) if (game.laneOpen(i)) game.addFx({ type: 'gust', x: BB.CFG.LAWN_X, y: BB.util.rowY(i) - 50, x1: BB.CFG.LAWN_X + BB.CFG.COLS * BB.CFG.TILE_W, life: 0.9 });
       if (game.emit) game.emit('gust', { def: d, count: game.enemies.length });
       d.superT = 1;
+    } else if (d.type === 'sunLance') { // sunrise: a beam down every lane, and the hexes are gone
+      for (i = 0; i < BB.CFG.ROWS; i++) if (game.laneOpen(i)) lance(d, i, BB.CFG.LAWN_X, def.lanceDamage * 6, game);
+      game.defenders.forEach(function (o) { o.hexT = 0; });
+      d.superT = 1.2;
     } else return false;
     return true;
   }
@@ -513,7 +544,9 @@
         if (d.type === 'stonecap') d.stage = stageFor(d, def);
         return;
       }
+      if (d.hexT > 0) { d.state = 'IDLE'; d.pulse = 0; return; } // asleep (a Hexer, js/challenges.js)
       if (SHOOTERS[d.type]) updateShooter(d, def, dt, game);
+      else if (d.type === 'sunLance') updateLance(d, def, dt, game);
       else if (d.type === 'dewbloom') updateDewbloom(d, def, dt, game);
       else if (d.type === 'stonecap') {
         if (!d.dead && d.state !== 'DYING' && d.hp < d.maxHp && hasSyn(d, 'fortressWall')) {

@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="100" height="110" viewBox="0 0 100 110">
+  <!-- Hexer, a Gloomling in a crooked hat with a sleepy charm: original. Bloom Brigade, CC0. -->
+  <g stroke="#24132f" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round">
+    <path d="M24 107 C12 108 6 103 11 97 C18 92 19 82 20 72 C18 60 19 52 21 44 C24 26 36 15 52 15 C70 15 82 29 82 48 C82 66 80 82 84 93 C92 98 94 105 85 107 C68 110 42 110 24 107 Z" fill="#8a4fb0"/><path d="M82 48 C82 66 80 82 84 93 C92 98 94 105 85 107 C75 109 66 109 58 109 C71 100 74 80 72 62 C70 48 73 36 76 27 C80 33 82 40 82 48 Z" fill="#5f3284" stroke="none"/><path d="M24 107 C12 108 6 103 11 97 C18 92 19 82 20 72 C18 60 19 52 21 44 C24 26 36 15 52 15 C70 15 82 29 82 48 C82 66 80 82 84 93 C92 98 94 105 85 107 C68 110 42 110 24 107 Z" fill="none"/>
+    <path d="M8 38 C24 30 72 26 94 34 C90 42 70 46 50 46 C32 46 14 45 8 38 Z" fill="#3a2a5c"/>
+    <path d="M26 34 C30 18 40 10 46 2 C56 -2 74 2 84 14 C74 12 68 14 68 18 C72 24 74 28 76 33 C60 38 40 38 26 34 Z" fill="#4c3878"/><path d="M68 18 C72 24 74 28 76 33 C70 35 64 36 58 36 C60 26 60 14 56 1 C68 1 78 6 84 14 C74 12 68 14 68 18 Z" fill="#33244f" stroke="none"/>
+    <path d="M26 34 C30 18 40 10 46 2 C56 -2 74 2 84 14 C74 12 68 14 68 18 C72 24 74 28 76 33 C60 38 40 38 26 34 Z" fill="none"/><path d="M27 31 C42 36 60 35 74 29" fill="none" stroke="#7fe0c8" stroke-width="4"/><path d="M50 12 L52 17 L57 18 L53 21 L54 26 L50 23 L46 26 L47 21 L43 18 L48 17 Z" fill="#ffe07a" stroke-width="2"/>
+    <ellipse cx="32" cy="58" rx="6" ry="7" fill="#b6ffe4"/><ellipse cx="49" cy="56.5" rx="5.5" ry="6.5" fill="#b6ffe4"/><circle cx="30" cy="59.4" r="2.6" fill="#24132f" stroke="none"/><circle cx="47" cy="58" r="2.4" fill="#24132f" stroke="none"/><path d="M24 50 L39 53 M56 49 L44 52" fill="none" stroke-width="3.4"/><path d="M28 73 C33 70 40 70 45 73" fill="none" stroke-width="3.2"/>
+    <path d="M46 80 C36 76 28 74 20 72 C14 74 14 82 20 84 C29 86 38 88 47 89 Z" fill="#8a4fb0"/>
+    <path d="M17 106 L17 50" fill="none" stroke-width="9"/><path d="M17 106 L17 50" fill="none" stroke="#b07a42" stroke-width="3.6"/>
+    <path d="M27 38 A14 14 0 1 1 13 24 A11 11 0 0 0 27 38 Z" fill="#7fe0c8"/><circle cx="24" cy="29" r="2.4" fill="#fff" stroke="none"/>
+  </g>
+</svg>

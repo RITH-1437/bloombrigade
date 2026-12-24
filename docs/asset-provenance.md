@@ -108,6 +108,16 @@ are about 100x110 with bottom-center as the feet. Enemies face left, and defende
 | `assets/armor-kilncrown.svg` | Kiln crown | Original — authored for Bloom Brigade, CC0 | hand-authored SVG | 80x58 |
 | `assets/proj-coal.svg` | Kettle Poppy coal | Original — authored for Bloom Brigade, CC0 | hand-authored SVG | 30x30 |
 | `assets/proj-flame.svg` | Phoenix Bloom flame | Original — authored for Bloom Brigade, CC0 | hand-authored SVG | 34x24 |
+| `assets/def-sunLance.svg` | Sun Lance sprout | Original — authored for Bloom Brigade, CC0 | hand-authored SVG | 100x110 |
+| `assets/def-rustNettle.svg` | Rust Nettle sprout | Original — authored for Bloom Brigade, CC0 | hand-authored SVG | 100x110 |
+| `assets/en-knight.svg` | Gloom Knight | Original — authored for Bloom Brigade, CC0 | hand-authored SVG | 100x110 |
+| `assets/en-hexer.svg` | Hexer | Original — authored for Bloom Brigade, CC0 | hand-authored SVG | 100x110 |
+| `assets/en-phantom.svg` | Phantom Gloomling | Original — authored for Bloom Brigade, CC0 | hand-authored SVG | 100x110 |
+| `assets/en-gravecaller.svg` | Gravecaller | Original — authored for Bloom Brigade, CC0 | hand-authored SVG | 100x110 |
+| `assets/en-gloomEmperor.svg` | Gloom Emperor boss | Original — authored for Bloom Brigade, CC0 | hand-authored SVG | 150x170 |
+| `assets/armor-plate.svg` | Knight helmet | Original — authored for Bloom Brigade, CC0 | hand-authored SVG | 76x52 |
+| `assets/armor-gloomcrown.svg` | Gloom crown | Original — authored for Bloom Brigade, CC0 | hand-authored SVG | 80x58 |
+| `assets/proj-rust.svg` | Rust Nettle flake | Original — authored for Bloom Brigade, CC0 | hand-authored SVG | 30x26 |
 
 Procedural (no file): lawn checkerboard with mowing stripes, picket fence and sky, flagstone patio and shed, beetle
 leaf mats, overgrown hedge with brambles and toadstools, gloom mist, scorch decal, and the burst, splat, dust, frost and

@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="76" height="52" viewBox="0 0 76 52">
+  <!-- Knight helmet with a plume: original. Bloom Brigade, CC0. -->
+  <g stroke="#24132f" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round">
+    <path d="M34 12 C36 0 54 -4 72 6 C66 8 66 12 70 18 C58 14 48 16 44 20 Z" fill="#c9446a"/>
+    <path d="M6 48 C2 26 16 9 37 8 C58 9 72 26 70 48 L58 48 L56 32 L18 34 L18 48 Z" fill="#a7b0c2"/><path d="M70 48 L58 48 L56 32 L48 32 C52 24 50 14 44 9 C60 12 72 28 70 48 Z" fill="#6f788e" stroke="none"/><path d="M6 48 C2 26 16 9 37 8 C58 9 72 26 70 48 L58 48 L56 32 L18 34 L18 48 Z" fill="none"/>
+    <path d="M3 34 C20 26 40 25 58 29 L58 38 C40 34 20 35 4 43 Z" fill="#c8d0de"/><path d="M12 37 L20 35 M28 33.500 L38 33 M46 33 L52 34" fill="none" stroke-width="3.4"/>
+    <path d="M17 21 C21 16 27 13 33 13" fill="none" stroke="#f2f6fb" stroke-width="3.4"/><circle cx="64" cy="42" r="2.4" fill="#4a5266" stroke="none"/>
+  </g>
+</svg>
