@@ -283,6 +283,25 @@
     return { ok: true, refunded: total, reason: '' };
   }
 
+  /* ------------------------------------------------------------------ loadout */
+
+  /** What the player takes into special stages: {ids, max, choice}. choice: there are more sprouts than places. */
+  function loadout() {
+    var d = S(), max = CFG().LOADOUT_MAX || 8;
+    return { ids: BB.Stages.loadout(d), max: max, choice: d.unlockedSprouts.length > max };
+  }
+  /** Put a sprout in or take it out. reasons: 'locked' | 'full' | 'last' */
+  function toggleLoadout(id) {
+    var d = S(), L = loadout(), at = L.ids.indexOf(id);
+    if (d.unlockedSprouts.indexOf(id) < 0) return { ok: false, reason: 'locked' };
+    if (at < 0 && L.ids.length >= L.max) return { ok: false, reason: 'full' };
+    if (at >= 0 && L.ids.length < 2) return { ok: false, reason: 'last' };
+    if (at < 0) L.ids.push(id); else L.ids.splice(at, 1);
+    d.loadout = d.unlockedSprouts.filter(function (x) { return L.ids.indexOf(x) >= 0; });
+    commit('loadout');
+    return { ok: true, reason: '' };
+  }
+
   /* ------------------------------------------------------------------ evolved forms */
 
   function formDef(id) { return find(P().FORMS || [], id); }
@@ -494,6 +513,7 @@
     if (m) {
       var ranks = formRanks(), ids = Object.keys(ranks);
       switch (m[1]) {
+        case 'stage': return !!d.stageProgress.cleared[m[2]];
         case 'cleared': return (d.specialClears[m[2]] | 0) > 0;
         case 'challenges': return challengesWon() >= n;
         case 'fierce': return Object.keys(d.bestDifficulty).filter(function (k) { return d.bestDifficulty[k] >= 3; }).length >= n;
@@ -1102,6 +1122,8 @@
     },
 
     forms: forms,
+    loadout: loadout,
+    toggleLoadout: toggleLoadout,
     wearForm: wearForm,
     collection: collection,
     seenEnemies: seenEnemies,

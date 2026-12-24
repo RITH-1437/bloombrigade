@@ -65,6 +65,36 @@ are about 100x110 with bottom-center as the feet. Enemies face left, and defende
 | `assets/def-stonecap-crown-2.svg` | Crowned Stonecap, badly cracked | Original — authored for Bloom Brigade, CC0 | hand-authored SVG | 100x110 |
 | `assets/def-lumenBulb-beacon.svg` | Beacon Bulb (Lumen Bulb form) | Original — authored for Bloom Brigade, CC0 | hand-authored SVG | 100x110 |
 | `assets/def-brambleMat-iron.svg` | Iron Bramble (Bramble Mat form) | Original — authored for Bloom Brigade, CC0 | hand-authored SVG | 100x44 |
+| `assets/def-prismLily.svg` | Prism Lily sprout | Original — authored for Bloom Brigade, CC0 | hand-authored SVG | 100x110 |
+| `assets/def-healingMoss.svg` | Healing Moss sprout | Original — authored for Bloom Brigade, CC0 | hand-authored SVG | 100x110 |
+| `assets/def-solarVine.svg` | Solar Vine sprout | Original — authored for Bloom Brigade, CC0 | hand-authored SVG | 100x110 |
+| `assets/def-mirrorFern.svg` | Mirror Fern sprout | Original — authored for Bloom Brigade, CC0 | hand-authored SVG | 100x110 |
+| `assets/def-crystalThorn.svg` | Crystal Thorn sprout | Original — authored for Bloom Brigade, CC0 | hand-authored SVG | 100x110 |
+| `assets/def-prismLily-aurora.svg` | Aurora Lily (Prism Lily form) | Original — authored for Bloom Brigade, CC0 | hand-authored SVG | 100x110 |
+| `assets/def-healingMoss-heart.svg` | Heart Moss (Healing Moss form) | Original — authored for Bloom Brigade, CC0 | hand-authored SVG | 100x110 |
+| `assets/def-mirrorFern-rift.svg` | Rift Fern (Mirror Fern form) | Original — authored for Bloom Brigade, CC0 | hand-authored SVG | 100x110 |
+| `assets/def-solarVine-harvest.svg` | Harvest Vine (Solar Vine form) | Original — authored for Bloom Brigade, CC0 | hand-authored SVG | 100x110 |
+| `assets/def-crystalThorn-clock.svg` | Clock Thorn (Crystal Thorn form) | Original — authored for Bloom Brigade, CC0 | hand-authored SVG | 100x110 |
+| `assets/en-crystalling.svg` | Crystal Gloomling | Original — authored for Bloom Brigade, CC0 | hand-authored SVG | 100x110 |
+| `assets/en-burrower.svg` | Burrower | Original — authored for Bloom Brigade, CC0 | hand-authored SVG | 100x110 |
+| `assets/en-mirrorling.svg` | Mirror Gloomling | Original — authored for Bloom Brigade, CC0 | hand-authored SVG | 100x110 |
+| `assets/en-leechling.svg` | Leech Gloomling | Original — authored for Bloom Brigade, CC0 | hand-authored SVG | 100x110 |
+| `assets/en-crystalMonarch.svg` | Crystal Monarch boss | Original — authored for Bloom Brigade, CC0 | hand-authored SVG | 150x170 |
+| `assets/armor-crystal.svg` | Crystal helmet | Original — authored for Bloom Brigade, CC0 | hand-authored SVG | 76x52 |
+| `assets/armor-mirror.svg` | Mirror shield | Original — authored for Bloom Brigade, CC0 | hand-authored SVG | 52x76 |
+| `assets/armor-crystalcrown.svg` | Crystal crown | Original — authored for Bloom Brigade, CC0 | hand-authored SVG | 80x58 |
+| `assets/proj-prism.svg` | Prism Lily light bolt | Original — authored for Bloom Brigade, CC0 | hand-authored SVG | 34x24 |
+| `assets/proj-shard.svg` | Mirror shard | Original — authored for Bloom Brigade, CC0 | hand-authored SVG | 32x22 |
+| `assets/xp-crystal.svg` | Heart crystal (Crystal Garden) | Original — authored for Bloom Brigade, CC0 | hand-authored SVG | 100x130 |
+| `assets/xp-guardian.svg` | Guardian Bloom, bud | Original — authored for Bloom Brigade, CC0 | hand-authored SVG | 150x170 |
+| `assets/xp-guardian-open.svg` | Guardian Bloom, open | Original — authored for Bloom Brigade, CC0 | hand-authored SVG | 150x170 |
+| `assets/xp-crop.svg` | Golden gourd, green | Original — authored for Bloom Brigade, CC0 | hand-authored SVG | 90x90 |
+| `assets/xp-crop-ripe.svg` | Golden gourd, ripe | Original — authored for Bloom Brigade, CC0 | hand-authored SVG | 90x90 |
+| `assets/relic-crystal.svg` | Museum relic: heart crystal | Original — authored for Bloom Brigade, CC0 | hand-authored SVG | 80x80 |
+| `assets/relic-guardian.svg` | Museum relic: pressed petal | Original — authored for Bloom Brigade, CC0 | hand-authored SVG | 80x80 |
+| `assets/relic-rift.svg` | Museum relic: sealed rift | Original — authored for Bloom Brigade, CC0 | hand-authored SVG | 80x80 |
+| `assets/relic-harvest.svg` | Museum relic: golden gourd | Original — authored for Bloom Brigade, CC0 | hand-authored SVG | 80x80 |
+| `assets/relic-time.svg` | Museum relic: hourglass | Original — authored for Bloom Brigade, CC0 | hand-authored SVG | 80x80 |
 
 Procedural (no file): lawn checkerboard with mowing stripes, picket fence and sky, flagstone patio and shed, beetle
 leaf mats, overgrown hedge with brambles and toadstools, gloom mist, scorch decal, and the burst, splat, dust, frost and

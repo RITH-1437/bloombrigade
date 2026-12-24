@@ -223,6 +223,13 @@
     return CF.CARD_ORDER.filter(function (id) { return have[id] && CF.DEFENDERS[id]; });
   }
 
+  /** The sprouts taken into special stages, Endless and the like: the player's pick (save.loadout), or the first LOADOUT_MAX unlocked ones. */
+  function loadout(save) {
+    var max = C().LOADOUT_MAX, have = orderedSprouts((save && save.unlockedSprouts) || ['dewbloom', 'pipPod']);
+    var pick = ((save && save.loadout) || []).filter(function (id, i, a) { return have.indexOf(id) >= 0 && a.indexOf(id) === i; }).slice(0, max);
+    return pick.length ? orderedSprouts(pick) : have.slice(0, max);
+  }
+
   function lanesFrom(r) {
     var rows = C().ROWS, out = [], i;
     for (i = 0; i < rows; i++) out.push(true);
@@ -423,7 +430,7 @@
     return {
       mode: 'classic', kind: 'classic', stageId: 'classic', stageName: 'Classic Lawn', level: 1, number: 0,
       badge: '', desc: '',
-      cardOrder: CF.CARD_ORDER.slice(),
+      cardOrder: CF.CARD_ORDER.slice(0, CF.LOADOUT_MAX),
       defenders: d.defenders,
       enemies: buildEnemies(1),
       waves: waves,
@@ -457,7 +464,6 @@
 
     var CF = C();
     var upgrades = save && save.upgrades ? save.upgrades : null;
-    var unlocked = save && Array.isArray(save.unlockedSprouts) ? save.unlockedSprouts : ['dewbloom', 'pipPod'];
     var d = buildDefenders(upgrades);
     var level = Math.max(1, def.level | 0);
     var r = rulesOf(def);
@@ -472,7 +478,7 @@
 
     var cardOrder;
     if (kind === 'campaign') cardOrder = (def.sprouts || []).filter(function (id) { return !!CF.DEFENDERS[id]; });
-    else cardOrder = orderedSprouts(unlocked);
+    else cardOrder = loadout(save);
     var conveyor = conveyorFrom(r);
     if (conveyor) cardOrder = CF.CARD_ORDER.filter(function (id) { return !!conveyor.mix[id]; }); // the belt brings its own sprouts
     if (Array.isArray(r.ban)) cardOrder = cardOrder.filter(function (id) { return r.ban.indexOf(id) < 0; });
@@ -509,7 +515,7 @@
 
     var E = P().ENDLESS || {};
     return {
-      mode: kind, kind: kind, category: category, type: def.type || '', theme: category === 'challenge' ? def.type : '', difficulty: diff ? diff.id : '', stageId: def.id, stageName: def.name, level: level, number: number,
+      mode: kind, kind: kind, category: category, type: def.type || '', theme: category === 'challenge' ? def.type : (r.theme || ''), difficulty: diff ? diff.id : '', stageId: def.id, stageName: def.name, level: level, number: number,
       badge: def.badge || (def.boss ? 'Boss' : ''), desc: def.desc || '',
       cardOrder: cardOrder,
       defenders: d.defenders,
@@ -528,6 +534,8 @@
       cold: r.cold || null,
       moon: r.moon || null,
       rush: r.rush || null,
+      wells: r.wells || null,
+      shardfall: r.shardfall || null,
       gaps: r.gaps || null,
       links: r.links || null,
       platform: r.platform || null,
@@ -620,6 +628,7 @@
     formRank: formRank,
     starTotal: starTotal,
     ratingOf: ratingOf,
+    loadout: loadout,
     difficultyOf: difficultyOf,
     get: get,
     kindOf: kindOf,

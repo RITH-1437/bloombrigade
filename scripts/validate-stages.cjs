@@ -6,6 +6,7 @@ const vm = require('node:vm');
 
 // Stage ids that saves may hold. Append only: renaming or removing one would lose players' stars and clears.
 const SHIPPED = ['c1', 'c2', 'c3', 'c4', 'c5', 'c6', 'c7', 'c8', 'c9', 'c10', 'c11', 'c12',
+  'c13', 'c14', 'c15', 'c16', 'c17', 'c18',
   's-dusk', 's-choke', 's-gauntlet', 's-conservatory', 's-pool', 's-flood', 's-monsoon', 's-roof', 's-chimney', 's-belt', 's-column', 's-stand', 's-tiny',
   's-city', 's-clop', 's-silly', 's-ambush', 's-eave', 's-eclipse', 's-twin', 's-critical',
   's-swamp', 's-frozen', 's-moon', 's-sky', 's-rush'];

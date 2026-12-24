@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="150" height="170" viewBox="0 0 150 170">
+  <!-- Crystal Monarch, a towering geode slime in a robe of shards: original. Bloom Brigade, CC0. -->
+  <defs><radialGradient id="cmGlow" cx="0.5" cy="0.5" r="0.5"><stop offset="0.4" stop-color="#ffffff" stop-opacity="0.95"/><stop offset="1" stop-color="#7ff0ff" stop-opacity="0"/></radialGradient><linearGradient id="cmB" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#a99cf0"/><stop offset="1" stop-color="#5a4ab8"/></linearGradient></defs>
+  <g stroke="#24132f" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round">
+    <path d="M104 78 L144 34 L128 92 Z M112 104 L149 84 L130 122 Z M92 56 L112 12 L112 66 Z" fill="#c9f6ff"/><path d="M144 34 L118 84 L128 92 Z M149 84 L122 112 L130 122 Z M112 12 L104 60 L112 66 Z" fill="#6cc4e6" stroke="none"/><path d="M104 78 L144 34 L128 92 Z M112 104 L149 84 L130 122 Z M92 56 L112 12 L112 66 Z" fill="none"/>
+    <path d="M16 166 C6 160 12 148 21 138 C29 124 28 106 28 90 C29 62 48 44 75 44 C102 44 121 62 121 90 C121 106 122 124 130 138 C140 150 145 160 135 166 C110 171 40 171 16 166 Z" fill="url(#cmB)"/>
+    <path d="M121 90 C121 106 122 124 130 138 C140 150 145 160 135 166 C122 169 106 169 92 168 C110 156 114 132 109 110 C107 92 110 76 114 66 C118 72 121 80 121 90 Z" fill="#3c2f8a" stroke="none"/>
+    <path d="M12 166 L20 132 L34 150 L46 124 L60 152 L76 126 L90 152 L106 126 L116 150 L130 134 L140 166 C110 172 40 172 12 166 Z" fill="#e6d2ff"/><path d="M20 132 L26 164 L12 166 Z M46 124 L50 166 L34 150 Z M76 126 L80 167 L60 152 Z M106 126 L108 166 L90 152 Z M130 134 L132 166 L116 150 Z" fill="#b08be8" stroke="none"/>
+    <path d="M12 166 L20 132 L34 150 L46 124 L60 152 L76 126 L90 152 L106 126 L116 150 L130 134 L140 166 C110 172 40 172 12 166 Z" fill="none"/>
+    <path d="M28 90 C29 62 48 44 75 44 C102 44 121 62 121 90 L121 98" fill="none"/>
+    <path d="M44 62 C52 54 62 51 73 50" fill="none" stroke="#e6ddff" stroke-width="4"/>
+    <path d="M88 88 L98 76 L106 90 L97 102 Z M92 112 L98 106 L103 114 L97 120 Z" fill="#c9f6ff" stroke-width="2.6"/>
+    <circle cx="45" cy="88" r="17" fill="url(#cmGlow)" stroke="none"/><circle cx="70" cy="86" r="17" fill="url(#cmGlow)" stroke="none"/>
+    <path d="M33 90 L46 79 L56 88 L45 97 Z M59 88 L71 77 L81 85 L71 95 Z" fill="#d8fbff"/><circle cx="43.5" cy="88.5" r="3.6" fill="#24132f" stroke="none"/><circle cx="69" cy="86.5" r="3.6" fill="#24132f" stroke="none"/>
+    <path d="M32 76 L52 80 M84 73 L64 77" fill="none" stroke="#3c2f8a" stroke-width="5"/>
+    <path d="M36 107 L43 103 L50 107 L57 102 L64 106 L74 102 C72 117 46 122 36 107 Z" fill="#1c0f3a"/><path d="M43 103.5 L45.5 109 L48.5 106 M57 102.5 L59.5 108 L63 105.5" fill="#d8fbff" stroke-width="1.8"/>
+    <path d="M44 128 C34 122 20 123 10 128 L16 132 L6 136 L14 140 L8 147 C22 150 38 146 48 142 Z" fill="#8a7ae0"/><path d="M14 126 L2 116 L20 122 Z" fill="#c9f6ff" stroke-width="2.8"/>
+  </g>
+</svg>

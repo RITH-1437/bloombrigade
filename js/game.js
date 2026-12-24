@@ -72,7 +72,7 @@
     for (var r = 0; r < C.ROWS; r++) rows.push(true);
     return {
       mode: 'classic', kind: 'classic', stageId: 'classic', stageName: 'Classic Lawn', level: 1, number: 0, badge: '', desc: '',
-      cardOrder: C.CARD_ORDER.slice(), defenders: defs, enemies: clone(C.ENEMIES), waves: clone(C.WAVES || []),
+      cardOrder: C.CARD_ORDER.slice(0, C.LOADOUT_MAX), defenders: defs, enemies: clone(C.ENEMIES), waves: clone(C.WAVES || []),
       lanesOpen: rows, blocked: [], water: [], roof: false, current: 1,
       skyDew: {
         first: C.SKY_DEW_FIRST != null ? C.SKY_DEW_FIRST : 3.5,
@@ -634,7 +634,7 @@
       var C = BB.CFG, x0 = C.LAWN_X + col * C.TILE_W, x1 = x0 + C.TILE_W;
       for (var i = 0; i < this.enemies.length; i++) {
         var e = this.enemies[i];
-        if (!e || e.dead || e.state === 'DYING' || e.row !== row || e.flying) continue;
+        if (!e || e.dead || e.state === 'DYING' || e.row !== row || e.flying || e.burrowed) continue;
         if (e.x >= x0 && e.x < x1) return e;
       }
       return null;
@@ -1199,7 +1199,7 @@
       if (!lane) return null;
       for (var i = 0; i < lane.length; i++) {
         var e = lane[i];
-        if (!alive(e)) continue; // may have died earlier this tick
+        if (!alive(e) || e.burrowed) continue; // may have died earlier this tick; nobody can aim at a tunnel
         if (e.x > maxX) return null;
         if (e.x >= x - 10) return e;
       }

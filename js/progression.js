@@ -11,8 +11,11 @@
       PAD = 'paddler', SHB = 'shellback', SKM = 'skimmer', // water walkers
       PUF = 'puffer', GRU = 'grump', BRU = 'brute', TRO = 'trotter',
       TOX = 'toxling', FRO = 'frostling', ICE = 'iceclad', SHA = 'shade', KIT = 'kiter',
-      MON = 'monarch', ELITE = 'eliteMonarch', QUEEN = 'swampQueen', RIME = 'rimeKing';
+      CRY = 'crystalling', BUR = 'burrower', MIR = 'mirrorling', LEE = 'leechling',
+      MON = 'monarch', CMON = 'crystalMonarch', ELITE = 'eliteMonarch', QUEEN = 'swampQueen', RIME = 'rimeKing';
   var AREA1 = ['dewbloom', 'pipPod', 'stonecap', 'frostThistle', 'emberGourd', 'twinPod'];
+  // World 3 brings more sprouts than the seed bar holds (CFG.LOADOUT_MAX), so each stage names its own eight.
+  var CORE3 = ['dewbloom', 'stonecap', 'emberGourd', 'frostThistle', 'twinPod'];
 
   // Difficulty pacing for every campaign and special stage: multiplies the times written in the W(...) entries below.
   // Higher = more time to plant. (Endless has its own timings in ENDLESS.)
@@ -158,7 +161,7 @@
           W(26, 12, 0.3, 0.8, [BAN, POT, SHD, SPL, HOP, CAP, SPL, SHD, G], { flag: true, final: true })
         ] },
       { id: 'c12', area: 2, name: 'Heart of the Mire', level: 12, final: true, boss: MON,
-        sprouts: AREA1.concat(['lumenBulb', 'brambleMat']), unlocks: null,
+        sprouts: AREA1.concat(['lumenBulb', 'brambleMat']), unlocks: 'prismLily',
         modifierIds: ['mist'],
         enemies: [G, CAP, BAN, HOP, POT, SHD, SPL, DROP, ELITE, MON],
         waves: [
@@ -167,13 +170,81 @@
           W(24, 12, 0.35, 0.9, [BAN, SHD, SPL, HOP, G, ELITE], { flag: true, boss: true, bossMult: { hp: 0.7, armor: 0.7 } }),
           W(24, 12, 0.35, 1.2, [POT, SHD, SPL, CAP, G]),
           W(30, 14, 0.3, 1.1, [ELITE, BAN, SHD, SPL, HOP, MON], { flag: true, final: true, boss: true })
+        ] },
+
+      // ---- Area 3: Crystal Canopy. Light wells speed up the sprout planted on them (rules.wells). One new Gloomling per stage.
+      { id: 'c13', area: 3, name: 'Crystal Roots', level: 13, sprouts: CORE3.concat(['pipPod', 'brambleMat', 'prismLily']), unlocks: 'healingMoss',
+        modifierIds: ['canopy', 'wells-roots'],
+        enemies: [G, CAP, BAN, HOP, SHD, CRY],
+        waves: [
+          W(20, 0, 0, 1.8, [G, CRY]),
+          W(22, 10, 0.4, 1.6, [CAP, G, CRY]),
+          W(22, 10, 0.4, 1.5, [CRY, HOP, CRY, G]),
+          W(24, 12, 0.35, 1.3, [SHD, CRY, CAP, G, CRY]),
+          W(26, 12, 0.3, 1.0, [BAN, CRY, CAP, HOP, CRY, G, CRY], { flag: true, final: true })
+        ] },
+      { id: 'c14', area: 3, name: 'Shattered Path', level: 14, sprouts: CORE3.concat(['brambleMat', 'prismLily', 'healingMoss']), unlocks: 'solarVine',
+        modifierIds: ['canopy', 'wells-path', 'shattered'],
+        enemies: [G, CAP, BAN, SPL, DROP, CRY, BUR],
+        waves: [
+          W(20, 0, 0, 1.8, [G, BUR]),
+          W(22, 10, 0.4, 1.6, [CRY, G, BUR]),
+          W(22, 10, 0.4, 1.5, [BUR, CAP, SPL, G]),
+          W(24, 12, 0.35, 1.3, [CRY, BUR, SPL, BUR, G]),
+          W(26, 12, 0.3, 1.0, [BAN, BUR, CRY, SPL, BUR, CAP, CRY], { flag: true, final: true })
+        ] },
+      { id: 'c15', area: 3, name: 'Blooming Ruins', level: 15, sprouts: ['dewbloom', 'stonecap', 'emberGourd', 'frostThistle', 'brambleMat', 'prismLily', 'healingMoss', 'solarVine'],
+        unlocks: 'mirrorFern',
+        modifierIds: ['canopy', 'wells-ruins', 'ruins'],
+        enemies: [G, CAP, BAN, HOP, CRY, BUR, MIR],
+        waves: [
+          W(20, 0, 0, 1.8, [G, MIR]),
+          W(22, 10, 0.4, 1.6, [CRY, MIR, G]),
+          W(22, 10, 0.4, 1.5, [MIR, HOP, BUR, CAP, G]),
+          W(24, 12, 0.35, 1.3, [CRY, MIR, BUR, CAP, MIR, CRY]),
+          W(26, 12, 0.3, 1.0, [BAN, MIR, CRY, HOP, MIR, BUR, CRY, CAP, MIR], { flag: true, final: true })
+        ] },
+      { id: 'c16', area: 3, name: 'Crystal Storm', level: 16, boss: ELITE,
+        sprouts: ['dewbloom', 'stonecap', 'emberGourd', 'frostThistle', 'twinPod', 'prismLily', 'healingMoss', 'mirrorFern'], unlocks: 'crystalThorn',
+        modifierIds: ['canopy', 'wells-storm', 'shardfall'],
+        enemies: [G, CAP, BAN, SHD, CRY, MIR, LEE, ELITE],
+        waves: [
+          W(20, 0, 0, 1.8, [G, LEE]),
+          W(22, 10, 0.4, 1.6, [LEE, CRY, G, CAP]),
+          W(22, 10, 0.4, 1.5, [LEE, MIR, CAP, CRY, LEE]),
+          W(24, 12, 0.35, 1.3, [LEE, SHD, CRY, LEE, MIR, CAP]),
+          W(26, 12, 0.3, 1.1, [BAN, LEE, CRY, MIR, LEE, SHD, CRY, LEE, ELITE], { flag: true, final: true, boss: true, bossMult: { hp: 1.6, armor: 1.6 } })
+        ] },
+      { id: 'c17', area: 3, name: 'Forgotten Sanctuary', level: 17,
+        sprouts: ['dewbloom', 'stonecap', 'emberGourd', 'twinPod', 'prismLily', 'healingMoss', 'mirrorFern', 'crystalThorn'], unlocks: null,
+        modifierIds: ['canopy', 'wells-sanctuary', 'sanctuary-dusk'],
+        enemies: [G, CAP, BAN, POT, CRY, BUR, MIR, LEE],
+        waves: [
+          W(20, 0, 0, 1.8, [CRY, G]),
+          W(22, 10, 0.4, 1.6, [BUR, LEE, G, CRY]),
+          W(22, 10, 0.4, 1.5, [MIR, CRY, BUR, LEE, G]),
+          W(24, 12, 0.35, 1.4, [LEE, POT, CRY, BUR, MIR, CAP]),
+          W(24, 12, 0.35, 1.2, [MIR, LEE, CRY, BUR, POT, LEE, CAP]),
+          W(28, 14, 0.3, 1.0, [BAN, CRY, LEE, BUR, MIR, POT, CRY, LEE, BUR, MIR, POT], { flag: true, final: true })
+        ] },
+      { id: 'c18', area: 3, name: 'Heart of Eternity', level: 18, final: true, boss: CMON,
+        sprouts: ['dewbloom', 'stonecap', 'emberGourd', 'twinPod', 'prismLily', 'healingMoss', 'mirrorFern', 'crystalThorn'], unlocks: null,
+        modifierIds: ['canopy', 'wells-heart'],
+        enemies: [G, CAP, BAN, CRY, BUR, MIR, LEE, ELITE, CMON],
+        waves: [
+          W(20, 0, 0, 1.8, [CRY, G]),
+          W(22, 10, 0.4, 1.6, [BUR, CRY, LEE, G]),
+          W(24, 12, 0.35, 1.3, [BAN, MIR, CRY, LEE, BUR, CRY, ELITE], { flag: true, boss: true }),
+          W(24, 12, 0.35, 1.4, [LEE, BUR, MIR, CRY, LEE, CAP]),
+          W(30, 14, 0.3, 1.4, [BAN, CRY, LEE, MIR, BUR, CRY, LEE, CMON], { flag: true, final: true, boss: true })
         ] }
     ],
 
     // Campaign areas (menu grouping). Stages without `area` belong to area 1.
     AREAS: [
       { id: 1, name: 'Sunny Garden', desc: 'Six stages from the first lawn to the Mire Throne.' },
-      { id: 2, name: 'Misty Marsh', desc: 'Fog hides the far side of the lawn. Light it with Lumen Bulbs.' }
+      { id: 2, name: 'Misty Marsh', desc: 'Fog hides the far side of the lawn. Light it with Lumen Bulbs.' },
+      { id: 3, name: 'Crystal Canopy', desc: 'Light wells speed up the sprout on them. The Gloomlings here tunnel, reflect and feed.' }
     ],
 
     // Rule changes a campaign stage may use, by id (stage.modifierIds, merged in order by BB.Stages.rulesOf).
@@ -185,7 +256,19 @@
       { id: 'mist-thick',    campaign: true, rules: { fog: { fromCol: 4 } } },
       { id: 'sunken-stones', campaign: true, rules: { blocked: [[0, 4], [2, 5], [4, 4]] } },
       { id: 'narrows',       campaign: true, rules: { lanesOpen: [true, true, true, true, false] } },
-      { id: 'wisp-dusk',     campaign: true, rules: { dusk: true, skyDewMin: 4.5, skyDewMax: 5.5, skyDewValue: 15 } }
+      { id: 'wisp-dusk',     campaign: true, rules: { dusk: true, skyDewMin: 4.5, skyDewMax: 5.5, skyDewValue: 15 } },
+      // World 3. Every stage there starts richer: its foes are a third tougher than the marsh's.
+      { id: 'canopy',        campaign: true, rules: { theme: 'canopy', startDew: 150, skyDewValue: 15 } },
+      { id: 'wells-roots',     campaign: true, rules: { wells: [[1, 2], [3, 2], [2, 4]] } },
+      { id: 'wells-path',      campaign: true, rules: { wells: [[0, 2], [2, 2], [4, 2]] } },
+      { id: 'wells-ruins',     campaign: true, rules: { wells: [[1, 1], [2, 3], [3, 1]] } },
+      { id: 'wells-storm',     campaign: true, rules: { wells: [[0, 3], [2, 1], [4, 3]] } },
+      { id: 'wells-sanctuary', campaign: true, rules: { wells: [[1, 2], [2, 2], [3, 2]] } },
+      { id: 'wells-heart',     campaign: true, rules: { wells: [[0, 1], [2, 2], [4, 1], [2, 4]] } },
+      { id: 'shattered',     campaign: true, rules: { blocked: [[1, 4], [3, 4], [2, 6]] } },
+      { id: 'ruins',         campaign: true, rules: { blocked: [[0, 3], [4, 3]] } },
+      { id: 'shardfall',     campaign: true, rules: { noWeather: true, shardfall: { first: 24, every: 11, warn: 2, count: 2, damage: 220, foeDamage: 500 } } },
+      { id: 'sanctuary-dusk', campaign: true, rules: { dusk: true } }
     ],
 
     // Stage categories: one page each in the Stages tab. Campaign stages are 'normal', Endless and the Daily 'sandbox';
@@ -563,18 +646,19 @@
       pool: [ { id: G, fromWave: 1, weight: 5 }, { id: CAP, fromWave: 3, weight: 3 }, { id: BAN, fromWave: 5, weight: 1 },
               { id: HOP, fromWave: 7, weight: 2 }, { id: POT, fromWave: 9, weight: 2 },
               { id: GRU, fromWave: 11, weight: 2 }, { id: SHD, fromWave: 12, weight: 2 }, { id: SPL, fromWave: 14, weight: 2 },
-              { id: PUF, fromWave: 16, weight: 2 }, { id: TRO, fromWave: 18, weight: 2 }, { id: BRU, fromWave: 20, weight: 1 } ],
+              { id: PUF, fromWave: 16, weight: 2 }, { id: TRO, fromWave: 18, weight: 2 }, { id: BRU, fromWave: 20, weight: 1 },
+              { id: CRY, fromWave: 22, weight: 2 }, { id: LEE, fromWave: 24, weight: 2 }, { id: MIR, fromWave: 26, weight: 1 }, { id: BUR, fromWave: 28, weight: 1 } ],
       bestKeep: 5
     },
 
     // Coins
     REWARDS: {
-      campaignFirst: [0, 100, 125, 150, 175, 200, 400, 250, 275, 300, 325, 350, 600], // index = stage level; first clear
+      campaignFirst: [0, 100, 125, 150, 175, 200, 400, 250, 275, 300, 325, 350, 600, 375, 400, 425, 450, 475, 800], // index = stage level; first clear
       replayFraction: 0.3,                              // later clears pay 30% (rounded down to 5)
       replayDailyCap: 10,                               // paid replays (campaign + special) per local day; later ones pay 0
       starBonus: 20,                                    // coins for each NEW star earned on a stage (max 3 per stage)
       specialFirst: 250, specialReplay: 75,
-      bossKill: { monarch: 100, eliteMonarch: 40, swampQueen: 70, rimeKing: 80 },     // paid per run on top of clear rewards
+      bossKill: { monarch: 100, eliteMonarch: 40, swampQueen: 70, rimeKing: 80, crystalMonarch: 120 },     // paid per run on top of clear rewards
       endlessPerWave: 5, endlessCap: 200
     },
 
@@ -607,7 +691,17 @@
       reedLancer: { labels: ['+6 damage', '38 dmg, faster fire', '44 dmg, double volley'],
         tiers: [ { damage: 32 }, { damage: 38, fireInterval: 1.2 }, { damage: 44, fireInterval: 1.08, burstCount: 2, burstGap: 0.14 } ] },
       planterPot: { labels: ['+150 HP', '+350 HP, faster cooldown', '+600 HP, fastest cooldown'],
-        tiers: [ { hp: 500 }, { hp: 700, cooldown: 4 }, { hp: 950, cooldown: 3 } ] }
+        tiers: [ { hp: 500 }, { hp: 700, cooldown: 4 }, { hp: 950, cooldown: 3 } ] },
+      prismLily: { labels: ['Forks deal 18 damage', 'Bolts 28, forks 20 damage', 'Fires 15% faster'],
+        tiers: [ { forkDamage: 18 }, { damage: 28, forkDamage: 20 }, { damage: 28, forkDamage: 20, fireInterval: 1.36 } ] },
+      healingMoss: { labels: ['Heals 30 HP per pulse', 'Heals 36 HP per pulse', 'A pulse every 1.2s'],
+        tiers: [ { healAmount: 30 }, { healAmount: 36 }, { healAmount: 36, healEvery: 1.2 } ] },
+      solarVine: { labels: ['+5 dew per drop', 'Bites set it back half as much', '+10 dew per drop'],
+        tiers: [ { growValues: [20, 35, 55] }, { growValues: [20, 35, 55], biteSetback: 3 }, { growValues: [25, 40, 60], biteSetback: 3 } ] },
+      mirrorFern: { labels: ['Copies at 66% damage', '700 HP', 'Copies at 75% damage'],
+        tiers: [ { copyDamage: 0.66 }, { copyDamage: 0.66, hp: 700 }, { copyDamage: 0.75, hp: 700 } ] },
+      crystalThorn: { labels: ['+15% spike damage', '+30% spike damage', '1200 HP, strikes 15% faster'],
+        tiers: [ { strikeDamage: 39 }, { strikeDamage: 44 }, { strikeDamage: 44, hp: 1200, strikeEvery: 1.28 } ] }
     },
 
     // Tasks. `stat` names refer to fields of the match report (see docs/META.md). Daily tasks: 3 chosen per local day
@@ -628,6 +722,7 @@
       { id: 'm-specials', title: 'Special forces',  desc: 'Clear every Special and Boss Gauntlet stage', stat: 'specialsCleared', goal: 21, reward: 400, max: true },
       { id: 'm-challenges', title: 'World gardener', desc: 'Clear all five Challenge stages', stat: 'challengesCleared', goal: 5, reward: 500, max: true },
       { id: 'm-marsh',    title: 'Mist walker',     desc: 'Clear every Misty Marsh stage', stat: 'campaignCleared', goal: 12, reward: 500, max: true },
+      { id: 'm-canopy',   title: 'Canopy climber',  desc: 'Clear every Crystal Canopy stage', stat: 'campaignCleared', goal: 18, reward: 700, max: true },
       { id: 'm-garden',   title: 'Coin gardener',   desc: 'Raise and sell 5 crops in the Coin Garden', stat: 'gardenHarvests', goal: 5, reward: 80 },
       { id: 'm-endless',  title: 'Unbending',       desc: 'Survive 20 waves in one Endless run', stat: 'endlessWavesBest', goal: 20, reward: 250, max: true },
       { id: 'm-mutator',  title: 'Daredevil',       desc: 'Win 3 runs with a Mutator active', stat: 'mutatorWins', goal: 3, reward: 200 }
@@ -694,12 +789,13 @@
       { id: 'a-rockless',  title: 'Rockless',        desc: 'Clear Mire Throne without planting a Stonecap',   rule: 'rockless',      reward: 150 },
       { id: 'a-twin',      title: 'Twin crowns',     desc: 'Clear the Glass Conservatory',                    rule: 'twinCrowns',    reward: 150 },
       { id: 'a-marsh',     title: 'Through the mist', desc: 'Clear Heart of the Mire',                        rule: 'marshFinal',    reward: 200 },
+      { id: 'a-canopy',    title: 'Heart of glass',  desc: 'Clear Heart of Eternity',                         rule: 'stage:c18',     reward: 300 },
       { id: 'a-endless30', title: 'Unbreakable',     desc: 'Survive 30 waves in one Endless run',             rule: 'endless30',     reward: 300 },
       { id: 'a-daily',     title: 'Daily dew',       desc: 'Win a Daily Challenge',                           rule: 'dailyWin',      reward: 50 },
       { id: 'a-tier3',     title: 'Full bloom',      desc: 'Raise any sprout to Tier 3',                      rule: 'tier3',         reward: 100 },
       { id: 'a-hoard',     title: 'Coin hoard',      desc: 'Hold 2,000 coins at once',                        rule: 'hoard',         reward: 100 },
       { id: 'a-mutator-3', title: 'Wild gardener',   desc: 'Win a stage with 3 or more Mutators active',      rule: 'mutator3',      reward: 250 },
-      // 'name:argument' rules: cleared:<stage id>, challenges:<n>, fierce:<n>, forms:<n>, perfect:<n>, stars:<n>
+      // 'name:argument' rules: stage:<campaign id>, cleared:<stage id>, challenges:<n>, fierce:<n>, forms:<n>, perfect:<n>, stars:<n>
       { id: 'a-swamp',     title: 'Sludge buster',   desc: 'Clear Toxic Swamp',                               rule: 'cleared:s-swamp',  reward: 100 },
       { id: 'a-frozen',    title: 'Warm hands',      desc: 'Clear Frozen Garden',                             rule: 'cleared:s-frozen', reward: 100 },
       { id: 'a-moon',      title: 'Early riser',     desc: 'See the dawn in Moonlight Survival',              rule: 'cleared:s-moon',   reward: 100 },

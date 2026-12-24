@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="52" height="76" viewBox="0 0 52 76">
+  <!-- Standing mirror shield: original. Bloom Brigade, CC0. -->
+  <defs><linearGradient id="amG" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="0.5" stop-color="#bfe6fa"/><stop offset="1" stop-color="#6ea6d0"/></linearGradient></defs>
+  <g stroke="#24132f" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round">
+    <path d="M26 3 C42 3 49 16 48 38 C48 58 40 72 26 73 C12 72 4 58 4 38 C3 16 10 3 26 3 Z" fill="#d79a2f"/><path d="M26 10 C37 10 42 20 41 38 C41 54 36 65 26 66 C16 65 11 54 11 38 C10 20 15 10 26 10 Z" fill="url(#amG)" stroke-width="2.8"/>
+    <path d="M17 40 L33 18 M18 54 L26 43" fill="none" stroke="#fff" stroke-width="4"/><circle cx="26" cy="5" r="3.6" fill="#ff7fa8" stroke-width="2.4"/><path d="M8 24 L5 20 M44 24 L47 20 M9 56 L6 60 M43 56 L46 60" fill="none" stroke="#ffe08a" stroke-width="2.6"/>
+  </g>
+</svg>

@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="32" height="22" viewBox="0 0 32 22">
+  <!-- Mirror shard flying left: original. Bloom Brigade, CC0. -->
+  <g stroke="#1b2a3a" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round">
+    <g stroke-width="2.4"><path d="M2 12 L12 3 L30 8 L22 13 L28 19 L10 19 Z" fill="#dff6ff"/><path d="M10 19 L14 11 L30 8 L22 13 L28 19 Z" fill="#8fbede" stroke="none"/><path d="M2 12 L12 3 L30 8 L22 13 L28 19 L10 19 Z" fill="none"/><path d="M8 11 L14 6" fill="none" stroke="#fff" stroke-width="2.4"/></g>
+  </g>
+</svg>

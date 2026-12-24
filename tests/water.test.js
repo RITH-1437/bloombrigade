@@ -214,7 +214,7 @@ test('3 new Water Special Stages & deterministic Challenge Seeds + save reload',
 /* ---------------------------------------------------------------- water permission */
 
 const WATER_STAGES = P.SPECIALS.filter((s) => s.rules && s.rules.water).map((s) => s.id);
-const WALKERS = ['paddler', 'shellback', 'skimmer', 'monarch', 'eliteMonarch', 'swampQueen', 'rimeKing'];
+const WALKERS = ['paddler', 'shellback', 'skimmer', 'monarch', 'eliteMonarch', 'swampQueen', 'rimeKing', 'crystalMonarch'];
 
 test('Water permission: only some Gloomlings may cross water', () => {
   const g = freshWaterGame('s-pool'); // water in rows 1..3, cols 3..5; rows 0 and 4 are dry

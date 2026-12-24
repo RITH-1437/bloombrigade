@@ -28,7 +28,12 @@
     // Challenge stages and evolved forms
     'en-toxling', 'en-swampQueen', 'armor-bloom', 'en-frostling', 'armor-ice', 'en-rimeKing', 'armor-icecrown', 'en-shade', 'en-kiter', 'armor-kite',
     'def-hearthLamp', 'def-pipPod-venom', 'def-frostThistle-rime', 'def-dewbloom-moon', 'def-twinPod-gale', 'def-emberGourd-harvest',
-    'def-stonecap-crown', 'def-stonecap-crown-1', 'def-stonecap-crown-2', 'def-lumenBulb-beacon', 'def-brambleMat-iron'
+    'def-stonecap-crown', 'def-stonecap-crown-1', 'def-stonecap-crown-2', 'def-lumenBulb-beacon', 'def-brambleMat-iron',
+    // Crystal Canopy (campaign area 3)
+    'def-prismLily', 'def-healingMoss', 'def-solarVine', 'def-mirrorFern', 'def-crystalThorn', 'def-prismLily-aurora',
+    'def-healingMoss-heart', 'def-mirrorFern-rift', 'def-solarVine-harvest', 'def-crystalThorn-clock', 'en-crystalling', 'en-burrower',
+    'en-mirrorling', 'en-leechling', 'en-crystalMonarch', 'armor-crystal', 'armor-mirror', 'armor-crystalcrown',
+    'proj-prism', 'proj-shard'
   ];
 
   var images = {};   // key -> Image (only when loaded OK)

@@ -69,6 +69,11 @@
     iceclad: 'A Frost Gloomling under a block of ice. Very tough.',
     shade: 'Takes half damage in the dark. Shine some light on it.',
     kiter: 'Sails over gaps and sprouts until its kite breaks.',
+    crystalling: 'Seeds glance off its crystal at half damage. Thorns and blasts do not.',
+    burrower: 'Tunnels under your sprouts and comes up behind them. Thorns dig it up.',
+    mirrorling: 'Throws every third seed back as a shard. A Mirror Fern returns it.',
+    leechling: 'Every bite heals it and makes it grow. Do not let it eat.',
+    crystalMonarch: 'BOSS. Drops crystal shards on your sprouts and grows its crown back.',
     swampQueen: 'BOSS. Puts sludge under your sprouts and calls Toxic Gloomlings.',
     rimeKing: 'BOSS. Breathes frost down whole lanes. Lanterns keep it off.',
     monarch: 'BOSS. Crowned, summons help, slams sprouts and enrages when hurt.',
@@ -93,6 +98,11 @@
     iceclad: { body: 'en-frostling', armor: 'armor-ice' },
     shade: { body: 'en-shade' },
     kiter: { body: 'en-kiter', armor: 'armor-kite' },
+    crystalling: { body: 'en-crystalling', armor: 'armor-crystal' },
+    burrower: { body: 'en-burrower' },
+    mirrorling: { body: 'en-mirrorling', armor: 'armor-mirror', held: true },
+    leechling: { body: 'en-leechling' },
+    crystalMonarch: { body: 'en-crystalMonarch', armor: 'armor-crystalcrown' },
     swampQueen: { body: 'en-swampQueen', armor: 'armor-bloom' },
     rimeKing: { body: 'en-rimeKing', armor: 'armor-icecrown' },
     hopper: { body: 'en-hopper' },
@@ -127,7 +137,12 @@
     lilyRaft: ['#8ce0b0', '#2b8a64'],
     reedLancer: ['#8ce6f0', '#2b7d9a'],
     planterPot: ['#e09464', '#9c4c28'],
-    hearthLamp: ['#ffb65a', '#c4502a']
+    hearthLamp: ['#ffb65a', '#c4502a'],
+    prismLily: ['#ffc4e8', '#c45fa8'],
+    healingMoss: ['#a8e08c', '#3f8f48'],
+    solarVine: ['#ffe08a', '#d9861c'],
+    mirrorFern: ['#c4ecf5', '#4a93a8'],
+    crystalThorn: ['#d6c6ff', '#6f58c4']
   };
 
   function cfg() { return BB.CFG || {}; }
@@ -484,6 +499,7 @@
       var p = d && d.phase;
       var kind = d.enemy && d.enemy.stats && d.enemy.stats.special ? d.enemy.stats.special.kind : 'slam';
       if (p === 3) self._toast(kind === 'slam' ? 'The Monarch is enraged!' : 'The ' + enemyName(d.enemy.type) + ' is enraged!', 'boss');
+      else if (p === 2 && kind === 'shards') self._toast('Its crown grew back, and more shards fall!', 'boss');
       else if (p === 2 && kind !== 'spit') self._toast(kind === 'breath' ? 'The Rime King now freezes two lanes!' : 'The Monarch starts to slam!', 'boss');
     });
     // Challenge stages: say each new danger once per match; warnings that need a reaction repeat
@@ -500,6 +516,11 @@
     on('bossSpit', function () { once('spit', 'The Swamp Queen poisons the ground under your sprouts!', 'boss'); });
     on('bossBreathWarn', function () { once('breath', 'Frost breath! Lantern light keeps it off', 'boss'); });
     on('rushRest', function (d) { self._toast((d.dew ? '+' + d.dew + ' dew. ' : '') + (d.next ? 'Next: ' + enemyName(d.next) : 'Next boss soon'), 'good'); });
+    on('surface', function () { once('burrow', 'A Burrower came up behind your sprouts! Crystal Thorn and Bramble Mat dig them up early', 'boss'); });
+    on('reflect', function () { once('mirror', 'Its mirror throws every third seed back! Break the mirror first', 'boss'); });
+    on('leech', function () { once('leech', 'A Leech heals with every bite. Pop it before it feeds', 'boss'); });
+    on('shardWarn', function () { once('shards', 'Crystal shards are falling! They hit sprouts and Gloomlings alike', 'boss'); });
+    on('bossShardWarn', function () { once('bossShards', 'Marked tiles are about to be hit. Dig up what you want to save', 'boss'); });
     on('fall', function () { once('fall', 'It fell right through the clouds!', 'good'); });
     on('weatherWarn', function (d) {
       var w = cfg().WEATHER.TYPES[d.id];
@@ -854,7 +875,7 @@
     var dew = num(game.dew, 0);
     var sel = game.selected;
     var hov = this.pointer ? this.hitTest(this.pointer.x, this.pointer.y) : null;
-    var slots = Math.max(order.length, (C.CARD_ORDER || []).length);
+    var slots = Math.max(order.length, C.LOADOUT_MAX || 8);
     for (var s = order.length; s < Math.min(slots, 6); s++) this._drawEmptySlot(ctx, this._cardRect(s));
     for (var i = 0; i < order.length && i < 10; i++) {
       var id = order[i];
@@ -2013,8 +2034,12 @@
     ctx.lineWidth = 2;
     ctx.strokeStyle = '#ffd85a';
     ctx.stroke();
-    var crownImg = getImg('icon-boss') || getImg('armor-crown');
-    if (crownImg) drawFit(ctx, crownImg, ex - 13, ey - 12, 26, 24);
+    var crownImg = getImg('icon-boss') || getImg('armor-crown'), face = getImg((ENEMY_ART[e.type] || {}).body);
+    if (face) { // the boss itself, head and shoulders
+      ctx.save(); ctx.beginPath(); ctx.arc(ex, ey, 16, 0, Math.PI * 2); ctx.clip();
+      drawFit(ctx, face, ex - 22, ey - 18, 44, 50);
+      ctx.restore();
+    } else if (crownImg) drawFit(ctx, crownImg, ex - 13, ey - 12, 26, 24);
     else {
       ctx.fillStyle = '#ffd85a';
       ctx.beginPath();

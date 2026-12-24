@@ -122,6 +122,11 @@
         e.enraged = true;
         e.speed = def.speed * (def.enrageSpeedMult || 1) * ((e.waveMult && e.waveMult.speed) || 1);
       }
+      if (def.regrow) { // Crystal Monarch: a smaller crown grows back
+        var am = (e.waveMult && e.waveMult.armor) || 1;
+        e.armor = { kind: def.armor.kind, hp: Math.round(def.regrow * am), maxHp: Math.round(def.regrow * am), metallic: !!def.armor.metallic };
+        emit(game, 'bossRegrow', { enemy: e });
+      }
       emit(game, 'bossPhase', { enemy: e, phase: e.phase });
     }
   }
@@ -262,6 +267,24 @@
     Enemies.kill(e, game, 'water');
   }
 
+  /** Burrower: tunnels under everything until it reaches its column, then digs itself out. Roots and spikes bring it up early. */
+  function surface(e, game) {
+    if (!e || !e.burrowed) return;
+    var def = statsFor(e.type, game);
+    e.burrowed = false;
+    e.digT = def.burrow.dig;
+    e.speed = def.groundSpeed * ((e.waveMult && e.waveMult.speed) || 1);
+    fx(game, { type: 'dust', x: e.x, y: e.y - 8, life: 0.5 });
+    emit(game, 'surface', { enemy: e, row: e.row, x: e.x });
+  }
+
+  /** Leech Gloomling: a bite feeds it. It may outgrow its own hp, up to leech.max times. */
+  function feed(e, def) {
+    var cap = Math.round(e.maxHp * def.leech.max);
+    e.hp = Math.min(cap, e.hp + def.leech.heal);
+    e.scale = (def.scale || 1) * (1 + 0.45 * Math.max(0, e.hp / e.maxHp - 1));
+  }
+
   /** Venom Pod poison: ticks twice a second, around shields. Returns false when it was fatal. */
   function poisonTick(e, dt, game) {
     e.poisonT -= dt;
@@ -309,6 +332,8 @@
   /* ------------------------------------------------------------------ module */
 
   var Enemies = {
+    surface: surface,
+
     /** opts.x (optional): spawn x (boss summons). */
     create: function (type, row, game, opts) {
       var C = BB.CFG;
@@ -328,6 +353,7 @@
         leapT: 0, leapFromX: 0, leapToX: 0, hasLeapt: false,
         inWater: false, waterWalk: !!def.waterWalk, atBank: false,
         flying: !!(def.flyWhileArmored && def.armor), raging: false, threw: false,
+        burrowed: !!def.burrow, digT: 0,
         gaitT: 0, galloping: false,
         target: null, biteT: 0, dead: false,
         boss: !!def.boss, elite: !!def.elite, scale: def.scale || 1, phase: 1, enraged: false
@@ -375,6 +401,7 @@
         return;
       }
 
+      if (e.digT > 0) { e.digT = Math.max(0, e.digT - dt); e.actionState = 'REVEAL'; return; } // shaking off the dirt
       var slowed = e.slowT > 0;
       var moveMult = slowed ? (e.slowMult != null ? e.slowMult : C.SLOW_MOVE_MULT) : 1;
       if (game && game.weatherStat) moveMult *= game.weatherStat('walkMult', 1);
@@ -408,7 +435,7 @@
         return;
       }
 
-      var target = e.flying ? null : findTarget(e, game); // a floating Puffball passes over sprouts
+      var target = e.flying || e.burrowed ? null : findTarget(e, game); // a floating Puffball passes over sprouts
       if (target) {
         if (def.leapDuration && !e.hasLeapt && !e.boss) {
           e.state = 'LEAPING';
@@ -435,6 +462,7 @@
           BB.Defenders.damage(target, def.biteDamage, game);
           emit(game, 'bite', { enemy: e, def: target });
           if (def.biteChill && BB.Challenges && game && game.hz) BB.Challenges.chill(game, target, def.biteChill);
+          if (def.leech) { feed(e, def); emit(game, 'leech', { enemy: e, def: target }); }
           var thorns = target.stats && target.stats.thorns; // Crowned Stonecap
           if (thorns) {
             target.totalDamage = (target.totalDamage || 0) + Enemies.damage(e, thorns, game, { source: 'thorns', bypassShield: true });
@@ -467,6 +495,7 @@
       e.atBank = !e.waterWalk && !e.flying && !!(game && typeof game.isWater === 'function' && game.isWater(e.row, colOf(nx)));
       if (e.atBank && sinks(e, def)) { sink(e, game); return; }
       if (!e.atBank) e.x = nx;
+      if (e.burrowed && e.x <= BB.util.colX(def.burrow.toCol)) surface(e, game);
     },
 
     /** Returns the damage actually dealt (armor + body).
@@ -477,10 +506,11 @@
       opts = opts || {};
       var def = statsFor(e.type, game) || {};
       if (def.darkResist && BB.Challenges) amount *= BB.Challenges.hitMult(game, e, def);
+      if (def.seedResist && e.armor && (opts.source || 'projectile') === 'projectile') amount *= 1 - def.seedResist; // light and seeds glance off crystal
       var metallic = !!(e.armor && (e.armor.kind === 'pot' || e.armor.metallic));
       var slowBlocked = !!(def.slowImmune || (e.armor && def.slowImmuneWhileArmored));
       // A front shield (Shield Gloomling) stops seeds, but blasts and thorns go around it and hit the body.
-      var aroundShield = !!(e.armor && e.armor.frontOnly && (opts.bypassShield || opts.source === 'explosion'));
+      var aroundShield = !!(e.armor && !e.boss && opts.pierceArmor) || !!(e.armor && e.armor.frontOnly && (opts.bypassShield || opts.source === 'explosion'));
       e.flash = C.HIT_FLASH;
       e.hitJitterT = HIT_JITTER_TIME;
       if (e.state !== 'DYING') e.actionState = 'HIT';

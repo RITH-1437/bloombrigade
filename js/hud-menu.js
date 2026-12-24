@@ -120,6 +120,13 @@
       case 'slowMult': return 'Foes slowed to ' + Math.round(a * 100) + '% \u2192 ' + Math.round(b * 100) + '%';
       case 'slowDuration': return 'Chill lasts ' + s(a) + ' \u2192 ' + s(b);
       case 'burstCount': return 'Seeds per volley ' + a + ' \u2192 ' + b;
+      case 'forkDamage': return 'Forks hit for ' + a + ' \u2192 ' + b;
+      case 'healAmount': return 'Heals ' + a + ' \u2192 ' + b + ' HP';
+      case 'healEvery': return 'Heals every ' + s(a) + ' \u2192 ' + s(b);
+      case 'copyDamage': return 'Copies hit for ' + Math.round(a * 100) + '% \u2192 ' + Math.round(b * 100) + '%';
+      case 'strikeDamage': return 'Spikes hit for ' + a + ' \u2192 ' + b;
+      case 'strikeEvery': return 'Spikes every ' + s(a) + ' \u2192 ' + s(b);
+      case 'growValues': return 'Dew per drop up to ' + a[a.length - 1] + ' \u2192 ' + b[b.length - 1];
       default: return null;
     }
   }
@@ -143,9 +150,17 @@
       add('Chilled Gloomlings move at', s.slowMult, Math.round(s.slowMult * 100) + '% speed', true);
       add('Chill lasts', s.slowDuration, r1(s.slowDuration) + 's');
     }
+    if (s.forkDamage) add('Damage per fork', s.forkDamage, String(s.forkDamage));
+    if (s.healAmount) add('Healing per second', s.healAmount / s.healEvery, r1(s.healAmount / s.healEvery) + ' HP');
+    if (s.copyDamage) add('Copied seeds hit for', s.copyDamage, Math.round(s.copyDamage * 100) + '%');
+    if (s.strikeDamage) {
+      add('Spike damage per second', s.strikeDamage / s.strikeEvery, r1(s.strikeDamage / s.strikeEvery));
+      add('Reach', s.strikeReach, s.strikeReach + ' tiles');
+    }
     if (s.produceInterval) {
-      add('Dew per minute', s.produceValue * 60 / s.produceInterval, fmtInt(Math.round(s.produceValue * 60 / s.produceInterval)));
-      add('Dew per drop', s.produceValue, String(s.produceValue));
+      var drop = s.growValues ? s.growValues[s.growValues.length - 1] : s.produceValue, grown = s.growValues ? ' (grown)' : '';
+      add('Dew per minute' + grown, drop * 60 / s.produceInterval, fmtInt(Math.round(drop * 60 / s.produceInterval)));
+      add('Dew per drop' + grown, drop, String(drop));
       add('Drops every', s.produceInterval, r1(s.produceInterval) + 's', true);
     }
     if (s.fuse) {
@@ -645,6 +660,12 @@
         var wf = id.split(':'), wr = mcall('wearForm', wf[0], wf[1] || null) || { ok: false };
         sfx(wr.ok ? 'purchase' : 'denied');
         this._renderTab();
+      }
+      else if (act === 'loadout') {
+        var lt = mcall('toggleLoadout', id) || { ok: false };
+        sfx(lt.ok ? 'select' : 'denied');
+        if (lt.ok) { this._renderTab(); this._focus('[data-act="loadout"][data-id="' + id + '"]'); }
+        else this._float(this._rectOf(el), lt.reason === 'full' ? 'Seed bar full. Take one out first' : 'Bring at least one sprout', 'bad');
       }
       else if (act === 'buy') this._buy(id, el);
       else if (act === 'upgInfo') { this.upgId = id; this._openModal('upgrade'); sfx('select'); }
@@ -1230,7 +1251,7 @@
   }
   /** Small map of a stage's lawn, drawn from its rules, so what you see is what you will play on. */
   var mapCache = {};
-  var MAP_LOOK = { swamp: ['#6f8a34', '#617a2c'], frost: ['#d7ebf8', '#c3dff2'], moon: ['#46568f', '#3d4b80'], sky: ['#7cc653', '#6cb846'], rush: ['#d9ae70', '#cd9f5f'],
+  var MAP_LOOK = { swamp: ['#6f8a34', '#617a2c'], frost: ['#d7ebf8', '#c3dff2'], moon: ['#46568f', '#3d4b80'], sky: ['#7cc653', '#6cb846'], rush: ['#d9ae70', '#cd9f5f'], canopy: ['#7cc4b0', '#6db5a4'],
     roof: ['#c9683f', '#b85a34'], dusk: ['#5a7a86', '#4f6d79'], lawn: ['#8fd05c', '#7fc24e'] };
   function stageMap(id) {
     if (mapCache[id]) return mapCache[id];
@@ -1249,6 +1270,8 @@
     each(r.blocked, function (a, b) { out += '<circle cx="' + (b * 10 + 5) + '" cy="' + (a * 10 + 5) + '" r="3.6" fill="#8d8f98" stroke="#5b5d66" stroke-width="1"/>'; });
     each(r.poison && r.poison.tiles, function (a, b) { out += '<ellipse cx="' + (b * 10 + 5) + '" cy="' + (a * 10 + 5) + '" rx="5" ry="4.2" fill="#c3e63c" stroke="#4b5f14" stroke-width="1"/>'; });
     if (r.cold) [[1, 2], [3, 6], [0, 7], [4, 3], [2, 4]].forEach(function (t) { var x = t[1] * 10 + 5, y = t[0] * 10 + 5; out += '<path d="M' + (x - 3) + ' ' + y + 'h6M' + (x - 1.5) + ' ' + (y - 2.6) + 'l3 5.2M' + (x + 1.5) + ' ' + (y - 2.6) + 'l-3 5.2" stroke="#4b93c9" stroke-width="1"/>'; });
+    each(r.wells, function (a, b) { out += '<ellipse cx="' + (b * 10 + 5) + '" cy="' + (a * 10 + 5) + '" rx="4.4" ry="3.4" fill="#e2fbff" stroke="#4a7fc0" stroke-width="1"/>'; });
+    if (r.shardfall) [[1, 3], [3, 5], [0, 6], [4, 2], [2, 7]].forEach(function (t) { out += '<path d="M' + (t[1] * 10 + 5) + ' ' + (t[0] * 10 + 9) + 'l-2.6-5 1.6-3h2l1.6 3z" fill="#d6f6ff" stroke="#5a4fb0" stroke-width="0.8"/>'; });
     if (r.moon) { rect(0, 0, 90, 50, '#0c0d2c', ' opacity="0.55"'); rect(30, 0, 30, 50, '#dbe6ff', ' opacity="0.5"'); }
     if (r.rush) for (col = 0; col < 5; col++) out += '<path transform="translate(' + (9 + col * 13.5) + ' 27) scale(' + (col === 4 ? 1.15 : 0.95) + ')" d="M-5 5L-6-3-2 0 0-5 2 0 6-3 5 5z" fill="' + (col === 4 ? '#ffd23a' : '#a8321f') + '" stroke="#5a2412" stroke-width="0.8"/>';
     if (r.fog) rect(r.fog.fromCol * 10, 0, 90 - r.fog.fromCol * 10, 50, '#f3f0ff', ' opacity="0.62"');
@@ -1316,6 +1339,20 @@
       '<div class="mut-pills">' + pills + seedCtl + '</div></div>';
   };
 
+  /** The picker for the sprouts taken into special stages; only there once a player owns more than fit in the seed bar. */
+  Hud.prototype._htmlLoadout = function () {
+    var L = mcall('loadout');
+    if (!L || !L.choice) return '';
+    var full = L.ids.length >= L.max;
+    return '<div class="lo-bar"><div class="lo-head"><b>Your sprouts</b><span class="lo-n' + (full ? ' is-full' : '') + '">' + L.ids.length + ' / ' + L.max + '</span><span>' +
+      (full ? 'Tap one to leave it at home' : 'Tap a sprout to bring it along') + '</span></div><div class="lo-list" role="group" aria-label="Sprouts for these stages">' +
+      ((BB.Save && BB.Save.data.unlockedSprouts) || []).map(function (id) {
+        var on = L.ids.indexOf(id) >= 0;
+        return '<button class="lo-it' + (on ? ' is-on' : full ? ' is-out' : '') + '" type="button" data-act="loadout" data-id="' + id + '" aria-pressed="' + on + '" title="' + esc(defName(id)) + '">' +
+          defIco(id) + '<span>' + esc(defName(id)) + '</span>' + (on ? ico('check') : '') + '</button>';
+      }).join('') + '</div></div>';
+  };
+
   Hud.prototype._htmlStages = function () {
     var list = mcall('stageList') || [];
     var nid = mcall('nextStageId');
@@ -1334,6 +1371,7 @@
       return '<button class="cat-tab c-' + k.id + (k.id === cat ? ' is-on' : '') + '" type="button" role="tab" data-act="cat" data-id="' + k.id + '" aria-selected="' + (k.id === cat) + '">' +
         esc(k.name) + (mine.length ? '<span class="cat-n">' + (won === mine.length ? ico('check') : '') + won + ' / ' + mine.length + '</span>' : '') + '</button>';
     }).join('') + '</div>';
+    if (cat !== 'normal') html += this._htmlLoadout();
     if (cat === 'challenge') return html + this._htmlChallenges(spec, CAT);
     if (cat !== 'normal') camp = [];
     var prevSprouts = [], curArea = null, AREAS = prog().AREAS || [];

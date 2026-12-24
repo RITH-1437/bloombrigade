@@ -3,7 +3,7 @@
  * - Art (assets/*.svg): cache first; bump VERSION when art changes so the old cache is dropped.
  * tests/features.test.js checks that SHELL lists every script in index.html and every sprite in js/assets.js.
  */
-var VERSION = 'bb-v8';
+var VERSION = 'bb-v9';
 var SHELL = [
   './',
   'index.html',
@@ -43,6 +43,11 @@ var SHELL = [
   'assets/def-hearthLamp.svg', 'assets/def-pipPod-venom.svg', 'assets/def-frostThistle-rime.svg', 'assets/def-dewbloom-moon.svg',
   'assets/def-twinPod-gale.svg', 'assets/def-emberGourd-harvest.svg', 'assets/def-stonecap-crown.svg', 'assets/def-stonecap-crown-1.svg',
   'assets/def-stonecap-crown-2.svg', 'assets/def-lumenBulb-beacon.svg', 'assets/def-brambleMat-iron.svg',
+  'assets/def-prismLily.svg', 'assets/def-healingMoss.svg', 'assets/def-solarVine.svg', 'assets/def-mirrorFern.svg',
+  'assets/def-crystalThorn.svg', 'assets/def-prismLily-aurora.svg', 'assets/def-healingMoss-heart.svg', 'assets/def-mirrorFern-rift.svg',
+  'assets/def-solarVine-harvest.svg', 'assets/def-crystalThorn-clock.svg', 'assets/en-crystalling.svg', 'assets/en-burrower.svg',
+  'assets/en-mirrorling.svg', 'assets/en-leechling.svg', 'assets/en-crystalMonarch.svg', 'assets/armor-crystal.svg',
+  'assets/armor-mirror.svg', 'assets/armor-crystalcrown.svg', 'assets/proj-prism.svg', 'assets/proj-shard.svg',
   'assets/armor-cap.svg', 'assets/armor-pot.svg', 'assets/armor-crown.svg', 'assets/armor-shield.svg',
   'assets/proj-seed.svg', 'assets/proj-frost.svg', 'assets/pickup-dew.svg', 'assets/sweeper.svg', 'assets/icon-shovel.svg',
   'assets/favicon.svg', 'assets/coin.svg', 'assets/tile-blocked.svg', 'assets/lane-closed.svg',

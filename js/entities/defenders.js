@@ -3,7 +3,7 @@
   'use strict';
   var BB = (window.BB = window.BB || {});
 
-  var SHOOTERS = { pipPod: true, frostThistle: true, twinPod: true, reedLancer: true };
+  var SHOOTERS = { pipPod: true, frostThistle: true, twinPod: true, reedLancer: true, prismLily: true };
   var PULSE_RAMP = 1.5;      // Dewbloom glow ramps up over the last 1.5s before producing
   var SHOOT_ANIM = 0.14;     // 40ms lunge + 100ms recoil settle
   var ANTIC_WINDOW = 0.05;   // ultra-fast 50ms plant wind-up
@@ -47,15 +47,116 @@
     // Evolved forms travel on the seed: Venom Pod, Gale Pod, Rime Thistle
     if (def.poison) opts.poison = def.poison;
     if (def.pierce) opts.pierce = def.pierce;
+    if (def.forkDamage) opts.fork = { damage: def.forkDamage, slow: def.forkSlow || null }; // Prism Lily
     if (def.freezeEvery) { d.shots = (d.shots || 0) + 1; if (d.shots % def.freezeEvery === 0) opts.hold = def.freezeTime; }
     game.spawnProjectile(def.projectile || 'seed', d.row, d.x + 30, d.y - 58, opts);
+    var fern = !(d.superT > 0) && game.defenderAt ? game.defenderAt(d.row, d.col + 1) : null;
+    if (fern && fern.type === 'mirrorFern' && !fern.dead && !fern.frozen) queueCopy(fern, def.projectile || 'seed', opts);
     d.shootAnim = SHOOT_ANIM;
     if (game.emit) game.emit('shoot', { type: def.projectile || 'seed', def: d });
   }
 
-  /** Moonlight Survival: sprouts inside the moonbeam work faster. */
+  /* ---- Crystal Canopy sprouts */
+
+  /** Mirror Fern: remembers a seed fired by the shooter behind it and fires its own copy a moment later. */
+  function queueCopy(fern, type, opts) {
+    var st = fern.stats, o = {};
+    for (var k in opts) o[k] = opts[k];
+    o.damage = Math.max(1, Math.round(opts.damage * st.copyDamage));
+    if (opts.fork) o.fork = { damage: Math.max(1, Math.round(opts.fork.damage * st.copyDamage)), slow: opts.fork.slow };
+    if (st.copyPierce) o.pierce = Math.max(o.pierce || 0, st.copyPierce); // Rift Fern
+    o.from = o.sourceDefId = fern.id; o.sourceDef = fern;
+    fern.copies = fern.copies || [];
+    if (fern.copies.length < 8) fern.copies.push({ t: st.copyDelay, type: type, opts: o });
+  }
+  function updateFern(d, dt, game) {
+    d.state = d.copies && d.copies.length ? 'ATTACKING' : 'IDLE';
+    for (var i = 0; d.copies && i < d.copies.length; i++) {
+      var c = d.copies[i];
+      c.t -= dt;
+      if (c.t > 0) continue;
+      d.copies.splice(i--, 1);
+      game.spawnProjectile(c.type, d.row, d.x + 30, d.y - 58, c.opts);
+      d.shootAnim = SHOOT_ANIM;
+      if (game.emit) game.emit('shoot', { type: c.type, def: d });
+    }
+  }
+
+  /** Healing Moss: a pulse heals the sprouts around it. A pulse with nothing to heal waits, so help comes at once when it is needed. */
+  function updateMoss(d, def, dt, game) {
+    d.state = 'IDLE';
+    d.healT = (d.healT == null ? def.healEvery : d.healT) - dt * workRate(d, game);
+    if (d.healT > 0) return;
+    var n = 0;
+    around(d, def.healRadius, game, function (o) {
+      if (o.hp >= o.maxHp || o.type === 'healingMoss' || o.type === 'emberGourd') return;
+      var was = o.hp;
+      o.hp = Math.min(o.maxHp, o.hp + def.healAmount * (o.guardian ? 2 : 1));
+      if (o.type === 'stonecap') o.stage = stageFor(o, statsFor('stonecap', game));
+      d.totalHealed = (d.totalHealed || 0) + o.hp - was;
+      if (game.addFx) game.addFx({ type: 'heal', x: o.x, y: o.y - 40, life: 0.7 });
+      n++;
+    });
+    d.healT = n ? def.healEvery : 0.1;
+    if (n) { d.shootAnim = SHOOT_ANIM; if (game.emit) game.emit('heal', { def: d, count: n }); }
+  }
+  function around(d, R, game, fn) {
+    for (var r = -R; r <= R; r++) for (var c = -R; c <= R; c++) {
+      var o = (r || c) && game.defenderAt ? game.defenderAt(d.row + r, d.col + c) : null;
+      if (o && !o.dead && o.state !== 'DYING') fn(o);
+    }
+  }
+
+  /** Solar Vine: grows with age, and its dew drops grow with it. */
+  function vineStage(d, def) { return d.age >= def.growAt[1] ? 2 : d.age >= def.growAt[0] ? 1 : 0; }
+  function updateVine(d, def, dt, game) {
+    d.state = 'IDLE';
+    var rate = workRate(d, game), was = d.stage;
+    d.age = (d.age || 0) + dt * rate * (def.growRate || 1);
+    d.stage = vineStage(d, def);
+    if (d.stage > was) {
+      d.dropT = DROP_TIME * 0.6;
+      if (game.addFx) game.addFx({ type: 'heal', x: d.x, y: d.y - 60, life: 0.8, gold: true });
+      if (game.emit) game.emit('vineGrow', { def: d, stage: d.stage });
+    }
+    if (d.genBounceT > 0) d.genBounceT = Math.max(0, d.genBounceT - dt);
+    d.produceT -= dt * rate;
+    d.pulse = d.produceT <= PULSE_RAMP ? BB.util.clamp(1 - d.produceT / PULSE_RAMP, 0, 1) : Math.max(0, d.pulse - dt * 2.5);
+    if (d.produceT > 0) return;
+    var v = def.growValues[d.stage];
+    if (game.spawnPickup) game.spawnPickup(d.x + 10, d.y - 60, d.y - 20, v, { source: 'plant', fromDewbloom: false });
+    d.totalDew = (d.totalDew || 0) + v;
+    if (game.emit) game.emit('dewSpawn', { def: d, x: d.x + 10, y: d.y - 60 });
+    d.produceT += def.produceInterval;
+    d.pulse = 1; d.genBounceT = 0.26;
+  }
+
+  /** Crystal Thorn: when a Gloomling is close, spikes hit everything on the next tiles, through armor and under the ground. */
+  function updateThorn(d, def, dt, game, all) {
+    if (d.strikeT > 0) d.strikeT -= dt * workRate(d, game);
+    var reach = all ? Infinity : (def.strikeReach + 0.5) * BB.CFG.TILE_W;
+    var lane = (game.enemiesInRow ? game.enemiesInRow(d.row) : []).filter(function (e) {
+      return e && !e.dead && e.state !== 'DYING' && e.state !== 'LEAPING' && !e.flying && e.x > d.x - 50 && e.x - d.x <= reach;
+    });
+    d.state = lane.length ? 'ATTACKING' : 'IDLE';
+    if (!all && (!lane.length || d.strikeT > 0)) return 0;
+    d.strikeT = def.strikeEvery;
+    d.strikes = (d.strikes || 0) + 1;
+    var hold = def.holdEvery && d.strikes % def.holdEvery === 0 ? def.holdTime : 0; // Clock Thorn
+    lane.forEach(function (e) {
+      if (e.burrowed) BB.Enemies.surface(e, game);
+      var dealt = BB.Enemies.damage(e, def.strikeDamage * (all ? 4 : 1), game, { source: 'thorns', pierceArmor: true, hold: hold, holdKind: 'thorn' });
+      d.totalDamage = (d.totalDamage || 0) + dealt;
+      if (game.addFx) game.addFx({ type: 'spike', x: e.x, y: e.y, life: 0.35 });
+    });
+    d.shootAnim = SHOOT_ANIM; d.actionState = 'ATTACK';
+    if (game.emit) game.emit('spike', { def: d, count: lane.length });
+    return lane.length;
+  }
+
+  /** Sprouts inside the moonbeam (Moonlight Survival) or on a light well (Crystal Canopy) work faster. */
   function workRate(d, game) {
-    return game && game.hz && game.rules && game.rules.moon && BB.Challenges ? BB.Challenges.workRate(game, d) : 1;
+    return game && game.hz && game.rules && (game.rules.moon || game.rules.wells) && BB.Challenges ? BB.Challenges.workRate(game, d) : 1;
   }
 
   function updateShooter(d, def, dt, game) {
@@ -136,6 +237,7 @@
       var e = lane[i];
       if (!e || e.dead || e.state === 'DYING' || e.state === 'LEAPING' || e.flying) continue;
       if (Math.abs(e.x - d.x) > reach) continue;
+      if (e.burrowed) BB.Enemies.surface(e, game); // roots in the way: it has to come up
       var opts = { source: 'bramble', bypassShield: true };
       if (def.snare && !(d.snared || (d.snared = {}))[e.id]) { d.snared[e.id] = true; opts.hold = def.snare; opts.holdKind = 'thorn'; }
       if (def.slows) { opts.slow = true; opts.slowMult = 0.75; opts.slowDuration = 1; opts.slowAttackMult = 0.75; }
@@ -281,6 +383,26 @@
       if (game.addFx) game.addFx({ type: 'flash', x: d.x, y: d.y - 54, life: 0.7 });
     } else if (d.type === 'brambleMat') {
       d.superT = S.THORN_TIME; d.tickT = 0;
+    } else if (d.type === 'healingMoss') { // the whole garden is healed to full
+      game.defenders.forEach(function (o) {
+        if (o.dead || o.untargetable || o.hp >= o.maxHp) return;
+        d.totalHealed = (d.totalHealed || 0) + (o.guardian ? o.maxHp * 0.25 : o.maxHp - o.hp);
+        o.hp = o.guardian ? Math.min(o.maxHp, o.hp + o.maxHp * 0.25) : o.maxHp;
+        if (o.type === 'stonecap') o.stage = 0;
+        game.addFx({ type: 'heal', x: o.x, y: o.y - 40, life: 0.9 });
+      });
+      d.superT = 1.2;
+    } else if (d.type === 'solarVine') { // fully grown at once, and a burst of dew
+      d.age = Math.max(d.age || 0, def.growAt[1]); d.stage = 2;
+      for (i = 0; i < S.DEW_DROPS; i++) game.spawnPickup(d.x, d.y - 60, d.y - 14 - (i % 2) * 26, S.DEW_VALUE, { fromDewbloom: false }).vx = (i - (S.DEW_DROPS - 1) / 2) * 44;
+      d.totalDew = (d.totalDew || 0) + S.DEW_DROPS * S.DEW_VALUE;
+      d.superT = 0.8; d.pulse = 1; d.genBounceT = 0.26;
+    } else if (d.type === 'mirrorFern') { // a volley of light bolts of its own
+      for (i = 0; i < 12; i++) (d.copies = d.copies || []).push({ t: i * 0.12, type: 'prism', opts: { damage: 40, from: d.id, sourceDefId: d.id, sourceDef: d } });
+      d.superT = 1.5;
+    } else if (d.type === 'crystalThorn') { // spikes along the whole lane
+      updateThorn(d, def, 0, game, true);
+      d.superT = 1;
     } else return false;
     return true;
   }
@@ -339,6 +461,10 @@
       else if (d.type === 'dewbloom') updateDewbloom(d, def, dt, game);
       else if (d.type === 'stonecap') d.stage = stageFor(d, def);
       else if (d.type === 'brambleMat') updateBramble(d, def, dt, game);
+      else if (d.type === 'healingMoss') updateMoss(d, def, dt, game);
+      else if (d.type === 'solarVine') updateVine(d, def, dt, game);
+      else if (d.type === 'mirrorFern') updateFern(d, dt, game);
+      else if (d.type === 'crystalThorn') updateThorn(d, def, dt, game);
       else if (d.type === 'lilyRaft' || d.type === 'planterPot' || def.warmRadius) d.state = 'IDLE';
       else if (d.type === 'emberGourd') {
         d.state = 'ARMING';
@@ -350,10 +476,15 @@
     damage: function (d, amount, game) {
       if (!d || d.dead || d.state === 'DYING') return;
       if (d.type === 'emberGourd' || d.state === 'PHASED_OUT' || d.untargetable) return; // untargetable while arming or phased out
+      var best = 1;
       d.flash = BB.CFG.HIT_FLASH;
       d.hitJitterT = HIT_JITTER_TIME;
       d.actionState = 'HIT';
-      d.hp -= amount;
+      if (game && game.defenderAt) around(d, 1, game, function (o) { // Heart Moss guards its neighbours (the best one counts)
+        if (o.type === 'healingMoss' && o.stats.guard) best = Math.min(best, o.stats.guard);
+      });
+      d.hp -= amount * best;
+      if (d.type === 'solarVine') { d.age = Math.max(0, (d.age || 0) - d.stats.biteSetback); d.stage = vineStage(d, d.stats); }
       if (d.type === 'stonecap') {
         d.stage = stageFor(d, statsFor('stonecap', game));
         if (game && game.addFx) game.addFx({ type: 'dust', x: d.x + 14, y: d.y - 36, life: 0.35 });

@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="150" height="170" viewBox="0 0 150 170">
+  <!-- Guardian Bloom, awake and open: original. Bloom Brigade, CC0. -->
+  <defs><radialGradient id="gb1" cx="50%" cy="45%" r="60%"><stop offset="0" stop-color="#fff6d0"/><stop offset="1" stop-color="#ffcf5a"/></radialGradient></defs>
+  <g stroke="#1e2a1d" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round">
+    <path d="M75 166 C70 146 80 130 75 112" fill="none" stroke-width="20"/><path d="M75 166 C70 146 80 130 75 112" fill="none" stroke="#3f9a3c" stroke-width="12"/>
+    <path d="M72 164 C48 170 16 160 6 138 C34 130 60 142 74 158 Z" fill="#5cbd52"/><path d="M78 164 C102 170 134 160 144 138 C116 130 90 142 76 158 Z" fill="#4aa847"/><path d="M20 142 C38 144 54 150 66 158 M130 142 C112 144 96 150 84 158" fill="none" stroke="#9be08a" stroke-width="2.8"/>
+    <path d="M75 10 C92 16 98 34 92 50 C108 38 128 42 134 58 C126 74 108 78 94 72 C108 84 110 104 98 114 C82 114 72 102 74 86 C76 102 66 114 50 114 C38 104 42 84 56 72 C42 78 24 74 16 58 C22 42 42 38 58 50 C52 34 58 16 75 10 Z" fill="#ff8fc0"/><path d="M75 10 C80 24 80 38 76 50 M134 58 C120 58 106 60 94 64 M98 114 C96 100 90 88 84 80 M50 114 C54 100 60 88 66 80 M16 58 C30 58 44 60 56 64" fill="none" stroke="#ffd0e6" stroke-width="3.4"/>
+    <circle cx="75" cy="64" r="25" fill="url(#gb1)"/>
+    <ellipse cx="67" cy="62" rx="4.6" ry="6.4" fill="#1e2a1d" stroke="none"/><ellipse cx="84" cy="62" rx="4.6" ry="6.4" fill="#1e2a1d" stroke="none"/><circle cx="68.6" cy="60" r="1.8" fill="#fff" stroke="none"/><circle cx="85.6" cy="60" r="1.8" fill="#fff" stroke="none"/><path d="M66 74 C71 80 80 80 85 74" fill="none"/>
+    <ellipse cx="57" cy="71" rx="5" ry="3" fill="#ff8a5a" stroke="none" opacity="0.6"/><ellipse cx="94" cy="71" rx="5" ry="3" fill="#ff8a5a" stroke="none" opacity="0.6"/>
+  </g>
+</svg>

@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="100" height="110" viewBox="0 0 100 110">
+  <!-- Crystal Gloomling, a slime with a geode for a back: original. Bloom Brigade, CC0. -->
+  <g stroke="#24132f" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round">
+    <path d="M70 60 L92 40 L86 66 Z M74 76 L99 68 L86 88 Z M66 40 L84 16 L78 46 Z" fill="#d6b8ff"/><path d="M92 40 L80 60 L86 66 Z M99 68 L82 80 L86 88 Z M84 16 L74 42 L78 46 Z" fill="#9d78e0" stroke="none"/>
+    <path d="M38 60 C28 56 17 57 9 61 C6 66 9 70 13 69 C20 67 32 68 40 69 Z" fill="#4d6fb0"/><path d="M24 107 C12 108 5 104 9 98 C17 94 19 84 20 72 C19 62 20 54 21 48 C23 30 35 18 51 18 C69 18 81 32 81 50 C82 68 80 84 84 94 C94 98 96 105 86 107 C70 110 40 110 24 107 Z" fill="#8fb8ea"/><path d="M81 50 C82 68 80 84 84 94 C94 98 96 105 86 107 C76 109 66 109 58 109 C70 100 73 82 71 64 C70 50 72 38 75 30 C79 36 81 43 81 50 Z" fill="#5f86c4" stroke="none"/><path d="M24 107 C12 108 5 104 9 98 C17 94 19 84 20 72 C19 62 20 54 21 48 C23 30 35 18 51 18 C69 18 81 32 81 50 C82 68 80 84 84 94 C94 98 96 105 86 107 C70 110 40 110 24 107 Z" fill="none"/>
+    <path d="M30 88 L38 80 L45 90 L38 99 Z M58 72 L64 65 L70 74 L64 82 Z M52 94 L57 89 L62 95 L57 101 Z" fill="#e8d6ff" stroke-width="2.4"/><path d="M34 88 L38 83 M61 72 L64 68" fill="none" stroke="#fff" stroke-width="2"/>
+    <path d="M28 38 C33 28 42 23 51 23" fill="none" stroke="#e2f1ff"/><ellipse cx="32" cy="55" rx="6" ry="7" fill="#ffe9ff"/><ellipse cx="49" cy="54" rx="5.5" ry="6.5" fill="#ffe9ff"/><path d="M25 51 C29 48 35 48 39 52 M43 51 C46 47 52 47 55 50" fill="none" stroke-width="3"/><circle cx="30.5" cy="57" r="2.5" fill="#24132f" stroke="none"/><circle cx="47.5" cy="56" r="2.3" fill="#24132f" stroke="none"/>
+    <path d="M25 70 L30 67 L35 71 L40 67 L46 70 C43 78 30 80 25 70 Z" fill="#2b1236"/><path d="M46 78 C36 75 22 76 13 79 C8 84 11 89 16 88 C26 86 38 87 47 88 Z" fill="#7fa8e0"/>
+  </g>
+</svg>

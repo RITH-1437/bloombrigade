@@ -31,7 +31,8 @@
     bossPhase: 0.6, bossSummon: 0.4, bossSlamWarn: 0.3, bossSlam: 0.3, bossKnockback: 0.3, bossDefeated: 1.5,
     bossArrive: 1, weatherWarn: 1, thunder: 0.4, superReady: 0.5, superBloom: 0.3, coin: 0.06, purchase: 0.15, unlock: 0.8,
     mutatorOn: 0.08, blessingOffer: 0.5, blessingPick: 0.3, splash: 0.08, clop: 0.1,
-    contractComplete: 0.3, laneDanger: 1.2, poisonWarn: 1.5, freeze: 0.12, thaw: 0.15, laneShift: 0.4, surprise: 0.2, fall: 0.2
+    contractComplete: 0.3, laneDanger: 1.2, poisonWarn: 1.5, freeze: 0.12, thaw: 0.15, laneShift: 0.4, surprise: 0.2, fall: 0.2,
+    prismFork: 0.12, reflect: 0.1, bounce: 0.1, heal: 0.6, vineGrow: 0.2, spike: 0.12, surface: 0.2, leech: 0.2, shardWarn: 0.4, shardLand: 0.08, bossRegrow: 0.6
   };
 
   var ctx = null;
@@ -253,6 +254,7 @@
     frost: { bpm: 76,  chords: [[64, 67, 71], [62, 66, 69], [60, 64, 67], [59, 62, 66]], arp: [0, 1, 2, 1, 2, 1], pad: 0.045, pluck: 0.04, bass: 0.045, wave: 'sine', lp: 5200, up: 12 },
     moon:  { bpm: 70,  chords: [[57, 60, 64], [57, 60, 65], [55, 59, 62], [52, 56, 59]], arp: [0, 2, 1, 2], pad: 0.06, pluck: 0.03, bass: 0.07, wave: 'sine', lp: 2400 },
     rush:  { bpm: 142, chords: [[52, 55, 59], [52, 55, 59], [48, 52, 55], [50, 54, 57]], arp: [0, 0, 2, 0, 1, 0, 2, 1], pad: 0.04, pluck: 0.036, bass: 0.11, wave: 'square', lp: 1500 },
+    canopy: { bpm: 96, chords: [[57, 61, 64], [59, 62, 66], [54, 57, 61], [56, 59, 64]], arp: [0, 2, 1, 2, 0, 1], pad: 0.05, pluck: 0.036, bass: 0.06, wave: 'sine', lp: 4600, up: 12 },
     sky:   { bpm: 112, chords: [[65, 69, 72], [67, 71, 74], [64, 67, 71], [69, 72, 76]], arp: [0, 1, 2, 1, 2, 1, 0, 2], pad: 0.035, pluck: 0.032, bass: 0.055, wave: 'triangle', lp: 4200 }
   };
   var music = { mode: 'off', timer: 0, next: 0, step: 0 };
@@ -767,6 +769,20 @@
       tone({ type: 'sine', f0: 3136, dur: 0.45, vol: 0.032, delay: 0.25, attack: 0.004 });
       tone({ type: 'sine', f0: 2349, dur: 0.38, vol: 0.024, delay: 0.28, attack: 0.005 });
     },
+    // ---- Crystal Canopy
+    prismFork: function (d) { tone({ type: 'sine', f0: 1760, f1: 2637, dur: 0.12, vol: 0.05, glideT: 0.08, attack: 0.003, pan: panFromX(d && d.x) }); },
+    reflect: function () { tone({ type: 'triangle', f0: 2093, f1: 1568, dur: 0.16, vol: 0.09, glideT: 0.12, attack: 0.002 }); tone({ type: 'sine', f0: 3136, dur: 0.2, vol: 0.04, delay: 0.02, attack: 0.002 }); },
+    bounce: function () { tone({ type: 'triangle', f0: 1568, f1: 2349, dur: 0.18, vol: 0.1, glideT: 0.12, attack: 0.002 }); },
+    heal: function () { [659, 880].forEach(function (f, i) { tone({ type: 'sine', f0: f, dur: 0.16, vol: 0.045, delay: i * 0.06, attack: 0.012 }); }); },
+    vineGrow: function () { [523, 659, 784].forEach(function (f, i) { tone({ type: 'triangle', f0: f, dur: 0.16, vol: 0.075, delay: i * 0.06, attack: 0.008 }); }); },
+    spike: function () { noise({ ftype: 'highpass', f0: 3000, dur: 0.07, vol: 0.07 }); tone({ type: 'triangle', f0: 700, f1: 1500, dur: 0.08, vol: 0.06, glideT: 0.05, attack: 0.002 }); },
+    surface: function (d) { noise({ ftype: 'lowpass', f0: 500, f1: 180, dur: 0.32, vol: 0.2, pan: panFromX(d && d.x) }); tone({ type: 'sine', f0: 90, f1: 190, dur: 0.24, vol: 0.14, glideT: 0.18 }); },
+    leech: function () { tone({ type: 'sine', f0: 300, f1: 560, dur: 0.11, vol: 0.08, glideT: 0.09, attack: 0.008 }); },
+    shardWarn: function () { [0, 0.09, 0.18].forEach(function (dl, i) { tone({ type: 'sine', f0: 2349 - i * 260, dur: 0.14, vol: 0.05, delay: dl, attack: 0.003 }); }); },
+    shardLand: function () { noise({ ftype: 'highpass', f0: 2600, f1: 1400, dur: 0.2, vol: 0.12 }); tone({ type: 'triangle', f0: 1318, f1: 660, dur: 0.18, vol: 0.09, glideT: 0.14, attack: 0.002 }); },
+    bossShardWarn: function () { [0, 0.13, 0.26].forEach(function (dl) { tone({ type: 'triangle', f0: 1175, f1: 880, dur: 0.12, vol: 0.09, delay: dl, glideT: 0.1 }); }); },
+    bossShards: function () { noise({ ftype: 'bandpass', f0: 2400, f1: 700, dur: 0.4, vol: 0.2, q: 0.8 }); tone({ type: 'sine', f0: 150, f1: 50, dur: 0.36, vol: 0.24, glideT: 0.28 }); },
+    bossRegrow: function () { [440, 587, 880].forEach(function (f, i) { tone({ type: 'sine', f0: f, dur: 0.3, vol: 0.07, delay: i * 0.08, attack: 0.02 }); }); },
     laneDanger: function () {
       // subtle low double-pulse warning heartbeat (110 Hz soft triangle thump x 2)
       tone({ type: 'triangle', f0: 110, f1: 78, dur: 0.15, vol: 0.16, attack: 0.012, lp: 320 });
@@ -801,7 +817,8 @@
     'bossPhase', 'bossSummon', 'bossSlamWarn', 'bossSlam', 'bossKnockback', 'bossDefeated',
     'blessingOffer', 'blessingPick', 'splash', 'clop',
     'poisonWarn', 'poisonBurn', 'coldSnap', 'freeze', 'thaw', 'moonbeam', 'surpriseWarn', 'surprise', 'dawn', 'laneShift', 'fall',
-    'platformWarn', 'platformMove', 'bossSpit', 'bossBreathWarn', 'bossBreath', 'rushRest'];
+    'platformWarn', 'platformMove', 'bossSpit', 'bossBreathWarn', 'bossBreath', 'rushRest',
+    'prismFork', 'reflect', 'bounce', 'heal', 'vineGrow', 'spike', 'surface', 'leech', 'shardWarn', 'shardLand', 'bossShardWarn', 'bossShards', 'bossRegrow'];
 
   function detach() {
     if (!attachedGame || !handlers) return;

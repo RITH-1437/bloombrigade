@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="100" height="110" viewBox="0 0 100 110">
+  <!-- Prism Lily, a lily with a cut-crystal heart and a light spout: original. Bloom Brigade, CC0. -->
+  <defs><linearGradient id="plC" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="0.4" stop-color="#d6ffe9"/><stop offset="1" stop-color="#5a9cff"/></linearGradient></defs>
+  <g stroke="#1e2a1d" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round">
+    <path d="M50 106 C49 94 51 84 50 72" fill="none" stroke-width="10"/><path d="M50 106 C49 94 51 84 50 72" fill="none" stroke="#3f9a3c" stroke-width="4.5"/><path d="M50 104 C34 108 14 101 9 88 C26 84 42 91 50 102 Z" fill="#5cbd52"/><path d="M50 104 C66 108 86 101 91 88 C74 84 58 91 50 102 Z" fill="#4aa847"/>
+    <path d="M44 66 C26 68 10 58 6 40 C22 38 38 46 46 60 Z" fill="#53c9b4"/><path d="M56 66 C74 68 90 58 94 40 C78 38 62 46 54 60 Z" fill="#53c9b4"/>
+    <path d="M46 62 C28 52 22 30 30 12 C44 22 52 40 52 60 Z" fill="#8df0d0"/><path d="M54 62 C72 52 78 30 70 12 C56 22 48 40 48 60 Z" fill="#8df0d0"/>
+    <path d="M30 12 C36 28 42 42 49 56 M70 12 C64 28 58 42 51 56" fill="none" stroke="#ffffff" stroke-opacity="0.6" stroke-width="2.4"/>
+    <path d="M50 22 L68 38 L66 62 L50 74 L34 62 L32 38 Z" fill="url(#plC)"/>
+    <path d="M50 22 L50 40 L32 38 M50 40 L68 38 M50 40 L34 62 M50 40 L66 62" fill="none" stroke="#ffffff" stroke-opacity="0.75" stroke-width="1.8"/>
+    <path d="M66 44 L86 47 L86 57 L66 60 Z" fill="#d6ffe9"/><ellipse cx="87" cy="52" rx="4.5" ry="8" fill="#fff7c8"/>
+    <path d="M50 22 L68 38 L66 62 L50 74 L34 62 L32 38 Z" fill="none"/>
+    <ellipse cx="43" cy="52" rx="4.6000000000000005" ry="6.44" fill="#fff"/><ellipse cx="57" cy="51" rx="4.232" ry="6.072" fill="#fff"/><ellipse cx="45" cy="53" rx="2.6" ry="3.8" fill="#1e2a1d" stroke="none"/><ellipse cx="59" cy="52" rx="2.4" ry="3.6" fill="#1e2a1d" stroke="none"/><circle cx="46" cy="51" r="1.2" fill="#fff" stroke="none"/><circle cx="60" cy="50" r="1.2" fill="#fff" stroke="none"/><path d="M45 64 C48 66.5 53 66.5 56 64" fill="none" stroke-width="2.8"/>
+    <path d="M38 41 L45 35" fill="none" stroke="#fff" stroke-width="3.4"/><path d="M12 20 C22 6 34 12 40 4 M88 20 C78 6 66 12 60 4" fill="none" stroke="#b9ffd9" stroke-width="3"/><circle cx="50" cy="12" r="4" fill="#fff7a8" stroke-width="2.4"/>
+  </g>
+</svg>

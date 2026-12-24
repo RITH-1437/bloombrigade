@@ -9,11 +9,14 @@
  *   rules.gaps    [[row, col]]                              open sky: nothing grows there, walkers fall
  *   rules.links   [{row, col, to: [rows]}]                  bridges: a walker reaching (row, col) moves on to one of the `to` lanes
  *   rules.platform {cols, rows, every, warn}                a floating platform that carries its sprouts from lane to lane
+ *   rules.wells   [[row, col]]                              light wells: the sprout planted there works faster (CFG.HAZARDS.WELL_RATE)
+ *   rules.shardfall {first, every, warn, count, damage, foeDamage}  crystal shards fall on random tiles
  * Poison and freezing also work on any other stage (the Swamp Queen and Rime King bring them along); there they wear off.
  * Defaults: CFG.HAZARDS. Randomness comes from its own seeded stream, so lanes, waves and drops stay as they were.
  *
  * Events: poisonWarn, poisonSpread, poisonBurn, coldSnap {on}, freeze, thaw, moonbeam {col}, surpriseWarn, surprise, dawn,
- *         rushRest {next, rest}, laneShift, fall, platformWarn, platformMove, bossSpit, bossBreathWarn, bossBreath.
+ *         rushRest {next, rest}, laneShift, fall, platformWarn, platformMove, bossSpit, bossBreathWarn, bossBreath, bossShardWarn, bossShards,
+ *         shardWarn, shardLand.
  */
 (function () {
   'use strict';
@@ -36,6 +39,7 @@
       snap: false, snapT: 0,
       beam: null, beamT: 0, surpriseT: 0, rising: [], dawnDone: false,
       rest: null,
+      shardT: r.shardfall ? r.shardfall.first : 0, falling: [],
       gaps: null, at: 0, platT: 0, platWarned: false,
       lit: null, litAt: -1
     });
@@ -61,6 +65,7 @@
     updatePoison(game, dt);
     updateCold(game, dt);
     if (r.moon) updateMoon(game, dt);
+    if (r.shardfall) updateShardfall(game, dt);
     if (hz.gaps && r.platform) updatePlatform(game, dt);
   }
 
@@ -226,7 +231,47 @@
   }
 
   /** How fast a sprout works: the moonbeam speeds up everything inside it. */
-  function workRate(game, d) { return inBeam(game, d.col) ? game.rules.moon.beam.rate : 1; }
+  function workRate(game, d) { return (inBeam(game, d.col) ? game.rules.moon.beam.rate : 1) * (isWell(game, d.row, d.col) ? H().WELL_RATE : 1); }
+
+  /* ------------------------------------------------------------------ crystal canopy */
+
+  /** Light wells: tiles whose sprout works faster. */
+  function isWell(game, row, col) {
+    var W = game.rules && game.rules.wells;
+    if (W) for (var i = 0; i < W.length; i++) if (W[i][0] === row && W[i][1] === col) return true;
+    return false;
+  }
+
+  /** Crystal Storm: shards fall on random tiles after a warning and hurt whatever is there, sprout or Gloomling. */
+  function updateShardfall(game, dt) {
+    var hz = game.hz, S = game.rules.shardfall, C = BB.CFG, i;
+    for (i = hz.falling.length - 1; i >= 0; i--) {
+      var f = hz.falling[i];
+      f.t -= dt;
+      if (f.t > 0) continue;
+      hz.falling.splice(i, 1);
+      var x = C.LAWN_X + f.col * C.TILE_W, d = game.defenderAt(f.row, f.col);
+      game.addFx({ type: 'shardFall', row: f.row, col: f.col, x: BB.util.colX(f.col), y: BB.util.rowY(f.row), life: 0.6 });
+      if (d && !d.dead && !d.untargetable) BB.Defenders.damage(d, S.damage, game);
+      game.enemies.slice().forEach(function (e) {
+        if (living(e) && e.row === f.row && e.x >= x && e.x < x + C.TILE_W) BB.Enemies.damage(e, S.foeDamage, game, { source: 'crystal', bypassShield: true });
+      });
+      game.emit('shardLand', { row: f.row, col: f.col });
+    }
+    if (game.wave.spawnedAll && !game.enemies.length) return;
+    hz.shardT -= dt;
+    if (hz.shardT > 0) return;
+    hz.shardT += S.every;
+    var tiles = [];
+    for (i = 0; i < S.count; i++) {
+      var r = rows(game)[Math.floor(hz.rng() * rows(game).length)], c = 1 + Math.floor(hz.rng() * (C.COLS - 1));
+      if (tiles.some(function (t) { return t[0] === r && t[1] === c; })) continue;
+      tiles.push([r, c]);
+      hz.falling.push({ row: r, col: c, t: S.warn });
+      game.addFx({ type: 'shardWarn', row: r, col: c, x: BB.util.colX(c), y: BB.util.rowY(r), life: S.warn });
+    }
+    game.emit('shardWarn', { tiles: tiles });
+  }
 
   function updateMoon(game, dt) {
     var hz = game.hz, M = game.rules.moon, B = M.beam, S = M.surprise, C = BB.CFG;
@@ -383,6 +428,11 @@
   function bossSpecial(game, e, def, dt) {
     var S = def.special;
     if (!S) return;
+    if (e.volley) {
+      e.volley.t -= dt;
+      if (e.volley.t <= 0) landShards(game, e, S);
+      return;
+    }
     if (e.breath) {
       e.breath.t -= dt;
       if (e.breath.t <= 0) landBreath(game, e, S);
@@ -393,6 +443,7 @@
     e.specialT = S.every;
     if (S.kind === 'spit') spit(game, e, S);
     else if (S.kind === 'breath') startBreath(game, e, S);
+    else if (S.kind === 'shards') callShards(game, e, S);
   }
 
   /** Swamp Queen: lobs sludge at planted tiles; it bubbles for `warn` seconds before it bites. */
@@ -407,6 +458,32 @@
     }
     if (!tiles.length) { e.specialT = 1.5; return; }
     game.emit('bossSpit', { enemy: e, tiles: tiles });
+  }
+
+  /** Crystal Monarch: marks planted tiles; `warn` seconds later a crystal shard falls on each. Whatever still stands there is hit. */
+  function callShards(game, e, S) {
+    var spots = game.defenders.filter(function (d) { return !d.dead && !d.untargetable; }), n = S.count + e.phase - 1, tiles = [];
+    while (n-- > 0 && spots.length) {
+      var d = spots.splice(Math.floor(game.hz.rng() * spots.length), 1)[0];
+      tiles.push([d.row, d.col]);
+      game.addFx({ type: 'shardWarn', row: d.row, col: d.col, x: d.x, y: d.y, life: S.warn });
+    }
+    if (!tiles.length) { e.specialT = 1.5; return; }
+    e.volley = { t: S.warn, tiles: tiles };
+    game.emit('bossShardWarn', { enemy: e, tiles: tiles, warn: S.warn });
+  }
+  function landShards(game, e, S) {
+    var tiles = e.volley.tiles, hit = 0;
+    e.volley = null;
+    tiles.forEach(function (t) {
+      var d = game.defenderAt(t[0], t[1]);
+      game.addFx({ type: 'shardFall', row: t[0], col: t[1], x: BB.util.colX(t[1]), y: BB.util.rowY(t[0]), life: 0.6 });
+      if (!d || d.dead || d.untargetable) return;
+      BB.Defenders.damage(d, S.damage, game);
+      hit++;
+    });
+    game.addShake(8, 0.3);
+    game.emit('bossShards', { enemy: e, tiles: tiles, hit: hit });
   }
 
   /** Rime King: breathes frost down its lane (and the next one when enraged). Lantern light protects a tile. */
@@ -467,7 +544,7 @@
     addPoison: addPoison, poisonAt: poisonAt, poisonList: poisonList, onBlast: onBlast,
     chill: chill, warm: warm, isWarm: isWarm, coldProof: coldProof,
     isLit: isLit, inBeam: inBeam, hitMult: hitMult, workRate: workRate,
-    rushDue: rushDue,
+    rushDue: rushDue, isWell: isWell,
     isGap: isGap, gapAhead: gapAhead, linkOf: linkOf, divert: divert, shiftY: shiftY, onPlatform: onPlatform,
     bossSpecial: bossSpecial
   };

@@ -24,7 +24,8 @@
   var MAX_RUNS = 50;
   var MAX_COINS = 1e9;
   var DAY_RE = /^\d{4}-\d{2}-\d{2}$/;
-  var SPROUTS = ['dewbloom', 'pipPod', 'stonecap', 'emberGourd', 'frostThistle', 'twinPod', 'lumenBulb', 'brambleMat'];
+  var SPROUTS = ['dewbloom', 'pipPod', 'stonecap', 'emberGourd', 'frostThistle', 'twinPod', 'lumenBulb', 'brambleMat',
+    'prismLily', 'healingMoss', 'solarVine', 'mirrorFern', 'crystalThorn'];
   var COUNTERS = ['monarchKills', 'gardenHarvests', 'endlessWavesBest', 'campaignCleared', 'specialsCleared', 'challengesCleared', 'maxTier', 'dailyWins', 'mutatorWins'];
   // Player settings (Settings panel). Volumes are 0..1.
   var SETTINGS_DEFAULTS = { muted: false, musicVol: 0.5, sfxVol: 0.8, shake: true, reducedMotion: false, colorblind: false, autoCollectDew: false };
@@ -107,7 +108,8 @@
       mutatorClears: {},                      // stageId -> max mutator count cleared
       contracts: {},                          // contractId -> { done: bool, claimed: bool }
       forms: {},                              // sprout id -> evolved form it wears (PROG.FORMS); whether it is unlocked is worked out, not saved
-      bestDifficulty: {}                      // Challenge stage id -> hardest difficulty cleared: 1 gentle, 2 standard, 3 fierce
+      bestDifficulty: {},                     // Challenge stage id -> hardest difficulty cleared: 1 gentle, 2 standard, 3 fierce
+      loadout: []                             // sprouts picked for special stages, at most CFG.LOADOUT_MAX; [] = the first ones unlocked
     };
   }
 
@@ -304,6 +306,11 @@
       });
     }
 
+    if (Array.isArray(src.loadout)) {
+      var most8 = (typeof BB !== 'undefined' && BB.CFG && BB.CFG.LOADOUT_MAX) || 8;
+      d.loadout = d.unlockedSprouts.filter(function (id) { return src.loadout.indexOf(id) >= 0; }).slice(0, most8);
+    }
+
     if (isObj(src.stats) && isObj(src.stats.legacyBest)) d.stats.legacyBest = legacyBestOf(src.stats.legacyBest);
 
     // Lifetime counters can never be below what the progress already proves.
@@ -407,6 +414,7 @@
     mergeMaxMap(m.mutatorClears, a.mutatorClears, b.mutatorClears);
     mergeMaxMap(m.bestDifficulty, a.bestDifficulty, b.bestDifficulty);
     [b.forms, a.forms].forEach(function (f) { for (var s in f) m.forms[s] = f[s]; }); // this device's choice wins
+    m.loadout = (a.loadout.length ? a.loadout : b.loadout).slice();
 
     // Union of unlocked sprouts ordered by CFG.CARD_ORDER
     var haveSprout = {};

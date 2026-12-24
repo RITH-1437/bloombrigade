@@ -100,6 +100,37 @@
         g.fillStyle = '#ffd36a'; star4(g, x + 18, y + 19, 9);
       }
     },
+    canopy: function (g, rng, rules) { // Crystal Canopy: teal light through leaves, roots and crystal clusters
+      var c = C(), LX = c.LAWN_X, LY = c.LAWN_Y, W = c.COLS * c.TILE_W, H = c.ROWS * c.TILE_H, i, x, y;
+      grade(g, 'multiply', '#a9d6d2');
+      grade(g, 'source-over', 'rgba(70,60,150,0.12)');
+      for (i = 0; i < 30; i++) { // fallen leaves and dapples of light
+        x = LX + rng() * W; y = LY + rng() * H;
+        g.fillStyle = rng() < 0.6 ? 'rgba(226,255,236,0.13)' : 'rgba(60,40,120,0.10)';
+        g.beginPath(); g.ellipse(x, y, 16 + rng() * 34, 6 + rng() * 11, 0, 0, TAU); g.fill();
+      }
+      g.lineCap = 'round';
+      for (i = 0; i < 7; i++) { // roots along the lane edges
+        y = LY + (i % 6) * c.TILE_H; x = LX + rng() * (W - 220);
+        g.strokeStyle = 'rgba(70,52,66,0.42)'; g.lineWidth = 5;
+        g.beginPath(); g.moveTo(x, y); g.bezierCurveTo(x + 50, y - 9, x + 90, y + 9, x + 150 + rng() * 60, y - 2); g.stroke();
+        g.strokeStyle = 'rgba(190,160,190,0.35)'; g.lineWidth = 1.6; g.stroke();
+      }
+      for (i = 0; i < 15; i++) { // crystal clusters by the hedge
+        x = LX + W + 26 + rng() * 118; y = LY + 34 + i * 37 + rng() * 14;
+        soft(g, i % 2 ? '150,240,255' : '200,160,255', x, y - 12, 44, 34, 0.5);
+        for (var k = -1; k <= 1; k++) {
+          var hh = 20 + rng() * 20 - Math.abs(k) * 6, bx = x + k * 11, tx = bx + k * 8;
+          g.fillStyle = i % 2 ? '#a8ecf7' : '#cbb0ff'; g.strokeStyle = 'rgba(40,40,96,0.85)'; g.lineWidth = 2; g.lineJoin = 'round';
+          g.beginPath(); g.moveTo(bx - 7, y); g.lineTo(tx - 5, y - hh * 0.75); g.lineTo(tx, y - hh); g.lineTo(tx + 6, y - hh * 0.7); g.lineTo(bx + 7, y); g.closePath(); g.fill(); g.stroke();
+        }
+      }
+      if (rules.stageId === 'c15' || rules.stageId === 'c17') for (i = 0; i < 5; i++) { // broken columns of the ruins and the sanctuary
+        x = LX + W + 20 + (i % 2) * 74; y = LY + 76 + i * 106;
+        g.fillStyle = '#b9b4c6'; roundRect(g, x, y - 46, 28, 46, 4); g.fill();
+        g.fillStyle = '#928ca6'; g.fillRect(x + 18, y - 44, 8, 44); g.fillStyle = '#d6d2e0'; g.fillRect(x - 4, y - 50, 36, 8);
+      }
+    },
     sky: function (g, rng, rules) {
       var c = C(), LX = c.LAWN_X, LY = c.LAWN_Y, W = c.COLS * c.TILE_W, H = c.ROWS * c.TILE_H, i, x, y;
       grade(g, 'source-over', 'rgba(196,232,255,0.14)');
@@ -151,11 +182,24 @@
     }
   };
 
+  /** Light wells (Crystal Canopy): a bright ring of crystal in the ground. */
+  function paintWell(g, t) {
+    var b = tile(t[0], t[1]), cx = b.x + b.w / 2, cy = b.y + b.h * 0.72, i;
+    soft(g, '190,250,255', cx, cy, 58, 36, 0.9);
+    g.fillStyle = 'rgba(214,252,255,0.55)'; g.beginPath(); g.ellipse(cx, cy, 38, 17, 0, 0, TAU); g.fill();
+    g.strokeStyle = 'rgba(60,120,170,0.8)'; g.lineWidth = 3; g.stroke();
+    for (i = 0; i < 8; i++) {
+      var a = i / 8 * TAU, px = cx + Math.cos(a) * 40, py = cy + Math.sin(a) * 18;
+      g.fillStyle = i % 2 ? '#9be8f5' : '#c9b0ff'; g.strokeStyle = 'rgba(40,40,96,0.8)'; g.lineWidth = 1.6;
+      g.beginPath(); g.moveTo(px - 5, py + 3); g.lineTo(px, py - 10); g.lineTo(px + 5, py + 3); g.closePath(); g.fill(); g.stroke();
+    }
+  }
+
   Renderer.prototype._paintTheme = function (g, rules) {
     var paint = THEMES[rules.theme];
     if (!paint) return;
     g.save();
-    try { paint(g, makeRng(77 + rules.theme.length * 991), rules); } catch (err) { this.lastError = err; }
+    try { paint(g, makeRng(77 + rules.theme.length * 991), rules); (rules.wells || []).forEach(function (t) { paintWell(g, t); }); } catch (err) { this.lastError = err; }
     g.restore();
   };
 
@@ -165,6 +209,15 @@
     if (!hz || !r) return;
     if (r.platform) this._platform(ctx, game, time, still);
     if (r.links) this._bridgeArrows(ctx, r, time, still);
+    (r.wells || []).forEach(function (t, i) { // motes rise from a light well
+      var b = tile(t[0], t[1]), n = still ? 2 : 4;
+      ctx.fillStyle = 'rgba(224,252,255,0.9)';
+      for (var k = 0; k < n; k++) {
+        var u = still ? 0.4 + k * 0.2 : (time * 0.35 + hash(i * 5 + k)) % 1;
+        ctx.globalAlpha = Math.sin(u * Math.PI); star4(ctx, b.x + 24 + hash(i * 9 + k) * 52, b.y + b.h * 0.72 - u * 74, 4);
+      }
+      ctx.globalAlpha = 1;
+    });
     for (var k in hz.poison) this._sludge(ctx, hz.poison[k], time, still);
     if (r.moon && r.moon.beam) this._moonbeam(ctx, game, time, still);
     game.defenders.forEach(function (d) { // lantern light

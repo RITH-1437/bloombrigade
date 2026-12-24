@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="100" height="110" viewBox="0 0 100 110">
+  <!-- Mirror Gloomling, a vain silver slime with a bow tie: original. Bloom Brigade, CC0. -->
+  <g stroke="#24132f" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round">
+    <path d="M38 60 C28 56 17 57 9 61 C6 66 9 70 13 69 C20 67 32 68 40 69 Z" fill="#6f7fa6"/><path d="M24 107 C12 108 5 104 9 98 C17 94 19 84 20 72 C19 62 20 54 21 48 C23 30 35 18 51 18 C69 18 81 32 81 50 C82 68 80 84 84 94 C94 98 96 105 86 107 C70 110 40 110 24 107 Z" fill="#c3cfe8"/><path d="M81 50 C82 68 80 84 84 94 C94 98 96 105 86 107 C76 109 66 109 58 109 C70 100 73 82 71 64 C70 50 72 38 75 30 C79 36 81 43 81 50 Z" fill="#8492ba" stroke="none"/><path d="M24 107 C12 108 5 104 9 98 C17 94 19 84 20 72 C19 62 20 54 21 48 C23 30 35 18 51 18 C69 18 81 32 81 50 C82 68 80 84 84 94 C94 98 96 105 86 107 C70 110 40 110 24 107 Z" fill="none"/>
+    <path d="M21 46 C22 28 36 16 52 16 C70 16 82 30 82 48 C76 34 66 28 56 29 C50 40 36 46 21 46 Z" fill="#3f4a78"/><path d="M56 29 C62 24 70 25 76 31" fill="none" stroke="#6f7fb4" stroke-width="2.8"/>
+    <path d="M34 24 C40 20 46 19 52 19" fill="none" stroke="#8c9bd0" stroke-width="3"/>
+    <path d="M28 90 C30 82 30 74 28 66" fill="none" stroke="#fff" stroke-width="3"/>
+    <ellipse cx="32" cy="55" rx="6" ry="7" fill="#e6fbff"/><ellipse cx="49" cy="54" rx="5.5" ry="6.5" fill="#e6fbff"/><path d="M25 50 C29 45 36 46 39 50 M43 49 C46 44 52 44 55 48" fill="none" stroke-width="3"/><circle cx="30.5" cy="57" r="2.5" fill="#24132f" stroke="none"/><circle cx="47.5" cy="56" r="2.3" fill="#24132f" stroke="none"/>
+    <path d="M28 70 C33 74 40 74 45 69" fill="none" stroke-width="3"/><path d="M40 68 C36 65 31 66 29 69" fill="none" stroke="#3f4a78" stroke-width="3.4"/>
+    <path d="M50 84 L38 77 L38 93 Z M50 84 L62 77 L62 93 Z" fill="#e0567a" stroke-width="3"/><circle cx="50" cy="85" r="4" fill="#ff8aa6" stroke-width="2.6"/><path d="M46 78 C36 75 22 76 13 79 C8 84 11 89 16 88 C26 86 38 87 47 88 Z" fill="#b9c8e6"/>
+  </g>
+</svg>

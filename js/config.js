@@ -101,14 +101,18 @@
       COLD: { freezeTime: 6,                    // seconds a sprout stays frozen outside the Frozen Garden
         fade: 0.08, lampCool: 0.35,             // cold lost per second: by itself, and next to a Hearth Lantern
         thawAt: 0.35, afterThaw: 0.3 },         // a warmed sprout thaws below thawAt; one that thaws by itself keeps afterThaw
+      WELL_RATE: 1.35,                          // light wells: how much faster the sprout on one works
       SKY: { bridgeTime: 0.9, slideTime: 0.8 }, // seconds to cross a bridge, and for the platform to drift over
       PIERCE_FALLOFF: 0.6                       // Gale Pod: damage kept by a seed that flies on through a Gloomling
     },
 
     RNG_SEED: 1437,
 
-    // Card order in the HUD (also hotkeys 1..8)
-    CARD_ORDER: ['dewbloom', 'pipPod', 'stonecap', 'emberGourd', 'frostThistle', 'twinPod', 'lumenBulb', 'brambleMat'],
+    // Every sprout the campaign unlocks, in menu and seed-bar order. A match shows at most LOADOUT_MAX of them (hotkeys 1..8), plus what the
+    // stage hands out itself (Lily Raft, Planter Pot, ...). The player picks the set for special stages (save.loadout).
+    CARD_ORDER: ['dewbloom', 'pipPod', 'stonecap', 'emberGourd', 'frostThistle', 'twinPod', 'lumenBulb', 'brambleMat',
+      'prismLily', 'healingMoss', 'solarVine', 'mirrorFern', 'crystalThorn'],
+    LOADOUT_MAX: 8,
 
     DEFENDERS: {
       dewbloom: {
@@ -162,6 +166,35 @@
         plantUnderFoes: true,    // ground thorns: may be laid under a Gloomling
         tickInterval: 0.5, tickDamage: 12, reachX: 46,
         blurb: 'Thorny ground mat. Hurts every Gloomling that walks over it; it cannot be bitten.'
+      },
+      // Crystal Canopy sprouts (campaign area 3)
+      prismLily: {
+        name: 'Prism Lily', cost: 200, cooldown: 7.5, initialCooldown: 0, hp: 300,
+        fireInterval: 1.6, damage: 24, projectile: 'prism', forkDamage: 14, // the bolt forks into both neighbouring lanes where it hits
+        blurb: 'Shoots a light bolt that forks into the lanes above and below where it hits.'
+      },
+      healingMoss: {
+        name: 'Healing Moss', cost: 75, cooldown: 10, initialCooldown: 5, hp: 350,
+        healEvery: 1.5, healAmount: 24, healRadius: 1,   // every sprout on the 8 tiles around it (not itself, not other moss)
+        blurb: 'Slowly heals the sprouts on the 8 tiles around it.'
+      },
+      solarVine: {
+        name: 'Solar Vine', cost: 125, cooldown: 10, initialCooldown: 5, hp: 300,
+        produceFirst: 8, produceInterval: 12, produceValue: 15,
+        growAt: [30, 70], growValues: [15, 30, 50],      // dew per drop by age; every bite sets it back biteSetback seconds
+        biteSetback: 6,
+        blurb: 'Starts small and makes more dew the longer it grows. Bites set it back.'
+      },
+      mirrorFern: {
+        name: 'Mirror Fern', cost: 125, cooldown: 8, initialCooldown: 0, hp: 450,
+        copyDamage: 0.6, copyDelay: 0.18,                // repeats the seeds of the shooter right behind it
+        bounceMult: 2,                                   // and sends shards from Mirror Gloomlings back
+        blurb: 'Copies every seed the shooter behind it fires, at 60% damage. Bounces shards back.'
+      },
+      crystalThorn: {
+        name: 'Crystal Thorn', cost: 125, cooldown: 8, initialCooldown: 5, hp: 800,
+        strikeEvery: 1.5, strikeDamage: 34, strikeReach: 2, // tiles ahead; armor does not help, and Burrowers are forced up
+        blurb: 'Spikes hit every Gloomling up to 2 tiles ahead, right through armor. Digs up Burrowers.'
       },
       // Aquatic sprouts (water pool stages)
       lilyRaft: {
@@ -232,6 +265,15 @@
                    darkResist: 0.5 },                                                // takes half damage in the dark
       kiter:     { name: 'Kite Gloomling', hp: 200, speed: 27, groundSpeed: 18, biteDamage: 50, biteInterval: 0.5,
                    armor: { kind: 'kite', hp: 150 }, flyWhileArmored: true },        // sails straight over gaps and sprouts until the kite breaks
+      // Crystal Canopy Gloomlings (campaign area 3)
+      crystalling: { name: 'Crystal Gloomling', hp: 200, speed: 17, biteDamage: 50, biteInterval: 0.5, waterForm: 'shellback',
+                   armor: { kind: 'crystal', hp: 380 }, seedResist: 0.5 },          // seeds do half damage until the crystal breaks
+      burrower:  { name: 'Burrower', hp: 300, speed: 26, groundSpeed: 18, biteDamage: 50, biteInterval: 0.5, armor: null, waterForm: 'skimmer',
+                   burrow: { toCol: 3, dig: 0.9 } },                                // tunnels under your sprouts, digs itself out at toCol
+      mirrorling: { name: 'Mirror Gloomling', hp: 230, speed: 17, biteDamage: 50, biteInterval: 0.5, waterForm: 'shellback',
+                   armor: { kind: 'mirror', hp: 360, frontOnly: true }, reflectEvery: 3, reflectDamage: 30 }, // throws every 3rd seed back as a shard
+      leechling: { name: 'Leech Gloomling', hp: 330, speed: 18, biteDamage: 45, biteInterval: 0.5, armor: null, waterForm: 'paddler',
+                   leech: { heal: 40, max: 1.7 } },                                 // every bite heals it, up to max times its own hp
       // Bosses (see docs/META.md "Boss"). Bosses are NOT scaled by stage level (they are tuned directly).
       monarch:   { name: 'Mire Monarch', boss: true, waterWalk: true, hp: 5000, speed: 11, biteDamage: 200, biteInterval: 1.0,
                    armor: { kind: 'crown', hp: 2000, metallic: true }, slowImmuneWhileArmored: true,
@@ -253,7 +295,13 @@
                    armor: { kind: 'icecrown', hp: 1400, metallic: true }, slowImmune: true,
                    phases: [1.0, 0.6, 0.3], summonEvery: 15, summonCount: 1, summonType: 'frostling',
                    special: { kind: 'breath', first: 6, every: 11, warn: 1.5, reach: 4 }, // freezes its lane, and the next one from phase 2
-                   slamEvery: 0, enrageSpeedMult: 1.4, sweeperKnockback: 100, scale: 1.55 }
+                   slamEvery: 0, enrageSpeedMult: 1.4, sweeperKnockback: 100, scale: 1.55 },
+      crystalMonarch: { name: 'Crystal Monarch', boss: true, waterWalk: true, hp: 5600, speed: 10, biteDamage: 200, biteInterval: 1.0,
+                   armor: { kind: 'crystalcrown', hp: 1800, metallic: true }, slowImmuneWhileArmored: true,
+                   phases: [1.0, 0.65, 0.3], summonEvery: 14, summonCount: 1, summonType: 'crystalling',
+                   special: { kind: 'shards', first: 7, every: 11, warn: 1.8, count: 1, damage: 900 }, // crystal shards fall on planted tiles, one more per phase
+                   regrow: 700,                                                                        // grows a smaller crown back at every new phase
+                   slamEvery: 0, enrageSpeedMult: 1.4, sweeperKnockback: 100, scale: 1.6 }
     },
 
     // Wave director. A wave spawns when EITHER its `delay` (seconds since previous wave spawned) elapses,

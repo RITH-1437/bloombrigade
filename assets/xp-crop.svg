@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="90" height="90" viewBox="0 0 90 90">
+  <!-- Golden gourd plant, still green: original. Bloom Brigade, CC0. -->
+  <g stroke="#1e2a1d" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round">
+    <path d="M45 86 C30 88 12 80 8 66 C24 62 38 70 45 82 Z" fill="#7cc94c"/><path d="M45 86 C60 88 78 80 82 66 C66 62 52 70 45 82 Z" fill="#5fae3a"/><path d="M45 86 C44 70 46 62 45 50" fill="none" stroke-width="8"/><path d="M45 86 C44 70 46 62 45 50" fill="none" stroke="#3f9a3c" stroke-width="3.4"/><path d="M45 26 C58 26 64 36 62 46 C60 55 52 58 45 58 C38 58 30 55 28 46 C26 36 32 26 45 26 Z" fill="#a6d95a"/><path d="M45 26 L45 58 M34 30 C31 40 32 50 36 56 M56 30 C59 40 58 50 54 56" fill="none" stroke="#7fb03a" stroke-width="2.4"/><path d="M45 26 C44 18 48 13 54 12" fill="none"/>
+  </g>
+</svg>

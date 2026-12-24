@@ -579,7 +579,7 @@ test('first-clear unlock chain c1..c6: sprouts in order, next stage + specials o
     order.push(lr.newSprout);
     assert.equal(BB.Meta.progress().cleared, i + 1);
   }
-  assert.deepEqual(order, ['stonecap', 'frostThistle', 'emberGourd', 'twinPod', null, 'lumenBulb', 'brambleMat', null, null, null, null, null]);
+  assert.deepEqual(order, ['stonecap', 'frostThistle', 'emberGourd', 'twinPod', null, 'lumenBulb', 'brambleMat', null, null, null, null, 'prismLily', 'healingMoss', 'solarVine', 'mirrorFern', 'crystalThorn', null, null]);
   assert.deepEqual(BB.Save.data.unlockedSprouts.slice().sort(), C.CARD_ORDER.slice().sort());
   assert.equal(BB.Meta.coins(), expectCoins);
   assert.equal(BB.Meta.nextStageId(), P.CAMPAIGN[P.CAMPAIGN.length - 1].id, 'all cleared -> last stage');
@@ -872,7 +872,7 @@ test('corrupt / hostile saves recover without throwing and repair invariants', (
   }) });
   const d = BB.Save.load();
   assert.equal(d.coins, 0);
-  assert.deepEqual(d.upgrades, { dewbloom: 0, pipPod: 3, stonecap: 0, emberGourd: 0, frostThistle: 0, twinPod: 0, lumenBulb: 0, brambleMat: 0 });
+  assert.deepEqual(d.upgrades, Object.assign(Object.fromEntries(C.CARD_ORDER.map((id) => [id, 0])), { pipPod: 3 }));
   assert.deepEqual(Object.keys(d.stageProgress.cleared).sort(), ['c1', 'c2', 'c3']);
   assert.deepEqual(d.stageProgress.best, { c2: { time: 33 } });
   // repair: c1..c3 cleared grants stonecap, frostThistle, emberGourd; bogus ids dropped; CARD_ORDER order

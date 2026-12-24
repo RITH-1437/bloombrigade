@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="100" height="130" viewBox="0 0 100 130">
+  <!-- Heart crystal on a mossy stone, asleep: original. Bloom Brigade, CC0. -->
+  <defs><linearGradient id="xcG" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#eef4ff"/><stop offset="0.5" stop-color="#a9b8dc"/><stop offset="1" stop-color="#6d7cab"/></linearGradient></defs>
+  <g stroke="#24132f" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round">
+    <path d="M14 126 C6 116 16 104 30 104 L70 104 C84 104 94 116 86 126 C66 131 34 131 14 126 Z" fill="#8b8f86"/><path d="M20 112 C30 106 40 110 50 107 C62 104 74 108 82 113 C74 118 64 114 54 117 C42 120 30 116 20 112 Z" fill="#69ad4c" stroke-width="2.6"/>
+    <path d="M30 106 L18 72 L30 56 L40 104 Z M70 106 L84 78 L74 62 L60 104 Z" fill="#8ea0cc"/><path d="M50 6 L74 40 L66 106 L34 106 L26 40 Z" fill="url(#xcG)"/><path d="M50 6 L50 106 M26 40 L50 48 L74 40" fill="none" stroke="#eef4ff" stroke-opacity="0.8" stroke-width="2.4"/><path d="M50 6 L74 40 L66 106 L34 106 L26 40 Z" fill="none"/>
+    <path d="M36 46 L38 82" fill="none" stroke="#fff" stroke-width="4"/>
+  </g>
+</svg>
