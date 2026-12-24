@@ -39,9 +39,30 @@ Each step is committed with its own tests.
 | Light well (`rules.wells`) | The sprout on it works 35% faster |
 | Shardfall (`rules.shardfall`) | Marked tiles are hit after a warning, sprouts and Gloomlings alike |
 
+## World 4 rules: Ember Hollow (stages 19-24)
+
+Stage 18 now grows the Kettle Poppy; a save that had already cleared it gets the sprout on the next load (`sanitize` repairs unlocks).
+
+| Thing | Rule |
+| :--- | :--- |
+| Kettle Poppy | Lobs a coal onto its target, over shields and mirrors; the splash reaches the lanes beside it |
+| Basalt Bud | A wall. Fire cannot hurt it or the 8 tiles around it, and an eruption next to it heals it. A Leech gets nothing out of it |
+| Gust Dandelion | Blows the Gloomlings of its lane back; each one then braces for 8 s, so gusts do not add up. Clears ash. Bosses stand firm |
+| Phoenix Bloom | Bursts when it falls and grows back after 12 s, 8 s later each time. Digging it up or planting on the spot ends that |
+| Cinder Gloomling | Scorches the sprouts around it when popped, unless it is chilled |
+| Magma-Shell | Its shell mends when nothing has hit it for a moment. Chill stops that; a broken shell stays broken |
+| Kindler | Its torch hurries the Gloomlings around it until it is chilled |
+| Bellows | Breathes fire at the first sprout within reach, after a warning |
+| Kiln King | Marks the fullest column, then burns it (two columns from phase two); every new phase sets off the vents |
+| Vents (`rules.vents`) | Take turns: a warning ring closes, then the tile burns, sprouts and Gloomlings alike |
+| Ash (`rules.ash`) | Settles on working sprouts and halves their speed until it is tapped, blown away or falls off |
+
+All of it lives in `js/challenges.js` (`game.hz.vents`, `embers`, `d.ash`) with its own seeded streams, and `isGuarded` is the one place that
+decides whether a Basalt Bud keeps fire off a tile. Special stages in the same world: Caldera Picnic, Hot Potato Belt and Crown Forge.
+
 ## Interface
 
-- The Campaign page opens on the world you are in: three world cards, the picked world's stages below.
+- The Campaign page opens on the world you are in: four world cards, the picked world's stages below.
 - Expedition cards say how you win and how you lose; the match opens with the same two lines, then the wave panel shows the goal.
 - A boss arrives on a ribbon with its portrait, name and Codex title; bosses of one wave share it. The match goes on behind it.
 - The victory screen shows what each sprout learned, new looks, relics and first boss wins. Lost runs show what the sprouts still learned.
@@ -58,7 +79,7 @@ After wave 5 the waves from `repeat.from` come again, `repeat.hp` tougher each t
 | Crystal Garden | Stage 8 | Lighting three crystals with seeds and keeping them lit for 25 s through a last swarm | Nightfall (5:30) | Prism Lily / Aurora Lily |
 | Guardian Bloom | Stage 9 | Growing one giant flower with pops; its scent lures Gloomlings over | The flower being eaten | Healing Moss / Heart Moss |
 | Rift Dimension | Stage 10 | Closing six rifts, then the Great Rift and its boss | Five rifts open for 12 s | Mirror Fern / Rift Fern |
-| Time Garden | Stage 11 | Surviving three loops; plantings return as echoes at half strength | Only breaches; guards return with every loop | Crystal Thorn / Clock Thorn |
+| Time Garden | Stage 11 | Surviving three loops; plantings return as echoes at 45% strength | Only breaches; guards return with every loop | Crystal Thorn / Clock Thorn |
 
 Adding one: a new kind in `K` (js/expeditions.js), a stage and a type in `js/progression.js`, a theme and a row painter in
 `js/render-expedition.js`, a song in `js/audio.js`, a colour in `GOAL_LOOK` (js/hud.js) and `MAP_LOOK` (js/hud-menu.js). The validator checks the data.
@@ -72,7 +93,7 @@ at mastery 0 and 5 and compares every step.
   Matches under 45 s teach nothing. Five levels at 60, 180, 400, 750 and 1200: glimmer, dawn colours, petals, midnight colours, gilded.
   A level pays its coins once (320 for a whole sprout). `js/looks.js` paints the looks from the sprites that already exist.
 - **Museum** (`PROG.MUSEUM`): an exhibit for every Gloomling with three portrait tiers by number popped, and one relic for each Expedition.
-- **Codex** (`PROG.BOSS_CODEX`): story, abilities, advice, times beaten and fastest fight for all five bosses.
+- **Codex** (`PROG.BOSS_CODEX`): story, abilities, advice, times beaten and fastest fight for all six bosses.
 
 | Save field | Shape | On merge with the cloud |
 | :--- | :--- | :--- |
