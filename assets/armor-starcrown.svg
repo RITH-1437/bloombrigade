@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="80" height="58" viewBox="0 0 80 58">
+  <!-- Crown of caught stars: original. Bloom Brigade, CC0. -->
+  <g stroke="#24132f" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round">
+    <path d="M5 46 L2 24 L18 34 L24 14 L34 32 L46 32 L56 14 L62 34 L78 24 L75 46 Z" fill="#6a4ad0"/><path d="M56 14 L58 46 L75 46 L78 24 L62 34 Z M24 14 L28 44 L34 32 Z" fill="#4a2f96" stroke="none"/><path d="M5 46 L2 24 L18 34 L24 14 L34 32 L46 32 L56 14 L62 34 L78 24 L75 46 Z" fill="none"/>
+    <path d="M40 1 L45 12 L56 14 L48 22 L50 33 L40 28 L30 33 L32 22 L24 14 L35 12 Z" fill="#ffd45a"/><path d="M40 1 L45 12 L56 14 L48 22 L50 33 L40 28 Z" fill="#f2a52e" stroke="none"/><path d="M40 1 L45 12 L56 14 L48 22 L50 33 L40 28 L30 33 L32 22 L24 14 L35 12 Z" fill="none"/>
+    <circle cx="4" cy="22" r="4" fill="#8ff5ff" stroke-width="2.4"/><circle cx="76" cy="22" r="4" fill="#8ff5ff" stroke-width="2.4"/>
+    <path d="M5 42 C26 38 54 38 75 42 L75 53 C54 57 26 57 5 53 Z" fill="#ffd45a"/><path d="M75 47 C54 51 26 51 5 47 L5 53 C26 57 54 57 75 53 Z" fill="#d9962a" stroke="none"/><path d="M5 42 C26 38 54 38 75 42 L75 53 C54 57 26 57 5 53 Z" fill="none"/>
+  </g>
+</svg>

@@ -815,7 +815,7 @@
     if (d.rewardedRuns.indexOf(r.runId) >= 0) return null;
     var R = P().REWARDS || {};
     var before = unlockedSet(), ranksBefore = formRanks(), beatBefore = Object.keys(CFG().ENEMIES || {}).filter(isBeaten);
-    var breakdown = [], newSprout = null, newBest = false;
+    var breakdown = [], newSprout = null, newTool = null, newBest = false;
     var mode = r.mode, st;
 
     var starsWon = 0;
@@ -835,6 +835,7 @@
       if (!d.stageProgress.cleared[st.id]) {
         d.stageProgress.cleared[st.id] = true;
         breakdown.push({ label: 'First clear', coins: first });
+        Object.keys(CFG().TOOLS || {}).forEach(function (id) { if (CFG().TOOLS[id].after === st.id) newTool = id; }); // Star Tools (js/orbit.js)
         if (st.unlocks && d.unlockedSprouts.indexOf(st.unlocks) < 0) {
           d.unlockedSprouts.push(st.unlocks);
           var order = CFG().CARD_ORDER || d.unlockedSprouts;
@@ -999,7 +1000,7 @@
 
     Meta.lastResult = {
       runId: r.runId, seed: (r.seed >>> 0) || 0, mode: mode, stageId: r.stageId, stageName: stageName(r.stageId), won: !!r.won,
-      coinsEarned: earned, breakdown: breakdown, seeds: gotSeeds, newSprout: newSprout, newlyUnlockedStages: newly, newBest: newBest,
+      coinsEarned: earned, breakdown: breakdown, seeds: gotSeeds, newSprout: newSprout, newTool: newTool, newlyUnlockedStages: newly, newBest: newBest,
       time: +r.time || 0, waves: r.wavesSurvived | 0, maxCombo: r.maxCombo | 0, nextStageId: nextStageId(),
       stars: starsEarned, bestStars: (r.stageId && d.stars[r.stageId]) || 0,
       achievements: newAch.map(function (a) { return a.id; }), daily: r.daily || null,

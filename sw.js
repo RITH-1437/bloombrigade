@@ -3,7 +3,7 @@
  * - Art (assets/*.svg): cache first; bump VERSION when art changes so the old cache is dropped.
  * tests/features.test.js checks that SHELL lists every script in index.html and every sprite in js/assets.js.
  */
-var VERSION = 'bb-v13';
+var VERSION = 'bb-v14';
 var SHELL = [
   './',
   'index.html',
@@ -15,6 +15,7 @@ var SHELL = [
   'js/save.js',
   'js/stages.js',
   'js/challenges.js',
+  'js/orbit.js',
   'js/expeditions.js',
   'js/meta.js',
   'js/cloud.js',
@@ -28,6 +29,7 @@ var SHELL = [
   'js/render-lawn.js',
   'js/render-actors.js',
   'js/render-challenge.js',
+  'js/render-orbit.js',
   'js/render-expedition.js',
   'js/hud-menu.js',
   'js/looks.js',
@@ -53,6 +55,8 @@ var SHELL = [
   'assets/armor-mirror.svg', 'assets/armor-crystalcrown.svg', 'assets/proj-prism.svg', 'assets/proj-shard.svg',
   'assets/def-kettlePoppy.svg', 'assets/def-basaltBud.svg', 'assets/def-gustDandelion.svg', 'assets/def-phoenixBloom.svg',
   'assets/en-cinderling.svg', 'assets/en-magmaling.svg', 'assets/en-kindler.svg', 'assets/en-bellows.svg', 'assets/en-kilnKing.svg',
+  'assets/def-satelliteDaisy.svg', 'assets/def-novaBud.svg', 'assets/en-astro.svg', 'assets/en-blinker.svg', 'assets/en-saucer.svg', 'assets/en-magpie.svg', 'assets/en-starDevourer.svg',
+  'assets/armor-bubble.svg', 'assets/armor-dome.svg', 'assets/armor-starcrown.svg', 'assets/pickup-star.svg', 'assets/tool-comet.svg', 'assets/tool-can.svg', 'assets/tool-watch.svg',
   'assets/def-sunLance.svg', 'assets/def-rustNettle.svg', 'assets/en-knight.svg', 'assets/en-hexer.svg', 'assets/en-phantom.svg',
   'assets/en-gravecaller.svg', 'assets/en-gloomEmperor.svg', 'assets/armor-plate.svg', 'assets/armor-gloomcrown.svg', 'assets/proj-rust.svg',
   'assets/armor-magma.svg', 'assets/armor-kilncrown.svg', 'assets/proj-coal.svg', 'assets/proj-flame.svg',

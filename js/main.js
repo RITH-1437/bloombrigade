@@ -484,11 +484,21 @@
     game.select(game.selected && game.selected.type === 'super' ? null : { type: 'super' });
   }
 
+  /** Star Tools (js/orbit.js): some are aimed at a tile, the Pocket Watch works at once. */
+  function pickTool(id) {
+    if (game.state !== 'PLAYING' || !game.sp || game.sp.tools.indexOf(id) < 0) return;
+    if (game.sp.charges < 1) { game.emit('denied', { reason: 'stars', tool: id }); return; }
+    if (!CFG.TOOLS[id].aim) { game.select(null); game.tryTool(id); return; }
+    var sel = game.selected;
+    game.select(sel && sel.type === 'tool' && sel.id === id ? null : { type: 'tool', id: id });
+  }
+
   /** Uses the picked tool (sprout card, belt packet, shovel or Super Bloom) on a tile; a success puts the tool away. */
   function useTool(row, col) {
     var sel = game.selected, done = false;
     if (sel.type === 'shovel') done = game.tryShovel(row, col);
     else if (sel.type === 'super') done = game.trySuper(row, col);
+    else if (sel.type === 'tool') done = game.tryTool(sel.id, row, col);
     else if (sel.type === 'belt') done = typeof game.tryPlaceBelt === 'function' ? game.tryPlaceBelt(row, col, sel.slot) : false;
     else done = game.tryPlace(row, col, sel.id);
     if (done) game.select(null);
@@ -514,7 +524,7 @@
       }
       return { row: cell.row, col: cell.col, valid: false, reason: '' };
     }
-    var chk = sel.type === 'super' ? game.canSuper(cell.row, cell.col) : game.canPlace(cell.row, cell.col, sel.id);
+    var chk = sel.type === 'super' ? game.canSuper(cell.row, cell.col) : sel.type === 'tool' ? game.canTool(sel.id, cell.row, cell.col) : game.canPlace(cell.row, cell.col, sel.id);
     return { row: cell.row, col: cell.col, valid: chk.ok, reason: chk.reason };
   }
 
@@ -557,6 +567,7 @@
       }
       else if (hit.type === 'shovel') { draggingCard = null; draggingBelt = null; pickShovel(); }
       else if (hit.type === 'super') { draggingCard = null; draggingBelt = null; pickSuper(); }
+      else if (hit.type === 'tool') { draggingCard = null; draggingBelt = null; pickTool(hit.id); }
       else if (hit.type === 'pause') game.togglePause();
       else if (hit.type === 'mute') toggleMute();
       else if (hit.type === 'fullscreen') toggleFullscreen();
@@ -708,6 +719,7 @@
     }
     if (k === 's' || k === 'S') { pickShovel(); refreshHover(); return; }
     if (k === 'q' || k === 'Q') { pickSuper(); refreshHover(); return; }
+    for (var tid in CFG.TOOLS || {}) if (k.toUpperCase() === CFG.TOOLS[tid].key) { pickTool(tid); refreshHover(); return; }
     if (k === 't' || k === 'T') {
       if (!(hud && hud.modal) && game && game.state === 'PLAYING' && typeof game.cycleTargetMode === 'function') {
         ev.preventDefault();

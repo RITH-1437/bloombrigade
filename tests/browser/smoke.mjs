@@ -76,7 +76,7 @@ try {
       // Every page of the Stages and Collection tabs opens, has content and fits the width.
       const fits = (what) => page.evaluate(() => { const b = document.querySelector('[data-part="tabBody"]'); return b.textContent.length > 40 && b.scrollWidth <= b.clientWidth; }).then((ok) => check(ok, `${tag}: ${what} is empty or too wide`));
       for (const c of ['special', 'boss', 'challenge', 'expedition', 'sandbox', 'normal']) { await page.click(`[data-act="cat"][data-id="${c}"]`); await fits('stage page ' + c); }
-      check((await page.locator('[data-act="world"]').count()) === 5, `${tag}: five world cards`);
+      check((await page.locator('[data-act="world"]').count()) === 6, `${tag}: six world cards`);
       await page.click('[data-act="world"][data-id="3"]');
       check((await page.locator('[data-act="stage"][data-id="c13"]').count()) === 1, `${tag}: a world card shows its stages`);
       await page.click('[data-act="tab"][data-id="collection"]');
