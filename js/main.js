@@ -698,8 +698,24 @@
     if (k === 'p' || k === 'P') { game.togglePause(); return; }
     if (k === 'm' || k === 'M') { toggleMute(); return; }
     if (k === 'f' || k === 'F') { toggleFullscreen(); return; }
+    if (k === 'r' || k === 'R') {
+      if (!(hud && hud.modal) && game && (game.state === 'WON' || game.state === 'LOST' || game.state === 'PAUSED')) {
+        ev.preventDefault();
+        if (BB.Audio && typeof BB.Audio.play === 'function') safe('Audio.play', function () { BB.Audio.play('quickRetry'); });
+        game.restart();
+      }
+      return;
+    }
     if (k === 's' || k === 'S') { pickShovel(); refreshHover(); return; }
     if (k === 'q' || k === 'Q') { pickSuper(); refreshHover(); return; }
+    if (k === 't' || k === 'T') {
+      if (!(hud && hud.modal) && game && game.state === 'PLAYING' && typeof game.cycleTargetMode === 'function') {
+        ev.preventDefault();
+        game.cycleTargetMode();
+        if (BB.Audio && typeof BB.Audio.play === 'function') safe('Audio.play', function () { BB.Audio.play('targetSwitch'); });
+      }
+      return;
+    }
     if (k === 'x' || k === 'X') { toggleSpeed(); return; }
     if (k === 'c' || k === 'C') { collectAllDew(); return; }
     var arrows = { ArrowUp: [-1, 0], ArrowDown: [1, 0], ArrowLeft: [0, -1], ArrowRight: [0, 1] };

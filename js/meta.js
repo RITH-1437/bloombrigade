@@ -75,6 +75,7 @@
   function specials() { return P().SPECIALS || []; }
   function mutators() { return (P().MUTATORS || []).slice(); }
   function endlessId() { return (P().ENDLESS && P().ENDLESS.id) || 'endless'; }
+  function sandboxId() { return (P().SANDBOX && P().SANDBOX.id) || 'sandbox'; }
   function find(list, id) { for (var i = 0; i < list.length; i++) if (list[i].id === id) return list[i]; return null; }
   function defName(id) { var d = CFG().DEFENDERS && CFG().DEFENDERS[id]; return d ? d.name : id; }
   function enemyName(id) { var e = CFG().ENEMIES && CFG().ENEMIES[id]; return e ? e.name : id; }
@@ -107,6 +108,7 @@
   }
 
   function isStageUnlocked(id) {
+    if (id === 'sandbox' || id === sandboxId()) return true;
     var d = S();
     var camp = campaign();
     for (var i = 0; i < camp.length; i++) {
@@ -165,7 +167,8 @@
       unlocks: st.unlocks || null, best: d.stageProgress.best[st.id] || null,
       stars: d.stars[st.id] | 0, area: st.area || 1, fog: !!rules.fog, category: 'normal', milestone: BB.Stages.milestoneOf(i + 1),
       rating: BB.Stages.ratingOf(st), coins: d.stageProgress.cleared[st.id] ? 0 : ((P().REWARDS || {}).campaignFirst || [])[st.level] || 0,
-      mutatorBest: (d.mutatorClears && d.mutatorClears[st.id]) | 0
+      mutatorBest: (d.mutatorClears && d.mutatorClears[st.id]) | 0,
+      ascensionBest: (d.ascensionClears && d.ascensionClears[st.id]) | 0
     };
   }
 
@@ -185,7 +188,8 @@
       sprouts: orderedUnlocked(), newEnemies: roster, boss: st.boss || null, bosses: BB.Stages.bossList(st).length || (st.boss ? 1 : 0),
       requiresName: req ? req.name : null, requiresNumber: reqIdx, unlocks: null,
       best: d.stageProgress.best[st.id] || null, stars: d.stars[st.id] | 0,
-      mutatorBest: (d.mutatorClears && d.mutatorClears[st.id]) | 0
+      mutatorBest: (d.mutatorClears && d.mutatorClears[st.id]) | 0,
+      ascensionBest: (d.ascensionClears && d.ascensionClears[st.id]) | 0
     };
   }
 
@@ -659,6 +663,9 @@
       case 'tier3': return c.maxTier >= 3;
       case 'hoard': return d.coins >= 2000;
       case 'mutator3': return !!(r && r.won && Array.isArray(r.mutators) && r.mutators.length >= 3);
+      case 'synergy2': return !!(r && r.won && Array.isArray(r.synergiesTriggered) && r.synergiesTriggered.length >= 2);
+      case 'ascension5': return !!(r && r.won && (r.ascension | 0) >= 5);
+      case 'combo20': return !!((r && (r.maxCombo | 0) >= 20) || (d && d.counters && (d.counters.bestCombo | 0) >= 20));
       default: return false;
     }
   }
@@ -759,6 +766,10 @@
     return { stageId: info.stageId, seed: info.seed, daily: { day: info.day, modifier: info.modifier ? info.modifier.id : null } };
   }
 
+  function sandboxStartOptions() {
+    return { stageId: sandboxId() };
+  }
+
   /* ------------------------------------------------------------------ save code (export / import) */
 
   function b64encode(str) {
@@ -799,6 +810,7 @@
 
   function applyReport(r, now) {
     if (!r || typeof r !== 'object' || typeof r.runId !== 'string' || !r.runId) return null;
+    if (r.mode === 'sandbox') return null;
     var d = S();
     if (d.rewardedRuns.indexOf(r.runId) >= 0) return null;
     var R = P().REWARDS || {};
@@ -858,12 +870,13 @@
       if (waves > d.counters.endlessWavesBest) d.counters.endlessWavesBest = waves;
     }
 
+    var baseCoins = 0;
+    for (var bi = 0; bi < breakdown.length; bi++) baseCoins += breakdown[bi].coins || 0;
+
     var muts = Array.isArray(r.mutators) ? r.mutators : [];
     var mutBonus = (typeof r.mutatorBonus === 'number' && r.mutatorBonus > 0) ? r.mutatorBonus : 0;
     if (muts.length > 0 && mutBonus > 0) {
       var isStageWin = !!(r.won && (mode === 'campaign' || mode === 'special'));
-      var baseCoins = 0;
-      for (var bi = 0; bi < breakdown.length; bi++) baseCoins += breakdown[bi].coins || 0;
       if ((isStageWin || mode === 'endless') && baseCoins > 0) {
         var extra = Math.max(5, Math.floor(baseCoins * mutBonus / 5) * 5);
         breakdown.push({ label: 'Mutators (+' + Math.round(mutBonus * 100) + '%)', coins: extra });
@@ -876,6 +889,27 @@
         }
       }
     }
+
+    var asc = (r.ascension | 0);
+    var ascBonus = (typeof r.ascensionBonus === 'number' && r.ascensionBonus > 0) ? r.ascensionBonus : 0;
+    if (asc > 0) {
+      if (ascBonus > 0 && (r.won || mode === 'endless') && baseCoins > 0) {
+        var ascExtra = Math.max(5, Math.floor(baseCoins * ascBonus / 5) * 5);
+        breakdown.push({ label: 'Ascension NG+' + asc + ' (+' + Math.round(ascBonus * 100) + '%)', coins: ascExtra });
+      }
+      if (r.won) {
+        if (r.stageId && !r.daily) {
+          if (!d.ascensionClears) d.ascensionClears = {};
+          d.ascensionClears[r.stageId] = Math.max(d.ascensionClears[r.stageId] | 0, asc);
+        }
+        d.counters.maxAscension = Math.max(d.counters.maxAscension | 0, asc);
+      }
+    }
+
+    if (r.won && Array.isArray(r.synergiesTriggered) && r.synergiesTriggered.length > 0) {
+      d.counters.synergyWins = (d.counters.synergyWins | 0) + 1;
+    }
+    d.counters.bestCombo = Math.max(d.counters.bestCombo | 0, r.maxCombo | 0);
 
     if (r.won && r.stageId && (mode === 'campaign' || mode === 'special') && +r.time > 0) {
       var b = d.stageProgress.best[r.stageId];
@@ -938,20 +972,64 @@
     d.rewardedRuns.push(r.runId);
     if (d.rewardedRuns.length > MAX_RUNS) d.rewardedRuns.splice(0, d.rewardedRuns.length - MAX_RUNS);
 
+    var starsEarned = r.won && r.stageId && !r.daily ? starsFor(r) : 0;
+    if (r.stageId) {
+      var hist = Array.isArray(d.runHistory) ? d.runHistory : (d.runHistory = []);
+      var maxHist = P().RUN_HISTORY_MAX || 12;
+      hist.unshift({
+        runId: String(r.runId),
+        stageId: String(r.stageId || 'classic'),
+        stageName: String(r.stageName || stageName(r.stageId)),
+        mode: String(mode || 'campaign'),
+        won: !!r.won,
+        time: Math.max(0, Math.round((r.time || 0) * 10) / 10),
+        kills: r.kills | 0,
+        waves: r.wavesSurvived | 0,
+        stars: starsEarned | 0,
+        seed: (r.seed >>> 0) || 0,
+        mutators: muts.slice(0, 8),
+        synergies: Array.isArray(r.synergiesTriggered) ? r.synergiesTriggered.slice(0, 8) : [],
+        date: dayKey(now)
+      });
+      if (hist.length > maxHist) hist.length = maxHist;
+    }
+
     var after = unlockedSet(), newly = [];
     Object.keys(after).forEach(function (id) { if (!before[id]) newly.push(id); });
 
     Meta.lastResult = {
-      runId: r.runId, mode: mode, stageId: r.stageId, stageName: stageName(r.stageId), won: !!r.won,
+      runId: r.runId, seed: (r.seed >>> 0) || 0, mode: mode, stageId: r.stageId, stageName: stageName(r.stageId), won: !!r.won,
       coinsEarned: earned, breakdown: breakdown, seeds: gotSeeds, newSprout: newSprout, newlyUnlockedStages: newly, newBest: newBest,
-      time: +r.time || 0, waves: r.wavesSurvived | 0, nextStageId: nextStageId(),
-      stars: r.won && r.stageId && !r.daily ? starsFor(r) : 0, bestStars: (r.stageId && d.stars[r.stageId]) || 0,
+      time: +r.time || 0, waves: r.wavesSurvived | 0, maxCombo: r.maxCombo | 0, nextStageId: nextStageId(),
+      stars: starsEarned, bestStars: (r.stageId && d.stars[r.stageId]) || 0,
       achievements: newAch.map(function (a) { return a.id; }), daily: r.daily || null,
-      mutators: muts.slice(), mutatorBonus: mutBonus, newForms: newForms, difficulty: r.difficulty || '',
+      mutators: muts.slice(), mutatorBonus: mutBonus, ascension: asc, ascensionBonus: ascBonus, newForms: newForms, difficulty: r.difficulty || '',
       completedContracts: completedContracts, mastery: learned, relic: gotRelic || null, bossesBeaten: firstBeaten
     };
     commit('report');
     return Meta.lastResult;
+  }
+
+  function runHistory() {
+    var h = S().runHistory;
+    return Array.isArray(h) ? h.slice() : [];
+  }
+
+  function replayRunOptions(runId) {
+    if (!runId) return null;
+    var hist = S().runHistory;
+    if (!Array.isArray(hist)) return null;
+    var id = String(runId), entry = null;
+    for (var i = 0; i < hist.length; i++) {
+      if (hist[i] && hist[i].runId === id) { entry = hist[i]; break; }
+    }
+    if (!entry) return null;
+    if (entry.mode !== 'classic' && !isStageUnlocked(entry.stageId)) return null;
+    return {
+      stageId: entry.stageId,
+      seed: (entry.seed >>> 0) || 0,
+      mutators: Array.isArray(entry.mutators) ? entry.mutators.slice() : []
+    };
   }
 
   /* ------------------------------------------------------------------ Coin Garden */
@@ -1226,10 +1304,12 @@
     },
     isStageUnlocked: isStageUnlocked,
     mutators: mutators,
+    synergies: function () { return (P().SYNERGIES || []).slice(); },
     startOptions: function (id, opts) {
       if (!id || !isStageUnlocked(id)) return null;
       var out = { stageId: id };
       if (opts && Array.isArray(opts.mutators) && opts.mutators.length) out.mutators = opts.mutators.slice();
+      if (opts && (opts.ascension | 0) > 0) out.ascension = opts.ascension | 0;
       var diff = opts && find(difficulties(id), opts.difficulty);
       if (diff && diff.open) out.difficulty = diff.id;
       if (opts && opts.seed != null) {
@@ -1272,6 +1352,8 @@
     harvestGarden: harvestGarden,
 
     endlessBest: function () { return S().endlessBest.map(function (x) { return { time: x.time, waves: x.waves, date: x.date }; }); },
+    runHistory: runHistory,
+    replayRunOptions: replayRunOptions,
 
     applyReport: applyReport,
 
@@ -1295,6 +1377,7 @@
 
     daily: dailyInfo,
     dailyStartOptions: dailyStartOptions,
+    sandboxStartOptions: sandboxStartOptions,
 
     exportCode: exportCode,
     importCode: importCode

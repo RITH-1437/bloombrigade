@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="100" height="110" viewBox="0 0 100 110">
+  <!-- Basalt Bud, a bud of cooled lava with columns for petals: original. Bloom Brigade, CC0. -->
+  <g stroke="#1e2a1d" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round">
+    <path d="M8 104 C10 98 20 95 50 95 C80 95 90 98 92 104 C80 109 20 109 8 104 Z" fill="#5cbd52"/>
+    <path d="M10 100 L10 58 L22 50 L32 58 L32 102 Z" fill="#5a5566"/><path d="M68 102 L68 54 L80 46 L91 55 L90 100 Z" fill="#48435a"/><path d="M22 102 L22 34 L36 24 L50 34 L50 104 Z" fill="#767086"/><path d="M50 104 L50 30 L64 19 L78 30 L78 102 Z" fill="#625c74"/>
+    <path d="M64 19 L78 30 L78 102 L66 103 L66 32 Z M36 24 L50 34 L50 103 L41 103 L41 36 Z M22 50 L32 58 L32 62 L22 55 Z" fill="#3f3a50" stroke="none" opacity=".55"/>
+    <path d="M22 34 L36 24 L50 34 L36 43 Z" fill="#9f99b0"/><path d="M50 30 L64 19 L78 30 L64 40 Z" fill="#8b859d"/><path d="M10 58 L22 50 L32 58 L22 65 Z" fill="#847e95"/><path d="M68 54 L80 46 L91 55 L80 62 Z" fill="#716b84"/>
+    <path d="M26 100 C40 104 60 104 74 100 L74 57 C60 51 40 51 26 57 Z" fill="#6c667c"/><path d="M74 57 L74 100 C68 102 62 103 56 103 C64 94 66 76 62 54 C67 54 71 55 74 57 Z" fill="#4d485f" stroke="none"/><path d="M26 100 C40 104 60 104 74 100 L74 57 C60 51 40 51 26 57 Z" fill="none"/>
+    <path d="M30 92 L38 86 L36 98 M66 62 L70 70 L64 76 L69 86 M52 98 L56 91 L62 95" fill="none" stroke="#ff7a2a" stroke-width="3.4"/><path d="M30 92 L38 86 L36 98 M66 62 L70 70 L64 76 L69 86 M52 98 L56 91 L62 95" fill="none" stroke="#ffd86a" stroke-width="1.3"/>
+    <ellipse cx="41" cy="71" rx="5" ry="7" fill="#fff"/><ellipse cx="42.8" cy="72" rx="2.75" ry="4" fill="#1e2a1d" stroke="none"/><circle cx="44" cy="69.6" r="1.2" fill="#fff" stroke="none"/><ellipse cx="57" cy="70" rx="4.6" ry="6.4399999999999995" fill="#fff"/><ellipse cx="58.8" cy="71" rx="2.53" ry="3.6799999999999997" fill="#1e2a1d" stroke="none"/><circle cx="60" cy="68.6" r="1.2" fill="#fff" stroke="none"/>
+    <path d="M33 62 L45 64 M65 61 L54 63" fill="none" stroke-width="3.4"/><path d="M42 85 L56 84" fill="none" stroke-width="3"/><path d="M27 36 L35 30" fill="none" stroke="#d3cede" stroke-width="3"/>
+  </g>
+</svg>

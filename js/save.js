@@ -25,8 +25,9 @@
   var MAX_COINS = 1e9;
   var DAY_RE = /^\d{4}-\d{2}-\d{2}$/;
   var SPROUTS = ['dewbloom', 'pipPod', 'stonecap', 'emberGourd', 'frostThistle', 'twinPod', 'lumenBulb', 'brambleMat',
-    'prismLily', 'healingMoss', 'solarVine', 'mirrorFern', 'crystalThorn'];
-  var COUNTERS = ['monarchKills', 'gardenHarvests', 'endlessWavesBest', 'campaignCleared', 'specialsCleared', 'challengesCleared', 'expeditionsCleared', 'maxTier', 'dailyWins', 'mutatorWins'];
+    'prismLily', 'healingMoss', 'solarVine', 'mirrorFern', 'crystalThorn',
+    'kettlePoppy', 'basaltBud', 'gustDandelion', 'phoenixBloom'];
+  var COUNTERS = ['monarchKills', 'gardenHarvests', 'endlessWavesBest', 'campaignCleared', 'specialsCleared', 'challengesCleared', 'expeditionsCleared', 'maxTier', 'dailyWins', 'mutatorWins', 'synergyWins', 'maxAscension', 'bestCombo', 'earlyWaveCalls'];
   // Player settings (Settings panel). Volumes are 0..1.
   var SETTINGS_DEFAULTS = { muted: false, musicVol: 0.5, sfxVol: 0.8, shake: true, reducedMotion: false, colorblind: false, autoCollectDew: false };
 
@@ -34,6 +35,7 @@
   function key() { return P().SAVE_KEY || 'bb.save'; }
   function version() { return P().SAVE_VERSION || 1; }
   function plotsCount() { return (P().GARDEN && P().GARDEN.PLOTS) || 3; }
+  function presetCount() { return P().LOADOUT_PRESET_COUNT || 3; }
   function sproutIds() {
     var C = BB.CFG;
     return (C && C.CARD_ORDER) ? C.CARD_ORDER.slice() : SPROUTS.slice();
@@ -86,6 +88,8 @@
     COUNTERS.forEach(function (k) { counters[k] = 0; });
     var plots = [];
     for (var i = 0; i < plotsCount(); i++) plots.push({ plantedAt: null, crop: null, stage: 0 });
+    var presets = [];
+    for (var j = 0; j < presetCount(); j++) presets.push([]);
     return {
       version: version(),
       coins: 0,
@@ -106,13 +110,16 @@
       achievements: {},                       // id -> 'YYYY-MM-DD' unlocked
       daily: { day: '', won: false, bestTime: 0 }, // today's Daily Challenge
       mutatorClears: {},                      // stageId -> max mutator count cleared
+      ascensionClears: {},                    // stageId -> highest Ascension tier cleared (1..5)
       contracts: {},                          // contractId -> { done: bool, claimed: bool }
       forms: {},                              // sprout id -> evolved form it wears (PROG.FORMS); whether it is unlocked is worked out, not saved
       bestDifficulty: {},                     // Challenge stage id -> hardest difficulty cleared: 1 gentle, 2 standard, 3 fierce
       mastery: {},                            // sprout id -> experience (PROG.MASTERY); the level is worked out, not saved
       looks: {},                              // sprout id -> { skin, fx } picked by the player; '' = none on purpose, missing = never chosen
       museum: { popped: {}, bosses: {} },     // popped: Gloomling id -> count; bosses: id -> { met, beaten, best (seconds) }
-      loadout: []                             // sprouts picked for special stages, at most CFG.LOADOUT_MAX; [] = the first ones unlocked
+      loadout: [],                            // sprouts picked for special stages, at most CFG.LOADOUT_MAX; [] = the first ones unlocked
+      loadoutPresets: presets,                // saved loadout presets (PROG.LOADOUT_PRESET_COUNT slots)
+      runHistory: []                          // recent completed/ended runs, capped at PROG.RUN_HISTORY_MAX
     };
   }
 
@@ -287,6 +294,15 @@
         }
       });
     }
+    if (isObj(src.ascensionClears)) {
+      var maxAsc = (PR.ASCENSION && PR.ASCENSION.maxTier) || 5;
+      Object.keys(src.ascensionClears).forEach(function (k) {
+        var n = int(src.ascensionClears[k], 0, maxAsc, 0);
+        if (n > 0 && (stageIds[k] || !Object.keys(stageIds).length)) {
+          d.ascensionClears[k] = n;
+        }
+      });
+    }
     if (isObj(src.contracts)) {
       var contractsList = PR.CONTRACTS || [];
       var ctIds = idsOf(contractsList);
@@ -336,9 +352,52 @@
       d.museum.bosses.monarch = { met: d.counters.monarchKills, beaten: d.counters.monarchKills, best: 0 };
     }
 
+    var most8 = (typeof BB !== 'undefined' && BB.CFG && BB.CFG.LOADOUT_MAX) || 8;
     if (Array.isArray(src.loadout)) {
-      var most8 = (typeof BB !== 'undefined' && BB.CFG && BB.CFG.LOADOUT_MAX) || 8;
       d.loadout = d.unlockedSprouts.filter(function (id) { return src.loadout.indexOf(id) >= 0; }).slice(0, most8);
+    }
+    var pCount = presetCount();
+    d.loadoutPresets = [];
+    for (i = 0; i < pCount; i++) {
+      var rawSlot = Array.isArray(src.loadoutPresets) && Array.isArray(src.loadoutPresets[i]) ? src.loadoutPresets[i] : [];
+      var slotSeen = {};
+      var slot = [];
+      for (var j = 0; j < rawSlot.length && slot.length < most8; j++) {
+        var pid = rawSlot[j];
+        if (typeof pid === 'string' && have[pid] && !slotSeen[pid]) {
+          slotSeen[pid] = true;
+          slot.push(pid);
+        }
+      }
+      d.loadoutPresets.push(slot);
+    }
+
+    if (Array.isArray(src.runHistory)) {
+      var maxHistory = PR.RUN_HISTORY_MAX || 12;
+      var seenHistory = {};
+      for (i = 0; i < src.runHistory.length && d.runHistory.length < maxHistory; i++) {
+        var x = src.runHistory[i];
+        if (!isObj(x)) continue;
+        var runId = typeof x.runId === 'string' ? x.runId : '';
+        var stageId = typeof x.stageId === 'string' ? x.stageId : '';
+        if (!runId || !stageId || seenHistory[runId]) continue;
+        seenHistory[runId] = true;
+        d.runHistory.push({
+          runId: String(x.runId),
+          stageId: String(x.stageId),
+          stageName: String(x.stageName || x.stageId),
+          mode: String(x.mode || 'campaign'),
+          won: !!x.won,
+          time: num(x.time, 0, 0),
+          kills: int(x.kills, 0, null, 0),
+          waves: int(x.waves, 0, null, 0),
+          stars: int(x.stars, 0, 3, 0),
+          seed: int(x.seed, 0, 0xffffffff, 0),
+          mutators: Array.isArray(x.mutators) ? x.mutators.filter(function (m) { return typeof m === 'string'; }).slice(0, 8) : [],
+          synergies: Array.isArray(x.synergies) ? x.synergies.filter(function (s) { return typeof s === 'string'; }).slice(0, 8) : [],
+          date: day(x.date)
+        });
+      }
     }
 
     if (isObj(src.stats) && isObj(src.stats.legacyBest)) d.stats.legacyBest = legacyBestOf(src.stats.legacyBest);
@@ -358,6 +417,9 @@
     d.counters.maxTier = Math.max(d.counters.maxTier, maxT);
     var eb = d.endlessBest.length ? d.endlessBest[0].waves : 0;
     d.counters.endlessWavesBest = Math.max(d.counters.endlessWavesBest, eb);
+    var maxAscCleared = 0;
+    Object.keys(d.ascensionClears).forEach(function (k) { if (d.ascensionClears[k] > maxAscCleared) maxAscCleared = d.ascensionClears[k]; });
+    d.counters.maxAscension = Math.max(d.counters.maxAscension, maxAscCleared);
 
     d.version = version();
     return d;
@@ -446,6 +508,7 @@
     mergeMaxMap(m.specialClears, a.specialClears, b.specialClears);
     mergeMaxMap(m.stars, a.stars, b.stars);
     mergeMaxMap(m.mutatorClears, a.mutatorClears, b.mutatorClears);
+    mergeMaxMap(m.ascensionClears, a.ascensionClears, b.ascensionClears);
     mergeMaxMap(m.bestDifficulty, a.bestDifficulty, b.bestDifficulty);
     [b.forms, a.forms].forEach(function (f) { for (var s in f) m.forms[s] = f[s]; }); // this device's choice wins
     mergeMaxMap(m.mastery, a.mastery, b.mastery);
@@ -461,6 +524,13 @@
       });
     });
     m.loadout = (a.loadout.length ? a.loadout : b.loadout).slice();
+    var pCount = presetCount();
+    m.loadoutPresets = [];
+    for (i = 0; i < pCount; i++) {
+      var localSlot = a.loadoutPresets[i] || [];
+      var cloudSlot = b.loadoutPresets[i] || [];
+      m.loadoutPresets.push((localSlot.length ? localSlot : cloudSlot).slice());
+    }
 
     // Union of unlocked sprouts ordered by CFG.CARD_ORDER
     var haveSprout = {};
@@ -538,6 +608,16 @@
       if (!runSeen[r]) { runSeen[r] = true; runs.push(r); }
     });
     m.rewardedRuns = runs.slice(-MAX_RUNS);
+
+    // Run history: combine local and cloud, deduplicate by runId (preferring local order), cap at RUN_HISTORY_MAX
+    var histSeen = {};
+    var histMax = P().RUN_HISTORY_MAX || 12;
+    m.runHistory = [];
+    a.runHistory.concat(b.runHistory).forEach(function (entry) {
+      if (m.runHistory.length >= histMax || histSeen[entry.runId]) return;
+      histSeen[entry.runId] = true;
+      m.runHistory.push(entry);
+    });
 
     // Keep local settings
     m.settings = {};

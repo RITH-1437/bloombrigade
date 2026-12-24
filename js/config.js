@@ -81,6 +81,14 @@
       THORN_TIME: 5, THORN_MULT: 2                        // Bramble Mat: thorns along the whole lane, stronger ticks
     },
 
+    COMBO: {
+      WINDOW: 4.0,          // seconds before an idle pop streak resets
+      FEVER_AT: 12,         // consecutive pops within WINDOW to ignite Bloom Fever
+      FEVER_TIME: 6.0,      // seconds Bloom Fever lasts
+      FEVER_FIRE_MULT: 1.15,// +15% shooter fire rate during Bloom Fever
+      FEVER_POP_DEW: 5      // bonus dew credited per pop during Bloom Fever
+    },
+
     // Weather: rolls in during a match (every stage but the first), warns, lasts TIME seconds, then the sky clears.
     WEATHER: {
       FIRST_MIN: 25, FIRST_MAX: 40,   // seconds until the first one
@@ -102,6 +110,8 @@
         fade: 0.08, lampCool: 0.35,             // cold lost per second: by itself, and next to a Hearth Lantern
         thawAt: 0.35, afterThaw: 0.3 },         // a warmed sprout thaws below thawAt; one that thaws by itself keeps afterThaw
       WELL_RATE: 1.35,                          // light wells: how much faster the sprout on one works
+      FIRE: { tick: 0.5, bakeRadius: 1,         // seconds between two burns on a vent; an eruption this near heals a Basalt Bud
+        ashRate: 0.5 },                         // how fast a sprout under ash works until it is brushed off
       SKY: { bridgeTime: 0.9, slideTime: 0.8 }, // seconds to cross a bridge, and for the platform to drift over
       PIERCE_FALLOFF: 0.6                       // Gale Pod: damage kept by a seed that flies on through a Gloomling
     },
@@ -111,7 +121,8 @@
     // Every sprout the campaign unlocks, in menu and seed-bar order. A match shows at most LOADOUT_MAX of them (hotkeys 1..8), plus what the
     // stage hands out itself (Lily Raft, Planter Pot, ...). The player picks the set for special stages (save.loadout).
     CARD_ORDER: ['dewbloom', 'pipPod', 'stonecap', 'emberGourd', 'frostThistle', 'twinPod', 'lumenBulb', 'brambleMat',
-      'prismLily', 'healingMoss', 'solarVine', 'mirrorFern', 'crystalThorn'],
+      'prismLily', 'healingMoss', 'solarVine', 'mirrorFern', 'crystalThorn',
+      'kettlePoppy', 'basaltBud', 'gustDandelion', 'phoenixBloom'],
     LOADOUT_MAX: 8,
 
     DEFENDERS: {
@@ -196,6 +207,32 @@
         strikeEvery: 1.5, strikeDamage: 34, strikeReach: 2, // tiles ahead; armor does not help, and Burrowers are forced up
         blurb: 'Spikes hit every Gloomling up to 2 tiles ahead, right through armor. Digs up Burrowers.'
       },
+      // Ember Hollow sprouts (campaign area 4)
+      kettlePoppy: {
+        name: 'Kettle Poppy', cost: 200, cooldown: 7.5, initialCooldown: 0, hp: 300, fireProof: true,
+        fireInterval: 2.9, damage: 60, projectile: 'coal', rapidMult: 2, // lobbed: flies over shields, mirrors and crystal
+        splash: { damage: 26, radius: 1 },               // everything within this many tiles of the landing spot, next lanes included
+        blurb: 'Lobs hot coals over shields and mirrors. They splash whatever stands around the target.'
+      },
+      basaltBud: {
+        name: 'Basalt Bud', cost: 75, cooldown: 8, initialCooldown: 5, hp: 2000, fireProof: true,
+        guardRadius: 1,                                  // no fire reaches the sprouts on the 8 tiles around it
+        noFeed: true,                                    // stone: a Leech gets nothing out of it
+        bake: 0.4,                                       // share of its health an eruption next to it gives back
+        blurb: 'Cooled lava. Keeps fire off itself and the 8 tiles around it, and eruptions heal it.'
+      },
+      gustDandelion: {
+        name: 'Gust Dandelion', cost: 125, cooldown: 10, initialCooldown: 5, hp: 300,
+        gustEvery: 9, gustReach: 4, gustPush: 0.9, gustDamage: 15, // tiles; a Gloomling braces itself for gustBrace seconds afterwards
+        gustBrace: 8,
+        blurb: 'Blows every Gloomling up to 4 tiles ahead back almost a tile. Clears ash off its neighbours.'
+      },
+      phoenixBloom: {
+        name: 'Phoenix Bloom', cost: 175, cooldown: 12, initialCooldown: 5, hp: 300, fireProof: true,
+        fireInterval: 1.45, damage: 26, projectile: 'flame',
+        rebirth: { damage: 350, radius: 1.5, time: 12, more: 8 }, // falls in a blast, regrows after `time` s, `more` s longer each time
+        blurb: 'Shoots flames. When it falls it bursts, and grows again from its ashes.'
+      },
       // Aquatic sprouts (water pool stages)
       lilyRaft: {
         name: 'Lily Raft', cost: 25, cooldown: 5, initialCooldown: 0, hp: 300,
@@ -274,6 +311,15 @@
                    armor: { kind: 'mirror', hp: 360, frontOnly: true }, reflectEvery: 3, reflectDamage: 30 }, // throws every 3rd seed back as a shard
       leechling: { name: 'Leech Gloomling', hp: 330, speed: 18, biteDamage: 45, biteInterval: 0.5, armor: null, waterForm: 'paddler',
                    leech: { heal: 40, max: 1.7 } },                                 // every bite heals it, up to max times its own hp
+      // Ember Hollow Gloomlings (campaign area 4). Chill is the answer to most of them.
+      cinderling: { name: 'Cinder Gloomling', hp: 250, speed: 19, biteDamage: 50, biteInterval: 0.5, armor: null, waterForm: 'paddler',
+                   cinders: { damage: 260, reach: 1 } },                            // bursts into flame when popped, unless it is chilled
+      magmaling: { name: 'Magma-Shell Gloomling', hp: 200, speed: 15, biteDamage: 50, biteInterval: 0.5, waterForm: 'shellback',
+                   armor: { kind: 'magma', hp: 620 }, mend: { after: 3.5, rate: 0.07 } }, // left alone, the shell grows back; chill stops it
+      kindler:   { name: 'Kindler Gloomling', hp: 260, speed: 18, biteDamage: 50, biteInterval: 0.5, armor: null, waterForm: 'paddler',
+                   torch: { reach: 1.6, speed: 1.35 } },                            // its torch hurries everyone near it; chill puts it out
+      bellows:   { name: 'Bellows Gloomling', hp: 380, speed: 15, biteDamage: 50, biteInterval: 0.5, armor: null, waterForm: 'paddler',
+                   puff: { first: 2, every: 6, warn: 0.8, reach: 3.5, damage: 110 } }, // breathes fire at the first sprout within reach
       // Bosses (see docs/META.md "Boss"). Bosses are NOT scaled by stage level (they are tuned directly).
       monarch:   { name: 'Mire Monarch', boss: true, waterWalk: true, hp: 5000, speed: 11, biteDamage: 200, biteInterval: 1.0,
                    armor: { kind: 'crown', hp: 2000, metallic: true }, slowImmuneWhileArmored: true,
@@ -301,6 +347,12 @@
                    phases: [1.0, 0.65, 0.3], summonEvery: 14, summonCount: 1, summonType: 'crystalling',
                    special: { kind: 'shards', first: 7, every: 11, warn: 1.8, count: 1, damage: 900 }, // crystal shards fall on planted tiles, one more per phase
                    regrow: 700,                                                                        // grows a smaller crown back at every new phase
+                   slamEvery: 0, enrageSpeedMult: 1.4, sweeperKnockback: 100, scale: 1.6 },
+      kilnKing: { name: 'Kiln King', boss: true, waterWalk: true, fireProof: true, hp: 5800, speed: 10, biteDamage: 220, biteInterval: 1.0,
+                   armor: { kind: 'kilncrown', hp: 1900, metallic: true }, slowImmuneWhileArmored: true,
+                   phases: [1.0, 0.65, 0.3], summonEvery: 13, summonCount: 1, summonType: 'cinderling',
+                   special: { kind: 'erupt', first: 8, every: 12, warn: 2.2, count: 1, damage: 600 }, // a whole column goes up in flames, two from phase 2
+                   stoke: true,                                                                       // every new phase sets off all the vents
                    slamEvery: 0, enrageSpeedMult: 1.4, sweeperKnockback: 100, scale: 1.6 }
     },
 

@@ -11,12 +11,15 @@
  *   rules.platform {cols, rows, every, warn}                a floating platform that carries its sprouts from lane to lane
  *   rules.wells   [[row, col]]                              light wells: the sprout planted there works faster (CFG.HAZARDS.WELL_RATE)
  *   rules.shardfall {first, every, warn, count, damage, foeDamage}  crystal shards fall on random tiles
+ *   rules.vents   {tiles, first, every, warn, burn, sprout, foe}  fire vents erupt in turns and burn whatever stands on them
+ *   rules.ash     {first, every, count, time}               ash settles on working sprouts and slows them until it is brushed off (a tap)
  * Poison and freezing also work on any other stage (the Swamp Queen and Rime King bring them along); there they wear off.
  * Defaults: CFG.HAZARDS. Randomness comes from its own seeded stream, so lanes, waves and drops stay as they were.
  *
  * Events: poisonWarn, poisonSpread, poisonBurn, coldSnap {on}, freeze, thaw, moonbeam {col}, surpriseWarn, surprise, dawn,
  *         rushRest {next, rest}, laneShift, fall, platformWarn, platformMove, bossSpit, bossBreathWarn, bossBreath, bossShardWarn, bossShards,
- *         shardWarn, shardLand.
+ *         shardWarn, shardLand, ventWarn, ventBurst, ashFall, ashBrush, cinderBurst, cinderDoused, torchOut, puffWarn, puff, bossFireWarn, bossFire,
+ *         phoenixFall, phoenixRise.
  */
 (function () {
   'use strict';
@@ -40,6 +43,7 @@
       beam: null, beamT: 0, surpriseT: 0, rising: [], dawnDone: false,
       rest: null,
       shardT: r.shardfall ? r.shardfall.first : 0, falling: [],
+      vents: [], ashT: r.ash ? r.ash.first : 0, torches: [], embers: [],
       gaps: null, at: 0, platT: 0, platWarned: false,
       lit: null, litAt: -1
     });
@@ -47,6 +51,9 @@
       r.poison.tiles.forEach(function (t) { hz.poison[key(t[0], t[1])] = { row: t[0], col: t[1], warn: 0, t: 0, life: Infinity }; });
       hz.poisonT = r.poison.every;
     }
+    if (r.vents) r.vents.tiles.forEach(function (t, i) { // every second vent runs half a turn later, so there is always a next one
+      hz.vents.push({ row: t[0], col: t[1], t: r.vents.first + (i % 2) * r.vents.every / 2, on: false, warned: false, tickT: 0 });
+    });
     if (r.cold && r.cold.snap) hz.snapT = r.cold.snap.every;
     if (r.moon) {
       if (r.moon.beam) { hz.beam = BB.CFG.COLS - r.moon.beam.width - 1; hz.beamT = r.moon.beam.every; }
@@ -67,6 +74,10 @@
     if (r.moon) updateMoon(game, dt);
     if (r.shardfall) updateShardfall(game, dt);
     if (hz.gaps && r.platform) updatePlatform(game, dt);
+    if (r.vents) updateVents(game, dt);
+    if (r.ash) updateAsh(game, dt);
+    if (hz.embers.length) updateEmbers(game, dt);
+    hz.torches = game.enemies.filter(function (e) { return living(e) && e.torch; });
   }
 
   /* ------------------------------------------------------------------ poison sludge */
@@ -231,7 +242,7 @@
   }
 
   /** How fast a sprout works: the moonbeam speeds up everything inside it. */
-  function workRate(game, d) { return (inBeam(game, d.col) ? game.rules.moon.beam.rate : 1) * (isWell(game, d.row, d.col) ? H().WELL_RATE : 1); }
+  function workRate(game, d) { return (inBeam(game, d.col) ? game.rules.moon.beam.rate : 1) * (isWell(game, d.row, d.col) ? H().WELL_RATE : 1) * (d.ash > 0 ? H().FIRE.ashRate : 1); }
 
   /* ------------------------------------------------------------------ crystal canopy */
 
@@ -271,6 +282,171 @@
       game.addFx({ type: 'shardWarn', row: r, col: c, x: BB.util.colX(c), y: BB.util.rowY(r), life: S.warn });
     }
     game.emit('shardWarn', { tiles: tiles });
+  }
+
+  /* ------------------------------------------------------------------ ember hollow */
+
+  /** Does fire do nothing on this tile? True next to a Basalt Bud. */
+  function isGuarded(game, row, col) {
+    return game.defenders.some(function (d) {
+      var R = !d.dead && d.stats && d.stats.guardRadius;
+      return !!R && Math.abs(d.row - row) <= R && Math.abs(d.col - col) <= R;
+    });
+  }
+  /** Fire of any kind on a sprout. Returns true when it hurt. */
+  function burn(game, d, amount) {
+    if (!d || d.dead || d.untargetable || (d.stats && d.stats.fireProof)) return false;
+    if (isGuarded(game, d.row, d.col)) { d.guardedAt = game.time; return false; }
+    BB.Defenders.damage(d, amount, game);
+    d.burntAt = game.time;
+    return true;
+  }
+
+  function erupt(game, v) {
+    v.on = true; v.warned = false; v.t = game.rules.vents.burn; v.tickT = 0;
+    var R = H().FIRE.bakeRadius;
+    game.defenders.forEach(function (d) { // Basalt Buds soak up the heat
+      var share = !d.dead && d.stats && d.stats.bake;
+      if (!share || d.hp >= d.maxHp || Math.abs(d.row - v.row) > R || Math.abs(d.col - v.col) > R) return;
+      d.hp = Math.min(d.maxHp, d.hp + d.maxHp * share);
+      game.addFx({ type: 'heal', x: d.x, y: d.y - 40, life: 0.8, gold: true });
+    });
+    game.emit('ventBurst', { row: v.row, col: v.col });
+  }
+
+  function updateVents(game, dt) {
+    var V = game.rules.vents, C = BB.CFG, tick = H().FIRE.tick;
+    game.hz.vents.forEach(function (v) {
+      v.t -= dt;
+      if (!v.on) {
+        if (!v.warned && v.t <= V.warn) { v.warned = true; game.emit('ventWarn', { row: v.row, col: v.col }); }
+        if (v.t <= 0) erupt(game, v);
+        return;
+      }
+      v.tickT -= dt;
+      if (v.tickT <= 0) {
+        v.tickT += tick;
+        var x = C.LAWN_X + v.col * C.TILE_W;
+        burn(game, game.defenderAt(v.row, v.col), V.sprout * tick);
+        game.enemies.slice().forEach(function (e) {
+          if (!living(e) || e.burrowed || e.stats.fireProof || e.row !== v.row || e.x < x || e.x >= x + C.TILE_W) return;
+          BB.Enemies.damage(e, V.foe * tick, game, { source: 'vent', bypassShield: true });
+          e.burnT = Math.max(e.burnT, 0.6);
+        });
+      }
+      if (v.t <= 0) { v.on = false; v.t += V.every - V.burn; }
+    });
+  }
+
+  /** Sprouts that ash slows down: everything that shoots, grows or blows. Walls, mounts and mats do not mind it. */
+  function ashable(d) {
+    var s = d.stats || {};
+    return !d.dead && !d.untargetable && !d.guardian && !(d.ash > 0) && !!(s.fireInterval || s.produceInterval || s.healEvery || s.strikeEvery || s.gustEvery);
+  }
+  function updateAsh(game, dt) {
+    var hz = game.hz, A = game.rules.ash, i;
+    game.defenders.forEach(function (d) { if (d.ash > 0) d.ash = Math.max(0, d.ash - dt); });
+    if (game.wave.spawnedAll && !game.enemies.length) return;
+    hz.ashT -= dt;
+    if (hz.ashT > 0) return;
+    hz.ashT += A.every;
+    var spots = game.defenders.filter(ashable), hit = [];
+    for (i = 0; i < A.count && spots.length; i++) {
+      var d = spots.splice(Math.floor(hz.rng() * spots.length), 1)[0];
+      d.ash = A.time;
+      hit.push([d.row, d.col]);
+      game.addFx({ type: 'ash', x: d.x, y: d.y - 50, life: 0.9 });
+    }
+    if (hit.length) game.emit('ashFall', { tiles: hit });
+  }
+  /** Brushes the ash off one sprout. by: 'tap' or 'gust'. */
+  function brush(game, d, by) {
+    if (!d || d.dead || !(d.ash > 0)) return false;
+    d.ash = 0;
+    game.addFx({ type: 'dust', x: d.x, y: d.y - 40, life: 0.5 });
+    game.emit('ashBrush', { def: d, by: by });
+    return true;
+  }
+  /** A tap on the lawn (game.tryCollectAt, after dew). */
+  function tap(game, x, y) {
+    var cell = game.rules && game.rules.ash ? BB.util.cellAt(x, y) : null;
+    return !!cell && brush(game, game.defenderAt(cell.row, cell.col), 'tap');
+  }
+
+  /** Kindlers: how much faster someone walks near a burning torch (the best one counts). */
+  function heat(game, e) {
+    var list = game.hz ? game.hz.torches : null, best = 1;
+    for (var i = 0; list && i < list.length; i++) {
+      var k = list[i], T = k.stats.torch;
+      if (k !== e && k.torch && Math.abs(k.row - e.row) <= 1 && Math.abs(k.x - e.x) <= T.reach * BB.CFG.TILE_W) best = Math.max(best, T.speed);
+    }
+    return best;
+  }
+
+  /** Cinder Gloomling: goes up in flames when it is popped. Chill or ice puts it out first. */
+  function cinders(game, e, S, source) {
+    if (/^(sweeper|dawn|fall|water)$/.test(source)) return;
+    if (e.slowT > 0 || (e.holdT > 0 && e.holdKind === 'ice')) {
+      game.addFx({ type: 'frost', x: e.x, y: e.y - 40, life: 0.5 });
+      game.emit('cinderDoused', { enemy: e });
+      return;
+    }
+    var c = colOf(e.x), hit = 0;
+    for (var k = c - S.reach; k <= c + S.reach; k++) if (k >= 0 && k < BB.CFG.COLS && burn(game, game.defenderAt(e.row, k), S.damage)) hit++;
+    game.addFx({ type: 'fire', x: e.x, y: e.y - 20, life: 0.6, r: (S.reach + 0.5) * BB.CFG.TILE_W });
+    game.emit('cinderBurst', { enemy: e, hit: hit });
+  }
+
+  /** Bellows Gloomling: breathes fire at the first sprout within reach. Returns true while it stands still to blow. */
+  function puff(game, e, P, dt) {
+    var C = BB.CFG, c = Math.min(C.COLS - 1, colOf(e.x)), d = null;
+    e.puffT = (e.puffT == null ? P.first : e.puffT) - dt;
+    if (!(e.puffW > 0) && e.puffT > 0) return false;
+    for (; c >= 0 && !d && e.x - BB.util.colX(c) <= P.reach * C.TILE_W; c--) {
+      d = game.defenderAt(e.row, c);
+      if (d && (d.dead || d.untargetable)) d = null;
+    }
+    if (!(e.puffW > 0)) {
+      if (!d) return false;
+      e.puffW = P.warn;
+      game.emit('puffWarn', { enemy: e });
+      return true;
+    }
+    e.puffW -= dt;
+    if (e.puffW > 0) return true;
+    e.puffW = 0; e.puffT = P.every;
+    var x1 = d ? d.x : e.x - P.reach * C.TILE_W;
+    game.addFx({ type: 'puff', x: e.x - 30, y: e.y - 46, x1: x1, life: 0.55 });
+    burn(game, d, P.damage);
+    game.emit('puff', { enemy: e, def: d });
+    return false;
+  }
+
+  /** Phoenix Bloom: falls in a blast and leaves embers that grow back on a free tile. */
+  function phoenixFall(game, d) {
+    var R = d.stats.rebirth, C = BB.CFG, rx = R.radius * C.TILE_W, ry = R.radius * C.TILE_H, n = (d.lives || 0);
+    game.enemiesInRect(d.x - rx, d.y - ry, d.x + rx, d.y + ry).forEach(function (e) {
+      if (living(e)) d.totalDamage = (d.totalDamage || 0) + BB.Enemies.damage(e, R.damage, game, { source: 'explosion' });
+    });
+    game.addFx({ type: 'fire', x: d.x, y: d.y - 24, life: 0.7, r: rx });
+    game.hz.embers = game.hz.embers.filter(function (o) { return o.row !== d.row || o.col !== d.col; });
+    game.hz.embers.push({ row: d.row, col: d.col, type: d.type, t: R.time + R.more * n, total: R.time + R.more * n, lives: n + 1 });
+    game.emit('phoenixFall', { def: d, row: d.row, col: d.col });
+  }
+  function updateEmbers(game, dt) {
+    var hz = game.hz;
+    for (var i = hz.embers.length - 1; i >= 0; i--) {
+      var o = hz.embers[i];
+      if (game.defenderAt(o.row, o.col) && !game.defenderAt(o.row, o.col).isMount) { hz.embers.splice(i, 1); continue; } // something else grows there now
+      o.t = Math.max(0, o.t - dt);
+      if (o.t > 0 || !game._tileCheck(o.row, o.col, o.type, game._defStats(o.type)).ok) continue; // waits until nobody stands on it
+      hz.embers.splice(i, 1);
+      var d = game._plant(o.row, o.col, o.type, game._defStats(o.type));
+      d.lives = o.lives;
+      game.stats.planted--; game.stats.plantedTypes[o.type]--; // nobody planted this one
+      game.addFx({ type: 'fire', x: d.x, y: d.y - 30, life: 0.6, r: 60 });
+      game.emit('phoenixRise', { def: d, row: o.row, col: o.col });
+    }
   }
 
   function updateMoon(game, dt) {
@@ -433,6 +609,11 @@
       if (e.volley.t <= 0) landShards(game, e, S);
       return;
     }
+    if (e.pyre) {
+      e.pyre.t -= dt;
+      if (e.pyre.t <= 0) landPyre(game, e, S);
+      return;
+    }
     if (e.breath) {
       e.breath.t -= dt;
       if (e.breath.t <= 0) landBreath(game, e, S);
@@ -444,6 +625,7 @@
     if (S.kind === 'spit') spit(game, e, S);
     else if (S.kind === 'breath') startBreath(game, e, S);
     else if (S.kind === 'shards') callShards(game, e, S);
+    else if (S.kind === 'erupt') callPyre(game, e, S);
   }
 
   /** Swamp Queen: lobs sludge at planted tiles; it bubbles for `warn` seconds before it bites. */
@@ -485,6 +667,31 @@
     game.addShake(8, 0.3);
     game.emit('bossShards', { enemy: e, tiles: tiles, hit: hit });
   }
+
+  /** Kiln King: the columns with the most sprouts in them glow, then go up in flames from lane to lane. Basalt Buds keep a tile safe. */
+  function callPyre(game, e, S) {
+    var C = BB.CFG, cols = [], c;
+    for (c = 0; c < C.COLS; c++) cols.push({ c: c, n: game.defenders.filter(function (d) { return !d.dead && !d.untargetable && d.col === c; }).length + game.hz.rng() * 0.9 });
+    cols = cols.filter(function (o) { return o.n >= 1; }).sort(function (a, b) { return b.n - a.n; }).slice(0, S.count + (e.phase >= 2 ? 1 : 0)).map(function (o) { return o.c; });
+    if (!cols.length) { e.specialT = 1.5; return; }
+    e.pyre = { t: S.warn, cols: cols };
+    cols.forEach(function (k) { rows(game).forEach(function (r) { game.addFx({ type: 'fireWarn', row: r, col: k, x: BB.util.colX(k), y: BB.util.rowY(r), life: S.warn }); }); });
+    game.emit('bossFireWarn', { enemy: e, cols: cols, warn: S.warn });
+  }
+  function landPyre(game, e, S) {
+    var cols = e.pyre.cols, hit = 0;
+    e.pyre = null;
+    cols.forEach(function (k) {
+      rows(game).forEach(function (r) {
+        game.addFx({ type: 'fire', x: BB.util.colX(k), y: BB.util.rowY(r) - 16, life: 0.8, r: 62 });
+        if (burn(game, game.defenderAt(r, k), S.damage)) hit++;
+      });
+    });
+    game.addShake(9, 0.35);
+    game.emit('bossFire', { enemy: e, cols: cols, hit: hit });
+  }
+  /** A new phase of the Kiln King sets off every vent on the lawn. */
+  function stoke(game) { if (game.rules && game.rules.vents) game.hz.vents.forEach(function (v) { if (!v.on) erupt(game, v); }); }
 
   /** Rime King: breathes frost down its lane (and the next one when enraged). Lantern light protects a tile. */
   function startBreath(game, e, S) {
@@ -534,9 +741,16 @@
       if (hz.rest != null && game.wave.index < total) return { kind: 'rush', label: 'Next boss in', value: Math.ceil(Math.max(0, hz.rest)) + 's', frac: 1 - hz.rest / r.rush.rest, alert: false };
       return { kind: 'rush', label: 'Bosses', value: Math.min(total, game.wave.index) + ' / ' + total, frac: game.wave.index / total, alert: false };
     }
+    if (r.vents && hz.vents.length) {
+      var ashen = game.defenders.filter(function (d) { return !d.dead && d.ash > 0; }).length;
+      if (ashen) return { kind: 'ash', label: 'Under ash', value: ashen + ' \u00b7 tap to brush off', frac: 1 - hz.ashT / r.ash.every, alert: true };
+      var on = hz.vents.some(function (v) { return v.on; }), next = Math.min.apply(null, hz.vents.map(function (v) { return v.on ? Infinity : v.t; }));
+      return { kind: 'vents', label: on ? 'Vents erupting!' : 'Next eruption', value: on ? '' : Math.ceil(next) + 's', frac: on ? 1 : clamp01(1 - next / (r.vents.every / 2)), alert: on || next <= r.vents.warn };
+    }
     if (r.platform) return { kind: 'sky', label: 'Platform moves in', value: Math.ceil(hz.platT) + 's', frac: 1 - hz.platT / r.platform.every, alert: hz.platWarned };
     return null;
   }
+  function clamp01(v) { return Math.max(0, Math.min(1, v)); }
   function clock(s) { s = Math.ceil(s); return Math.floor(s / 60) + ':' + (s % 60 < 10 ? '0' : '') + (s % 60); }
 
   BB.Challenges = {
@@ -545,6 +759,7 @@
     chill: chill, warm: warm, isWarm: isWarm, coldProof: coldProof,
     isLit: isLit, inBeam: inBeam, hitMult: hitMult, workRate: workRate,
     rushDue: rushDue, isWell: isWell,
+    isGuarded: isGuarded, burn: burn, brush: brush, tap: tap, heat: heat, cinders: cinders, puff: puff, phoenixFall: phoenixFall, stoke: stoke,
     isGap: isGap, gapAhead: gapAhead, linkOf: linkOf, divert: divert, shiftY: shiftY, onPlatform: onPlatform,
     bossSpecial: bossSpecial
   };

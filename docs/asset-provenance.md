@@ -95,6 +95,19 @@ are about 100x110 with bottom-center as the feet. Enemies face left, and defende
 | `assets/relic-rift.svg` | Museum relic: sealed rift | Original — authored for Bloom Brigade, CC0 | hand-authored SVG | 80x80 |
 | `assets/relic-harvest.svg` | Museum relic: golden gourd | Original — authored for Bloom Brigade, CC0 | hand-authored SVG | 80x80 |
 | `assets/relic-time.svg` | Museum relic: hourglass | Original — authored for Bloom Brigade, CC0 | hand-authored SVG | 80x80 |
+| `assets/def-kettlePoppy.svg` | Kettle Poppy sprout | Original — authored for Bloom Brigade, CC0 | hand-authored SVG | 100x110 |
+| `assets/def-basaltBud.svg` | Basalt Bud sprout | Original — authored for Bloom Brigade, CC0 | hand-authored SVG | 100x110 |
+| `assets/def-gustDandelion.svg` | Gust Dandelion sprout | Original — authored for Bloom Brigade, CC0 | hand-authored SVG | 100x110 |
+| `assets/def-phoenixBloom.svg` | Phoenix Bloom sprout | Original — authored for Bloom Brigade, CC0 | hand-authored SVG | 100x110 |
+| `assets/en-cinderling.svg` | Cinder Gloomling | Original — authored for Bloom Brigade, CC0 | hand-authored SVG | 100x110 |
+| `assets/en-magmaling.svg` | Magma-Shell Gloomling | Original — authored for Bloom Brigade, CC0 | hand-authored SVG | 100x110 |
+| `assets/en-kindler.svg` | Kindler Gloomling | Original — authored for Bloom Brigade, CC0 | hand-authored SVG | 100x110 |
+| `assets/en-bellows.svg` | Bellows Gloomling | Original — authored for Bloom Brigade, CC0 | hand-authored SVG | 100x110 |
+| `assets/en-kilnKing.svg` | Kiln King boss | Original — authored for Bloom Brigade, CC0 | hand-authored SVG | 150x170 |
+| `assets/armor-magma.svg` | Magma shell | Original — authored for Bloom Brigade, CC0 | hand-authored SVG | 76x52 |
+| `assets/armor-kilncrown.svg` | Kiln crown | Original — authored for Bloom Brigade, CC0 | hand-authored SVG | 80x58 |
+| `assets/proj-coal.svg` | Kettle Poppy coal | Original — authored for Bloom Brigade, CC0 | hand-authored SVG | 30x30 |
+| `assets/proj-flame.svg` | Phoenix Bloom flame | Original — authored for Bloom Brigade, CC0 | hand-authored SVG | 34x24 |
 
 Procedural (no file): lawn checkerboard with mowing stripes, picket fence and sky, flagstone patio and shed, beetle
 leaf mats, overgrown hedge with brambles and toadstools, gloom mist, scorch decal, and the burst, splat, dust, frost and

@@ -3,7 +3,7 @@
   'use strict';
   var BB = (window.BB = window.BB || {});
 
-  var SHOOTERS = { pipPod: true, frostThistle: true, twinPod: true, reedLancer: true, prismLily: true };
+  var SHOOTERS = { pipPod: true, frostThistle: true, twinPod: true, reedLancer: true, prismLily: true, kettlePoppy: true, phoenixBloom: true };
   var PULSE_RAMP = 1.5;      // Dewbloom glow ramps up over the last 1.5s before producing
   var SHOOT_ANIM = 0.14;     // 40ms lunge + 100ms recoil settle
   var ANTIC_WINDOW = 0.05;   // ultra-fast 50ms plant wind-up
@@ -14,6 +14,7 @@
 
   function uid() { return (BB.util && BB.util.uid) ? BB.util.uid() : Math.floor(Math.random() * 1e9); }
   function rand(game) { return (game && typeof game.rng === 'function') ? game.rng() : 0.5; }
+  function hasSyn(d, id) { return !!(d && Array.isArray(d.synergies) && d.synergies.indexOf(id) >= 0); }
 
   /** Stats for one sprout type: the match rules (with upgrade tiers laid over) first, then CFG. */
   function statsFor(type, game) {
@@ -40,6 +41,7 @@
     var dmg = onWater ? Math.round(def.damage * (def.waterDamageMult || 1.2)) : def.damage;
     if (d.echo) dmg = Math.max(1, Math.round(dmg * d.echo)); // Time Garden: an echo of a sprout from the last loop
     var opts = { damage: dmg, slow: frost, from: d.id, sourceDefId: d.id, sourceDef: d };
+    if (hasSyn(d, 'frostShatter')) opts.frostShatter = true;
     if (frost) {
       // Upgrade tiers travel on the projectile so the hit applies this shooter's slow.
       opts.slowMult = def.slowMult != null ? def.slowMult : C.SLOW_MOVE_MULT;
@@ -49,6 +51,7 @@
     if (def.poison) opts.poison = def.poison;
     if (def.pierce) opts.pierce = def.pierce;
     if (def.forkDamage) opts.fork = { damage: Math.max(1, Math.round(def.forkDamage * (d.echo || 1))), slow: def.forkSlow || null }; // Prism Lily
+    if (def.splash) opts.splash = { damage: Math.max(1, Math.round(def.splash.damage * (d.echo || 1))), radius: def.splash.radius }; // Kettle Poppy
     if (def.freezeEvery) { d.shots = (d.shots || 0) + 1; if (d.shots % def.freezeEvery === 0) opts.hold = def.freezeTime; }
     game.spawnProjectile(def.projectile || 'seed', d.row, d.x + 30, d.y - 58, opts);
     var fern = !(d.superT > 0) && game.defenderAt ? game.defenderAt(d.row, d.col + 1) : null;
@@ -65,6 +68,7 @@
     for (var k in opts) o[k] = opts[k];
     o.damage = Math.max(1, Math.round(opts.damage * st.copyDamage));
     if (opts.fork) o.fork = { damage: Math.max(1, Math.round(opts.fork.damage * st.copyDamage)), slow: opts.fork.slow };
+    if (opts.splash) o.splash = { damage: Math.max(1, Math.round(opts.splash.damage * st.copyDamage)), radius: opts.splash.radius };
     if (st.copyPierce) o.pierce = Math.max(o.pierce || 0, st.copyPierce); // Rift Fern
     o.from = o.sourceDefId = fern.id; o.sourceDef = fern;
     fern.copies = fern.copies || [];
@@ -157,9 +161,39 @@
     return lane.length;
   }
 
-  /** Sprouts inside the moonbeam (Moonlight Survival) or on a light well (Crystal Canopy) work faster. */
+  /* ---- Ember Hollow sprouts */
+
+  /** Gust Dandelion: blows its lane clear. Bosses do not care, and nobody is blown twice within gustBrace seconds. */
+  function updateGust(d, def, dt, game) {
+    d.gustT = (d.gustT == null ? 1 : d.gustT) - dt * workRate(d, game);
+    if (d.gustT > 0) { d.state = 'IDLE'; return; }
+    var reach = d.x + (def.gustReach + 0.5) * BB.CFG.TILE_W;
+    var n = blow(d, game, (game.enemiesInRow ? game.enemiesInRow(d.row) : []).filter(function (e) { return e.x > d.x - 50 && e.x <= reach; }), def.gustPush, def);
+    d.state = n ? 'ATTACKING' : 'IDLE';
+    if (!n) { d.gustT = 0.2; return; }
+    d.gustT = def.gustEvery;
+    d.shootAnim = SHOOT_ANIM; d.actionState = 'ATTACK';
+    if (game.addFx) game.addFx({ type: 'gust', x: d.x + 20, y: d.y - 50, x1: reach, life: 0.7 });
+    if (game.emit) game.emit('gust', { def: d, count: n });
+    around(d, 1, game, function (o) { if (o.ash > 0) BB.Challenges.brush(game, o, 'gust'); });
+  }
+  function blow(d, game, list, tiles, def) {
+    var C = BB.CFG, n = 0;
+    list.slice().forEach(function (e) {
+      if (!e || e.dead || e.state === 'DYING' || e.state === 'LEAPING' || e.boss || e.burrowed || (e.braceT != null && game.time < e.braceT)) return;
+      e.braceT = game.time + def.gustBrace;
+      n++;
+      d.totalDamage = (d.totalDamage || 0) + BB.Enemies.damage(e, def.gustDamage * (d.echo || 1), game, { source: 'gust', bypassShield: true });
+      if (e.dead || e.state === 'DYING') return;
+      e.x = Math.min(C.ENEMY_SPAWN_X, e.x + tiles * C.TILE_W);
+      e.target = null; e.biteAnticipate = 0; e.puffW = 0; e.state = 'WALKING';
+    });
+    return n;
+  }
+
+  /** Sprouts inside the moonbeam (Moonlight Survival) or on a light well (Crystal Canopy) work faster, sprouts under ash (Ember Hollow) slower. */
   function workRate(d, game) {
-    return game && game.hz && game.rules && (game.rules.moon || game.rules.wells) && BB.Challenges ? BB.Challenges.workRate(game, d) : 1;
+    return game && game.hz && game.rules && (game.rules.moon || game.rules.wells || game.rules.ash) && BB.Challenges ? BB.Challenges.workRate(game, d) : 1;
   }
 
   function updateShooter(d, def, dt, game) {
@@ -169,7 +203,7 @@
       d.waterBoosted = onWater;
     }
     if (d.superT > 0) { // Super Bloom: a stream of seeds, target or not
-      var S = BB.CFG.SUPER, gap = S.RAPID_GAP / (def.burstCount || 1);
+      var S = BB.CFG.SUPER, gap = S.RAPID_GAP * (def.rapidMult || 1) / (def.burstCount || 1);
       d.superFireT -= dt;
       while (d.superFireT <= 0) { fire(d, def, game); d.superFireT += gap; }
       d.state = 'ATTACKING'; d.actionState = 'ATTACK'; d.anticT = 0; d.burstLeft = 0;
@@ -188,7 +222,7 @@
       }
     }
 
-    if (d.fireT > 0) d.fireT -= dt * (game.weatherStat ? game.weatherStat('fireRate', 1) : 1) * workRate(d, game);
+    if (d.fireT > 0) d.fireT -= dt * (game.weatherStat ? game.weatherStat('fireRate', 1) : 1) * workRate(d, game) * (game.feverFireMult ? game.feverFireMult() : 1);
     if (target) {
       d.state = 'ATTACKING';
       d.anticT = (d.fireT > 0 && d.fireT <= ANTIC_WINDOW && d.burstLeft <= 0)
@@ -202,7 +236,8 @@
         d.burstLeft = count - 1;
         d.burstT = def.burstGap || 0.16;
         var waterMult = onWater ? (def.waterFireMult || 0.8) : 1;
-        d.fireT += def.fireInterval * boostMult(d, game) * waterMult;
+        var synMult = (d.type === 'twinPod' && hasSyn(d, 'twinPrism')) ? 0.85 : 1;
+        d.fireT += def.fireInterval * boostMult(d, game) * waterMult * synMult;
         if (d.fireT < 0) d.fireT = 0;
       }
     } else {
@@ -233,7 +268,7 @@
   function updateBramble(d, def, dt, game) {
     d.tickT = (d.tickT || 0) - dt;
     if (d.tickT > 0) return;
-    d.tickT += def.tickInterval || 0.5;
+    d.tickT += (def.tickInterval || 0.5) * (hasSyn(d, 'sunBramble') ? 0.75 : 1);
     var lane = game.enemiesInRow ? game.enemiesInRow(d.row) : [];
     var sup = d.superT > 0;
     var reach = sup ? Infinity : def.reachX || 46, hit = 0;
@@ -409,6 +444,20 @@
     } else if (d.type === 'crystalThorn') { // spikes along the whole lane
       updateThorn(d, def, 0, game, true);
       d.superT = 1;
+    } else if (d.type === 'basaltBud') { // a new crust, and a wave of heat around it
+      d.maxHp = d.hp = def.hp * S.SHELL_MULT; d.shell = true; d.superT = 0.8;
+      var rx = 1.5 * BB.CFG.TILE_W, ry = 1.5 * BB.CFG.TILE_H;
+      game.enemiesInRect(d.x - rx, d.y - ry, d.x + rx, d.y + ry).forEach(function (e) {
+        d.totalDamage = (d.totalDamage || 0) + BB.Enemies.damage(e, 500, game, { source: 'super', bypassShield: true });
+      });
+      game.addFx({ type: 'fire', x: d.x, y: d.y - 24, life: 0.7, r: rx });
+    } else if (d.type === 'gustDandelion') { // one breath over the whole lawn
+      game.enemies.forEach(function (e) { e.braceT = null; });
+      blow(d, game, game.enemies, 2.5, def);
+      game.defenders.forEach(function (o) { if (o.ash > 0) BB.Challenges.brush(game, o, 'gust'); });
+      for (i = 0; i < BB.CFG.ROWS; i++) if (game.laneOpen(i)) game.addFx({ type: 'gust', x: BB.CFG.LAWN_X, y: BB.util.rowY(i) - 50, x1: BB.CFG.LAWN_X + BB.CFG.COLS * BB.CFG.TILE_W, life: 0.9 });
+      if (game.emit) game.emit('gust', { def: d, count: game.enemies.length });
+      d.superT = 1;
     } else return false;
     return true;
   }
@@ -466,12 +515,19 @@
       }
       if (SHOOTERS[d.type]) updateShooter(d, def, dt, game);
       else if (d.type === 'dewbloom') updateDewbloom(d, def, dt, game);
-      else if (d.type === 'stonecap') d.stage = stageFor(d, def);
+      else if (d.type === 'stonecap') {
+        if (!d.dead && d.state !== 'DYING' && d.hp < d.maxHp && hasSyn(d, 'fortressWall')) {
+          d.hp = Math.min(d.maxHp, d.hp + 15 * dt);
+        }
+        d.stage = stageFor(d, def);
+      }
       else if (d.type === 'brambleMat') updateBramble(d, def, dt, game);
       else if (d.type === 'healingMoss') updateMoss(d, def, dt, game);
       else if (d.type === 'solarVine') updateVine(d, def, dt, game);
       else if (d.type === 'mirrorFern') updateFern(d, dt, game);
       else if (d.type === 'crystalThorn') updateThorn(d, def, dt, game);
+      else if (d.type === 'gustDandelion') updateGust(d, def, dt, game);
+      else if (d.type === 'basaltBud') d.state = 'IDLE';
       else if (d.type === 'lilyRaft' || d.type === 'planterPot' || def.warmRadius) d.state = 'IDLE';
       else if (d.type === 'emberGourd') {
         d.state = 'ARMING';
@@ -505,6 +561,7 @@
         d.dead = true;
         if (game && game.stats) game.stats.sproutsLost = (game.stats.sproutsLost || 0) + 1;
         if (game && game.emit) game.emit('defenderDie', { def: d });
+        if (d.stats && d.stats.rebirth && !d.echo && BB.Challenges && game && game.hz) BB.Challenges.phoenixFall(game, d);
       }
     }
   };

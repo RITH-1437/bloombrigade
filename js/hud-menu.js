@@ -27,6 +27,14 @@
   var fmtTime = K.fmtTime;
   var getImg = K.getImg;
   var isEndless = K.isEndless;
+  var isSandbox = K.isSandbox || function (g) { var r = rulesOf(g); return !!(r && (r.mode === 'sandbox' || r.sandbox)); };
+  var SB_SPAWN_LABELS = {
+    gloomling: '+ Gloomling',
+    potted: '+ Pot-Helm',
+    hopper: '+ Hopper',
+    shielded: '+ Shield',
+    monarch: '+ Monarch'
+  };
   var mcall = K.mcall;
   var meta = K.meta;
   var num = K.num;
@@ -145,6 +153,12 @@
       case 'copyDamage': return 'Copies hit for ' + Math.round(a * 100) + '% \u2192 ' + Math.round(b * 100) + '%';
       case 'strikeDamage': return 'Spikes hit for ' + a + ' \u2192 ' + b;
       case 'strikeEvery': return 'Spikes every ' + s(a) + ' \u2192 ' + s(b);
+      case 'splash': return 'Splash ' + a.damage + ' \u2192 ' + b.damage;
+      case 'bake': return 'Eruptions heal ' + Math.round(a * 100) + '% \u2192 ' + Math.round(b * 100) + '%';
+      case 'gustEvery': return 'Blows every ' + s(a) + ' \u2192 ' + s(b);
+      case 'gustReach': return 'Reaches ' + a + ' \u2192 ' + b + ' tiles';
+      case 'gustPush': return 'Pushes back ' + a + ' \u2192 ' + b + ' tiles';
+      case 'rebirth': return 'Regrows after ' + s(a.time) + ' \u2192 ' + s(b.time);
       case 'growValues': return 'Dew per drop up to ' + a[a.length - 1] + ' \u2192 ' + b[b.length - 1];
       default: return null;
     }
@@ -172,6 +186,17 @@
     if (s.forkDamage) add('Damage per fork', s.forkDamage, String(s.forkDamage));
     if (s.healAmount) add('Healing per second', s.healAmount / s.healEvery, r1(s.healAmount / s.healEvery) + ' HP');
     if (s.copyDamage) add('Copied seeds hit for', s.copyDamage, Math.round(s.copyDamage * 100) + '%');
+    if (s.splash) add('Splash damage', s.splash.damage, String(s.splash.damage));
+    if (s.bake) add('Health an eruption gives back', s.bake, Math.round(s.bake * 100) + '%');
+    if (s.gustEvery) {
+      add('Blows every', s.gustEvery, r1(s.gustEvery) + 's', true);
+      add('Reach', s.gustReach, s.gustReach + ' tiles');
+      add('Pushes them back', s.gustPush, r1(s.gustPush) + ' tiles');
+    }
+    if (s.rebirth) {
+      add('Blast when it falls', s.rebirth.damage, String(s.rebirth.damage));
+      add('Regrows after', s.rebirth.time, s.rebirth.time + 's', true);
+    }
     if (s.strikeDamage) {
       add('Spike damage per second', s.strikeDamage / s.strikeEvery, r1(s.strikeDamage / s.strikeEvery));
       add('Reach', s.strikeReach, s.strikeReach + ' tiles');
@@ -377,7 +402,7 @@
           '<p class="sub" data-part="sub">The Gloomlings are waiting politely.</p>' +
           '<div class="btn-col">' +
             '<button class="btn btn-big" data-act="resume" data-primary="1">&#9654;&nbsp; Resume</button>' +
-            '<button class="btn btn-wood" data-act="restart">&#8635;&nbsp; Restart</button>' +
+            '<button class="btn btn-wood" data-act="restart">&#8635;&nbsp; Restart <kbd class="kbd-hint">R</kbd></button>' +
             '<button class="btn btn-wood" data-act="quit" data-part="quit">' + ico('home', 'ico') + 'Quit to menu</button>' +
             '<button class="btn btn-wood" data-act="settings">' + ico('gear', 'ico') + 'Settings</button>' +
             '<button class="btn btn-wood" data-act="fullscreen" data-fs-label="1" hidden>' + ico('expand', 'ico') + '<span class="fs-l">Fullscreen</span></button>' +
@@ -407,6 +432,8 @@
           '<div class="blessing-grid bl-grid" data-part="blessingGrid"></div>' +
         '</div>' +
       '</div>' +
+      // Floating in-match Garden Sandbox dock (only shown while PLAYING in sandbox mode)
+      '<div class="sb-dock" data-part="sbDock" role="toolbar" aria-label="Garden Sandbox controls" hidden></div>' +
       // Settings / Almanac / Leaderboard dialog: sits above whichever screen is showing (menu or pause)
       '<div class="modal" data-part="modal" role="dialog" aria-modal="true" aria-labelledby="modal-title" hidden>' +
         '<div class="modal-backdrop" data-act="closeModal"></div><div class="panel modal-card" data-part="modalCard"></div></div>' +
@@ -513,9 +540,44 @@
     return this.activeMutators;
   };
 
+  Hud.prototype._ascensionMax = function () {
+    var A = prog().ASCENSION;
+    return (A && num(A.maxTier, 0) > 0) ? Math.floor(A.maxTier) : 5;
+  };
+
+  Hud.prototype._ascensionTier = function () {
+    var max = this._ascensionMax();
+    return clamp((this.ascensionTier | 0), 0, max);
+  };
+
+  Hud.prototype._stepAscension = function (delta) {
+    var cur = this._ascensionTier();
+    var max = this._ascensionMax();
+    var next = clamp(cur + (delta | 0), 0, max);
+    if (next === cur) return;
+    this.ascensionTier = next;
+    if (delta > 0) {
+      var played = false;
+      try {
+        if (BB.Audio && typeof BB.Audio.play === 'function') {
+          BB.Audio.play('ascendUp');
+          played = true;
+        }
+      } catch (e) { played = false; }
+      if (!played) sfx('select');
+    } else {
+      sfx('select');
+    }
+    this._refreshPlaySub();
+    this._renderTab();
+  };
+
   Hud.prototype._mutatorSuffix = function () {
+    var out = '';
+    var asc = this._ascensionTier();
+    if (asc > 0) out += ' \u00b7 NG+' + asc;
     var active = this._activeMutators();
-    if (!active.length) return '';
+    if (!active.length) return out;
     var muts = mcall('mutators') || (prog().MUTATORS || []);
     var bonus = 0;
     for (var i = 0; i < active.length; i++) {
@@ -524,7 +586,7 @@
       }
     }
     var bonusPct = Math.round(bonus * 100);
-    return ' \u00b7 \u26a1' + active.length + ' (+' + bonusPct + '%)';
+    return out + ' \u00b7 \u26a1' + active.length + ' (+' + bonusPct + '%)';
   };
 
   Hud.prototype._refreshPlaySub = function () {
@@ -599,9 +661,11 @@
     if (!g || typeof g.start !== 'function') return false;
     if (id && meta()) {
       var muts = this._activeMutators();
+      var asc = this._ascensionTier();
       var seed = typeof this.customSeed === 'string' ? this.customSeed.trim() : '';
       var extra = {};
       if (muts.length) extra.mutators = muts.slice();
+      if (asc > 0) extra.ascension = asc;
       if (seed) extra.seed = seed;
       if (this.levelPick && this.levelPick[id]) extra.difficulty = this.levelPick[id]; // Challenge stages
       var opts = Object.keys(extra).length ? mcall('startOptions', id, extra) : mcall('startOptions', id);
@@ -720,11 +784,61 @@
       else if (act === 'resetNo') { this.resetConfirm = false; this._renderModal(); }
       else if (act === 'resetYes') this._resetSave();
       else if (act === 'daily') started = this._startDaily();
+      else if (act === 'sandbox') {
+        if (g && typeof g.start === 'function') {
+          var sbOpts = mcall('sandboxStartOptions') || { stageId: 'sandbox' };
+          g.start(sbOpts);
+          this.stageCat = 'sandbox';
+          started = true;
+        }
+      }
+      else if (act === 'sbSpawn') {
+        if (g && typeof g.sandboxSpawn === 'function') {
+          g.sandboxSpawn(id);
+          sfx('select');
+          started = true;
+        }
+      }
+      else if (act === 'sbTarget') {
+        if (g && typeof g.cycleTargetMode === 'function') {
+          g.cycleTargetMode();
+          sfx('select');
+          started = true;
+        }
+      }
+      else if (act === 'sbDew') {
+        if (g && typeof g.sandboxRefillDew === 'function') {
+          g.sandboxRefillDew();
+          sfx('collect');
+          started = true;
+        }
+      }
+      else if (act === 'sbClear') {
+        if (g && typeof g.sandboxClear === 'function') {
+          g.sandboxClear();
+          sfx('select');
+          started = true;
+        }
+      }
       else if (act === 'toggleMut') this._toggleMutator(id);
       else if (act === 'presetMut') this._presetMutator(id);
       else if (act === 'clearMut') this._clearMutators();
+      else if (act === 'ascUp') this._stepAscension(1);
+      else if (act === 'ascDown') this._stepAscension(-1);
       else if (act === 'randSeed') this._randomSeed();
       else if (act === 'clearSeed') { this._setSeedValue(''); sfx('select'); }
+      else if (act === 'replayRun') {
+        var runOpts = mcall('replayRunOptions', id);
+        if (runOpts && g && typeof g.start === 'function') {
+          this.closeModal();
+          sfx('quickRetry');
+          g.start(runOpts);
+          started = true;
+        } else {
+          sfx('denied');
+        }
+      }
+      else if (act === 'copySeed') this._copySeed(id, el);
       else if (act === 'pickBlessing') {
         if (g && typeof g.pickBlessing === 'function' && g.pickBlessing(id)) {
           sfx('unlock');
@@ -1050,6 +1164,41 @@
     }
   };
 
+  Hud.prototype._sandboxDockActive = function (g) {
+    return !!(g && g.state === 'PLAYING' && isSandbox(g));
+  };
+
+  Hud.prototype._syncSandboxDock = function (g) {
+    if (!this.overlay) return;
+    var dock = this.overlay.querySelector('[data-part="sbDock"]');
+    if (!dock) return;
+    var show = this._sandboxDockActive(g) && !this.shownScreen && !this._blessingsActive(g);
+    if (show) {
+      var sb = prog().SANDBOX || {};
+      var presets = Array.isArray(sb.spawnPresets) && sb.spawnPresets.length
+        ? sb.spawnPresets
+        : ['gloomling', 'potted', 'hopper', 'shielded', 'monarch'];
+      var sig = presets.join(',');
+      if (this._sbDockSig !== sig) {
+        this._sbDockSig = sig;
+        var btns = presets.map(function (type) {
+          var label = SB_SPAWN_LABELS[type] || ('+ ' + enemyName(type));
+          return '<button class="sb-btn sb-spawn" type="button" data-act="sbSpawn" data-id="' + esc(type) + '">' + esc(label) + '</button>';
+        });
+        btns.push('<button class="sb-btn sb-target" type="button" data-act="sbTarget">Target [T]</button>');
+        btns.push('<button class="sb-btn sb-dew" type="button" data-act="sbDew">+Dew</button>');
+        btns.push('<button class="sb-btn sb-clear" type="button" data-act="sbClear">Clear</button>');
+        dock.innerHTML = btns.join('');
+      }
+      dock.hidden = false;
+      this.overlay.classList.remove('is-hidden');
+      this.overlay.classList.add('is-sandbox-only');
+    } else {
+      if (!dock.hidden) dock.hidden = true;
+      this.overlay.classList.remove('is-sandbox-only');
+    }
+  };
+
   // ---------------------------------------------------------------- DOM overlay: state sync
   // Show the overlay screen that matches game.state (force = re-apply even when the state is unchanged).
   Hud.prototype._sync = function (force) {
@@ -1057,7 +1206,10 @@
     this._syncBlessings(g);
     var state = g && g.state ? g.state : 'MENU';
     var prev = this.lastState;
-    if (!force && state === prev) return;
+    if (!force && state === prev) {
+      this._syncSandboxDock(g);
+      return;
+    }
     this.lastState = state;
     if (state === 'PLAYING' && prev !== 'PLAYING' && prev !== 'PAUSED' && prev !== null) this._onStart();
     if (!this.overlay) return;
@@ -1065,6 +1217,7 @@
     if (want === this.shownScreen) {
       if (want) this._refreshMuteLabels();
       if (want === 'PAUSED') this._fillPaused();
+      this._syncSandboxDock(g);
       return;
     }
     for (var k in this.screens) {
@@ -1080,18 +1233,24 @@
     this._gardenTimerSync();
     this._refreshMuteLabels();
     if (want || this._blessingsActive(g)) {
+      this.overlay.classList.remove('is-sandbox-only');
       this.overlay.classList.remove('is-hidden');
       if (want === 'MENU' || want === 'PAUSED') {
         var primary = this.screens[want].querySelector('[data-part="hub"]:not([hidden]) [data-primary], [data-part="hero"]:not([hidden]) [data-primary], .pause-card [data-primary]');
         if (primary && primary.focus) { try { primary.focus({ preventScroll: true }); } catch (e) { /* ignore */ } }
       }
+    } else if (this._sandboxDockActive(g)) {
+      this.overlay.classList.remove('is-hidden');
+      this.overlay.classList.add('is-sandbox-only');
     } else {
+      this.overlay.classList.remove('is-sandbox-only');
       this.overlay.classList.add('is-hidden');
       try {
         var ae = window.document.activeElement;
         if (ae && this.overlay.contains(ae) && ae.blur) ae.blur();
       } catch (e) { /* ignore */ }
     }
+    this._syncSandboxDock(g);
   };
 
   Hud.prototype._onMetaChange = function () {
@@ -1274,11 +1433,12 @@
     if (b.indexOf('city') >= 0) return 'b-city';
     if (b.indexOf('stampede') >= 0) return 'b-clop';
     if (b.indexOf('silly') >= 0) return 'b-silly';
+    if (b.indexOf('vents') >= 0) return 'b-vents';
     return 'b-plain';
   }
   /** Small map of a stage's lawn, drawn from its rules, so what you see is what you will play on. */
   var mapCache = {};
-  var MAP_LOOK = { swamp: ['#6f8a34', '#617a2c'], frost: ['#d7ebf8', '#c3dff2'], moon: ['#46568f', '#3d4b80'], sky: ['#7cc653', '#6cb846'], rush: ['#d9ae70', '#cd9f5f'], canopy: ['#7cc4b0', '#6db5a4'],
+  var MAP_LOOK = { swamp: ['#6f8a34', '#617a2c'], frost: ['#d7ebf8', '#c3dff2'], moon: ['#46568f', '#3d4b80'], sky: ['#7cc653', '#6cb846'], rush: ['#d9ae70', '#cd9f5f'], canopy: ['#7cc4b0', '#6db5a4'], ember: ['#b98a68', '#ab7d5d'],
     crystal: ['#8f96d8', '#8088cc'], guardian: ['#a8d98a', '#9bce7c'], rift: ['#7a62bc', '#6d55b0'], harvest: ['#d9cc6e', '#cdbf60'], time: ['#a8c49a', '#9ab88e'],
     roof: ['#c9683f', '#b85a34'], dusk: ['#5a7a86', '#4f6d79'], lawn: ['#8fd05c', '#7fc24e'] };
   function stageMap(id) {
@@ -1299,6 +1459,8 @@
     each(r.poison && r.poison.tiles, function (a, b) { out += '<ellipse cx="' + (b * 10 + 5) + '" cy="' + (a * 10 + 5) + '" rx="5" ry="4.2" fill="#c3e63c" stroke="#4b5f14" stroke-width="1"/>'; });
     if (r.cold) [[1, 2], [3, 6], [0, 7], [4, 3], [2, 4]].forEach(function (t) { var x = t[1] * 10 + 5, y = t[0] * 10 + 5; out += '<path d="M' + (x - 3) + ' ' + y + 'h6M' + (x - 1.5) + ' ' + (y - 2.6) + 'l3 5.2M' + (x + 1.5) + ' ' + (y - 2.6) + 'l-3 5.2" stroke="#4b93c9" stroke-width="1"/>'; });
     each(r.wells, function (a, b) { out += '<ellipse cx="' + (b * 10 + 5) + '" cy="' + (a * 10 + 5) + '" rx="4.4" ry="3.4" fill="#e2fbff" stroke="#4a7fc0" stroke-width="1"/>'; });
+    each(r.vents && r.vents.tiles, function (a, b) { var x = b * 10 + 5, y = a * 10 + 5; out += '<ellipse cx="' + x + '" cy="' + (y + 2) + '" rx="4.6" ry="2.6" fill="#3a2b34"/><path d="M' + (x - 2.8) + ' ' + (y + 2.6) + 'q-1.4-3.6 2.4-7q.4 2 1.6 1.2q2.8 2.6 1.6 5.8z" fill="#ff8a2a" stroke="#7a2412" stroke-width="0.7"/>'; });
+    if (r.ash) [[0, 2], [2, 1], [4, 1], [1, 0], [3, 8]].forEach(function (t) { out += '<path d="M' + (t[1] * 10 + 1.5) + ' ' + (t[0] * 10 + 7) + 'q0-4 3.5-4t3.5 4z" fill="#d5cfda" stroke="#6b6272" stroke-width="0.7"/>'; });
     if (r.shardfall) [[1, 3], [3, 5], [0, 6], [4, 2], [2, 7]].forEach(function (t) { out += '<path d="M' + (t[1] * 10 + 5) + ' ' + (t[0] * 10 + 9) + 'l-2.6-5 1.6-3h2l1.6 3z" fill="#d6f6ff" stroke="#5a4fb0" stroke-width="0.8"/>'; });
     var goal = r.objective;
     if (goal) {
@@ -1332,9 +1494,12 @@
       '<g fill="#ffe98a"><circle cx="130" cy="50" r="2.6"/><circle cx="188" cy="66" r="2.2"/><circle cx="94" cy="60" r="2"/></g>',
     3: '<rect width="300" height="120" fill="#4a4a96"/><rect width="300" height="60" fill="#6a62b8" opacity=".5"/><g fill="#fff"><circle cx="30" cy="18" r="1.6"/><circle cx="88" cy="30" r="1.3"/><circle cx="152" cy="14" r="1.7"/><circle cx="214" cy="28" r="1.3"/><circle cx="270" cy="16" r="1.6"/></g>' +
       '<path d="M0 78Q70 60 150 74T300 66V120H0z" fill="#3d6f86"/><g stroke="#2a2f66" stroke-width="2" stroke-linejoin="round"><path d="M58 100L44 58l14-26 14 26-4 42z" fill="#b9a4ff"/><path d="M58 32l3 68h7l4-42z" fill="#8f78e6"/><path d="M88 104L78 74l10-18 11 18-3 30z" fill="#a8f0ff"/><path d="M226 102L210 52l16-34 17 34-5 50z" fill="#a8f0ff"/><path d="M226 18l4 84h8l5-50z" fill="#6cc6ea"/><path d="M196 104l-9-26 9-16 10 16-3 26z" fill="#ffb8ec"/></g>' +
-      '<path d="M0 100Q90 88 180 98T300 92V120H0z" fill="#3f9a86"/><g fill="#d6fff4" opacity=".85"><circle cx="130" cy="84" r="3"/><circle cx="150" cy="58" r="2.2"/><circle cx="116" cy="50" r="2"/><circle cx="172" cy="80" r="2.4"/></g>'
+      '<path d="M0 100Q90 88 180 98T300 92V120H0z" fill="#3f9a86"/><g fill="#d6fff4" opacity=".85"><circle cx="130" cy="84" r="3"/><circle cx="150" cy="58" r="2.2"/><circle cx="116" cy="50" r="2"/><circle cx="172" cy="80" r="2.4"/></g>',
+    4: '<rect width="300" height="120" fill="#5a2438"/><rect y="30" width="300" height="50" fill="#c4502a" opacity=".55"/><circle cx="216" cy="44" r="34" fill="#ff9a3c" opacity=".3"/><path d="M118 96L182 34q10 7 18 3t18 1q8 4 14-3l56 61z" fill="#4a2a3a"/><path d="M182 34q10 7 18 3t18 1q8 4 14-3l-6-8q-20 7-38 0z" fill="#ff8a2a"/>' +
+      '<path d="M200 38l-7 20 8 10-9 24M218 39l8 18-6 12 10 22" stroke="#ff7a2a" stroke-width="5" fill="none" stroke-linejoin="round"/><path d="M200 38l-7 20 8 10-9 24M218 39l8 18-6 12 10 22" stroke="#ffe07a" stroke-width="1.8" fill="none"/><g fill="#8a7280" opacity=".7"><circle cx="204" cy="16" r="9"/><circle cx="216" cy="9" r="11"/><circle cx="232" cy="3" r="12"/></g>' +
+      '<path d="M0 88Q80 76 160 88T300 82V120H0z" fill="#7a4a3a"/><g stroke="#2c1a28" stroke-width="1.6"><path d="M22 104V72h11v32zM33 104V62h12v42zM45 104V78h11v26z" fill="#6b6278"/><path d="M112 108V88h9v20zM121 108V82h10v26z" fill="#5a5268"/></g><path d="M0 106Q90 96 180 104T300 98V120H0z" fill="#4a2c30"/><g fill="#ffc04a"><circle cx="78" cy="58" r="2.2"/><circle cx="100" cy="40" r="1.7"/><circle cx="150" cy="62" r="2"/><circle cx="60" cy="34" r="1.6"/><circle cx="262" cy="60" r="2"/></g>'
   };
-  /** The three campaign worlds as big cards; the picked one shows its stages below. */
+  /** The campaign worlds as big cards; the picked one shows its stages below. */
   function worldCards(camp, AREAS, pick) {
     return '<div class="wd-row" role="group" aria-label="Worlds">' + AREAS.map(function (A) {
       var mine = camp.filter(function (s) { return (s.area || 1) === A.id; }), first = mine[0], last = mine[mine.length - 1];
@@ -1394,11 +1559,27 @@
       '<button class="seed-btn" type="button" data-act="randSeed" title="Roll a random challenge seed">&#127922;</button>' +
       '<button class="seed-btn seed-clear" type="button" data-act="clearSeed" title="Clear seed">&times;</button>' +
       '</div>';
+    var asc = this._ascensionTier();
+    var ascMax = this._ascensionMax();
+    var ascCfg = prog().ASCENSION || {};
+    var hpPct = Math.round(asc * num(ascCfg.hpPerTier, 0.15) * 100);
+    var coinPct = Math.round(asc * num(ascCfg.coinBonusPerTier, 0.20) * 100);
+    var ascHint = asc > 0
+      ? 'NG+' + asc + ' \u00b7 +' + hpPct + '% HP \u00b7 +' + coinPct + '% Coins'
+      : 'NG+0 (Standard)';
+    var ascCtl = '<div class="asc-ctrl" role="group" aria-label="NG+ Ascension">' +
+      '<span class="asc-lbl">&#128081; Ascension</span>' +
+      '<button class="asc-btn" type="button" data-act="ascDown" aria-label="Decrease Ascension"' + (asc <= 0 ? ' disabled' : '') + '>&minus;</button>' +
+      '<span class="asc-val' + (asc > 0 ? ' is-on' : '') + '">NG+' + asc + '</span>' +
+      '<button class="asc-btn" type="button" data-act="ascUp" aria-label="Increase Ascension"' + (asc >= ascMax ? ' disabled' : '') + '>+</button>' +
+      '<span class="asc-hint">' + esc(ascHint) + '</span>' +
+      '</div>';
     return '<div class="mut-bar" aria-label="Garden Modifiers">' +
       '<div class="mut-head"><span class="mut-title">&#9889; Garden Modifiers <span class="mut-sub">(Mutators)</span></span>' +
       '<span class="mut-presets" aria-label="Modifier presets">' + presets + '</span>' +
       '<span class="mut-summary">' + summary + '</span></div>' +
-      '<div class="mut-pills">' + pills + seedCtl + '</div></div>';
+      '<div class="mut-pills">' + pills + seedCtl + '</div>' +
+      ascCtl + '</div>';
   };
 
   /** The picker for the sprouts taken into special stages; only there once a player owns more than fit in the seed bar. */
@@ -1480,6 +1661,7 @@
       html += '<button class="' + cls + '" data-act="stage" data-id="' + esc(st.id) + '"' + (locked ? ' disabled aria-disabled="true"' : '') +
         ' title="' + esc('Stage ' + n + ': ' + st.name + (st.milestone ? ' (milestone)' : '') + (st.desc ? ' \u2014 ' + st.desc : '')) + '">' +
         '<span class="sc-top"><span class="sc-num">' + (st.cleared ? ico('check') : n) + '</span><span class="sc-name">' + esc(st.name) + '</span>' +
+        (st.ascensionBest > 0 ? '<span class="asc-best" title="Highest Ascension cleared">NG+' + (st.ascensionBest | 0) + '</span>' : '') +
         (st.mutatorBest > 0 ? '<span class="mut-best sc-mut" title="Cleared with ' + st.mutatorBest + (st.mutatorBest === 1 ? ' mutator' : ' mutators') + '">&#9889;' + st.mutatorBest + '</span>' : '') + '</span>' +
         '<span class="sc-map">' + stageMap(st.id) + ratingHtml(st.rating) + (st.cleared ? starsHtml(st.stars, 'sc-stars') : firstCoins(st.coins)) + '</span>' +
         '<span class="sc-sprouts">' + sprouts + '</span>' + newRow + reward + foot + '</button>';
@@ -1507,6 +1689,7 @@
       html += '<button class="' + spCls + '" data-act="stage" data-id="' + esc(sp.id) + '"' + (lk ? ' disabled aria-disabled="true"' : '') + '>' +
         '<span class="sp-top"><span class="sp-badge ' + badgeClass(sp.badge) + '">' + esc(sp.badge || 'Special') + '</span>' +
         '<span class="sp-lv">Level ' + fmtInt(sp.level) + '</span>' +
+        (sp.ascensionBest > 0 ? '<span class="asc-best" title="Highest Ascension cleared">NG+' + (sp.ascensionBest | 0) + '</span>' : '') +
         (sp.mutatorBest > 0 ? '<span class="mut-best sc-mut" title="Cleared with ' + sp.mutatorBest + (sp.mutatorBest === 1 ? ' mutator' : ' mutators') + '">&#9889;' + sp.mutatorBest + '</span>' : '') +
         (sp.cleared ? '<span class="sc-state s-done">' + ico('check') + '</span>' : lk ? '<span class="sc-state s-lock">' + ico('lock') + '</span>' : '') + '</span>' +
         '<span class="sp-name">' + esc(sp.name) + (sp.cleared ? starsHtml(sp.stars, 'sp-stars') : '') + '</span>' +
@@ -1533,6 +1716,18 @@
         '<button class="btn btn-wood btn-small btn-lb" type="button" data-act="leaderboard" title="View global leaderboards">' +
           ico('trophy', 'ico') + 'Leaderboard</button>' +
       '</span></span></span>' +
+      '</div>';
+    // Garden Sandbox launch card
+    var sbCfg = prog().SANDBOX || {};
+    var sbName = sbCfg.name || 'Garden Sandbox';
+    var sbDesc = sbCfg.desc || 'Test any sprout loadout with unlimited dew, on-demand enemy spawns, and targeting controls.';
+    html += '<div class="sp-card sb-card">' +
+      '<span class="sp-top"><span class="sp-badge b-sandbox">&#129514; Sandbox</span><span class="sp-lv">Free Play</span></span>' +
+      '<span class="sp-name">&#129514; ' + esc(sbName) + '</span>' +
+      '<span class="sp-desc">' + esc(sbDesc) + '</span>' +
+      '<span class="sb-foot">' +
+        '<button class="btn btn-small btn-sandbox" type="button" data-act="sandbox">' + ico('play', 'ico') + 'Play Sandbox</button>' +
+      '</span>' +
       '</div>';
     html += '</div>';
     return html;
@@ -1855,6 +2050,16 @@
     return '<div class="stat"><div class="k">' + esc(k) + '</div><div class="v">' + esc(v) + '</div></div>';
   }
 
+  function bestComboOf(lr, g) {
+    var v = (lr && lr.maxCombo) || (g && g.stats && g.stats.maxCombo) || 0;
+    return Math.max(0, Math.floor(num(v, 0)));
+  }
+
+  function comboStatHtml(maxCombo) {
+    if (!(maxCombo >= 3)) return '';
+    return '<div class="stat stat-combo" style="grid-column:1/-1"><div class="k">Best combo</div><div class="v">\uD83D\uDD25 ' + esc(maxCombo + 'x') + '</div></div>';
+  }
+
   Hud.prototype._statsBlock = function () {
     var g = this.game || {};
     var s = g.stats || {};
@@ -1892,6 +2097,55 @@
     if (p && p.focus) { try { p.focus({ preventScroll: true }); } catch (e) { /* ignore */ } }
   };
 
+  function seedCopyBtn(seed) {
+    var s = seed != null && seed !== '' && seed !== 0 ? String(seed) : '';
+    if (!s) return '';
+    return '<button class="btn btn-wood btn-small btn-seed" data-act="copySeed" data-id="' + esc(s) + '" title="Copy run seed">Seed #' + esc(s) + '</button>';
+  }
+
+  Hud.prototype._copySeed = function (seed, el) {
+    var text = String(seed == null ? '' : seed);
+    if (!text) return;
+    var copied = false;
+    try {
+      if (navigator && navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+        var p = navigator.clipboard.writeText(text);
+        if (p && typeof p.catch === 'function') p.catch(function () {});
+        copied = true;
+      }
+    } catch (e) { copied = false; }
+    if (!copied) {
+      try {
+        var doc = window.document;
+        if (doc && doc.createElement && doc.body) {
+          var ta = doc.createElement('textarea');
+          ta.value = text;
+          ta.setAttribute('readonly', '');
+          ta.style.position = 'fixed';
+          ta.style.opacity = '0';
+          ta.style.pointerEvents = 'none';
+          doc.body.appendChild(ta);
+          ta.select();
+          try { doc.execCommand('copy'); } catch (e2) { /* ignore */ }
+          doc.body.removeChild(ta);
+        }
+      } catch (e3) { /* ignore */ }
+    }
+    try {
+      if (BB.Audio && typeof BB.Audio.play === 'function') BB.Audio.play('seedCopy');
+      else sfx('select');
+    } catch (e4) { sfx('select'); }
+    if (el && el.nodeType === 1) {
+      if (!el._bbOrigText) el._bbOrigText = el.textContent;
+      el.textContent = 'Copied!';
+      if (el._bbCopyTimer) clearTimeout(el._bbCopyTimer);
+      el._bbCopyTimer = setTimeout(function () {
+        el._bbCopyTimer = null;
+        if (el && el._bbOrigText) el.textContent = el._bbOrigText;
+      }, 1400);
+    }
+  };
+
   Hud.prototype._fillWon = function () {
     var scr = this.screens.WON;
     if (!scr) return;
@@ -1899,6 +2153,7 @@
     var s = g.stats || {};
     var time = num(s.time, num(g.time, 0));
     var lr = this._result();
+    var maxCombo = bestComboOf(lr, g);
     var card = scr.querySelector('[data-part="card"]');
     var titleEl = scr.querySelector('[data-part="title"]');
     var subEl = scr.querySelector('[data-part="sub"]');
@@ -1923,13 +2178,16 @@
       if (titleEl) titleEl.textContent = 'Garden saved!';
       if (subEl) subEl.textContent = 'Every Gloomling has been sent packing.';
       if (body) {
-        body.innerHTML = '<div class="panel-inner"><div class="stats">' + this._statsBlock() + '</div>' +
+        body.innerHTML = '<div class="panel-inner"><div class="stats">' + this._statsBlock() + comboStatHtml(maxCombo) + '</div>' +
           '<div class="best">' + (best && typeof best.time === 'number'
             ? 'Best clear time: <strong>' + esc(fmtTime(best.time)) + '</strong>' + (this.wonWasNew ? '<span class="badge">New best!</span>' : '')
             : '') + '</div></div>';
       }
-      this._fillButtons(scr, ['<button class="btn btn-big" data-act="restart" data-primary="1">&#8635;&nbsp; Play again</button>'].concat(
-        hasMenu ? ['<button class="btn btn-wood" data-act="menu">' + ico('home', 'ico') + 'Menu</button>'] : []));
+      var classicBtns = ['<button class="btn btn-big" data-act="restart" data-primary="1">&#8635;&nbsp; Play again <kbd class="kbd-hint">R</kbd></button>'];
+      var classicSeed = seedCopyBtn(g && g.seed);
+      if (classicSeed) classicBtns.push(classicSeed);
+      if (hasMenu) classicBtns.push('<button class="btn btn-wood" data-act="menu">' + ico('home', 'ico') + 'Menu</button>');
+      this._fillButtons(scr, classicBtns);
       return;
     }
     if (BB.Meta && BB.Meta.takeAchievements) BB.Meta.takeAchievements(); // listed in the coins box below
@@ -1988,7 +2246,7 @@
     if (body) {
       body.innerHTML = '<div class="result-grid">' +
         '<div class="rg-col"><div class="stats stats-3">' + statHtml('Time', fmtTime(num(lr.time, time))) + statHtml('Popped', num(s.kills, 0)) +
-          statHtml('Planted', num(s.planted, 0)) + '</div>' + coinsBox(lr) + mutatorTagsBox(lr) + seedsBox(lr) + left + '</div>' +
+          statHtml('Planted', num(s.planted, 0)) + comboStatHtml(maxCombo) + '</div>' + coinsBox(lr) + mutatorTagsBox(lr) + seedsBox(lr) + left + '</div>' +
         '<div class="rg-col">' + right + '</div></div>';
       wireImgs(body);
     }
@@ -1996,7 +2254,9 @@
     var nextOk = !lr.daily && !!(lr.nextStageId && lr.nextStageId !== lr.stageId && meta() && mcall('isStageUnlocked', lr.nextStageId) !== false);
     if (nextOk) btns.push('<button class="btn btn-big btn-next" data-act="next" data-primary="1"><span class="pl-main">&#9654;&nbsp; Continue</span>' +
       '<span class="pl-sub">' + esc(this._stageLabel(lr.nextStageId)) + '</span></button>');
-    btns.push('<button class="btn btn-wood" data-act="replay"' + (nextOk ? '' : ' data-primary="1"') + '>' + ico('replay', 'ico') + 'Replay</button>');
+    btns.push('<button class="btn btn-wood" data-act="replay"' + (nextOk ? '' : ' data-primary="1"') + '>' + ico('replay', 'ico') + 'Replay <kbd class="kbd-hint">R</kbd></button>');
+    var wonSeed = seedCopyBtn((lr && lr.seed) || (g && g.seed));
+    if (wonSeed) btns.push(wonSeed);
     if (hasMenu) btns.push('<button class="btn btn-wood" data-act="menu">' + ico('home', 'ico') + 'Menu</button>');
     this._fillButtons(scr, btns);
     if (lr.newSprout || nu.length || (lr.newForms || []).length) {
@@ -2070,6 +2330,7 @@
     if (BB.Meta && BB.Meta.takeAchievements) BB.Meta.takeAchievements();
     var g = this.game || {};
     var lr = this._result();
+    var maxCombo = bestComboOf(lr, g);
     var card = scr.querySelector('[data-part="card"]');
     var titleEl = scr.querySelector('[data-part="title"]');
     var body = scr.querySelector('[data-part="body"]');
@@ -2093,15 +2354,19 @@
           '<div class="rg-col"><div class="endless-hero">' +
             '<div class="eh-stat"><span class="k">' + ico('clock') + 'Survived</span><b>' + esc(fmtTime(time)) + '</b></div>' +
             '<div class="eh-stat"><span class="k">' + ico('flag') + 'Waves</span><b>' + fmtInt(waves) + '</b></div>' +
+            (maxCombo >= 3 ? '<div class="eh-stat stat-combo" style="grid-column:1/-1"><span class="k">\uD83D\uDD25 Best combo</span><b>' + esc(maxCombo + 'x') + '</b></div>' : '') +
             (lr && lr.newBest ? '<span class="badge eh-best">New best!</span>' : '') +
           '</div>' + (lr ? coinsBox(lr) + mutatorTagsBox(lr) + seedsBox(lr) + masteryLine(lr) : '') + '</div>' +
           '<div class="rg-col"><div class="best-table"><div class="k">' + ico('star') + 'Top runs</div>' +
             (rows ? '<ol>' + rows + '</ol>' : '<div class="cb-none">No runs recorded yet.</div>') + '</div></div></div>';
         wireImgs(body);
       }
-      this._fillButtons(scr, ['<button class="btn btn-big" data-act="replay" data-primary="1">&#8635;&nbsp; Play again</button>',
-        '<button class="btn btn-dew" data-act="share">' + ico('share', 'ico') + 'Share card</button>'].concat(
-        hasMenu ? ['<button class="btn btn-wood" data-act="menu">' + ico('home', 'ico') + 'Menu</button>'] : []));
+      var endBtns = ['<button class="btn btn-big" data-act="replay" data-primary="1">&#8635;&nbsp; Play again <kbd class="kbd-hint">R</kbd></button>',
+        '<button class="btn btn-dew" data-act="share">' + ico('share', 'ico') + 'Share card</button>'];
+      var endSeed = seedCopyBtn((lr && lr.seed) || (g && g.seed));
+      if (endSeed) endBtns.push(endSeed);
+      if (hasMenu) endBtns.push('<button class="btn btn-wood" data-act="menu">' + ico('home', 'ico') + 'Menu</button>');
+      this._fillButtons(scr, endBtns);
       return;
     }
     if (card) card.className = 'panel result' + (lr ? ' result-lost' : '');
@@ -2117,14 +2382,17 @@
     var laneTxt = why ? why[1] : row >= 0 ? 'Lane ' + (row + 1) + ' was breached twice' : 'A lane was breached twice';
     var stageTxt = lr ? this._stageLabel(lr.stageId) : (this._chipText(g) || '');
     var inner = '<div class="lost-head"><div class="lost-lane">' + esc(laneTxt) + '</div>' + (stageTxt ? '<div class="lost-stage">' + esc(stageTxt) + '</div>' : '') + '</div>' +
-      '<div class="panel-inner lost-grid' + (why ? ' no-lanes' : '') + '">' + (why ? '' : '<div class="lanes" aria-label="Lanes">' + rows5 + '</div>') + '<div class="stats">' + this._statsBlock() + '</div></div>';
+      '<div class="panel-inner lost-grid' + (why ? ' no-lanes' : '') + '">' + (why ? '' : '<div class="lanes" aria-label="Lanes">' + rows5 + '</div>') + '<div class="stats">' + this._statsBlock() + comboStatHtml(maxCombo) + '</div></div>';
     inner += masteryLine(lr);
     if (lr && num(lr.coinsEarned, 0) > 0) inner += coinsBox(lr, 'Coins kept');
     else if (lr) inner += '<div class="lost-tip">' + ico('upgrade') + '<span>Tip: ' + esc(why ? why[2] : 'upgrades and a different sprout mix can turn this stage around.') + '</span></div>';
     inner += mutatorTagsBox(lr) + seedsBox(lr);
     if (body) { body.innerHTML = inner; wireImgs(body); }
-    this._fillButtons(scr, ['<button class="btn btn-big" data-act="replay" data-primary="1">&#8635;&nbsp; Try again</button>'].concat(
-      hasMenu ? ['<button class="btn btn-wood" data-act="menu">' + ico('home', 'ico') + 'Menu</button>'] : []));
+    var lostBtns = ['<button class="btn btn-big" data-act="replay" data-primary="1">&#8635;&nbsp; Try again <kbd class="kbd-hint">R</kbd></button>'];
+    var lostSeed = seedCopyBtn((lr && lr.seed) || (g && g.seed));
+    if (lostSeed) lostBtns.push(lostSeed);
+    if (hasMenu) lostBtns.push('<button class="btn btn-wood" data-act="menu">' + ico('home', 'ico') + 'Menu</button>');
+    this._fillButtons(scr, lostBtns);
   };
 
   Hud.prototype._fillPaused = function () {
@@ -2356,10 +2624,66 @@
           (open ? '<div class="al-facts">' + facts.map(function (f) { return '<span>' + esc(f) + '</span>'; }).join('') + '</div>' : '') +
         '</div></div>';
     }).join('');
+    var syns = mcall('synergies') || (P.SYNERGIES || []);
+    var synHtml = '';
+    if (Array.isArray(syns) && syns.length) {
+      synHtml = '<div class="panel-inner al-syn-sec"><h3>\u2728 Garden Synergies</h3><div class="al-syn-list">' +
+        syns.map(function (sy) {
+          if (!sy) return '';
+          return '<div class="al-syn-card">' +
+            '<div class="al-syn-name">' + esc(sy.name || sy.id || '') + '</div>' +
+            '<div class="al-syn-pair">' + esc(sy.pair || '') + '</div>' +
+            '<div class="al-syn-desc">' + esc(sy.desc || '') + '</div>' +
+          '</div>';
+        }).join('') +
+      '</div></div>';
+    }
+    var runs = mcall('runHistory') || [];
+    var self = this;
+    var rhBody = '';
+    if (!Array.isArray(runs) || !runs.length) {
+      rhBody = '<div class="rh-empty">Finish a match to record your Garden Chronicle and replay seeds.</div>';
+    } else {
+      rhBody = '<div class="rh-list">' + runs.map(function (r) {
+        if (!r || typeof r !== 'object') return '';
+        var won = !!r.won;
+        var name = r.stageName || self._stageLabel(r.stageId) || 'Match';
+        var timeStr = fmtTime(num(r.time, 0));
+        var statStr = r.mode === 'endless'
+          ? fmtInt(num(r.waves, 0)) + ' waves'
+          : fmtInt(num(r.kills, 0)) + ' pops';
+        var starsN = Math.max(0, Math.min(3, num(r.stars, 0)));
+        var starsStr = starsN > 0 ? '<span class="rh-stars" aria-label="' + starsN + ' stars">' + new Array(starsN + 1).join('\u2605') + '</span>' : '';
+        var mutN = Array.isArray(r.mutators) ? r.mutators.length : 0;
+        var synN = Array.isArray(r.synergies) ? r.synergies.length : 0;
+        var chips = (mutN > 0 ? '<span class="rh-chip is-mut" title="' + mutN + ' mutator' + (mutN === 1 ? '' : 's') + '">\u26a1' + mutN + '</span>' : '') +
+          (synN > 0 ? '<span class="rh-chip is-syn" title="' + synN + ' synerg' + (synN === 1 ? 'y' : 'ies') + '">\u2728' + synN + '</span>' : '');
+        var seedStr = String(r.seed != null ? r.seed : 0);
+        var runId = String(r.runId || '');
+        return '<div class="rh-row">' +
+          '<span class="rh-badge ' + (won ? 'is-win' : 'is-loss') + '">' + (won ? 'WIN' : 'LOSS') + '</span>' +
+          '<div class="rh-meta">' +
+            '<span class="rh-stage">' + esc(name) + '</span>' +
+            '<span class="rh-stat">' + esc(timeStr) + '</span>' +
+            '<span class="rh-stat">' + esc(statStr) + '</span>' +
+            starsStr +
+            chips +
+            '<span class="rh-seed">#' + esc(seedStr) + '</span>' +
+          '</div>' +
+          '<div class="rh-actions">' +
+            (runId ? '<button class="btn btn-small rh-btn" data-act="replayRun" data-id="' + esc(runId) + '">Replay Seed</button>' : '') +
+            '<button class="btn btn-wood btn-small rh-btn" data-act="copySeed" data-id="' + esc(seedStr) + '">Copy Seed</button>' +
+          '</div>' +
+        '</div>';
+      }).join('') + '</div>';
+    }
+    var rhHtml = '<div class="panel-inner rh-sec"><h3>\ud83d\udcdc Recent Runs (Garden Chronicle)</h3>' + rhBody + '</div>';
     return '<h2 id="modal-title">' + ico('book', 'h-ico') + 'Almanac</h2>' +
       '<p class="sub">Base stats before upgrades and stage scaling. Gloomlings grow tougher on later stages.</p>' +
       '<div class="al-grid"><div class="panel-inner"><h3>Sprouts</h3><div class="al-list">' + sprouts + '</div></div>' +
       '<div class="panel-inner"><h3>Gloomlings</h3><div class="al-list">' + gloom + '</div></div></div>' +
+      synHtml +
+      rhHtml +
       '<div class="btn-row"><button class="btn" data-act="closeModal" data-focus-first="1">Close</button></div>';
   };
 

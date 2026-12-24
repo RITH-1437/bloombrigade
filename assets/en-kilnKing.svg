@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="150" height="170" viewBox="0 0 150 170">
+  <!-- Kiln King, a walking kiln in an apron of slag: original. Bloom Brigade, CC0. -->
+  <g transform="translate(4 6) scale(.95)" stroke="#24132f" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round">
+    <path d="M12 166 C14 150 22 142 34 140 L116 140 C130 142 138 150 141 166 C110 172 40 172 12 166 Z" fill="#4a3f52"/>
+    <path d="M27 150 C22 122 24 92 30 74 C38 54 54 46 76 46 C100 46 116 56 121 76 C126 96 128 124 123 150 C96 158 54 158 27 150 Z" fill="#c0603a"/>
+    <path d="M121 76 C126 96 128 124 123 150 C114 153 103 155 92 155 C108 132 110 86 100 50 C111 54 118 63 121 76 Z" fill="#8a3c24" stroke="none"/>
+    <path d="M27 96 L122 94 M26 122 L125 120 M52 74 L52 95 M88 72 L88 95 M108 95 L108 121 M38 97 L38 122 M112 121 L112 152 M34 122 L34 151" fill="none" stroke="#7a3220" stroke-width="3"/>
+    <path d="M27 150 C22 122 24 92 30 74 C38 54 54 46 76 46 C100 46 116 56 121 76 C126 96 128 124 123 150 C96 158 54 158 27 150 Z" fill="none"/>
+    <path d="M40 70 C48 60 58 55 71 54" fill="none" stroke="#f0a27a" stroke-width="4.5"/>
+    <path d="M36 142 C32 118 42 106 60 106 C78 106 88 118 85 142 C70 148 50 148 36 142 Z" fill="#2b1018"/><path d="M41 142 C38 130 46 130 45 118 C54 122 55 130 57 132 C57 122 63 118 65 112 C71 122 70 128 71 132 C74 128 75 126 77 123 C80 132 81 136 80 142 C68 146 52 146 41 142 Z" fill="#ff7a2a"/><path d="M49 143 C48 136 53 134 53 129 C58 133 59 137 60 139 C62 133 64 130 65 126 C69 133 72 138 71 143 C64 145 56 145 49 143 Z" fill="#ffe07a" stroke="none"/>
+    <path d="M40 142 L82 142 M50 108 L50 146 M71 108 L71 146" fill="none" stroke="#3a3042" stroke-width="4"/>
+    <ellipse cx="47" cy="84" rx="10" ry="9" fill="#ffe07a"/><ellipse cx="76" cy="82" rx="9.5" ry="8.6" fill="#ffe07a"/><circle cx="44" cy="86" r="4" fill="#24132f" stroke="none"/><circle cx="73" cy="84" r="3.8" fill="#24132f" stroke="none"/>
+    <path d="M33 71 L57 78 M91 69 L67 76" fill="none" stroke="#4a2018" stroke-width="7"/>
+    <path d="M118 108 C134 104 144 116 140 130 L128 134 C130 124 126 118 116 120 Z" fill="#a84e30"/><path d="M126 130 L146 126 L147 142 L128 146 Z" fill="#8f98a8"/>
+    <path d="M34 112 C22 108 10 114 6 126 L18 132 C22 124 28 122 36 124 Z" fill="#c0603a"/><path d="M3 124 L22 130 L17 144 L-1 138 Z" fill="#8f98a8"/><path d="M4 129 L17 133" fill="none" stroke="#d9e0ea" stroke-width="2.6"/>
+    <path d="M22 158 L34 152 L44 160 M70 163 L84 156 L98 163 M112 156 L124 150" fill="none" stroke="#ff7a2a" stroke-width="4"/><path d="M22 158 L34 152 L44 160 M70 163 L84 156 L98 163 M112 156 L124 150" fill="none" stroke="#ffe07a" stroke-width="1.6"/>
+  </g>
+</svg>

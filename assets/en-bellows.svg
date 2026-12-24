@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="100" height="110" viewBox="0 0 100 110">
+  <!-- Bellows Gloomling, puffed up like a forge bellows: original. Bloom Brigade, CC0. -->
+  <g transform="translate(2 5) scale(.95)" stroke="#24132f" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round">
+    <path d="M60 14 L70 2 L82 6 L76 20 Z" fill="#8a5a30"/>
+    <path d="M20 98 C8 100 6 106 16 108 C40 111 66 111 86 108 C95 105 92 98 82 97 Z" fill="#4a3f6a"/>
+    <path d="M24 100 C16 94 18 88 24 85 C16 80 17 73 23 70 C15 65 17 57 23 54 C16 40 28 16 52 14 C76 14 88 36 82 54 C90 58 91 66 84 70 C91 74 91 82 84 85 C90 89 90 96 83 100 C64 105 42 105 24 100 Z" fill="#7a6cc0"/>
+    <path d="M82 54 C90 58 91 66 84 70 C91 74 91 82 84 85 C90 89 90 96 83 100 C76 102 68 103 60 103 C74 92 76 60 70 22 C82 28 86 42 82 54 Z" fill="#574a98" stroke="none"/>
+    <path d="M23 54 C40 61 66 61 82 54 M23 70 C40 77 68 77 84 70 M24 85 C42 92 68 92 84 85" fill="none" stroke="#3c3170" stroke-width="4"/>
+    <path d="M24 100 C16 94 18 88 24 85 C16 80 17 73 23 70 C15 65 17 57 23 54 C16 40 28 16 52 14 C76 14 88 36 82 54 C90 58 91 66 84 70 C91 74 91 82 84 85 C90 89 90 96 83 100 C64 105 42 105 24 100 Z" fill="none"/>
+    <path d="M31 32 C36 25 43 21 52 21" fill="none" stroke="#b9aef0" stroke-width="4"/>
+    <ellipse cx="32" cy="42" rx="6" ry="7" fill="#ffe98a"/><ellipse cx="49" cy="40.5" rx="5.5" ry="6.5" fill="#ffe98a"/><circle cx="30" cy="43.4" r="2.6" fill="#24132f" stroke="none"/><circle cx="47" cy="42" r="2.4" fill="#24132f" stroke="none"/><path d="M23 33 L37 36 M57 32 L45 35" fill="none" stroke-width="3.4"/>
+    <path d="M36 52 L10 48 C5 54 5 62 10 68 L36 64 Z" fill="#8f98a8"/><path d="M12 50 L12 66" fill="none" stroke="#5c6476" stroke-width="3"/><ellipse cx="9" cy="58" rx="4" ry="9" fill="#ff9a3c"/><ellipse cx="9" cy="58" rx="1.8" ry="5" fill="#ffe9a0" stroke="none"/>
+    <path d="M84 66 L97 58 M84 80 L97 84" fill="none" stroke-width="8"/><path d="M84 66 L97 58 M84 80 L97 84" fill="none" stroke="#b07a42" stroke-width="3.4"/>
+  </g>
+</svg>

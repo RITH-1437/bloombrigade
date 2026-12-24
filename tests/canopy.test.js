@@ -164,7 +164,7 @@ test('Light wells speed up the sprout on them; shardfall hits both sides after i
 });
 
 test('Campaign 13-18: six different line-ups, at most a full seed bar, and each is winnable and deterministic', () => {
-  for (const st of P.CAMPAIGN.slice(12)) {
+  for (const st of P.CAMPAIGN.slice(12, 18)) {
     assert.equal(st.area, 3);
     assert.ok(st.sprouts.length <= C.LOADOUT_MAX);
     const play = () => {

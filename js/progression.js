@@ -12,10 +12,14 @@
       PUF = 'puffer', GRU = 'grump', BRU = 'brute', TRO = 'trotter',
       TOX = 'toxling', FRO = 'frostling', ICE = 'iceclad', SHA = 'shade', KIT = 'kiter',
       CRY = 'crystalling', BUR = 'burrower', MIR = 'mirrorling', LEE = 'leechling',
-      MON = 'monarch', CMON = 'crystalMonarch', ELITE = 'eliteMonarch', QUEEN = 'swampQueen', RIME = 'rimeKing';
+      CIN = 'cinderling', MAG = 'magmaling', KIN = 'kindler', BEL = 'bellows',
+      MON = 'monarch', CMON = 'crystalMonarch', KILN = 'kilnKing', ELITE = 'eliteMonarch', QUEEN = 'swampQueen', RIME = 'rimeKing';
   var AREA1 = ['dewbloom', 'pipPod', 'stonecap', 'frostThistle', 'emberGourd', 'twinPod'];
   // World 3 brings more sprouts than the seed bar holds (CFG.LOADOUT_MAX), so each stage names its own eight.
   var CORE3 = ['dewbloom', 'stonecap', 'emberGourd', 'frostThistle', 'twinPod'];
+
+  /** Fire vents on these tiles, in turns. sprout and foe: damage per second while one erupts. */
+  function ventsAt(tiles) { return { tiles: tiles, first: 16, every: 14, warn: 2.5, burn: 2.5, sprout: 90, foe: 240 }; }
 
   // Difficulty pacing for every campaign and special stage: multiplies the times written in the W(...) entries below.
   // Higher = more time to plant. (Endless has its own timings in ENDLESS.)
@@ -44,9 +48,22 @@
   BB.PROG = {
     SAVE_KEY: 'bb.save',
     SAVE_VERSION: 1,
+    RUN_HISTORY_MAX: 12,
+    LOADOUT_PRESET_COUNT: 3,
 
     // Enemy scaling per stage level n (1-based): hp *= 1 + HP_PER_LEVEL*(n-1), etc.
     SCALING: { HP_PER_LEVEL: 0.12, ARMOR_PER_LEVEL: 0.10, SPEED_PER_LEVEL: 0.03, SPEED_MAX_MULT: 1.2 },
+
+    // Ascension (NG+1..NG+5): optional post-clear difficulty tiers scaling foes and coin rewards.
+    ASCENSION: {
+      maxTier: 5,
+      hpPerTier: 0.15,
+      armorPerTier: 0.12,
+      speedPerTier: 0.04,
+      speedMaxMult: 1.25,
+      bossHpPerTier: 0.15,
+      coinBonusPerTier: 0.20
+    },
 
     // Campaign: cleared in order. `sprouts` = sprouts available in this stage.
     // `unlocks` = sprout granted when this stage is cleared the first time (it becomes available from the next stage on).
@@ -228,7 +245,7 @@
           W(28, 14, 0.3, 1.0, [BAN, CRY, LEE, BUR, MIR, POT, CRY, LEE, BUR, MIR, POT], { flag: true, final: true })
         ] },
       { id: 'c18', area: 3, name: 'Heart of Eternity', level: 18, final: true, boss: CMON,
-        sprouts: ['dewbloom', 'stonecap', 'emberGourd', 'twinPod', 'prismLily', 'healingMoss', 'mirrorFern', 'crystalThorn'], unlocks: null,
+        sprouts: ['dewbloom', 'stonecap', 'emberGourd', 'twinPod', 'prismLily', 'healingMoss', 'mirrorFern', 'crystalThorn'], unlocks: 'kettlePoppy',
         modifierIds: ['canopy', 'wells-heart'],
         enemies: [G, CAP, BAN, CRY, BUR, MIR, LEE, ELITE, CMON],
         waves: [
@@ -237,6 +254,75 @@
           W(24, 12, 0.35, 1.3, [BAN, MIR, CRY, LEE, BUR, CRY, ELITE], { flag: true, boss: true }),
           W(24, 12, 0.35, 1.4, [LEE, BUR, MIR, CRY, LEE, CAP]),
           W(30, 14, 0.3, 1.4, [BAN, CRY, LEE, MIR, BUR, CRY, LEE, CMON], { flag: true, final: true, boss: true })
+        ] },
+
+      // ---- Area 4: Ember Hollow. Fire vents erupt in turns and burn both sides (rules.vents); from stage 21 ash settles on sprouts (rules.ash).
+      { id: 'c19', area: 4, name: 'Cinder Gate', level: 19, unlocks: 'basaltBud',
+        sprouts: ['dewbloom', 'stonecap', 'emberGourd', 'frostThistle', 'twinPod', 'prismLily', 'crystalThorn', 'kettlePoppy'],
+        modifierIds: ['ember', 'vents-gate'],
+        enemies: [G, CAP, BAN, HOP, CRY, CIN],
+        waves: [
+          W(20, 0, 0, 1.8, [G, CIN]),
+          W(22, 10, 0.4, 1.6, [CIN, CAP, G]),
+          W(22, 10, 0.4, 1.5, [CIN, HOP, CAP, CIN]),
+          W(24, 12, 0.35, 1.3, [CRY, CIN, CAP, HOP, CIN]),
+          W(26, 12, 0.3, 1.0, [BAN, CIN, CRY, CAP, CIN, HOP, CIN], { flag: true, final: true })
+        ] },
+      { id: 'c20', area: 4, name: 'Basalt Steps', level: 20, unlocks: 'gustDandelion',
+        sprouts: ['dewbloom', 'stonecap', 'frostThistle', 'twinPod', 'crystalThorn', 'healingMoss', 'kettlePoppy', 'basaltBud'],
+        modifierIds: ['ember', 'vents-steps', 'basalt-steps'],
+        enemies: [G, CAP, BAN, SHD, CIN, MAG],
+        waves: [
+          W(20, 0, 0, 1.8, [G, MAG]),
+          W(22, 10, 0.4, 1.6, [MAG, CIN, G]),
+          W(22, 10, 0.4, 1.5, [CAP, MAG, CIN, G]),
+          W(24, 12, 0.35, 1.3, [MAG, SHD, CIN, CAP, MAG]),
+          W(26, 12, 0.3, 1.0, [BAN, MAG, CIN, SHD, CIN, MAG, CAP], { flag: true, final: true })
+        ] },
+      { id: 'c21', area: 4, name: 'Falling Ash', level: 21, unlocks: 'phoenixBloom',
+        sprouts: ['dewbloom', 'stonecap', 'frostThistle', 'twinPod', 'prismLily', 'kettlePoppy', 'basaltBud', 'gustDandelion'],
+        modifierIds: ['ember', 'vents-ash', 'ashfall'],
+        enemies: [G, CAP, BAN, LEE, CIN, MAG, KIN],
+        waves: [
+          W(20, 0, 0, 1.8, [G, KIN]),
+          W(22, 10, 0.4, 1.6, [KIN, CIN, CAP]),
+          W(22, 10, 0.4, 1.5, [CIN, KIN, MAG, G]),
+          W(24, 12, 0.35, 1.3, [KIN, CIN, LEE, MAG, CIN]),
+          W(26, 12, 0.3, 1.0, [BAN, KIN, CIN, MAG, LEE, KIN, CIN, CAP], { flag: true, final: true })
+        ] },
+      { id: 'c22', area: 4, name: 'Bellows Forge', level: 22, unlocks: null, boss: ELITE,
+        sprouts: ['dewbloom', 'stonecap', 'frostThistle', 'prismLily', 'kettlePoppy', 'basaltBud', 'gustDandelion', 'phoenixBloom'],
+        modifierIds: ['ember', 'vents-forge'],
+        enemies: [G, CAP, BAN, SHD, CIN, MAG, KIN, BEL, ELITE],
+        waves: [
+          W(20, 0, 0, 1.8, [G, BEL]),
+          W(22, 10, 0.4, 1.6, [BEL, CIN, G]),
+          W(22, 10, 0.4, 1.5, [CAP, BEL, MAG, CIN]),
+          W(24, 12, 0.35, 1.3, [BEL, KIN, SHD, CIN, BEL]),
+          W(26, 12, 0.3, 1.1, [BAN, BEL, CIN, MAG, KIN, BEL, CAP, ELITE], { flag: true, final: true, boss: true, bossMult: { hp: 1.45, armor: 1.45 } })
+        ] },
+      { id: 'c23', area: 4, name: 'Caldera Rim', level: 23, unlocks: null,
+        sprouts: ['dewbloom', 'emberGourd', 'frostThistle', 'mirrorFern', 'kettlePoppy', 'basaltBud', 'gustDandelion', 'phoenixBloom'],
+        modifierIds: ['ember', 'vents-rim', 'rim', 'ashfall'],
+        enemies: [G, CAP, BAN, HOP, CIN, MAG, KIN, BEL],
+        waves: [
+          W(20, 0, 0, 1.8, [CIN, G]),
+          W(22, 10, 0.4, 1.6, [KIN, CIN, MAG]),
+          W(22, 10, 0.4, 1.5, [BEL, CIN, HOP, KIN]),
+          W(24, 12, 0.35, 1.4, [MAG, KIN, CIN, BEL, CAP]),
+          W(26, 13, 0.35, 1.3, [BEL, MAG, HOP, CIN, KIN]),
+          W(30, 14, 0.3, 1.2, [BAN, CIN, MAG, KIN, BEL, HOP, CIN, MAG], { flag: true, final: true })
+        ] },
+      { id: 'c24', area: 4, name: 'Throne of Embers', level: 24, final: true, boss: KILN, unlocks: null,
+        sprouts: ['dewbloom', 'stonecap', 'emberGourd', 'frostThistle', 'twinPod', 'kettlePoppy', 'basaltBud', 'phoenixBloom'],
+        modifierIds: ['ember', 'vents-throne'],
+        enemies: [G, CAP, BAN, CIN, MAG, KIN, BEL, ELITE, KILN],
+        waves: [
+          W(20, 0, 0, 1.8, [CIN, G]),
+          W(22, 10, 0.4, 1.6, [MAG, CIN, G]),
+          W(24, 12, 0.35, 1.3, [BAN, CIN, KIN, MAG, CIN, ELITE], { flag: true, boss: true }),
+          W(24, 12, 0.35, 1.4, [BEL, KIN, CIN, MAG, CAP]),
+          W(32, 14, 0.3, 1.6, [BAN, CIN, MAG, KIN, CIN, KILN], { flag: true, final: true, boss: true })
         ] }
     ],
 
@@ -244,7 +330,8 @@
     AREAS: [
       { id: 1, name: 'Sunny Garden', desc: 'Six stages from the first lawn to the Mire Throne.' },
       { id: 2, name: 'Misty Marsh', desc: 'Fog hides the far side of the lawn. Light it with Lumen Bulbs.' },
-      { id: 3, name: 'Crystal Canopy', desc: 'Light wells speed up the sprout on them. The Gloomlings here tunnel, reflect and feed.' }
+      { id: 3, name: 'Crystal Canopy', desc: 'Light wells speed up the sprout on them. The Gloomlings here tunnel, reflect and feed.' },
+      { id: 4, name: 'Ember Hollow', desc: 'Vents erupt in turns and burn whatever stands on them. Chill puts fires out, Basalt Buds keep them away.' }
     ],
 
     // Rule changes a campaign stage may use, by id (stage.modifierIds, merged in order by BB.Stages.rulesOf).
@@ -268,7 +355,18 @@
       { id: 'shattered',     campaign: true, rules: { blocked: [[1, 4], [3, 4], [2, 6]] } },
       { id: 'ruins',         campaign: true, rules: { blocked: [[0, 3], [4, 3]] } },
       { id: 'shardfall',     campaign: true, rules: { noWeather: true, shardfall: { first: 24, every: 11, warn: 2, count: 2, damage: 220, foeDamage: 500 } } },
-      { id: 'sanctuary-dusk', campaign: true, rules: { dusk: true } }
+      { id: 'sanctuary-dusk', campaign: true, rules: { dusk: true } },
+      // World 4. Vents share their numbers; only the tiles change from stage to stage.
+      { id: 'ember',         campaign: true, rules: { theme: 'ember', startDew: 200, skyDewValue: 15, noWeather: true } },
+      { id: 'vents-gate',      campaign: true, rules: { vents: ventsAt([[1, 5], [3, 5]]) } },
+      { id: 'vents-steps',     campaign: true, rules: { vents: ventsAt([[0, 5], [2, 4], [4, 5]]) } },
+      { id: 'vents-ash',       campaign: true, rules: { vents: ventsAt([[1, 6], [2, 3], [3, 6]]) } },
+      { id: 'vents-forge',     campaign: true, rules: { vents: ventsAt([[0, 4], [1, 6], [3, 6], [4, 4]]) } },
+      { id: 'vents-rim',       campaign: true, rules: { vents: ventsAt([[0, 5], [1, 3], [2, 6], [3, 3], [4, 5]]) } },
+      { id: 'vents-throne',    campaign: true, rules: { vents: ventsAt([[0, 6], [1, 4], [3, 4], [4, 6]]) } },
+      { id: 'basalt-steps',  campaign: true, rules: { blocked: [[1, 4], [3, 4]] } },
+      { id: 'rim',           campaign: true, rules: { blocked: [[2, 4]] } },
+      { id: 'ashfall',       campaign: true, rules: { ash: { first: 30, every: 14, count: 2, time: 12 } } }
     ],
 
     // Stage categories: one page each in the Stages tab. Campaign stages are 'normal', Endless and the Daily 'sandbox';
@@ -293,6 +391,7 @@
       { id: 'modern',   name: 'Modern City',   desc: 'Paved lanes with moving walkways: some fast, some slow.' },
       { id: 'clop',     name: 'Clip-Clop',     desc: 'Hobby-horse stampedes. Listen for the hooves.' },
       { id: 'silly',    name: 'Silly Season',  desc: 'Nothing is the size it should be.' },
+      { id: 'volcano',  name: 'Volcano Rim',   desc: 'Vents erupt under both sides, and ash settles on your sprouts.' },
       { id: 'mini',     name: 'Mini-games',    desc: 'Short stages with one small twist.' },
       { id: 'gauntlet', name: 'Gauntlets', category: 'boss', desc: 'Heavy swarms with bosses in between, the strongest last.' },
       // Challenge types: the id is also the stage's theme (background, music; see js/render-challenge.js and js/audio.js)
@@ -462,6 +561,37 @@
           W(22, 10, 0.4, 1.4, [GRU, CAP, HOP, G]),
           W(24, 12, 0.35, 1.2, [CAP, GRU, PUF, HOP, G, CAP]),
           W(28, 14, 0.3, 1.0, [BAN, GRU, CAP, PUF, HOP, CAP, ELITE], { flag: true, final: true, boss: true })
+        ] },
+      { id: 's-caldera', type: 'volcano', name: 'Caldera Picnic', badge: 'Vents', requires: 'c20', level: 9, boss: ELITE,
+        desc: 'Six vents, one lawn. Hold them on the hot tiles, and keep brushing the ash off your sprouts.',
+        rules: { theme: 'ember', noWeather: true, startDew: 200, vents: ventsAt([[0, 5], [1, 3], [1, 7], [3, 3], [3, 7], [4, 5]]), ash: { first: 25, every: 12, count: 2, time: 12 } },
+        waves: [
+          W(20, 0, 0, 1.6, [G, CIN, CAP]),
+          W(22, 10, 0.4, 1.4, [CIN, MAG, G, CAP]),
+          W(24, 12, 0.35, 1.2, [KIN, CIN, MAG, CAP, ELITE], { boss: true, bossMult: { hp: 0.7, armor: 0.7 } }),
+          W(24, 12, 0.35, 1.2, [BEL, KIN, CIN, MAG, HOP, CIN]),
+          W(30, 14, 0.3, 1.1, [BAN, KIN, CIN, BEL, MAG, CIN, ELITE], { flag: true, final: true, boss: true, bossMult: { hp: 1.5, armor: 1.5 } })
+        ] },
+      { id: 's-potato', type: 'conveyor', name: 'Hot Potato Belt', badge: 'Conveyor', requires: 'c19', level: 7, boss: ELITE,
+        desc: 'The belt comes straight from the kiln: coals, basalt, dandelions and gourds. Plant them while they are hot.',
+        rules: { theme: 'ember', noWeather: true, vents: ventsAt([[1, 5], [3, 5]]), conveyor: { every: 5, first: 1, start: ['kettlePoppy', 'pipPod', 'kettlePoppy', 'pipPod', 'basaltBud'],
+          mix: { kettlePoppy: 4, pipPod: 3, phoenixBloom: 2, frostThistle: 2, basaltBud: 3, gustDandelion: 1, emberGourd: 2 } } },
+        waves: [
+          W(20, 0, 0, 2.0, [G, CIN]),
+          W(22, 10, 0.4, 1.6, [CIN, CAP, G]),
+          W(22, 10, 0.4, 1.4, [MAG, CIN, CAP, G]),
+          W(24, 12, 0.35, 1.2, [CIN, KIN, MAG, CAP, CIN]),
+          W(28, 14, 0.3, 1.0, [BAN, CIN, MAG, KIN, CAP, CIN, ELITE], { flag: true, final: true, boss: true })
+        ] },
+      { id: 's-forge', type: 'gauntlet', name: 'Crown Forge', badge: 'Triple Boss', requires: 'c24', level: 10, boss: KILN,
+        desc: 'Where the crowns are made. The Mire Monarch, the Crystal Monarch, then the Kiln King in person.',
+        rules: { theme: 'ember', noWeather: true, startDew: 250, vents: ventsAt([[0, 6], [2, 4], [4, 6]]) },
+        waves: [
+          W(18, 0, 0, 1.4, [BAN, CIN, CAP, MAG], { flag: true }),
+          W(22, 10, 0.4, 1.2, [KIN, CIN, MAG, CAP, BEL]),
+          W(24, 12, 0.35, 1.1, [BAN, MON, CIN, KIN, CMON], { flag: true, boss: true, bossMult: { hp: 0.55, armor: 0.55 } }),
+          W(28, 13, 0.35, 1.3, [BEL, MAG, CIN, KIN, CIN]),
+          W(34, 14, 0.3, 1.5, [BAN, CIN, MAG, KIN, CIN, KILN], { flag: true, final: true, boss: true, bossMult: { hp: 0.85, armor: 0.85 } })
         ] },
       { id: 's-column', type: 'conveyor', name: 'Column Crew', badge: 'Column belt', requires: 'c6', level: 8, boss: MON,
         desc: 'Each packet plants a whole column, one sprout in every lane. The swarms are just as big.',
@@ -638,16 +768,16 @@
         win: 'Grow the Guardian Bloom to full size', lose: 'The Guardian Bloom is eaten, or a lane is breached twice',
         desc: 'One giant bud feeds on every Gloomling you pop. Its scent lures them in from the lanes beside it. Do not let them reach it.',
         rules: { noWeather: true, startDew: 225, give: ['healingMoss'],
-          objective: { kind: 'guardian', tile: [2, 3], hp: 3000, need: 38, bossUnits: 8, superUnits: 3, lure: 1.8, lureShare: 0.5,
+          objective: { kind: 'guardian', tile: [2, 3], hp: 4500, need: 34, bossUnits: 8, superUnits: 3, lure: 1.8, lureShare: 0.4,
             burst: { radius: 2.6, damage: 160, heal: 0.3 }, repeat: { from: 2, hp: 0.12 } } },
-        tuning: { gentle: { foe: 0.7, boss: 0.6, rules: { startDew: 325, objective: { hp: 4500, need: 32, lureShare: 0.35 } } },
-          fierce: { foe: 1.2, boss: 1.3, rules: { objective: { hp: 2400, need: 44 } } } },
+        tuning: { gentle: { foe: 0.7, boss: 0.6, rules: { startDew: 325, objective: { hp: 6000, need: 28, lureShare: 0.3 } } },
+          fierce: { foe: 1.2, boss: 1.3, rules: { objective: { hp: 3600, need: 40 } } } },
         waves: [
           W(20, 0, 0, 2.0, [G, G]),
           W(22, 10, 0.4, 1.8, [G, LEE, CAP]),
           W(22, 10, 0.4, 1.6, [LEE, CAP, G, HOP, G]),
-          W(24, 12, 0.35, 1.4, [LEE, POT, CAP, LEE, G, CAP]),
-          W(28, 14, 0.3, 1.3, [BAN, LEE, CAP, G, LEE, POT, HOP, ELITE], { flag: true, final: true, boss: true, bossMult: { hp: 1.1, armor: 1.1 } })
+          W(26, 12, 0.35, 1.6, [LEE, CAP, G, POT, G, CAP]),
+          W(30, 14, 0.3, 1.5, [BAN, LEE, CAP, G, G, POT, HOP, ELITE], { flag: true, final: true, boss: true, bossMult: { hp: 0.8, armor: 0.8 } })
         ] },
       { id: 's-rift', type: 'rift', name: 'Rift Dimension', badge: 'Rifts', requires: 'c10', level: 7, boss: ELITE, rating: 4,
         win: 'Close six rifts and seal the Great Rift', lose: 'Five rifts stay open for 12 seconds, or a lane is breached twice',
@@ -668,13 +798,13 @@
         win: 'Survive all three time loops', lose: 'A lane is breached twice in one loop',
         desc: 'Every loop ends with a rewind: the lawn is cleared, the Gloomlings come again, tougher, and what you planted returns as an echo.',
         rules: { noWeather: true, startDew: 250, give: ['crystalThorn'],
-          objective: { kind: 'time', echo: 0.5, drag: 0.55, first: 20, gap: 21, loops: [
+          objective: { kind: 'time', echo: 0.45, drag: 0.55, first: 20, gap: 21, loops: [
             { waves: [0, 1, 2], length: 85, foe: 1.1 },
-            { waves: [0, 1, 2, 3], length: 105, foe: 1.5, dew: 300 },
-            { waves: [1, 2, 3, 4], foe: 2, dew: 350 }
+            { waves: [0, 1, 2, 3], length: 105, foe: 1.65, dew: 300 },
+            { waves: [1, 2, 3, 4], foe: 2.35, dew: 350 }
           ] } },
         tuning: { gentle: { foe: 0.8, boss: 0.7, rules: { startDew: 325, objective: { echo: 0.65 } } },
-          fierce: { foe: 1.2, boss: 1.3, rules: { objective: { echo: 0.4 } } } },
+          fierce: { foe: 1.2, boss: 1.3, rules: { objective: { echo: 0.35 } } } },
         waves: [
           W(20, 0, 0, 1.8, [G, CAP]),
           W(22, 10, 0.4, 1.6, [CAP, G, HOP, G]),
@@ -752,18 +882,36 @@
               { id: HOP, fromWave: 7, weight: 2 }, { id: POT, fromWave: 9, weight: 2 },
               { id: GRU, fromWave: 11, weight: 2 }, { id: SHD, fromWave: 12, weight: 2 }, { id: SPL, fromWave: 14, weight: 2 },
               { id: PUF, fromWave: 16, weight: 2 }, { id: TRO, fromWave: 18, weight: 2 }, { id: BRU, fromWave: 20, weight: 1 },
-              { id: CRY, fromWave: 22, weight: 2 }, { id: LEE, fromWave: 24, weight: 2 }, { id: MIR, fromWave: 26, weight: 1 }, { id: BUR, fromWave: 28, weight: 1 } ],
+              { id: CRY, fromWave: 22, weight: 2 }, { id: LEE, fromWave: 24, weight: 2 }, { id: MIR, fromWave: 26, weight: 1 }, { id: BUR, fromWave: 28, weight: 1 },
+              { id: CIN, fromWave: 30, weight: 2 }, { id: MAG, fromWave: 32, weight: 2 }, { id: KIN, fromWave: 34, weight: 1 }, { id: BEL, fromWave: 36, weight: 1 } ],
       bestKeep: 5
     },
 
+    // Garden Sandbox: free-form testing mode with 9,999 Dew and on-demand enemy spawners.
+    SANDBOX: {
+      id: 'sandbox',
+      name: 'Garden Sandbox',
+      startDew: 9999,
+      desc: 'Test builds, synergies, and boss counters freely with 9,999 Dew and on-demand enemy spawners.',
+      spawnPresets: ['gloomling', 'potted', 'hopper', 'shielded', 'monarch']
+    },
+
+    // Target priority modes for shooters.
+    TARGET_MODES: [
+      { id: 'front',  name: 'Front',  desc: 'Hit the front-most Gloomling in the lane.' },
+      { id: 'strong', name: 'Strong', desc: 'Focus the highest-HP Gloomling in the lane.' },
+      { id: 'boss',   name: 'Boss',   desc: 'Prioritize Bosses & Elites in the lane.' }
+    ],
+
     // Coins
     REWARDS: {
-      campaignFirst: [0, 100, 125, 150, 175, 200, 400, 250, 275, 300, 325, 350, 600, 375, 400, 425, 450, 475, 800], // index = stage level; first clear
+      campaignFirst: [0, 100, 125, 150, 175, 200, 400, 250, 275, 300, 325, 350, 600, 375, 400, 425, 450, 475, 800,
+        500, 525, 550, 575, 600, 1000], // index = stage level; first clear
       replayFraction: 0.3,                              // later clears pay 30% (rounded down to 5)
       replayDailyCap: 10,                               // paid replays (campaign + special) per local day; later ones pay 0
       starBonus: 20,                                    // coins for each NEW star earned on a stage (max 3 per stage)
       specialFirst: 250, specialReplay: 75,
-      bossKill: { monarch: 100, eliteMonarch: 40, swampQueen: 70, rimeKing: 80, crystalMonarch: 120 },     // paid per run on top of clear rewards
+      bossKill: { monarch: 100, eliteMonarch: 40, swampQueen: 70, rimeKing: 80, crystalMonarch: 120, kilnKing: 150 },     // paid per run on top of clear rewards
       endlessPerWave: 5, endlessCap: 200
     },
 
@@ -806,7 +954,16 @@
       mirrorFern: { labels: ['Copies at 66% damage', '700 HP', 'Copies at 75% damage'],
         tiers: [ { copyDamage: 0.66 }, { copyDamage: 0.66, hp: 700 }, { copyDamage: 0.75, hp: 700 } ] },
       crystalThorn: { labels: ['+15% spike damage', '+30% spike damage', '1200 HP, strikes 15% faster'],
-        tiers: [ { strikeDamage: 39 }, { strikeDamage: 44 }, { strikeDamage: 44, hp: 1200, strikeEvery: 1.28 } ] }
+        tiers: [ { strikeDamage: 39 }, { strikeDamage: 44 }, { strikeDamage: 44, hp: 1200, strikeEvery: 1.28 } ] },
+      kettlePoppy: { labels: ['Splash deals 34 damage', 'Coals 72, splash 38 damage', 'Fires 15% faster'],
+        tiers: [ { splash: { damage: 34, radius: 1 } }, { damage: 72, splash: { damage: 38, radius: 1 } }, { damage: 72, splash: { damage: 38, radius: 1 }, fireInterval: 2.47 } ] },
+      basaltBud: { labels: ['+25% HP', '+50% HP', 'Eruptions give back 70% HP'],
+        tiers: [ { hp: 2500 }, { hp: 3000 }, { hp: 3000, bake: 0.7 } ] },
+      gustDandelion: { labels: ['Blows every 8s', 'Reaches 5 tiles', 'Blows them back 1.2 tiles'],
+        tiers: [ { gustEvery: 8 }, { gustEvery: 8, gustReach: 5 }, { gustEvery: 8, gustReach: 5, gustPush: 1.2 } ] },
+      phoenixBloom: { labels: ['Fires 8% faster', 'Regrows after 9s, blast 450', 'Fires 20% faster'],
+        tiers: [ { fireInterval: 1.334 }, { fireInterval: 1.334, rebirth: { damage: 450, radius: 1.5, time: 9, more: 6 } },
+                 { fireInterval: 1.16, rebirth: { damage: 450, radius: 1.5, time: 9, more: 6 } } ] }
     },
 
     // Tasks. `stat` names refer to fields of the match report (see docs/META.md). Daily tasks: 3 chosen per local day
@@ -824,14 +981,16 @@
       { id: 'm-first',    title: 'First bloom',     desc: 'Clear Stage 1', stat: 'campaignCleared', goal: 1, reward: 50, max: true },
       { id: 'm-tier2',    title: 'Green thumb',     desc: 'Upgrade any sprout to Tier 2', stat: 'maxTier', goal: 2, reward: 100, max: true },
       { id: 'm-monarch',  title: 'Dethroned',       desc: 'Defeat the Mire Monarch', stat: 'monarchKills', goal: 1, reward: 300 },
-      { id: 'm-specials', title: 'Special forces',  desc: 'Clear every Special and Boss Gauntlet stage', stat: 'specialsCleared', goal: 21, reward: 400, max: true },
+      { id: 'm-specials', title: 'Special forces',  desc: 'Clear every Special and Boss Gauntlet stage', stat: 'specialsCleared', goal: 24, reward: 400, max: true },
       { id: 'm-challenges', title: 'World gardener', desc: 'Clear all five Challenge stages', stat: 'challengesCleared', goal: 5, reward: 500, max: true },
       { id: 'm-expeditions', title: 'Pathfinder',   desc: 'Clear all five Expeditions', stat: 'expeditionsCleared', goal: 5, reward: 500, max: true },
       { id: 'm-marsh',    title: 'Mist walker',     desc: 'Clear every Misty Marsh stage', stat: 'campaignCleared', goal: 12, reward: 500, max: true },
       { id: 'm-canopy',   title: 'Canopy climber',  desc: 'Clear every Crystal Canopy stage', stat: 'campaignCleared', goal: 18, reward: 700, max: true },
+      { id: 'm-ember',    title: 'Fire walker',     desc: 'Clear every Ember Hollow stage', stat: 'campaignCleared', goal: 24, reward: 900, max: true },
       { id: 'm-garden',   title: 'Coin gardener',   desc: 'Raise and sell 5 crops in the Coin Garden', stat: 'gardenHarvests', goal: 5, reward: 80 },
       { id: 'm-endless',  title: 'Unbending',       desc: 'Survive 20 waves in one Endless run', stat: 'endlessWavesBest', goal: 20, reward: 250, max: true },
-      { id: 'm-mutator',  title: 'Daredevil',       desc: 'Win 3 runs with a Mutator active', stat: 'mutatorWins', goal: 3, reward: 200 }
+      { id: 'm-mutator',  title: 'Daredevil',       desc: 'Win 3 runs with a Mutator active', stat: 'mutatorWins', goal: 3, reward: 200 },
+      { id: 'm-ascend',   title: 'Ascended gardener', desc: 'Clear any stage on Ascension NG+3 or higher', stat: 'maxAscension', goal: 3, reward: 350, max: true }
     ],
 
     // Coin Garden: plant a seed, raise it through STAGES equal growth stages, sell the full-grown crop.
@@ -857,7 +1016,8 @@
     // The base stage is picked by date from `pool`, among stages the player has unlocked.
     DAILY_CHALLENGE: {
       requires: 'c2', reward: 150,
-      pool: ['c2', 'c3', 'c4', 'c5', 'c6', 'c7', 'c8', 'c9', 'c10', 'c11', 's-dusk', 's-choke'],
+      pool: ['c2', 'c3', 'c4', 'c5', 'c6', 'c7', 'c8', 'c9', 'c10', 'c11', 's-dusk', 's-choke',
+        'c13', 'c14', 'c15', 'c16', 'c17', 'c19', 'c20', 'c21', 'c22', 'c23'],
       modifiers: [
         { id: 'tough',  name: 'Tough crowd', desc: 'Gloomlings have 25% more HP.' },
         { id: 'fast',   name: 'Rush hour',   desc: 'Gloomlings walk 15% faster.' },
@@ -884,6 +1044,14 @@
       { id: 'frostBite',  name: 'Deep Frost',     tag: 'Control', desc: 'Frost slows last +2s longer; all seeds deal +20% damage.' },
       { id: 'superSurge', name: 'Overcharge',     tag: 'Special', desc: 'Fill Super Bloom to 100% and cut next charge cost by 2.' },
       { id: 'guardRally', name: 'Beetle Rally',   tag: 'Safety',  desc: 'Restore 1 spent House Guard (or +150 Dew if none spent).' }
+    ],
+
+    // Garden Synergies: positional sprout pairings that grant passive bonuses during a match.
+    SYNERGIES: [
+      { id: 'frostShatter', name: 'Shatter Chill',  pair: 'Frost Thistle + Shooter (same lane)', desc: 'Shooters in the same lane as a Frost Thistle deal +20% damage to chilled foes.' },
+      { id: 'sunBramble',   name: 'Sunlit Thorns',  pair: 'Bramble Mat + Lumen Bulb (adjacent)', desc: 'Bramble Mats next to a Lumen Bulb or Hearth Lantern tick 25% faster.' },
+      { id: 'fortressWall', name: 'Living Bastion', pair: 'Dewbloom directly behind Stonecap',   desc: 'Stonecaps with a Dewbloom behind them regenerate 15 HP/s.' },
+      { id: 'twinPrism',    name: 'Refraction Volley', pair: 'Twin Pod + Prism Lily (adjacent)', desc: 'Twin Pods adjacent to a Prism Lily fire 15% faster.' }
     ],
 
     // Garden Mastery: a sprout earns experience in every match it is planted in. A level unlocks a look and pays coins once.
@@ -924,7 +1092,9 @@
       { type: 'rimeKing', title: 'The long winter', lore: 'He came for one cold evening and forgot how to leave.',
         abilities: ['Breath freezes the four tiles in front of him', 'Below 60% it reaches the next lane too', 'Chill never slows him'], tip: 'Hearth Lamps thaw frozen sprouts. Keep one near your shooters.' },
       { type: 'crystalMonarch', title: 'Heart of Eternity', lore: 'The canopy grew a crown, and the crown grew a king around itself.',
-        abilities: ['Marks planted tiles, then drops shards on them', 'One more shard in every phase', 'A smaller crown grows back at 65% and 30%'], tip: 'Plant something cheap to draw the shards away from your best sprouts.' }
+        abilities: ['Marks planted tiles, then drops shards on them', 'One more shard in every phase', 'A smaller crown grows back at 65% and 30%'], tip: 'Plant something cheap to draw the shards away from your best sprouts.' },
+      { type: 'kilnKing', title: 'Master of the forge', lore: 'He has baked every crown in this garden, and kept the hottest one for himself.',
+        abilities: ['Sets a whole column on fire, two below 65%', 'Every new phase makes all the vents erupt', 'Cinder Gloomlings follow him'], tip: 'A Basalt Bud keeps the fire off the tiles around it. Spread the rest over more columns.' }
     ],
 
     // Achievements: granted automatically (no claim) the first time their rule is met; `reward` coins are paid then.
@@ -937,6 +1107,8 @@
       { id: 'a-twin',      title: 'Twin crowns',     desc: 'Clear the Glass Conservatory',                    rule: 'twinCrowns',    reward: 150 },
       { id: 'a-marsh',     title: 'Through the mist', desc: 'Clear Heart of the Mire',                        rule: 'marshFinal',    reward: 200 },
       { id: 'a-canopy',    title: 'Heart of glass',  desc: 'Clear Heart of Eternity',                         rule: 'stage:c18',     reward: 300 },
+      { id: 'a-ember',     title: 'Heat proof',      desc: 'Clear Throne of Embers',                          rule: 'stage:c24',     reward: 400 },
+      { id: 'a-forge',     title: 'Crown breaker',   desc: 'Clear Crown Forge',                               rule: 'cleared:s-forge', reward: 250 },
       { id: 'a-endless30', title: 'Unbreakable',     desc: 'Survive 30 waves in one Endless run',             rule: 'endless30',     reward: 300 },
       { id: 'a-daily',     title: 'Daily dew',       desc: 'Win a Daily Challenge',                           rule: 'dailyWin',      reward: 50 },
       { id: 'a-tier3',     title: 'Full bloom',      desc: 'Raise any sprout to Tier 3',                      rule: 'tier3',         reward: 100 },
@@ -962,7 +1134,11 @@
       { id: 'a-mastery',   title: 'Old friends',     desc: 'Raise a sprout to mastery level 3',               rule: 'mastery:3',        reward: 100 },
       { id: 'a-gilded',    title: 'Worth its weight', desc: 'Raise a sprout to mastery level 5',              rule: 'mastery:5',        reward: 250 },
       { id: 'a-relics',    title: 'Curator',         desc: 'Bring home all five Expedition relics',           rule: 'relics:5',         reward: 250 },
-      { id: 'a-codex',     title: 'Crown collector', desc: 'Beat every boss in the Boss Codex',               rule: 'bosses:5',         reward: 250 }
+      { id: 'a-codex',     title: 'Crown collector', desc: 'Beat every boss in the Boss Codex',               rule: 'bosses:6',         reward: 250 },
+      { id: 'a-synergy',   title: 'Master botanist', desc: 'Win a stage with 2 or more Garden Synergies active', rule: 'synergy2',      reward: 150 },
+      { id: 'a-ascend-5',  title: 'Apex bloom',      desc: 'Clear any stage on Ascension NG+5',               rule: 'ascension5',       reward: 400 },
+      { id: 'a-combo-20',  title: 'Chain reaction',  desc: 'Reach a 20x Pop Combo Streak in one match',       rule: 'combo20',          reward: 150 },
+      { id: 'a-bold-call', title: 'Bring it on',     desc: 'Call 10 waves early across your runs',            rule: 'boldCall10',       reward: 150 }
     ],
 
     // Tactical Contracts: one-time challenge objectives evaluated on stage victory and claimed for coin rewards.
