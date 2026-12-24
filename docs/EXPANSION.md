@@ -60,9 +60,32 @@ Stage 18 now grows the Kettle Poppy; a save that had already cleared it gets the
 All of it lives in `js/challenges.js` (`game.hz.vents`, `embers`, `d.ash`) with its own seeded streams, and `isGuarded` is the one place that
 decides whether a Basalt Bud keeps fire off a tile. Special stages in the same world: Caldera Picnic, Hot Potato Belt and Crown Forge.
 
+## World 5 rules: Gloom Citadel (stages 25-30)
+
+The last and hardest world: light against gloom. Clearing stage 24 now grows the Sun Lance (older saves get it on the next load), stage 26 the Rust Nettle.
+
+| Thing | Rule |
+| :--- | :--- |
+| Eclipse (`rules.eclipse`) | Now and then the sky goes dark. Gloomlings outside the light take `resist` less damage and walk faster (bosses only the first) |
+| Light | The tiles within `lightRadius` of a Lumen Bulb or Sun Lance that is awake. No gloom, no hex and no fading there (`Challenges.inLight`) |
+| Shadow gates (`rules.gates`) | Stand on blocked tiles, warn, then let one Gloomling out, taking turns. A blast next to one jams it for 20 s. They shut with the last swarm |
+| Sun Lance | Hits everybody ahead in its lane at once, around shields; gloom and fading do not weaken it |
+| Rust Nettle | Armor, shields and crowns take three times the damage, and plate does not soften it |
+| Gloom Knight | While its plate holds, every hit does 9 less (a quarter of it at least) |
+| Hexer | Puts a working sprout to sleep for 5 s. Not one in the light, and not while the Hexer is chilled |
+| Phantom | Takes a fifth of the damage while faded; in the light it cannot fade |
+| Gravecaller | Gloomlings popped near it get up again as plain ones, once each. Chill stops it |
+| Gloom Emperor | Uses crystal, fire, hex and frost in turn, by the same code as the kings they come from; every new phase grows a smaller crown and opens all gates |
+
+All of it lives in `js/challenges.js` (`game.hz.dark`, `gates`, `d.hexT`). Special stages in the same world are the four Nightmares: Endless Night, Five
+Gates, Cataclysm and War of the Kings. `firstCoins` and `replayCoins` on a special stage replace the usual reward.
+
+Difficulty was set with a simple automatic player over six seeds a stage: without upgrades it wins none of the six stages, with every sprout at
+tier 2 some, with tier 3 most.
+
 ## Interface
 
-- The Campaign page opens on the world you are in: four world cards, the picked world's stages below.
+- The Campaign page opens on the world you are in: five world cards, the picked world's stages below.
 - Expedition cards say how you win and how you lose; the match opens with the same two lines, then the wave panel shows the goal.
 - A boss arrives on a ribbon with its portrait, name and Codex title; bosses of one wave share it. The match goes on behind it.
 - The victory screen shows what each sprout learned, new looks, relics and first boss wins. Lost runs show what the sprouts still learned.
@@ -93,7 +116,7 @@ at mastery 0 and 5 and compares every step.
   Matches under 45 s teach nothing. Five levels at 60, 180, 400, 750 and 1200: glimmer, dawn colours, petals, midnight colours, gilded.
   A level pays its coins once (320 for a whole sprout). `js/looks.js` paints the looks from the sprites that already exist.
 - **Museum** (`PROG.MUSEUM`): an exhibit for every Gloomling with three portrait tiers by number popped, and one relic for each Expedition.
-- **Codex** (`PROG.BOSS_CODEX`): story, abilities, advice, times beaten and fastest fight for all six bosses.
+- **Codex** (`PROG.BOSS_CODEX`): story, abilities, advice, times beaten and fastest fight for all seven bosses.
 
 | Save field | Shape | On merge with the cloud |
 | :--- | :--- | :--- |

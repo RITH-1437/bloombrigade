@@ -29,12 +29,14 @@ Served over http(s) the game is installable (web app manifest) and works offline
 
 ## Game
 
-- **Campaign:** 24 stages in four worlds. *Sunny Garden* (stages 1–6, ending with the Mire Monarch boss), *Misty Marsh*
+- **Campaign:** 30 stages in five worlds. *Sunny Garden* (stages 1–6, ending with the Mire Monarch boss), *Misty Marsh*
   (stages 7–12), where fog hides the far side of the lawn until a Lumen Bulb lights it, *Crystal Canopy* (stages 13–18),
-  with light wells that speed sprouts up, falling shards and the Crystal Monarch, and *Ember Hollow* (stages 19–24), where fire vents burn
-  sprouts and Gloomlings alike, ash has to be brushed off with a tap and the Kiln King sets whole columns on fire.
+  with light wells that speed sprouts up, falling shards and the Crystal Monarch, *Ember Hollow* (stages 19–24), where fire vents burn
+  sprouts and Gloomlings alike, ash has to be brushed off with a tap and the Kiln King sets whole columns on fire, and
+  *Gloom Citadel* (stages 25–30), the hardest world: eclipses make Gloomlings tougher outside the light, shadow gates open in the middle of
+  the lawn, and the Gloom Emperor uses the powers of the other kings. Bring second and third tier upgrades.
 - **Stars:** clear a stage for 1 star, keep every house guard for 2, and lose no sprout for 3. New stars pay bonus coins.
-- **Special stages:** 24 stages in twelve types: Night Watch, Water Gardens, Rooftops, Sieges, Conveyor Belt (free sprouts, no dew), Last Stand (one pile of dew, no income), Modern City (moving walkways), Clip-Clop (hobby-horse stampedes), Silly Season (random sizes), Mini-games, Volcano and Gauntlets.
+- **Special stages:** 28 stages in thirteen types: Night Watch, Water Gardens, Rooftops, Sieges, Conveyor Belt (free sprouts, no dew), Last Stand (one pile of dew, no income), Modern City (moving walkways), Clip-Clop (hobby-horse stampedes), Silly Season (random sizes), Mini-games, Volcano, Gauntlets and Nightmares (four stages for a fully upgraded garden; they pay more).
 - **Challenges:** five worlds with their own rules, foes, look and music: *Toxic Swamp* (spreading sludge, Swamp Queen), *Frozen Garden* (sprouts freeze; Hearth Lanterns warm them; Rime King), *Moonlight Survival* (limited sight, Shades rising from the lawn, a moonbeam that speeds sprouts up; hold until dawn), *Sky Garden* (open sky, bridges between lanes, a floating platform) and *Boss Rush* (five bosses in a row; dew, sprouts and guards carry over). Each has Gentle, Standard and Fierce difficulty.
 - **Expeditions:** five stages won by reaching a goal instead of surviving five waves: bring in 55 crops (*Harvest Defense*), light three crystals before nightfall (*Crystal Garden*), raise a giant flower (*Guardian Bloom*), close six rifts (*Rift Dimension*) and survive three time loops beside echoes of your own sprouts (*Time Garden*). Three difficulties each, and every one lends you a Crystal Canopy sprout.
 - **Loadout:** you can own more sprouts than the seed bar holds; pick eight for the stages outside the campaign.
@@ -48,7 +50,7 @@ Served over http(s) the game is installable (web app manifest) and works offline
 - **Endless Survival:** see how many waves you can hold, then save a share card of the run.
 - **Weather:** rain, sun, headwind, thunderstorms and the Gloom Tide roll in from Stage 2 and change the rules for 15 seconds.
 - **Super Bloom:** popping Gloomlings fills a meter; when it is full, press Q (or tap the flower) and pick a sprout to supercharge.
-- **Meta:** coins buy sprout upgrades (3 tiers); daily tasks, milestones and 37 achievements pay coins; Gloomlings drop seed packets to plant, water and sell in the Coin Garden, where coins also buy seeds and up to 3 more pots.
+- **Meta:** coins buy sprout upgrades (3 tiers); daily tasks, milestones and 41 achievements pay coins; Gloomlings drop seed packets to plant, water and sell in the Coin Garden, where coins also buy seeds and up to 3 more pots.
   Paid campaign replays are capped per day.
 - **Settings:** music and effect volume, screen shake, reduced motion, colorblind-friendly colours, save code export / import, reset.
 - **Cloud Save (Sign in with Google):** optional Google Sign-In powered by Supabase Auth + Row-Level Security (`public.player_saves`) to sync coins, stages, stars, upgrades, and Coin Garden across devices, with full offline `localStorage` fallback.
@@ -62,7 +64,8 @@ Bramble Mat (ground thorns that Gloomlings walk over). From Crystal Canopy: Pris
 Healing Moss (heals the tiles around it), Solar Vine (dew that grows with age), Mirror Fern (repeats the shooter behind it) and
 Crystal Thorn (hits through armor, digs up Burrowers). From Ember Hollow: Kettle Poppy (lobs coals over shields and mirrors that splash the
 neighbouring lanes), Basalt Bud (a wall that keeps fire off its neighbours), Gust Dandelion (blows a lane back, and ash off sprouts) and
-Phoenix Bloom (falls in a blast and grows back from its ashes). The Frozen Garden lends the Hearth Lantern (warms the tiles around it).
+Phoenix Bloom (falls in a blast and grows back from its ashes). From Gloom Citadel: Sun Lance (a beam through the whole lane that ignores shields and the dark, and lights the
+tiles around it) and Rust Nettle (triple damage to armor, shields and crowns). The Frozen Garden lends the Hearth Lantern (warms the tiles around it).
 
 **Gloomlings:** the basic Gloomling, Acorn-Cap (light armor that pops off), Pot-Helm (heavy metal armor), Hopper (leaps over the
 first sprout once), Banner Gloomling (leads the big swarms), Shield Gloomling (front shield that stops seeds), Splitter (bursts
@@ -70,14 +73,15 @@ into two quick Droplings). Challenges add the Toxic (leaves sludge), Frost and I
 bites), Shade (half damage in the dark) and Kite Gloomlings (sail over gaps). Crystal Canopy adds the Crystal
 (half damage until its crystal breaks), Burrower (tunnels under sprouts), Mirror (throws seeds back) and Leech Gloomlings (heals by biting).
 Ember Hollow adds the Cinder (bursts into flame unless chilled first), Magma-Shell (its shell grows back when left alone), Kindler (its torch
-hurries the others) and Bellows Gloomlings (breathes fire from a distance). Bosses: the Mire Monarch,
-the Elite Monarch, the Swamp Queen, the Rime King, the Crystal Monarch and the Kiln King.
+hurries the others) and Bellows Gloomlings (breathes fire from a distance). Gloom Citadel adds the Knight (its plate
+softens every hit), Hexer (puts sprouts to sleep), Phantom (fades in and out) and Gravecaller (raises fallen Gloomlings). Bosses: the Mire Monarch,
+the Elite Monarch, the Swamp Queen, the Rime King, the Crystal Monarch, the Kiln King and the Gloom Emperor.
 
 Each lane has one **Sweeper Beetle**, and that beetle is the lane's **house guard**: the first Gloomling to reach the house in a lane spends that lane's guard (the beetle intercepts), a second breach in the same lane ends the run, and a breach in another lane only costs that other lane's guard.
 
 ## Code layout
 
-See `docs/ARCHITECTURE.md` (engine) and `docs/META.md` (progression); `docs/EXPANSION.md` covers Crystal Canopy, Ember Hollow, Expeditions and Mastery. In short:
+See `docs/ARCHITECTURE.md` (engine) and `docs/META.md` (progression); `docs/EXPANSION.md` covers Crystal Canopy, Ember Hollow, Gloom Citadel, Expeditions and Mastery. In short:
 - `js/config.js`: layout and balance; `js/progression.js`: stages, rewards, upgrades, tasks, achievements
 - `js/game.js`: fixed-step simulation; `js/entities/`: sprout and Gloomling behaviour
 - `js/challenges.js`: live rules of the Challenge stages (DOM-free); `js/render-challenge.js`: their drawing
