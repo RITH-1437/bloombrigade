@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="100" height="110" viewBox="0 0 100 110">
+  <!-- Rust Nettle, a spiky nettle that spits rust: original. Bloom Brigade, CC0. -->
+  <g stroke="#1e2a1d" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round">
+    <path d="M48 106 C46 94 50 84 47 70" fill="none" stroke-width="11"/><path d="M48 106 C46 94 50 84 47 70" fill="none" stroke="#7a8f3c" stroke-width="5"/>
+    <path d="M47 104 L34 106 L30 100 L20 102 L18 94 L7 93 L16 86 L15 79 L27 83 L32 79 L38 88 L46 92 Z" fill="#8fae44"/><path d="M48 104 L61 106 L65 100 L76 102 L78 94 L89 93 L80 86 L81 79 L69 83 L64 79 L58 88 L49 92 Z" fill="#6f8f36"/>
+    <path d="M24 42 L10 40 L21 32 L12 20 L27 21 L27 6 L39 15 L47 2 L54 14 L67 6 L67 21 L81 20 L74 32 L86 41 L73 45 C74 64 63 77 48 77 C33 77 23 62 24 42 Z" fill="#d07a3a"/>
+    <path d="M54 14 L67 6 L67 21 L81 20 L74 32 L86 41 L73 45 C74 64 63 77 48 77 C45 77 42 76 40 75 C60 66 64 38 54 14 Z" fill="#a2522a" stroke="none"/>
+    <path d="M24 42 L10 40 L21 32 L12 20 L27 21 L27 6 L39 15 L47 2 L54 14 L67 6 L67 21 L81 20 L74 32 L86 41 L73 45 C74 64 63 77 48 77 C33 77 23 62 24 42 Z" fill="none"/>
+    <path d="M30 27 L36 32 M46 14 L46 24 M62 24 L57 31" fill="none" stroke="#f2b27a" stroke-width="3"/>
+    <circle cx="33" cy="62" r="3" fill="#7a3a1c" stroke="none"/><circle cx="40" cy="69" r="2" fill="#7a3a1c" stroke="none"/><circle cx="64" cy="66" r="2.6" fill="#7a3a1c" stroke="none"/>
+    <path d="M66 48 L88 46 C93 50 93 60 88 64 L66 63 Z" fill="#9aa0ac"/><path d="M66 56 L91 56 C91 60 90 62 88 64 L66 63 Z" fill="#8a4a28" stroke="none"/><path d="M66 48 L88 46 C93 50 93 60 88 64 L66 63 Z" fill="none"/><ellipse cx="89" cy="55" rx="3.4" ry="7.4" fill="#3a2320"/>
+    <ellipse cx="39" cy="46" rx="5" ry="7" fill="#fff"/><ellipse cx="40.8" cy="47" rx="2.75" ry="4" fill="#1e2a1d" stroke="none"/><circle cx="42" cy="44.6" r="1.2" fill="#fff" stroke="none"/><ellipse cx="56" cy="45" rx="4.6" ry="6.4399999999999995" fill="#fff"/><ellipse cx="57.8" cy="46" rx="2.53" ry="3.6799999999999997" fill="#1e2a1d" stroke="none"/><circle cx="59" cy="43.6" r="1.2" fill="#fff" stroke="none"/><path d="M29 36 L43 40 M64 35 L53 39" fill="none" stroke-width="3.4"/><path d="M42 60 L47 57 L52 60 L57 57" fill="none" stroke-width="2.8"/>
+  </g>
+</svg>

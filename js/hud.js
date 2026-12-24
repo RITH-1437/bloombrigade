@@ -81,6 +81,11 @@
     magmaling: 'Its lava shell grows back when nothing hits it. Chill keeps it brittle.',
     kindler: 'Its torch hurries every Gloomling around it. Chill puts it out.',
     bellows: 'Breathes fire at sprouts from three tiles away. A Basalt Bud keeps it off.',
+    knight: 'Its plate softens every hit. Rust eats the plate, and big hits get through.',
+    hexer: 'Puts your sprouts to sleep. It cannot cast while chilled, and not at a sprout in the light.',
+    phantom: 'Fades in and out, and hits hardly touch it while faded. In the light it cannot fade.',
+    gravecaller: 'Gloomlings popped near it get up again. Pop it first, or chill it.',
+    gloomEmperor: 'BOSS. Uses the powers of all the kings before him, one after another.',
     kilnKing: 'BOSS. Sets whole columns on fire and makes the vents erupt.',
     crystalMonarch: 'BOSS. Drops crystal shards on your sprouts and grows its crown back.',
     swampQueen: 'BOSS. Puts sludge under your sprouts and calls Toxic Gloomlings.',
@@ -116,6 +121,11 @@
     kindler: { body: 'en-kindler' },
     bellows: { body: 'en-bellows' },
     kilnKing: { body: 'en-kilnKing', armor: 'armor-kilncrown' },
+    knight: { body: 'en-knight', armor: 'armor-plate' },
+    hexer: { body: 'en-hexer' },
+    phantom: { body: 'en-phantom' },
+    gravecaller: { body: 'en-gravecaller' },
+    gloomEmperor: { body: 'en-gloomEmperor', armor: 'armor-gloomcrown' },
     crystalMonarch: { body: 'en-crystalMonarch', armor: 'armor-crystalcrown' },
     swampQueen: { body: 'en-swampQueen', armor: 'armor-bloom' },
     rimeKing: { body: 'en-rimeKing', armor: 'armor-icecrown' },
@@ -162,7 +172,9 @@
     kettlePoppy: ['#ff9a7a', '#b8301f'],
     basaltBud: ['#b9b2c8', '#5a5370'],
     gustDandelion: ['#ffffff', '#8fb6d8'],
-    phoenixBloom: ['#ffc04a', '#d8431f']
+    phoenixBloom: ['#ffc04a', '#d8431f'],
+    sunLance: ['#ffe07a', '#d98a14'],
+    rustNettle: ['#e79a5c', '#8a4422']
   };
 
   function cfg() { return BB.CFG || {}; }
@@ -557,6 +569,7 @@
       if (p === 3) self._toast(kind === 'slam' ? 'The Monarch is enraged!' : 'The ' + enemyName(d.enemy.type) + ' is enraged!', 'boss');
       else if (p === 2 && kind === 'shards') self._toast('Its crown grew back, and more shards fall!', 'boss');
       else if (p === 2 && kind === 'erupt') self._toast('The Kiln King now burns two columns!', 'boss');
+      else if (p === 2 && kind === 'decree') self._toast(self.game.hz && self.game.hz.gates.length ? 'A new crown, and every gate flies open!' : 'The Emperor puts on a new crown!', 'boss');
       else if (p === 2 && kind !== 'spit') self._toast(kind === 'breath' ? 'The Rime King now freezes two lanes!' : 'The Monarch starts to slam!', 'boss');
     });
     // Challenge stages: say each new danger once per match; warnings that need a reaction repeat
@@ -591,6 +604,12 @@
     on('cropEaten', function () { once('eaten', 'They eat your crops! Stop them before they reach the beds', 'boss'); });
     on('timeWarn', function () { self._toast('Time is about to rewind...', 'boss'); });
     on('timeRewind', function (d) { self._toast('Loop ' + (d.loop + 1) + '! ' + (d.echoes ? 'Your sprouts return as echoes' : 'Nothing was planted, so no echoes'), 'good'); });
+    on('eclipseWarn', function () { once('eclipseWarn', 'The sky is going dark! Outside the light, Gloomlings are tougher and faster', 'boss'); });
+    on('gateWarn', function () { once('gate', 'A shadow gate is opening behind your lines! An Ember Gourd next to it jams it', 'boss'); });
+    on('gateJam', function () { self._toast('Gate jammed!', 'good'); });
+    on('hex', function () { once('hex', 'A Hexer put a sprout to sleep! Chill it, or keep your sprouts in the light', 'boss'); });
+    on('raise', function () { once('raise', 'The Gravecaller raised a Gloomling. Pop the Gravecaller first!', 'boss'); });
+    on('bossDecree', function (d) { var w = { shards: 'crystal', erupt: 'fire', hex: 'sleep', breath: 'frost' }[d.power]; self._toast('The Emperor calls for ' + w + '!', 'boss'); });
     on('ventWarn', function () { once('vent', 'A vent is about to erupt! It burns Gloomlings and sprouts alike', 'boss'); });
     on('ashFall', function () { once('ash', 'Ash slows your sprouts down. Tap them to brush it off', 'boss'); });
     on('cinderBurst', function (d) { if (d.hit) once('cinder', 'Cinder Gloomlings burst into flame! Chill them before you pop them', 'boss'); });
@@ -2137,7 +2156,8 @@
   };
 
   /** Challenge stages: a tag in the weather's place with the running mechanic (weather is off in these stages). */
-  var STATUS_LOOK = { moon: ['#34397e', '#ffe9a0'], cold: ['#2f6d9f', '#d6f3ff'], poison: ['#566b14', '#d8f56a'], rush: ['#8a2f20', '#ffd36a'], sky: ['#3a7fb0', '#ffffff'], vents: ['#8a3418', '#ffc85a'], ash: ['#5c5466', '#f0eaf4'] };
+  var STATUS_LOOK = { moon: ['#34397e', '#ffe9a0'], cold: ['#2f6d9f', '#d6f3ff'], poison: ['#566b14', '#d8f56a'], rush: ['#8a2f20', '#ffd36a'], sky: ['#3a7fb0', '#ffffff'], vents: ['#8a3418', '#ffc85a'], ash: ['#5c5466', '#f0eaf4'],
+    eclipse: ['#3a2468', '#ffd45a'], gates: ['#4a2f7c', '#d9a8ff'] };
   Hud.prototype._drawStatus = function (ctx, game, t) {
     var s = BB.Challenges && game.hz && game.state !== 'WON' && game.state !== 'LOST' && game.state !== 'MENU' ? BB.Challenges.status(game) : null;
     if (!s) return;
@@ -2153,6 +2173,8 @@
     else if (s.kind === 'cold') { for (i = 0; i < 3; i++) { var a = i * Math.PI / 3; ctx.moveTo(-Math.cos(a) * 9, -Math.sin(a) * 9); ctx.lineTo(Math.cos(a) * 9, Math.sin(a) * 9); } ctx.stroke(); }
     else if (s.kind === 'poison') { ctx.moveTo(0, -10); ctx.quadraticCurveTo(9, 1, 6, 6); ctx.arc(0, 4, 6.5, 0.3, Math.PI - 0.3); ctx.quadraticCurveTo(-9, 1, 0, -10); ctx.fill(); }
     else if (s.kind === 'rush') { ctx.moveTo(-9, 6); ctx.lineTo(-10, -6); ctx.lineTo(-4, 0); ctx.lineTo(0, -8); ctx.lineTo(4, 0); ctx.lineTo(10, -6); ctx.lineTo(9, 6); ctx.closePath(); ctx.fill(); }
+    else if (s.kind === 'eclipse') { ctx.arc(0, 0, 9.5, 0, Math.PI * 2); ctx.fill(); ctx.fillStyle = '#160c30'; ctx.beginPath(); ctx.arc(1.6, -1.6, 7.6, 0, Math.PI * 2); ctx.fill(); }
+    else if (s.kind === 'gates') { ctx.moveTo(-7, 9); ctx.lineTo(-7, -2); ctx.arc(0, -2, 7, Math.PI, 0); ctx.lineTo(7, 9); ctx.stroke(); ctx.beginPath(); ctx.arc(0, 2, 2.6, 0, Math.PI * 2); ctx.fill(); }
     else if (s.kind === 'vents') { ctx.moveTo(-7, 8); ctx.quadraticCurveTo(-10, -1, -2, -11); ctx.quadraticCurveTo(-1, -5, 3, -7); ctx.quadraticCurveTo(10, 0, 7, 8); ctx.closePath(); ctx.fill(); }
     else { ctx.ellipse(0, 3, 10, 5, 0, 0, Math.PI * 2); ctx.ellipse(1, -2, 6, 6, 0, 0, Math.PI * 2); ctx.fill(); }
     ctx.restore();

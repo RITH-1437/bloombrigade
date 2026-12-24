@@ -601,12 +601,14 @@
       shardfall: r.shardfall || null,
       vents: r.vents || null,
       ash: r.ash || null,
+      eclipse: r.eclipse || null,
+      gates: r.gates || null,
       gaps: r.gaps || null,
       links: r.links || null,
       platform: r.platform || null,
       objective: r.objective || null,
       lanesOpen: lanesFrom(r),
-      blocked: blockedFrom(r),
+      blocked: blockedFrom(r).concat(r.gates ? r.gates.tiles.map(function (t) { return t.slice(); }) : []), // nothing grows on a gate
       water: water,
       roof: roof,
       current: current,
@@ -629,7 +631,7 @@
             .concat(['eliteMonarch'])
         : kind === 'sandbox'
           ? (S.spawnPresets || ['gloomling', 'potted', 'hopper', 'shielded', 'monarch']).slice()
-          : stageEnemyTypes(def, waves),
+          : stageEnemyTypes(def, waves).concat(r.gates ? r.gates.types : []).filter(function (t, i, all) { return all.indexOf(t) === i; }),
       seed: customSeed != null ? customSeed : (kind === 'endless' ? hashStr('bb-endless') : (kind === 'sandbox' ? hashStr('bb-sandbox') : CF.RNG_SEED))
     };
   }

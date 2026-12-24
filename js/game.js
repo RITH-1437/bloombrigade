@@ -1036,7 +1036,7 @@
       }
 
       // 1. frostShatter: frostThistle + shooter (pipPod, twinPod, reedLancer, prismLily, kettlePoppy, phoenixBloom) in the same lane
-      var frostShooters = { pipPod: true, twinPod: true, reedLancer: true, prismLily: true, kettlePoppy: true, phoenixBloom: true };
+      var frostShooters = { pipPod: true, twinPod: true, reedLancer: true, prismLily: true, kettlePoppy: true, phoenixBloom: true, rustNettle: true };
       var laneFrosts = {}, laneShooters = {};
       for (i = 0; i < live.length; i++) {
         d = live[i];

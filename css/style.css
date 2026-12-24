@@ -1013,6 +1013,7 @@ button:disabled { cursor: default; }
 .sp-badge.b-stand { background: linear-gradient(180deg, #6fb7e8, #2a6aa8); box-shadow: 0 2px 0 #163f68; }
 .sp-badge.b-city { background: linear-gradient(180deg, #8b98a8, #465362); box-shadow: 0 2px 0 #28313c; }
 .sp-badge.b-vents { background: linear-gradient(180deg, #f0803a, #a83a16); box-shadow: 0 2px 0 #6a200a; }
+.sp-badge.b-night { background: linear-gradient(180deg, #7a3fc0, #2a1450); box-shadow: 0 2px 0 #150828; }
 .sp-badge.b-clop { background: linear-gradient(180deg, #c8b04a, #806a18); box-shadow: 0 2px 0 #4e400c; }
 .sp-badge.b-silly { background: linear-gradient(180deg, #b98af0, #7a3fc0); box-shadow: 0 2px 0 #472078; }
 .sp-badge.b-mini { background: linear-gradient(180deg, #f29ac4, #b84480); box-shadow: 0 2px 0 #6e2049; }
@@ -1021,6 +1022,7 @@ button:disabled { cursor: default; }
 .sp-desc { font-size: 12.5px; font-weight: 700; line-height: 1.25; color: #6e4a28; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .sp-boss { display: flex; align-items: center; gap: 6px; font-size: 12.5px; font-weight: 800; color: #a8321f; min-width: 0; white-space: nowrap; overflow: hidden; }
 .sp-card.b-dusk:not(.is-locked) { background: linear-gradient(180deg, #f2efff, #dcd4f4); border-color: #8a7ad8; box-shadow: 0 3px 0 #6a5ab8, 0 6px 10px rgba(40, 30, 90, 0.2); }
+.sp-card.b-night:not(.is-locked) { background: linear-gradient(180deg, #f1e8ff, #d3c0ee); border-color: #5a2f98; box-shadow: 0 3px 0 #3a1c68, 0 6px 10px rgba(40, 16, 80, 0.3); }
 .sp-card.b-pool:not(.is-locked) { background: linear-gradient(180deg, #effdf9, #cdeee8); border-color: #2c9898; box-shadow: 0 3px 0 #1b6f75, 0 6px 10px rgba(16, 84, 92, 0.22); }
 .sp-card.b-roof:not(.is-locked) { background: linear-gradient(180deg, #fff5ec, #f2d3bc); border-color: #c96e42; box-shadow: 0 3px 0 #a84420, 0 6px 10px rgba(130, 52, 22, 0.22); }
 .sp-card.b-split:not(.is-locked) { background: linear-gradient(180deg, #fff7e6, #ecd5ac); }
@@ -2853,7 +2855,7 @@ body.needs-landscape #rotate-guard { display: flex; }
 }
 
 /* ---------------------------------------------------------------- World cards */
-.wd-row { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-bottom: 12px; }
+.wd-row { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; margin-bottom: 12px; }
 .wd { position: relative; display: flex; align-items: flex-end; min-width: 0; min-height: 128px; padding: 0; overflow: hidden; border: 4px solid #6e3f19; border-radius: 18px; font-family: var(--font); text-align: left; color: #fff; background: #6bb646; box-shadow: 0 4px 0 #4a2810; cursor: pointer; }
 .wd > svg { position: absolute; inset: 0; width: 100%; height: 100%; }
 .wd::after { content: ''; position: absolute; inset: 0; background: linear-gradient(90deg, rgba(22, 14, 34, 0.72), rgba(22, 14, 34, 0.34) 55%, rgba(22, 14, 34, 0) 78%); }
@@ -2923,11 +2925,22 @@ body.needs-landscape #rotate-guard { display: flex; }
   .wd-boss { right: 4px; }
   .wd-boss .foe-ico { width: 62px; height: 72px; }
 }
+@container tabbody (min-width: 1000.1px) { /* five in a row: the portrait steps back so the text has room */
+  .wd { min-height: 134px; }
+  .wd-boss { right: 2px; }
+  .wd-boss .foe-ico { width: 56px; height: 64px; }
+  .wd-t { align-self: stretch; padding: 12px 10px 10px 12px; }
+  .wd-t b { font-size: 20px; }
+  .wd-p { flex-direction: column; align-items: flex-start; gap: 6px; margin-top: auto; }
+}
 @container tabbody (max-width: 1000px) {
-  .wd-row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .wd-row { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+  .wd { grid-column: span 2; }
+  .wd:nth-child(n+4) { grid-column: span 3; }
 }
 @container tabbody (max-width: 560px) {
   .wd-row { grid-template-columns: minmax(0, 1fr); }
+  .wd, .wd:nth-child(n+4) { grid-column: auto; }
 }
 
 /* Coin Garden pots: never wider than the page, also with a wide fallback font. */

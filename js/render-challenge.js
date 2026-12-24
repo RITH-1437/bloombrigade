@@ -7,7 +7,7 @@
   var BB = window.BB, K = BB._renderKit;
   if (!BB.Renderer || !K) { if (window.console) console.error('[render] load js/render.js first'); return; }
   var C = K.C, Renderer = K.Renderer, clamp = K.clamp, colX = K.colX, hash = K.hash, num = K.num, rowY = K.rowY,
-      roundRect = K.roundRect, rulesOf = K.rulesOf, setting = K.setting, soft = K.soft, star4 = K.star4, makeCanvas = K.makeCanvas, makeRng = K.makeRng;
+      roundRect = K.roundRect, rulesOf = K.rulesOf, setting = K.setting, soft = K.soft, star4 = K.star4, makeCanvas = K.makeCanvas, makeRng = K.makeRng, shadow = K.shadow;
   var TAU = Math.PI * 2;
 
   function tile(row, col) { var c = C(); return { x: c.LAWN_X + col * c.TILE_W, y: c.LAWN_Y + row * c.TILE_H, w: c.TILE_W, h: c.TILE_H }; }
@@ -215,6 +215,103 @@
     soft(g, '255,120,40', c.STAGE_W * 0.72, 96, 330, 60, 0.4); // the caldera glows behind the fence
   };
 
+  THEMES.citadel = function (g, rng, rules) { // Gloom Citadel: a courtyard at night, slabs of blue stone and a black castle behind the fence
+    var c = C(), LX = c.LAWN_X, LY = c.LAWN_Y, W = c.COLS * c.TILE_W, H = c.ROWS * c.TILE_H, i, x, y;
+    grade(g, 'multiply', '#a79cc8');
+    grade(g, 'source-over', 'rgba(52,34,92,0.2)');
+    for (var r = 0; r < c.ROWS; r++) for (var col = 0; col < c.COLS; col++) { // paving, one slab per tile so the grid stays readable
+      x = LX + col * c.TILE_W; y = LY + r * c.TILE_H;
+      g.fillStyle = (r + col) % 2 ? 'rgba(112,108,158,0.62)' : 'rgba(92,88,138,0.62)'; roundRect(g, x + 2, y + 2, c.TILE_W - 4, c.TILE_H - 4, 9); g.fill();
+      g.strokeStyle = 'rgba(204,198,240,0.2)'; g.lineWidth = 2; g.beginPath(); g.moveTo(x + 10, y + 5); g.lineTo(x + c.TILE_W - 10, y + 5); g.stroke();
+      if (rng() < 0.3) { g.strokeStyle = 'rgba(38,28,72,0.4)'; g.beginPath(); g.moveTo(x + 14 + rng() * 40, y + 8); g.lineTo(x + 24 + rng() * 40, y + 30); g.lineTo(x + 18 + rng() * 40, y + 50); g.stroke(); }
+      if (rng() < 0.3) { g.fillStyle = 'rgba(104,142,104,0.42)'; g.beginPath(); g.ellipse(x + 16 + rng() * 66, y + c.TILE_H - 9, 15, 5, 0, 0, TAU); g.fill(); }
+    }
+    for (i = 0; i < 5; i++) { // broken pillars by the hedge, each with a violet lamp
+      x = LX + W + 58 + (i % 2) * 54; y = LY + 92 + i * 108;
+      soft(g, '180,120,255', x, y - 62, 48, 42, 0.6);
+      g.strokeStyle = 'rgba(28,18,50,0.95)'; g.lineWidth = 3;
+      g.fillStyle = '#6d668f'; g.beginPath(); g.rect(x - 13, y - 46, 26, 46); g.fill(); g.stroke();
+      g.fillStyle = '#4b4470'; g.fillRect(x + 4, y - 44, 7, 43);
+      g.fillStyle = '#8a83ac'; g.beginPath(); g.rect(x - 19, y - 54, 38, 10); g.fill(); g.stroke(); g.beginPath(); g.rect(x - 19, y - 4, 38, 10); g.fill(); g.stroke();
+      g.fillStyle = '#e6c8ff'; g.beginPath(); g.moveTo(x, y - 82); g.lineTo(x + 8, y - 66); g.lineTo(x, y - 55); g.lineTo(x - 8, y - 66); g.closePath(); g.fill(); g.stroke();
+    }
+  };
+
+  /** A shadow gate: a stone arch with a whirl inside. Its state shows in the shape: shut has bars, jammed has boards and a clock ring, opening has a wide whirl. */
+  Renderer.prototype._gate = function (ctx, g, G, time, now, still) {
+    var b = tile(g.row, g.col), x = b.x + b.w / 2, y = b.y + b.h - 14, i, open = now - g.openT < 0.6, jam = g.jam > 0;
+    var u = g.warned ? 1 - clamp(g.t / G.warn, 0, 1) : open ? 1 : 0, live = !g.shut && !jam;
+    shadow(ctx, x, y, 44, 11, 1);
+    if (g.warned) {
+      var p = still ? 0.7 : 0.5 + 0.5 * Math.sin(time * 12);
+      ctx.fillStyle = 'rgba(190,110,255,' + (0.14 + 0.2 * p).toFixed(3) + ')'; ctx.fillRect(b.x + 3, b.y + 3, b.w - 6, b.h - 6);
+      ctx.strokeStyle = 'rgba(255,236,150,' + (0.6 + 0.4 * p).toFixed(3) + ')'; ctx.lineWidth = 3; ctx.setLineDash([9, 7]); roundRect(ctx, b.x + 5, b.y + 5, b.w - 10, b.h - 10, 12); ctx.stroke(); ctx.setLineDash([]);
+    }
+    if (live) soft(ctx, '176,96,255', x, y - 40, 58 + 26 * u, 56 + 20 * u, 0.5 + 0.4 * u);
+    ctx.save(); ctx.lineJoin = 'round';
+    ctx.beginPath(); ctx.moveTo(x - 25, y); ctx.lineTo(x - 25, y - 44); ctx.arc(x, y - 44, 25, Math.PI, 0); ctx.lineTo(x + 25, y); ctx.closePath();
+    ctx.fillStyle = live ? '#1a0a38' : '#241d38'; ctx.fill();
+    ctx.save(); ctx.clip();
+    if (live) for (i = 0; i < 3; i++) { // the whirl
+      var a = (still ? 0 : time * (1.6 + u * 4)) + i * TAU / 3;
+      ctx.strokeStyle = ['#b46cff', '#7a3fe0', '#f0c8ff'][i]; ctx.lineWidth = 5 + 3 * u;
+      ctx.beginPath(); for (var k = 0; k <= 14; k++) { var q = k / 14, rr = 4 + q * (22 + 10 * u), an = a + q * 4; ctx[k ? 'lineTo' : 'moveTo'](x + Math.cos(an) * rr, y - 38 + Math.sin(an) * rr * 1.3); } ctx.stroke();
+    }
+    if (g.shut) { ctx.strokeStyle = '#8f88a8'; ctx.lineWidth = 5; ctx.beginPath(); for (i = -1; i < 2; i++) { ctx.moveTo(x + i * 14, y - 72); ctx.lineTo(x + i * 14, y); } ctx.moveTo(x - 25, y - 24); ctx.lineTo(x + 25, y - 24); ctx.moveTo(x - 25, y - 48); ctx.lineTo(x + 25, y - 48); ctx.stroke(); }
+    ctx.restore();
+    ctx.strokeStyle = '#1c1232'; ctx.lineWidth = 17; ctx.beginPath(); ctx.moveTo(x - 32, y + 2); ctx.lineTo(x - 32, y - 44); ctx.arc(x, y - 44, 32, Math.PI, 0); ctx.lineTo(x + 32, y + 2); ctx.stroke();
+    ctx.strokeStyle = '#7d76a0'; ctx.lineWidth = 11; ctx.stroke();
+    ctx.strokeStyle = '#1c1232'; ctx.lineWidth = 2.4; ctx.beginPath();
+    [-30, -14].forEach(function (h) { ctx.moveTo(x - 38, y + h); ctx.lineTo(x - 26, y + h); ctx.moveTo(x + 26, y + h); ctx.lineTo(x + 38, y + h); });
+    [0.78, 0.6, 0.4, 0.22].forEach(function (s) { ctx.moveTo(x + Math.cos(-Math.PI * s) * 26, y - 44 + Math.sin(-Math.PI * s) * 26); ctx.lineTo(x + Math.cos(-Math.PI * s) * 38, y - 44 + Math.sin(-Math.PI * s) * 38); }); ctx.stroke();
+    ctx.fillStyle = live ? '#c98aff' : '#6a6480'; ctx.strokeStyle = '#1c1232'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(x, y - 90); ctx.lineTo(x + 9, y - 78); ctx.lineTo(x, y - 66); ctx.lineTo(x - 9, y - 78); ctx.closePath(); ctx.fill(); ctx.stroke();
+    if (jam) {
+      [[-1, 1], [1, -1]].forEach(function (s) { ctx.strokeStyle = '#3a2210'; ctx.lineWidth = 14; ctx.beginPath(); ctx.moveTo(x - 36, y - 38 + s[0] * 24); ctx.lineTo(x + 36, y - 38 + s[1] * 24); ctx.stroke(); ctx.strokeStyle = '#a8743c'; ctx.lineWidth = 8.5; ctx.stroke(); });
+      ctx.strokeStyle = 'rgba(20,10,36,0.7)'; ctx.lineWidth = 7; ctx.beginPath(); ctx.arc(x, y - 38, 13, 0, TAU); ctx.stroke();
+      ctx.strokeStyle = '#ffc04a'; ctx.lineWidth = 4.5; ctx.beginPath(); ctx.arc(x, y - 38, 13, -Math.PI / 2, -Math.PI / 2 + TAU * g.jam / BB.CFG.HAZARDS.GLOOM.gateJam); ctx.stroke();
+    }
+    ctx.restore();
+  };
+
+  /** A sprout under a hex: a violet veil, a turning ring and sleepy letters. */
+  Renderer.prototype._hexOn = function (ctx, d, x, y, time) {
+    var still = setting('reducedMotion', false), k = d.hexT / (d.hexTotal || 1), i;
+    soft(ctx, '120,60,190', x, y - 44, 50, 56, 0.72);
+    ctx.save(); ctx.translate(x, y - 2); ctx.scale(1, 0.34); if (!still) ctx.rotate(time * 1.4);
+    ctx.strokeStyle = '#7fe0c8'; ctx.lineWidth = 5; ctx.setLineDash([14, 9]); ctx.beginPath(); ctx.arc(0, 0, 40, 0, TAU); ctx.stroke(); ctx.restore();
+    ctx.save(); ctx.lineJoin = 'round'; ctx.textAlign = 'center';
+    for (i = 0; i < 3; i++) {
+      var u = still ? 0.2 + i * 0.3 : (time * 0.45 + i / 3) % 1;
+      ctx.globalAlpha = still ? 1 : Math.sin(u * Math.PI); ctx.font = '900 ' + Math.round(15 + u * 12) + 'px "Trebuchet MS", sans-serif';
+      ctx.strokeStyle = '#24133f'; ctx.lineWidth = 5; ctx.strokeText('Z', x + 14 + u * 20, y - 78 - u * 34); ctx.fillStyle = '#c9fff0'; ctx.fillText('Z', x + 14 + u * 20, y - 78 - u * 34);
+    }
+    ctx.restore();
+    ctx.fillStyle = 'rgba(20,10,36,0.75)'; roundRect(ctx, x - 24, y + 2, 48, 8, 4); ctx.fill();
+    ctx.fillStyle = '#7fe0c8'; roundRect(ctx, x - 22, y + 4, Math.max(4, 44 * k), 4, 2); ctx.fill();
+  };
+
+  Renderer.prototype._gloomFx = function (ctx, f, t, time) {
+    var x = f.x, y = f.y, i;
+    ctx.save(); ctx.lineCap = 'round';
+    if (f.type === 'lance') {
+      var k = 1 - t, w = Math.sin(Math.min(1, t * 5) * Math.PI / 2) * k, calm = setting('reduceFlashes', false) ? 0.55 : 1;
+      [['rgba(255,190,60,', 34, 0.35], ['rgba(255,226,120,', 20, 0.7], ['rgba(255,255,240,', 9, 1]].forEach(function (s) {
+        ctx.strokeStyle = s[0] + (s[2] * k * calm).toFixed(3) + ')'; ctx.lineWidth = Math.max(0.5, s[1] * w); ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(f.x1, y); ctx.stroke();
+      });
+      ctx.fillStyle = 'rgba(255,240,170,' + k.toFixed(3) + ')';
+      for (i = 0; i < 9; i++) star4(ctx, x + (f.x1 - x) * (i + 0.5) / 9, y + (hash(f.x + i) - 0.5) * 40 * (0.4 + t), 5 * k + 1);
+      soft(ctx, '255,236,150', x, y, 40 * k + 6, 36 * k + 6, 0.9 * k);
+    } else { // hex: a violet spark on a crooked line
+      var u = Math.min(1, t * 1.8);
+      ctx.globalAlpha = 1 - t;
+      for (i = 0; i < 12; i++) {
+        var q = u * i / 11, px = x + (f.x1 - x) * q, py = y + (f.y1 - y) * q - Math.sin(q * Math.PI) * 46 + Math.sin(i * 2.4 + time * 12) * 5;
+        ctx.fillStyle = i % 2 ? '#7fe0c8' : '#b46cff'; ctx.beginPath(); ctx.arc(px, py, 3 + i * 0.5, 0, TAU); ctx.fill();
+      }
+    }
+    ctx.restore();
+  };
+
   /** A fire vent: a ring of cooled lava around a glowing crack. Drawn into the background; the fire itself is live. */
   function paintVent(g, t) {
     var b = tile(t[0], t[1]), cx = b.x + b.w / 2, cy = b.y + b.h * 0.7, i;
@@ -268,6 +365,14 @@
       }
       ctx.globalAlpha = 1;
     });
+    if (r.eclipse) game.defenders.forEach(function (d) { // how far a light reaches
+      var R = !d.dead && !(d.hexT > 0) && d.stats && d.stats.lightRadius, c = C();
+      if (!R) return;
+      soft(ctx, '255,232,140', d.x, d.y - 26, (R + 0.5) * c.TILE_W * 1.1, (R + 0.5) * c.TILE_H * 1.1, hz.dark ? 0.6 : 0.25);
+      ctx.strokeStyle = 'rgba(255,236,150,' + (hz.dark ? 0.75 : 0.35) + ')'; ctx.lineWidth = 2.5; ctx.setLineDash([8, 8]);
+      roundRect(ctx, d.x - (R + 0.5) * c.TILE_W + 4, c.LAWN_Y + (d.row - R) * c.TILE_H + 4, (R * 2 + 1) * c.TILE_W - 8, (R * 2 + 1) * c.TILE_H - 8, 18); ctx.stroke(); ctx.setLineDash([]);
+    });
+    (hz.gates || []).forEach(function (g) { self._gate(ctx, g, r.gates, time, game.time, still); });
     (hz.vents || []).forEach(function (v) { self._vent(ctx, v, r.vents, time, still); });
     (hz.embers || []).forEach(function (o) { self._embers(ctx, o, time, still); });
     for (var k in hz.poison) this._sludge(ctx, hz.poison[k], time, still);
@@ -574,6 +679,7 @@
     var r = rulesOf(game), hz = game.hz, still = setting('reducedMotion', false), c = C(), i;
     if (!r || !hz) return;
     if (r.moon) this._darkness(ctx, game, time, still);
+    if (r.eclipse) this._eclipse(ctx, game, time, still);
     if (r.cold) {
       if (hz.snap) {
         var vg = ctx.createRadialGradient(670, 415, 300, 670, 415, 760);
@@ -588,7 +694,12 @@
         ctx.beginPath(); ctx.arc(x, y, 1.4 + h1 * 2, 0, TAU); ctx.fill();
       }
     }
-    if (r.theme === 'ember') { // sparks drift up; where ash falls, grey flakes drift down
+    if (r.theme === 'citadel') for (i = 0; i < (still ? 8 : 20); i++) { // violet motes
+      var m1 = hash(i * 3 + 7), m2 = hash(i * 5 + 3), mv = still ? m2 : (m2 + time * (0.02 + m1 * 0.03)) % 1;
+      ctx.fillStyle = 'rgba(' + (i % 3 ? '206,160,255' : '140,240,220') + ',' + (0.7 * Math.sin(mv * Math.PI)).toFixed(3) + ')';
+      ctx.beginPath(); ctx.arc(c.LAWN_X - 40 + m1 * 1040 + (still ? 0 : Math.sin(time * 0.7 + i) * 24), c.LAWN_Y + 580 * (1 - mv), 1.6 + m2 * 1.8, 0, TAU); ctx.fill();
+    }
+    if (r.theme === 'ember' || (r.theme === 'citadel' && (r.vents || r.ash))) { // sparks drift up; where ash falls, grey flakes drift down
       for (i = 0; i < (still ? 10 : 26); i++) {
         var e1 = hash(i * 3 + 1), e2 = hash(i * 7 + 4), ev = still ? e2 : (e2 + time * (0.05 + e1 * 0.06)) % 1;
         ctx.fillStyle = 'rgba(255,' + Math.round(150 + 80 * e1) + ',80,' + (0.75 * Math.sin(ev * Math.PI)).toFixed(3) + ')';
@@ -608,8 +719,21 @@
     }
   };
 
+  /** An eclipse: the lawn goes dark except around the lights; Gloomlings in the gloom get a violet rim and glowing eyes, so they stay readable. */
+  Renderer.prototype._eclipse = function (ctx, game, time, still) {
+    var c = C(), hz = game.hz, W = this.darkF;
+    if (hz.dark || (W && W.run === game.runId && W.k > 0.01)) {
+      this._darkness(ctx, game, time, still, function (r, col) { return !hz.dark ? 0 : BB.Challenges.inLight(game, r, col) ? 0.03 : 0.56; });
+      W = this.darkF; W.k = W.d.reduce(function (m, v) { return Math.max(m, v); }, 0);
+      ctx.fillStyle = 'rgba(10,10,38,' + (W.k * 0.9).toFixed(3) + ')';
+      ctx.fillRect(0, c.LAWN_Y, c.LAWN_X, c.STAGE_H - c.LAWN_Y);
+      ctx.fillRect(c.LAWN_X + (c.COLS + 2) * c.TILE_W, c.LAWN_Y, c.STAGE_W, c.STAGE_H - c.LAWN_Y);
+    }
+    if (hz.darkWarned && !hz.dark) { ctx.fillStyle = 'rgba(30,14,66,' + (0.3 * clamp(1 - hz.darkT / game.rules.eclipse.warn, 0, 1)).toFixed(3) + ')'; ctx.fillRect(0, c.LAWN_Y, c.STAGE_W, c.STAGE_H - c.LAWN_Y); }
+  };
+
   var SUB = 3; // darkness cells per tile side
-  Renderer.prototype._darkness = function (ctx, game, time, still) {
+  Renderer.prototype._darkness = function (ctx, game, time, still, shade) { // shade(row, col): how dark (0..1) in place of the moonlight
     var c = C(), hz = game.hz, D = this.darkF, w = (c.COLS + 2) * SUB, h = c.ROWS * SUB, fresh = false, r, col, i;
     if (!D || D.run !== game.runId || time < D.t) { D = this.darkF = { run: game.runId, t: time, d: [], cv: makeCanvas(w, h) }; fresh = true; }
     if (!D.cv) return;
@@ -618,7 +742,7 @@
     var g = D.cv.getContext('2d'), img = D.img || (D.img = g.createImageData(w, h)), lift = hz.dawnDone ? 0 : 1;
     for (r = 0; r < c.ROWS; r++) for (col = 0; col < c.COLS + 2; col++) {
       i = r * (c.COLS + 2) + col;
-      var want = lift * (col < c.COLS && BB.Challenges.isLit(game, r, col) ? 0.06 : 0.83);
+      var want = shade ? shade(r, col) : lift * (col < c.COLS && BB.Challenges.isLit(game, r, col) ? 0.06 : 0.83);
       D.d[i] = D.d[i] == null ? want : D.d[i] + clamp(want - D.d[i], -step, step);
     }
     for (var py = 0; py < h; py++) for (var px = 0; px < w; px++) {
@@ -633,7 +757,7 @@
     game.enemies.forEach(function (e) {
       if (e.dead || e.state === 'DYING') return;
       var ec = Math.floor((e.x - c.LAWN_X) / c.TILE_W);
-      if (ec < c.COLS && BB.Challenges.isLit(game, e.row, ec)) return;
+      if (shade ? !BB.Challenges.inGloom(game, e) : ec < c.COLS && BB.Challenges.isLit(game, e.row, ec)) return;
       var blink = still ? 1 : Math.sin(time * 1.7 + e.id) > -0.93 ? 1 : 0.1, s = Math.min(1.6, e.scale || 1), ey = e.y - 58 * s;
       soft(ctx, '255,236,120', e.x - 10 * s, ey, 24 * s, 14 * s, 0.5);
       ctx.fillStyle = '#fff08a';

@@ -38,7 +38,7 @@ test('Bosses: the last boss of the last wave is the strongest in every stage tha
     }
     st.waves.forEach((w, i) => assert.equal(!!w.boss, list.some((b) => b.wave === i), st.id + ' wave ' + (i + 1) + ' boss flag'));
   }
-  assert.deepEqual(counts, { c6: 2, c10: 2, c12: 3, c16: 1, c18: 2, c22: 1, c24: 2, 's-caldera': 2, 's-potato': 1, 's-forge': 3, 's-dusk': 1, 's-choke': 2, 's-gauntlet': 3, 's-conservatory': 3, 's-pool': 1, 's-flood': 2, 's-monsoon': 3, 's-roof': 2, 's-chimney': 3, 's-belt': 1, 's-column': 2, 's-stand': 1, 's-city': 1, 's-clop': 1, 's-silly': 1, 's-tiny': 1,
+  assert.deepEqual(counts, { c6: 2, c10: 2, c12: 3, c16: 1, c18: 2, c22: 1, c24: 2, 's-caldera': 2, 's-potato': 1, 's-forge': 3, c27: 1, c29: 1, c30: 2, 's-nightfall': 2, 's-gates': 2, 's-cataclysm': 2, 's-kings': 3, 's-dusk': 1, 's-choke': 2, 's-gauntlet': 3, 's-conservatory': 3, 's-pool': 1, 's-flood': 2, 's-monsoon': 3, 's-roof': 2, 's-chimney': 3, 's-belt': 1, 's-column': 2, 's-stand': 1, 's-city': 1, 's-clop': 1, 's-silly': 1, 's-tiny': 1,
     's-ambush': 1, 's-eave': 2, 's-eclipse': 1, 's-twin': 3, 's-critical': 3, 's-swamp': 1, 's-frozen': 1, 's-moon': 1, 's-sky': 1, 's-rush': 5, 's-guardian': 1, 's-time': 1 });
 });
 

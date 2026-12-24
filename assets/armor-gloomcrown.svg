@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="80" height="58" viewBox="0 0 80 58">
+  <!-- Gloom crown, black gold with the stones of four kings: original. Bloom Brigade, CC0. -->
+  <g stroke="#24132f" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round">
+    <path d="M6 48 L-1 14 L16 28 L24 6 L32 26 L40 0 L48 26 L56 6 L64 28 L81 14 L74 48 Z" fill="#4c3878"/><path d="M40 0 L48 26 L56 6 L64 28 L81 14 L74 48 L46 48 Z" fill="#2f2152" stroke="none"/><path d="M6 48 L-1 14 L16 28 L24 6 L32 26 L40 0 L48 26 L56 6 L64 28 L81 14 L74 48 Z" fill="none"/>
+    <path d="M22 18 L22 32 M40 12 L40 28 M57 18 L58 30" fill="none" stroke="#a98ae0" stroke-width="2.8"/>
+    <path d="M5 41 C26 37 54 37 75 41 L75 53 C54 57 26 57 5 53 Z" fill="#e0b23c"/><path d="M75 47 C54 51 26 51 5 47 L5 53 C26 57 54 57 75 53 Z" fill="#a87a1e" stroke="none"/><path d="M5 41 C26 37 54 37 75 41 L75 53 C54 57 26 57 5 53 Z" fill="none"/>
+    <circle cx="14" cy="47" r="3.6" fill="#7fe0ff" stroke-width="2.2"/><circle cx="31" cy="47" r="4" fill="#ff7a2a" stroke-width="2.2"/><circle cx="49" cy="47" r="4" fill="#a8e04a" stroke-width="2.2"/><circle cx="66" cy="47" r="3.6" fill="#e6f4ff" stroke-width="2.2"/>
+  </g>
+</svg>

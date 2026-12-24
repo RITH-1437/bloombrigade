@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="150" height="170" viewBox="0 0 150 170">
+  <!-- Gloom Emperor, king of the kings, in a cloak of night: original. Bloom Brigade, CC0. -->
+  <g stroke="#24132f" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round">
+    <path d="M8 166 C18 140 14 104 28 78 C40 56 56 46 78 46 C102 46 118 60 126 84 C134 110 130 142 144 166 C110 173 42 173 8 166 Z" fill="#2c1f4c"/>
+    <path d="M78 46 C102 46 118 60 126 84 C134 110 130 142 144 166 C128 169 112 170 98 171 C116 140 112 82 78 46 Z" fill="#1c1236" stroke="none"/>
+    <path d="M8 166 C18 140 14 104 28 78 C40 56 56 46 78 46 C102 46 118 60 126 84 C134 110 130 142 144 166 C110 173 42 173 8 166 Z" fill="none"/>
+    <path d="M34 160 C28 130 30 98 38 80 C46 62 58 54 72 54 C90 54 102 66 104 86 C107 112 106 136 100 162 C80 167 52 167 34 160 Z" fill="#6a45a8"/>
+    <path d="M104 86 C107 112 106 136 100 162 C92 164 84 165 76 165 C92 136 94 86 80 55 C94 58 103 70 104 86 Z" fill="#46297c" stroke="none"/>
+    <path d="M34 160 C28 130 30 98 38 80 C46 62 58 54 72 54 C90 54 102 66 104 86 C107 112 106 136 100 162 C80 167 52 167 34 160 Z" fill="none"/>
+    <path d="M44 76 C49 67 57 62 67 61" fill="none" stroke="#b394ea" stroke-width="4.5"/>
+    <path d="M22 112 C32 104 44 112 52 108 C62 116 78 116 88 108 C98 112 114 106 124 112 C122 124 108 126 98 122 C84 132 56 132 46 122 C36 126 24 124 22 112 Z" fill="#efe6d6"/><path d="M34 115 L36 121 M54 117 L55 124 M72 119 L72 126 M92 115 L91 122 M110 114 L109 120" fill="none" stroke-width="3.4"/>
+    <path d="M70 126 L82 134 L70 148 L58 134 Z" fill="#7fe0ff"/><path d="M70 126 L82 134 L70 148 Z" fill="#3f9fd0" stroke="none"/><path d="M70 126 L82 134 L70 148 L58 134 Z" fill="none"/>
+    <ellipse cx="53" cy="85" rx="9.5" ry="8.6" fill="#ff6a8a"/><ellipse cx="80" cy="83" rx="9" ry="8.2" fill="#ff6a8a"/><circle cx="50" cy="87" r="3.8" fill="#24132f" stroke="none"/><circle cx="77" cy="85" r="3.6" fill="#24132f" stroke="none"/>
+    <path d="M39 72 L62 79 M94 69 L71 77" fill="none" stroke-width="6.4"/><path d="M50 101 C58 96 72 96 82 100" fill="none" stroke-width="4"/><path d="M56 99 L58 106 L62 98 M72 97 L75 104 L78 98" fill="#fff" stroke-width="2.4"/>
+    <path d="M36 130 C24 126 14 128 8 136 L16 146 C22 140 30 142 38 144 Z" fill="#6a45a8"/><path d="M12 168 L12 74" fill="none" stroke-width="11"/><path d="M12 168 L12 74" fill="none" stroke="#c9a03a" stroke-width="5"/>
+    <path d="M12 42 L25 57 L12 78 L-1 57 Z" fill="#c98aff"/><path d="M12 42 L25 57 L12 78 Z" fill="#8a4fd0" stroke="none"/><path d="M12 42 L25 57 L12 78 L-1 57 Z" fill="none"/><path d="M7 55 L12 49" fill="none" stroke="#fff" stroke-width="2.6"/>
+    <g fill="#ffe9a0" stroke="none"><circle cx="118" cy="96" r="2.4"/><circle cx="126" cy="126" r="1.8"/><circle cx="116" cy="146" r="2.4"/><circle cx="130" cy="154" r="1.6"/><circle cx="24" cy="100" r="1.8"/><circle cx="24" cy="156" r="2"/></g>
+  </g>
+</svg>

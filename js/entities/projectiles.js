@@ -3,7 +3,7 @@
   'use strict';
   var BB = (window.BB = window.BB || {});
 
-  var SPLAT_COLORS = { seed: '#8fd14f', frost: '#9fe3ff', prism: '#e2b6ff', shard: '#d9f1ff', coal: '#ff9a3c', flame: '#ffc04a' };
+  var SPLAT_COLORS = { seed: '#8fd14f', frost: '#9fe3ff', prism: '#e2b6ff', shard: '#d9f1ff', coal: '#ff9a3c', flame: '#ffc04a', rust: '#d9843a' };
 
   function uid() { return (BB.util && BB.util.uid) ? BB.util.uid() : Math.floor(Math.random() * 1e9); }
 
@@ -82,6 +82,7 @@
         sourceDef: opts.sourceDef || null,
         // Evolved forms: poison {dps, time}, hold (seconds frozen solid), pierce (Gloomlings it may still fly through)
         poison: opts.poison || null, hold: opts.hold || 0, pierce: opts.pierce || 0, hits: null,
+        armorMult: opts.armorMult || 0, // Rust Nettle
         frostShatter: !!opts.frostShatter,
         age: 0,
         dead: false
@@ -120,7 +121,7 @@
           source: 'projectile', slow: p.slow,
           slowMult: p.slowMult != null ? p.slowMult : undefined,
           slowDuration: p.slowDuration != null ? p.slowDuration : undefined,
-          poison: p.poison, hold: p.hold, by: p.sourceDef
+          poison: p.poison, hold: p.hold, armorMult: p.armorMult || undefined, by: p.sourceDef
         });
         if (dealt > 0) {
           var src = p.sourceDef;

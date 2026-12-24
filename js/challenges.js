@@ -13,13 +13,15 @@
  *   rules.shardfall {first, every, warn, count, damage, foeDamage}  crystal shards fall on random tiles
  *   rules.vents   {tiles, first, every, warn, burn, sprout, foe}  fire vents erupt in turns and burn whatever stands on them
  *   rules.ash     {first, every, count, time}               ash settles on working sprouts and slows them until it is brushed off (a tap)
+ *   rules.eclipse {first, every, time, warn, resist, speed}  the sky goes dark now and then: outside the light Gloomlings are tougher and faster
+ *   rules.gates   {tiles, types, first, every, warn}        shadow gates in the lawn let one Gloomling out at a time; a blast jams them
  * Poison and freezing also work on any other stage (the Swamp Queen and Rime King bring them along); there they wear off.
  * Defaults: CFG.HAZARDS. Randomness comes from its own seeded stream, so lanes, waves and drops stay as they were.
  *
  * Events: poisonWarn, poisonSpread, poisonBurn, coldSnap {on}, freeze, thaw, moonbeam {col}, surpriseWarn, surprise, dawn,
  *         rushRest {next, rest}, laneShift, fall, platformWarn, platformMove, bossSpit, bossBreathWarn, bossBreath, bossShardWarn, bossShards,
  *         shardWarn, shardLand, ventWarn, ventBurst, ashFall, ashBrush, cinderBurst, cinderDoused, torchOut, puffWarn, puff, bossFireWarn, bossFire,
- *         phoenixFall, phoenixRise.
+ *         phoenixFall, phoenixRise, eclipse, eclipseWarn, gateWarn, gateOpen, gateJam, hex, hexEnd, raise, bossDecree.
  */
 (function () {
   'use strict';
@@ -44,6 +46,7 @@
       rest: null,
       shardT: r.shardfall ? r.shardfall.first : 0, falling: [],
       vents: [], ashT: r.ash ? r.ash.first : 0, torches: [], embers: [],
+      dark: false, darkT: r.eclipse ? r.eclipse.first : 0, darkWarned: false, light: null, lightAt: -1, gates: [],
       gaps: null, at: 0, platT: 0, platWarned: false,
       lit: null, litAt: -1
     });
@@ -53,6 +56,9 @@
     }
     if (r.vents) r.vents.tiles.forEach(function (t, i) { // every second vent runs half a turn later, so there is always a next one
       hz.vents.push({ row: t[0], col: t[1], t: r.vents.first + (i % 2) * r.vents.every / 2, on: false, warned: false, tickT: 0 });
+    });
+    if (r.gates) r.gates.tiles.forEach(function (t, i) { // evenly spread, so they never all open at once
+      hz.gates.push({ row: t[0], col: t[1], t: r.gates.first + i * r.gates.every / r.gates.tiles.length, warned: false, jam: 0, n: i });
     });
     if (r.cold && r.cold.snap) hz.snapT = r.cold.snap.every;
     if (r.moon) {
@@ -77,6 +83,9 @@
     if (r.vents) updateVents(game, dt);
     if (r.ash) updateAsh(game, dt);
     if (hz.embers.length) updateEmbers(game, dt);
+    if (r.eclipse) updateEclipse(game, dt);
+    if (hz.gates.length) updateGates(game, dt);
+    updateHexes(game, dt);
     hz.torches = game.enemies.filter(function (e) { return living(e) && e.torch; });
   }
 
@@ -141,6 +150,7 @@
   /** An Ember Gourd went off: sludge in its blast burns away, and frozen sprouts around it thaw. */
   function onBlast(game, row, col, rx, ry) {
     var n = 0;
+    jamGates(game, row, col, rx, ry);
     poisonList(game).forEach(function (p) {
       if (Math.abs(p.row - row) > ry || Math.abs(p.col - col) > rx) return;
       delete game.hz.poison[key(p.row, p.col)];
@@ -341,7 +351,7 @@
   /** Sprouts that ash slows down: everything that shoots, grows or blows. Walls, mounts and mats do not mind it. */
   function ashable(d) {
     var s = d.stats || {};
-    return !d.dead && !d.untargetable && !d.guardian && !(d.ash > 0) && !!(s.fireInterval || s.produceInterval || s.healEvery || s.strikeEvery || s.gustEvery);
+    return !d.dead && !d.untargetable && !d.guardian && !(d.ash > 0) && !!(s.fireInterval || s.produceInterval || s.healEvery || s.strikeEvery || s.gustEvery || s.lanceEvery);
   }
   function updateAsh(game, dt) {
     var hz = game.hz, A = game.rules.ash, i;
@@ -429,6 +439,7 @@
       if (living(e)) d.totalDamage = (d.totalDamage || 0) + BB.Enemies.damage(e, R.damage, game, { source: 'explosion' });
     });
     game.addFx({ type: 'fire', x: d.x, y: d.y - 24, life: 0.7, r: rx });
+    jamGates(game, d.row, d.col, Math.floor(R.radius), Math.floor(R.radius));
     game.hz.embers = game.hz.embers.filter(function (o) { return o.row !== d.row || o.col !== d.col; });
     game.hz.embers.push({ row: d.row, col: d.col, type: d.type, t: R.time + R.more * n, total: R.time + R.more * n, lives: n + 1 });
     game.emit('phoenixFall', { def: d, row: d.row, col: d.col });
@@ -446,6 +457,126 @@
       game.stats.planted--; game.stats.plantedTypes[o.type]--; // nobody planted this one
       game.addFx({ type: 'fire', x: d.x, y: d.y - 30, life: 0.6, r: 60 });
       game.emit('phoenixRise', { def: d, row: o.row, col: o.col });
+    }
+  }
+
+  /* ------------------------------------------------------------------ gloom citadel */
+
+  /** Is this tile in the light of a sprout (stats.lightRadius: Lumen Bulb, Sun Lance)? Worked out at most once per tick. */
+  function inLight(game, row, col) {
+    var hz = game.hz;
+    if (!hz) return false;
+    if (hz.lightAt !== game.time || !hz.light) {
+      hz.lightAt = game.time; hz.light = {};
+      game.defenders.forEach(function (d) {
+        var R = !d.dead && !(d.hexT > 0) && d.stats && d.stats.lightRadius;
+        if (R) for (var a = -R; a <= R; a++) for (var b = -R; b <= R; b++) hz.light[key(d.row + a, d.col + b)] = true;
+      });
+    }
+    return !!hz.light[key(row, col)];
+  }
+  /** Does the gloom cover this Gloomling? */
+  function inGloom(game, e) { return !!(game.hz && game.hz.dark && !inLight(game, e.row, colOf(e.x))); }
+
+  /** Share of a hit that gets through: the gloom of an eclipse and a faded Phantom swallow part of it. Light does not care. */
+  function gloomMult(game, e, def, source) {
+    if (source === 'lance' || !game || !game.hz) return 1;
+    var m = 1;
+    if (game.hz.dark && inGloom(game, e)) m *= 1 - game.rules.eclipse.resist;
+    if (def.fade && isFaded(game, e)) m *= 1 - def.fade.resist;
+    return m;
+  }
+  /** Phantoms fade in and out; in the light everybody can see them. */
+  function isFaded(game, e) {
+    var F = e.stats && e.stats.fade;
+    if (!F) return false;
+    return (e.fadeT || 0) % (F.on + F.off) >= F.off && !inLight(game, e.row, colOf(e.x));
+  }
+
+  function updateEclipse(game, dt) {
+    var hz = game.hz, K = game.rules.eclipse;
+    hz.darkT -= dt;
+    if (!hz.dark && !hz.darkWarned && hz.darkT <= K.warn) { hz.darkWarned = true; game.emit('eclipseWarn', { warn: K.warn }); }
+    if (hz.darkT > 0) return;
+    hz.dark = !hz.dark; hz.darkWarned = false;
+    hz.darkT += hz.dark ? K.time : K.every;
+    game.emit('eclipse', { on: hz.dark });
+  }
+
+  /** Shadow gates: one Gloomling steps out after a warning. They close for good once the last swarm is on the lawn. */
+  function updateGates(game, dt) {
+    var hz = game.hz, G = game.rules.gates;
+    if (game.wave.spawnedAll) { hz.gates.forEach(function (g) { g.shut = true; g.warned = false; }); return; }
+    hz.gates.forEach(function (g) {
+      if (g.jam > 0) { g.jam = Math.max(0, g.jam - dt); return; }
+      g.t -= dt;
+      if (!g.warned && g.t <= G.warn) { g.warned = true; game.emit('gateWarn', { row: g.row, col: g.col }); }
+      if (g.t <= 0) { g.t += G.every; openGate(game, g); }
+    });
+  }
+  function openGate(game, g) {
+    var types = game.rules.gates.types, x = BB.util.colX(g.col);
+    g.warned = false; g.openT = game.time;
+    var e = game.spawnEnemy(types[g.n++ % types.length], g.row, { x: x });
+    game.addFx({ type: 'summon', x: x, y: BB.util.rowY(g.row), life: 0.8, row: g.row });
+    game.emit('gateOpen', { enemy: e, row: g.row, col: g.col });
+  }
+  /** An Ember Gourd or a falling Phoenix Bloom next to a gate jams it. */
+  function jamGates(game, row, col, rx, ry) {
+    game.hz.gates.forEach(function (g) {
+      if (g.shut || Math.abs(g.row - row) > ry || Math.abs(g.col - col) > rx) return;
+      g.jam = H().GLOOM.gateJam; g.warned = false;
+      g.t = Math.max(g.t, game.rules.gates.warn);
+      game.emit('gateJam', { row: g.row, col: g.col, time: g.jam });
+    });
+  }
+  function openAllGates(game) { if (!game.wave.spawnedAll || game.enemies.some(function (e) { return living(e) && e.boss; })) game.hz.gates.forEach(function (g) { if (!(g.jam > 0)) openGate(game, g); }); }
+
+  /** Can a hex put this sprout to sleep? Only one that works, is awake and stands in the dark. */
+  function hexable(game, d) {
+    var s = d.stats || {};
+    return !d.dead && !d.untargetable && !d.guardian && !d.frozen && !(d.hexT > 0) && !inLight(game, d.row, d.col) &&
+      !!(s.fireInterval || s.produceInterval || s.healEvery || s.strikeEvery || s.gustEvery || s.lanceEvery);
+  }
+  function hex(game, e, d, time) {
+    d.hexT = d.hexTotal = time;
+    d.anticT = 0; d.burstLeft = 0;
+    game.addFx({ type: 'hex', x: e.x - 20, y: e.y - 60, x1: d.x, y1: d.y - 50, life: 0.7 });
+    game.emit('hex', { enemy: e, def: d });
+  }
+  function updateHexes(game, dt) {
+    game.defenders.forEach(function (d) {
+      if (!(d.hexT > 0)) return;
+      d.hexT = Math.max(0, d.hexT - dt);
+      if (!d.hexT) game.emit('hexEnd', { def: d });
+    });
+  }
+  /** Hexer: picks a sprout within reach, in its own lane or next to it. Chill breaks its focus. */
+  function castHex(game, e, X, dt) {
+    if (e.slowT > 0) return;
+    e.hexCd = (e.hexCd == null ? X.first : e.hexCd) - dt;
+    if (e.hexCd > 0 || e.x > BB.CFG.LAWN_X + BB.CFG.COLS * BB.CFG.TILE_W) return;
+    var spots = game.defenders.filter(function (d) { return Math.abs(d.row - e.row) <= 1 && d.x < e.x && e.x - d.x <= X.reach * BB.CFG.TILE_W && hexable(game, d); });
+    if (!spots.length) { e.hexCd = 1; return; }
+    e.hexCd = X.every;
+    hex(game, e, spots[Math.floor(game.hz.rng() * spots.length)], X.time);
+  }
+
+  /** Gravecaller: a Gloomling that was popped near it gets up again as a plain one. Nobody gets up twice. */
+  function raise(game, dead, source) {
+    if (dead.boss || dead.raised || dead.type === 'gravecaller' || dead.type === 'dropling' || /^(sweeper|dawn|fall|water)$/.test(source)) return;
+    for (var i = 0; i < game.enemies.length; i++) {
+      var g = game.enemies[i], R = g.stats && g.stats.raise;
+      if (!R || !living(g) || g.slowT > 0 || (g.raiseAt != null && game.time < g.raiseAt)) continue;
+      if (Math.abs(g.row - dead.row) > 1 || Math.abs(g.x - dead.x) > R.reach * BB.CFG.TILE_W) continue;
+      g.raiseAt = game.time + R.every;
+      var m = dead.waveMult || { hp: 1, armor: 1, speed: 1 };
+      var e = game.spawnEnemy(R.type, dead.row, { x: dead.x, mult: { hp: m.hp * R.hp, armor: m.armor, speed: m.speed } });
+      if (!e) return;
+      e.raised = true; e.digT = 0.9;
+      game.addFx({ type: 'summon', x: dead.x, y: dead.y, life: 0.8, row: dead.row });
+      game.emit('raise', { enemy: g, raised: e });
+      return;
     }
   }
 
@@ -604,6 +735,7 @@
   function bossSpecial(game, e, def, dt) {
     var S = def.special;
     if (!S) return;
+    if (S.kind === 'decree' && (e.volley || e.pyre || e.breath)) S = S.powers[e.volley ? 'shards' : e.pyre ? 'erupt' : 'breath'];
     if (e.volley) {
       e.volley.t -= dt;
       if (e.volley.t <= 0) landShards(game, e, S);
@@ -622,10 +754,25 @@
     e.specialT = (e.specialT == null ? S.first || S.every : e.specialT) - dt;
     if (e.specialT > 0) return;
     e.specialT = S.every;
+    if (S.kind === 'decree') { decree(game, e, S); return; }
     if (S.kind === 'spit') spit(game, e, S);
     else if (S.kind === 'breath') startBreath(game, e, S);
     else if (S.kind === 'shards') callShards(game, e, S);
     else if (S.kind === 'erupt') callPyre(game, e, S);
+  }
+
+  /** Gloom Emperor: calls on the power of one fallen king after another. */
+  function decree(game, e, S) {
+    var kind = S.order[(e.decrees || 0) % S.order.length], p = S.powers[kind];
+    e.decrees = (e.decrees || 0) + 1;
+    game.emit('bossDecree', { enemy: e, power: kind });
+    if (kind === 'shards') callShards(game, e, p);
+    else if (kind === 'erupt') callPyre(game, e, p);
+    else if (kind === 'breath') startBreath(game, e, p);
+    else {
+      var spots = game.defenders.filter(function (d) { return hexable(game, d); }), n = p.count + e.phase - 1;
+      while (n-- > 0 && spots.length) hex(game, e, spots.splice(Math.floor(game.hz.rng() * spots.length), 1)[0], p.time);
+    }
   }
 
   /** Swamp Queen: lobs sludge at planted tiles; it bubbles for `warn` seconds before it bites. */
@@ -741,6 +888,16 @@
       if (hz.rest != null && game.wave.index < total) return { kind: 'rush', label: 'Next boss in', value: Math.ceil(Math.max(0, hz.rest)) + 's', frac: 1 - hz.rest / r.rush.rest, alert: false };
       return { kind: 'rush', label: 'Bosses', value: Math.min(total, game.wave.index) + ' / ' + total, frac: game.wave.index / total, alert: false };
     }
+    if (r.eclipse || hz.gates.length) {
+      var opening = hz.gates.filter(function (g) { return g.warned; }).length;
+      if (opening) return { kind: 'gates', label: opening > 1 ? 'Gates opening!' : 'A gate is opening!', value: '', frac: 1, alert: true };
+      if (r.eclipse) return { kind: 'eclipse', label: hz.dark ? (r.eclipse.time > 9000 ? 'Endless night' : 'Eclipse!') : 'Eclipse in', value: hz.dark && r.eclipse.time > 9000 ? '' : Math.ceil(hz.darkT) + 's',
+        frac: clamp01(hz.dark ? hz.darkT / r.eclipse.time : 1 - hz.darkT / r.eclipse.every), alert: hz.dark || hz.darkWarned };
+      if (!(r.ash && game.defenders.some(function (d) { return !d.dead && d.ash > 0; }))) {
+        var open = hz.gates.filter(function (g) { return !g.shut && !(g.jam > 0); }), soon = Math.min.apply(null, open.map(function (g) { return g.t; }));
+        return { kind: 'gates', label: hz.gates[0].shut ? 'Gates are shut' : open.length ? 'Next gate' : 'Gates jammed', value: open.length ? Math.ceil(soon) + 's' : '', frac: open.length ? clamp01(1 - soon / r.gates.every) : 0, alert: false };
+      }
+    }
     if (r.vents && hz.vents.length) {
       var ashen = game.defenders.filter(function (d) { return !d.dead && d.ash > 0; }).length;
       if (ashen) return { kind: 'ash', label: 'Under ash', value: ashen + ' \u00b7 tap to brush off', frac: 1 - hz.ashT / r.ash.every, alert: true };
@@ -760,6 +917,7 @@
     isLit: isLit, inBeam: inBeam, hitMult: hitMult, workRate: workRate,
     rushDue: rushDue, isWell: isWell,
     isGuarded: isGuarded, burn: burn, brush: brush, tap: tap, heat: heat, cinders: cinders, puff: puff, phoenixFall: phoenixFall, stoke: stoke,
+    inLight: inLight, inGloom: inGloom, gloomMult: gloomMult, isFaded: isFaded, castHex: castHex, raise: raise, openAllGates: openAllGates, jamGates: jamGates,
     isGap: isGap, gapAhead: gapAhead, linkOf: linkOf, divert: divert, shiftY: shiftY, onPlatform: onPlatform,
     bossSpecial: bossSpecial
   };

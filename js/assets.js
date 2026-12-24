@@ -37,6 +37,8 @@
     // Ember Hollow (campaign area 4)
     'def-kettlePoppy', 'def-basaltBud', 'def-gustDandelion', 'def-phoenixBloom', 'en-cinderling', 'en-magmaling', 'en-kindler', 'en-bellows',
     'en-kilnKing', 'armor-magma', 'armor-kilncrown', 'proj-coal', 'proj-flame',
+    // Gloom Citadel (campaign area 5)
+    'def-sunLance', 'def-rustNettle', 'en-knight', 'en-hexer', 'en-phantom', 'en-gravecaller', 'en-gloomEmperor', 'armor-plate', 'armor-gloomcrown', 'proj-rust',
     // Expeditions
     'xp-crystal', 'xp-guardian', 'xp-guardian-open', 'xp-crop', 'xp-crop-ripe',
     'relic-crystal', 'relic-guardian', 'relic-rift', 'relic-harvest', 'relic-time'

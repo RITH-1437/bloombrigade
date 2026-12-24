@@ -112,6 +112,7 @@
       WELL_RATE: 1.35,                          // light wells: how much faster the sprout on one works
       FIRE: { tick: 0.5, bakeRadius: 1,         // seconds between two burns on a vent; an eruption this near heals a Basalt Bud
         ashRate: 0.5 },                         // how fast a sprout under ash works until it is brushed off
+      GLOOM: { gateJam: 20 },                   // seconds a blast keeps a shadow gate shut (js/challenges.js, Gloom Citadel)
       SKY: { bridgeTime: 0.9, slideTime: 0.8 }, // seconds to cross a bridge, and for the platform to drift over
       PIERCE_FALLOFF: 0.6                       // Gale Pod: damage kept by a seed that flies on through a Gloomling
     },
@@ -122,7 +123,8 @@
     // stage hands out itself (Lily Raft, Planter Pot, ...). The player picks the set for special stages (save.loadout).
     CARD_ORDER: ['dewbloom', 'pipPod', 'stonecap', 'emberGourd', 'frostThistle', 'twinPod', 'lumenBulb', 'brambleMat',
       'prismLily', 'healingMoss', 'solarVine', 'mirrorFern', 'crystalThorn',
-      'kettlePoppy', 'basaltBud', 'gustDandelion', 'phoenixBloom'],
+      'kettlePoppy', 'basaltBud', 'gustDandelion', 'phoenixBloom',
+      'sunLance', 'rustNettle'],
     LOADOUT_MAX: 8,
 
     DEFENDERS: {
@@ -233,6 +235,18 @@
         rebirth: { damage: 350, radius: 1.5, time: 12, more: 8 }, // falls in a blast, regrows after `time` s, `more` s longer each time
         blurb: 'Shoots flames. When it falls it bursts, and grows again from its ashes.'
       },
+      // Gloom Citadel sprouts (campaign area 5)
+      sunLance: {
+        name: 'Sun Lance', cost: 250, cooldown: 10, initialCooldown: 5, hp: 300,
+        lightRadius: 1,                                  // no gloom, hex or fading in its light
+        lanceEvery: 3.6, lanceDamage: 58,                // hits everyone ahead in its lane at once, around shields; light ignores the gloom
+        blurb: 'A beam of light through the whole lane. Hits everyone in it, and lights the tiles around it.'
+      },
+      rustNettle: {
+        name: 'Rust Nettle', cost: 150, cooldown: 7.5, initialCooldown: 0, hp: 300,
+        fireInterval: 1.4, damage: 18, projectile: 'rust', armorMult: 3, // armor takes this many times the damage; plate does not soften it
+        blurb: 'Spits rust. Armor, shields and crowns take triple damage from it.'
+      },
       // Aquatic sprouts (water pool stages)
       lilyRaft: {
         name: 'Lily Raft', cost: 25, cooldown: 5, initialCooldown: 0, hp: 300,
@@ -320,6 +334,15 @@
                    torch: { reach: 1.6, speed: 1.35 } },                            // its torch hurries everyone near it; chill puts it out
       bellows:   { name: 'Bellows Gloomling', hp: 380, speed: 15, biteDamage: 50, biteInterval: 0.5, armor: null, waterForm: 'paddler',
                    puff: { first: 2, every: 6, warn: 0.8, reach: 3.5, damage: 110 } }, // breathes fire at the first sprout within reach
+      // Gloom Citadel Gloomlings (campaign area 5). Light answers the last three, rust and heavy hits the first.
+      knight:    { name: 'Gloom Knight', hp: 260, speed: 15, biteDamage: 70, biteInterval: 0.5, waterForm: 'shellback',
+                   armor: { kind: 'plate', hp: 900, metallic: true }, soak: 9 },    // while the plate holds, every hit does this much less (a quarter at least)
+      hexer:     { name: 'Hexer', hp: 340, speed: 15, biteDamage: 50, biteInterval: 0.5, armor: null, waterForm: 'paddler',
+                   hex: { first: 3, every: 9, reach: 6, time: 5 } },                // puts a working sprout to sleep; not in the light, not while chilled
+      phantom:   { name: 'Phantom Gloomling', hp: 300, speed: 22, biteDamage: 50, biteInterval: 0.5, armor: null, waterForm: 'skimmer',
+                   fade: { on: 3, off: 2.5, resist: 0.8 } },                        // fades in and out: hits do a fifth while it is faded and in the dark
+      gravecaller: { name: 'Gravecaller', hp: 420, speed: 14, biteDamage: 50, biteInterval: 0.5, armor: null, waterForm: 'paddler',
+                   raise: { reach: 2.5, every: 4, type: 'gloomling', hp: 0.6 } },   // Gloomlings popped near it get up again, once; not while it is chilled
       // Bosses (see docs/META.md "Boss"). Bosses are NOT scaled by stage level (they are tuned directly).
       monarch:   { name: 'Mire Monarch', boss: true, waterWalk: true, hp: 5000, speed: 11, biteDamage: 200, biteInterval: 1.0,
                    armor: { kind: 'crown', hp: 2000, metallic: true }, slowImmuneWhileArmored: true,
@@ -353,7 +376,16 @@
                    phases: [1.0, 0.65, 0.3], summonEvery: 13, summonCount: 1, summonType: 'cinderling',
                    special: { kind: 'erupt', first: 8, every: 12, warn: 2.2, count: 1, damage: 600 }, // a whole column goes up in flames, two from phase 2
                    stoke: true,                                                                       // every new phase sets off all the vents
-                   slamEvery: 0, enrageSpeedMult: 1.4, sweeperKnockback: 100, scale: 1.6 }
+                   slamEvery: 0, enrageSpeedMult: 1.4, sweeperKnockback: 100, scale: 1.6 },
+      gloomEmperor: { name: 'Gloom Emperor', boss: true, waterWalk: true, fireProof: true, hp: 9000, speed: 9, biteDamage: 260, biteInterval: 1.0,
+                   armor: { kind: 'gloomcrown', hp: 2800, metallic: true }, slowImmuneWhileArmored: true,
+                   phases: [1.0, 0.65, 0.3], summonEvery: 13, summonCount: 1, summonType: 'knight',
+                   special: { kind: 'decree', first: 7, every: 10, order: ['shards', 'erupt', 'hex', 'breath'], // borrows one king's power after another
+                     powers: { shards: { count: 1, warn: 1.8, damage: 900 }, erupt: { count: 1, warn: 2.2, damage: 600 },
+                       hex: { count: 2, time: 6 }, breath: { warn: 1.5, reach: 4 } } },
+                   regrow: 1000,                                                                      // a smaller crown at every new phase
+                   opensGates: true,                                                                  // and every shadow gate opens
+                   slamEvery: 12, slamWarn: 1.2, enrageSpeedMult: 1.35, sweeperKnockback: 80, scale: 1.75 }
     },
 
     // Wave director. A wave spawns when EITHER its `delay` (seconds since previous wave spawned) elapses,

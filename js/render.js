@@ -81,8 +81,9 @@
                     toxling: 'en-toxling', frostling: 'en-frostling', iceclad: 'en-frostling', shade: 'en-shade', kiter: 'en-kiter',
                     crystalling: 'en-crystalling', burrower: 'en-burrower', mirrorling: 'en-mirrorling', leechling: 'en-leechling',
                     cinderling: 'en-cinderling', magmaling: 'en-magmaling', kindler: 'en-kindler', bellows: 'en-bellows', kilnKing: 'en-kilnKing',
+                    knight: 'en-knight', hexer: 'en-hexer', phantom: 'en-phantom', gravecaller: 'en-gravecaller', gloomEmperor: 'en-gloomEmperor',
                     monarch: 'en-monarch', eliteMonarch: 'en-monarch', swampQueen: 'en-swampQueen', rimeKing: 'en-rimeKing', crystalMonarch: 'en-crystalMonarch' };
-  var BOSS_TYPES = { monarch: 1, eliteMonarch: 1, swampQueen: 1, rimeKing: 1, crystalMonarch: 1, kilnKing: 1 };
+  var BOSS_TYPES = { monarch: 1, eliteMonarch: 1, swampQueen: 1, rimeKing: 1, crystalMonarch: 1, kilnKing: 1, gloomEmperor: 1 };
   // Head anchor (feet-relative, in sprite units) where the armor's bottom rim sits, plus head center x offset.
   var HEAD = { 'en-gloomling': { y: -74, x: 1 }, 'en-banner': { y: -74, x: 1 }, 'en-hopper': { y: -88, x: 4 }, 'en-monarch': { y: -116, x: -1 },
                'en-splitter': { y: -80, x: 2 }, 'en-dropling': { y: -78, x: 0 },
@@ -91,14 +92,16 @@
                'en-toxling': { y: -68, x: 0 }, 'en-frostling': { y: -74, x: 1 }, 'en-shade': { y: -74, x: 2 }, 'en-kiter': { y: -96, x: 0 },
                'en-swampQueen': { y: -116, x: -1 }, 'en-rimeKing': { y: -116, x: -1 },
                'en-crystalling': { y: -74, x: 1 }, 'en-burrower': { y: -84, x: 1 }, 'en-mirrorling': { y: -80, x: 1 }, 'en-leechling': { y: -76, x: 1 }, 'en-crystalMonarch': { y: -116, x: -1 },
-               'en-cinderling': { y: -78, x: 1 }, 'en-magmaling': { y: -72, x: 1 }, 'en-kindler': { y: -78, x: 1 }, 'en-bellows': { y: -80, x: 1 }, 'en-kilnKing': { y: -112, x: 0 } };
+               'en-cinderling': { y: -78, x: 1 }, 'en-magmaling': { y: -72, x: 1 }, 'en-kindler': { y: -78, x: 1 }, 'en-bellows': { y: -80, x: 1 }, 'en-kilnKing': { y: -112, x: 0 },
+               'en-knight': { y: -74, x: 1 }, 'en-hexer': { y: -84, x: 0 }, 'en-phantom': { y: -76, x: 2 }, 'en-gravecaller': { y: -78, x: 0 }, 'en-gloomEmperor': { y: -112, x: -2 } };
   var ARMOR_ANCHOR = { 'armor-cap': { cx: 32, by: 41 }, 'armor-pot': { cx: 37, by: 49 }, 'armor-crown': { cx: 40, by: 56 }, 'armor-shield': { cx: 26, by: 74 }, 'armor-shell': { cx: 37, by: 49 },
                        'armor-puff': { cx: 38, by: 82 }, 'armor-paper': { cx: 26, by: 58 }, 'armor-hobby': { cx: 35, by: 90 },
                        'armor-bloom': { cx: 40, by: 56 }, 'armor-icecrown': { cx: 40, by: 56 }, 'armor-ice': { cx: 37, by: 49 }, 'armor-kite': { cx: 38, by: 82 },
-                       'armor-crystal': { cx: 38, by: 47 }, 'armor-mirror': { cx: 26, by: 74 }, 'armor-crystalcrown': { cx: 40, by: 54 }, 'armor-magma': { cx: 38, by: 47 }, 'armor-kilncrown': { cx: 40, by: 53 } };
+                       'armor-crystal': { cx: 38, by: 47 }, 'armor-mirror': { cx: 26, by: 74 }, 'armor-crystalcrown': { cx: 40, by: 54 }, 'armor-magma': { cx: 38, by: 47 }, 'armor-kilncrown': { cx: 40, by: 53 },
+                       'armor-plate': { cx: 36, by: 47 }, 'armor-gloomcrown': { cx: 40, by: 53 } };
   var ARMOR_KEY = { cap: 'armor-cap', pot: 'armor-pot', crown: 'armor-crown', shield: 'armor-shield', shell: 'armor-shell', puff: 'armor-puff', paper: 'armor-paper', hobby: 'armor-hobby',
                     bloom: 'armor-bloom', icecrown: 'armor-icecrown', ice: 'armor-ice', kite: 'armor-kite',
-                    crystal: 'armor-crystal', mirror: 'armor-mirror', crystalcrown: 'armor-crystalcrown', magma: 'armor-magma', kilncrown: 'armor-kilncrown' };
+                    crystal: 'armor-crystal', mirror: 'armor-mirror', crystalcrown: 'armor-crystalcrown', magma: 'armor-magma', kilncrown: 'armor-kilncrown', plate: 'armor-plate', gloomcrown: 'armor-gloomcrown' };
   // A front shield is held in front of the body (feet-relative sprite units), not worn on the head.
   var HELD_POS = { shield: { x: -34, y: -6 }, paper: { x: -34, y: -24 }, hobby: { x: -26, y: -2 }, mirror: { x: -36, y: -6 } };
   // The boss sprite is authored larger (150x170); e.scale is relative to a regular 110px-tall Gloomling.
@@ -107,7 +110,8 @@
   var DEF_COLORS = { dewbloom: '#7fadf7', pipPod: '#86d65b', stonecap: '#9aa5ae', emberGourd: '#f26a2c', frostThistle: '#9fd3f3', twinPod: '#5aad40',
                      hearthLamp: '#ff9d3c', lumenBulb: '#ffd85a', brambleMat: '#6e8f34',
                      prismLily: '#e99ad0', healingMoss: '#6cbf5c', solarVine: '#f7b43a', mirrorFern: '#8fcbe0', crystalThorn: '#b39af5',
-                     kettlePoppy: '#e8432e', basaltBud: '#767086', gustDandelion: '#f1f7ff', phoenixBloom: '#ff7a2a' };
+                     kettlePoppy: '#e8432e', basaltBud: '#767086', gustDandelion: '#f1f7ff', phoenixBloom: '#ff7a2a',
+                     sunLance: '#ffc233', rustNettle: '#d07a3a' };
   var FONT = '"Trebuchet MS", "Segoe UI", system-ui, sans-serif';
 
   function Renderer() {

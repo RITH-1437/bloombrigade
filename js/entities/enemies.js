@@ -122,12 +122,13 @@
         e.enraged = true;
         e.speed = def.speed * (def.enrageSpeedMult || 1) * ((e.waveMult && e.waveMult.speed) || 1);
       }
-      if (def.regrow) { // Crystal Monarch: a smaller crown grows back
+      if (def.regrow) { // Crystal Monarch, Gloom Emperor: a smaller crown grows back
         var am = (e.waveMult && e.waveMult.armor) || 1;
         e.armor = { kind: def.armor.kind, hp: Math.round(def.regrow * am), maxHp: Math.round(def.regrow * am), metallic: !!def.armor.metallic };
         emit(game, 'bossRegrow', { enemy: e });
       }
       if (def.stoke && BB.Challenges && game && game.hz) BB.Challenges.stoke(game); // Kiln King
+      if (def.opensGates && BB.Challenges && game && game.hz) BB.Challenges.openAllGates(game); // Gloom Emperor
       emit(game, 'bossPhase', { enemy: e, phase: e.phase });
     }
   }
@@ -420,6 +421,9 @@
       var moveMult = slowed ? (e.slowMult != null ? e.slowMult : C.SLOW_MOVE_MULT) : 1;
       if (game && game.weatherStat) moveMult *= game.weatherStat('walkMult', 1);
       if (game && game.hz && game.hz.torches.length) moveMult *= BB.Challenges.heat(game, e);
+      if (game && game.hz && game.hz.dark && !e.boss && BB.Challenges.inGloom(game, e)) moveMult *= game.rules.eclipse.speed;
+      if (def.fade) e.fadeT = (e.fadeT || 0) + dt;
+      if (def.hex && game && game.hz) BB.Challenges.castHex(game, e, def.hex, dt);
       var col = Math.floor((e.x - C.LAWN_X) / C.TILE_W);
       e.inWater = !!(game && typeof game.isWater === 'function' && e.state !== 'LEAPING' && !e.flying && game.isWater(e.row, col));
       if (e.inWater && sinks(e, def)) { sink(e, game); return; }
@@ -526,19 +530,21 @@
       var def = statsFor(e.type, game) || {};
       if (def.darkResist && BB.Challenges) amount *= BB.Challenges.hitMult(game, e, def);
       if (def.seedResist && e.armor && (opts.source || 'projectile') === 'projectile') amount *= 1 - def.seedResist; // light and seeds glance off crystal
+      if (BB.Challenges && BB.Challenges.gloomMult) amount *= BB.Challenges.gloomMult(game, e, def, opts.source);
       var metallic = !!(e.armor && (e.armor.kind === 'pot' || e.armor.metallic));
       var slowBlocked = !!(def.slowImmune || (e.armor && def.slowImmuneWhileArmored));
       // A front shield (Shield Gloomling) stops seeds, but blasts and thorns go around it and hit the body.
       var aroundShield = !!(e.armor && !e.boss && opts.pierceArmor) || !!(e.armor && e.armor.frontOnly && (opts.bypassShield || opts.source === 'explosion'));
+      if (def.soak && e.armor && !aroundShield && !opts.armorMult) amount = Math.max(amount * 0.25, amount - def.soak); // Gloom Knight: plate takes the edge off
       e.flash = C.HIT_FLASH;
       e.mendT = 0;
       e.hitJitterT = HIT_JITTER_TIME;
       if (e.state !== 'DYING') e.actionState = 'HIT';
       var rest = amount, dealt = 0;
       if (e.armor && !aroundShield) {
-        var absorbed = Math.min(e.armor.hp, rest);
+        var rust = opts.armorMult || 1, absorbed = Math.min(e.armor.hp, rest * rust); // Rust Nettle
         e.armor.hp -= absorbed;
-        rest -= absorbed;
+        rest -= absorbed / rust;
         dealt += absorbed;
         if (e.armor.hp <= 0) {
           var kind = e.armor.kind;
@@ -632,6 +638,7 @@
       if ((statsFor(e.type, game) || {}).leavesPoison) leavePoison(e, game, source);
       var burst = (statsFor(e.type, game) || {}).cinders;
       if (burst && BB.Challenges && game && game.hz) BB.Challenges.cinders(game, e, burst, source || 'unknown');
+      if (BB.Challenges && BB.Challenges.raise && game && game.hz) BB.Challenges.raise(game, e, source || 'unknown'); // Gravecaller
       if (e.boss) emit(game, 'bossDefeated', { enemy: e, type: e.type, source: source || 'unknown' });
     }
   };
