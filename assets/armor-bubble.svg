@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="92" height="84" viewBox="0 0 92 84">
+  <!-- Bubble helmet, a glass dome that takes a dozen hits: original. Bloom Brigade, CC0. -->
+  <g stroke="#24132f" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round">
+    <path d="M8 72 C-2 34 16 3 46 3 C76 3 94 34 84 72 C60 80 32 80 8 72 Z" fill="#9fe6ff" fill-opacity=".3"/>
+    <path d="M84 72 C94 34 76 3 50 3 C74 18 80 48 68 76 C74 75 79 74 84 72 Z" fill="#5ab4e8" fill-opacity=".34" stroke="none"/>
+    <path d="M18 44 C16 26 26 14 38 11" fill="none" stroke="#ffffff" stroke-width="6"/><path d="M20 56 L21 60" fill="none" stroke="#ffffff" stroke-width="6"/>
+    <path d="M8 70 C32 78 60 78 84 70 L85 78 C60 86 32 86 7 78 Z" fill="#c3cbd9"/>
+  </g>
+</svg>

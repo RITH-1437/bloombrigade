@@ -7,13 +7,14 @@ const vm = require('node:vm');
 // Stage ids that saves may hold. Append only: renaming or removing one would lose players' stars and clears.
 const SHIPPED = ['c1', 'c2', 'c3', 'c4', 'c5', 'c6', 'c7', 'c8', 'c9', 'c10', 'c11', 'c12',
   'c13', 'c14', 'c15', 'c16', 'c17', 'c18', 'c19', 'c20', 'c21', 'c22', 'c23', 'c24',
-  'c25', 'c26', 'c27', 'c28', 'c29', 'c30',
+  'c25', 'c26', 'c27', 'c28', 'c29', 'c30', 'c31', 'c32', 'c33', 'c34', 'c35', 'c36',
   's-dusk', 's-choke', 's-gauntlet', 's-conservatory', 's-pool', 's-flood', 's-monsoon', 's-roof', 's-chimney', 's-belt', 's-column', 's-stand', 's-tiny',
   's-city', 's-clop', 's-silly', 's-ambush', 's-eave', 's-eclipse', 's-twin', 's-critical',
   's-swamp', 's-frozen', 's-moon', 's-sky', 's-rush',
   's-harvest', 's-crystal', 's-guardian', 's-rift', 's-time',
   's-caldera', 's-potato', 's-forge',
-  's-nightfall', 's-gates', 's-cataclysm', 's-kings'];
+  's-nightfall', 's-gates', 's-cataclysm', 's-kings',
+  's-starfall', 's-worms', 's-saucers', 's-shuttle', 's-horizon'];
 
 function load() {
   const ctx = vm.createContext({ console, Math });
@@ -68,6 +69,14 @@ function validate(BB) {
     need(!r.chimneysBlock || r.lanesOpen.some((open, row) => open && !r.blocked.some((b) => b[0] === row)), s.id + ': chimneys wall off every lane');
     need(!r.ambush || r.water.length, s.id + ': ambush needs water');
     for (const t of (r.vents || { tiles: [] }).tiles) need(t[0] >= 0 && t[0] < BB.CFG.ROWS && t[1] > 0 && t[1] < BB.CFG.COLS && !r.blocked.some((b) => b[0] === t[0] && b[1] === t[1]), s.id + ': vent ' + t + ' is off the lawn or under a stone');
+    if (r.wormholes) {
+      const ends = r.wormholes.pairs.flat();
+      need(new Set(ends.map(String)).size === ends.length, s.id + ': two wormholes share a tile');
+      for (const t of ends) need(t[0] >= 0 && t[0] < BB.CFG.ROWS && t[1] >= 4 && t[1] < BB.CFG.COLS && !(((s.rules || {}).blocked || []).some((b) => b[0] === t[0] && b[1] === t[1])), s.id + ': wormhole ' + t + ' is off the lawn, too close to the house or on a stone');
+      for (const p of r.wormholes.pairs) need(p.length === 2 && p[0][0] !== p[1][0], s.id + ': a wormhole must join two lanes');
+    }
+    if (r.conveyor) need(r.conveyor.mix && Object.keys(r.conveyor.mix).concat(r.conveyor.start || []).every((id) => BB.CFG.DEFENDERS[id]), s.id + ': the belt needs a mix of known sprouts');
+    for (const id of r.tools || []) need(BB.CFG.TOOLS[id], s.id + ': lends unknown tool ' + id);
     const G = r.gates;
     if (G) {
       for (const t of G.tiles) need(t[0] >= 0 && t[0] < BB.CFG.ROWS && t[1] >= 4 && t[1] < BB.CFG.COLS && !((s.rules || {}).blocked || []).some((b) => b[0] === t[0] && b[1] === t[1]) &&

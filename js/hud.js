@@ -42,6 +42,7 @@
     target: { x: 10, y: 458, w: 92, h: 26 },
     ascension: { x: 10, y: 490, w: 92, h: 26 },
     synergy: { x: 10, y: 522, w: 92, h: 26 },
+    tools: { x: 48, y: 242, r: 29, gap: 64 }, // Star Tools: a column of round buttons under the star counter
     super: { x: 46, y: 640, r: 40 }, // round button on the shed wall, clear of every lane
     pause: { x: 774, y: 15, w: 48, h: 42 },
     mute: { x: 774, y: 61, w: 48, h: 42 },
@@ -85,6 +86,11 @@
     hexer: 'Puts your sprouts to sleep. It cannot cast while chilled, and not at a sprout in the light.',
     phantom: 'Fades in and out, and hits hardly touch it while faded. In the light it cannot fade.',
     gravecaller: 'Gloomlings popped near it get up again. Pop it first, or chill it.',
+    astro: 'Its bubble takes twelve hits, big or small. Fast shooters burst it, blasts count three times.',
+    blinker: 'Jumps to the lane with fewer shooters, over anything in its way. Chill stops it.',
+    saucer: 'Pulls a sprout up and flies off with it. Chill it, break the dome or pop it, and it lets go.',
+    magpie: 'Steals fallen stars. Pop it and it drops them.',
+    starDevourer: 'BOSS. His black holes swallow seeds. Beams, coals, thorns and blasts still reach him.',
     gloomEmperor: 'BOSS. Uses the powers of all the kings before him, one after another.',
     kilnKing: 'BOSS. Sets whole columns on fire and makes the vents erupt.',
     crystalMonarch: 'BOSS. Drops crystal shards on your sprouts and grows its crown back.',
@@ -126,6 +132,11 @@
     phantom: { body: 'en-phantom' },
     gravecaller: { body: 'en-gravecaller' },
     gloomEmperor: { body: 'en-gloomEmperor', armor: 'armor-gloomcrown' },
+    astro: { body: 'en-astro', armor: 'armor-bubble' },
+    blinker: { body: 'en-blinker' },
+    saucer: { body: 'en-saucer', armor: 'armor-dome' },
+    magpie: { body: 'en-magpie' },
+    starDevourer: { body: 'en-starDevourer', armor: 'armor-starcrown' },
     crystalMonarch: { body: 'en-crystalMonarch', armor: 'armor-crystalcrown' },
     swampQueen: { body: 'en-swampQueen', armor: 'armor-bloom' },
     rimeKing: { body: 'en-rimeKing', armor: 'armor-icecrown' },
@@ -149,6 +160,8 @@
     notroof: 'Planter Pots are only needed on the roof',
     charge: 'Pop more Gloomlings to fill Super Bloom',
     nosprout: 'Pick one of your sprouts for Super Bloom',
+    stars: 'No charge left. Catch falling stars, or start the next stage with a new one',
+    dry: 'No sprouts to water here',
     nosuper: 'Ember Gourd is about to burst. Pick another sprout'
   };
   var DEF_COLORS = {
@@ -174,7 +187,9 @@
     gustDandelion: ['#ffffff', '#8fb6d8'],
     phoenixBloom: ['#ffc04a', '#d8431f'],
     sunLance: ['#ffe07a', '#d98a14'],
-    rustNettle: ['#e79a5c', '#8a4422']
+    rustNettle: ['#e79a5c', '#8a4422'],
+    satelliteDaisy: ['#a9c0ff', '#3f57a8'],
+    novaBud: ['#b890ff', '#5a34a8']
   };
 
   function cfg() { return BB.CFG || {}; }
@@ -569,6 +584,7 @@
       if (p === 3) self._toast(kind === 'slam' ? 'The Monarch is enraged!' : 'The ' + enemyName(d.enemy.type) + ' is enraged!', 'boss');
       else if (p === 2 && kind === 'shards') self._toast('Its crown grew back, and more shards fall!', 'boss');
       else if (p === 2 && kind === 'erupt') self._toast('The Kiln King now burns two columns!', 'boss');
+      else if (p === 2 && d.enemy.type === 'starDevourer') self._toast('A new crown, and more black holes!', 'boss');
       else if (p === 2 && kind === 'decree') self._toast(self.game.hz && self.game.hz.gates.length ? 'A new crown, and every gate flies open!' : 'The Emperor puts on a new crown!', 'boss');
       else if (p === 2 && kind !== 'spit') self._toast(kind === 'breath' ? 'The Rime King now freezes two lanes!' : 'The Monarch starts to slam!', 'boss');
     });
@@ -604,6 +620,16 @@
     on('cropEaten', function () { once('eaten', 'They eat your crops! Stop them before they reach the beds', 'boss'); });
     on('timeWarn', function () { self._toast('Time is about to rewind...', 'boss'); });
     on('timeRewind', function (d) { self._toast('Loop ' + (d.loop + 1) + '! ' + (d.echoes ? 'Your sprouts return as echoes' : 'Nothing was planted, so no echoes'), 'good'); });
+    // Star Tools and Starlight Orbit (js/orbit.js)
+    on('starLand', function () { once('star', self.game.sp.tools.length ? 'A star fell! Tap it, ' + cfg().STARS.perCharge + ' stars charge a Star Tool' : 'A star fell! Tap it for dew', 'good'); });
+    on('toolCharge', function (d) { self.toolT = nowSec(); self._toast('Star Tool charged! ' + d.charges + ' of ' + cfg().STARS.max, 'good'); });
+    on('starStolen', function () { once('steal', 'A Magpie took your star! Pop it to get the star back', 'boss'); });
+    on('wormhole', function () { once('worm', 'Out of a wormhole! Your seeds can use them too', 'boss'); });
+    on('wormShift', function (d) { if (d.warn) once('wormShift', 'The wormholes are about to change partners!', 'boss'); });
+    on('wormShut', function () { once('wormShut', 'Wormhole shut for ' + cfg().STARS.wormShut + ' seconds!', 'good'); });
+    on('blink', function (d) { if (!d.enemy.boss) once('blink', 'A Blinker changed lanes! Chill keeps it in place', 'boss'); });
+    on('abductWarn', function () { once('abduct', 'A saucer has your sprout! Chill it, break its dome or pop it', 'boss'); });
+    on('holeOpen', function () { once('hole', 'A black hole! It swallows seeds, but beams, coals and blasts get through', 'boss'); });
     on('eclipseWarn', function () { once('eclipseWarn', 'The sky is going dark! Outside the light, Gloomlings are tougher and faster', 'boss'); });
     on('gateWarn', function () { once('gate', 'A shadow gate is opening behind your lines! An Ember Gourd next to it jams it', 'boss'); });
     on('gateJam', function () { self._toast('Gate jammed!', 'good'); });
@@ -683,6 +709,9 @@
     } else if (reason === 'charge' || reason === 'nosprout' || reason === 'nosuper') {
       this.denySuper = t;
       this._toast(DENY_TEXT[reason], 'deny');
+    } else if (reason === 'stars' || reason === 'dry') {
+      this.denyTool = t;
+      this._toast(DENY_TEXT[reason], 'deny');
     } else if (reason === 'empty' || (g.selected && g.selected.type === 'shovel')) {
       this.denyShovel = t;
     }
@@ -738,6 +767,8 @@
       if (typeof x !== 'number' || typeof y !== 'number') return null;
       var B = L.super;
       if (Math.hypot(x - B.x, y - B.y) <= B.r + 4) return { type: 'super' };
+      var own = this.game.sp ? this.game.sp.tools : [];
+      for (var ti = 0; ti < own.length; ti++) if (Math.hypot(x - L.tools.x, y - L.tools.y - ti * L.tools.gap) <= L.tools.r + 3) return { type: 'tool', id: own[ti] };
       if (y > 118) return null;
       if (isConveyor(this.game)) {
         var belt = Array.isArray(this.game.belt) ? this.game.belt : [];
@@ -786,6 +817,7 @@
       }
       this._drawShovel(ctx, game, t);
       this._drawSuper(ctx, game, t);
+      this._drawTools(ctx, game, t);
       this._drawButtons(ctx, game);
       this._drawWave(ctx, game, t);
       this._drawWavePreview(ctx, game);
@@ -1485,6 +1517,39 @@
     ctx.restore();
   };
 
+  /** Star Tools: charges and star dust on top, one round button per tool you own. */
+  Hud.prototype._drawTools = function (ctx, game, t) {
+    var sp = game.sp, S = cfg().STARS, B = L.tools, i, T = cfg().TOOLS;
+    if (!sp || !sp.tools.length) return;
+    var fresh = clamp(1 - (t - num(this.toolT, -9)) / 0.6, 0, 1), ready = sp.charges > 0;
+    ctx.save(); ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillStyle = 'rgba(30,14,4,0.45)'; rr(ctx, 7, 165, 84, 38, 12); ctx.fill();
+    ctx.fillStyle = fresh > 0 ? '#8a5a24' : '#4a2c14'; ctx.strokeStyle = ready ? '#ffcf3a' : '#2e1a08'; ctx.lineWidth = 3; rr(ctx, 6, 162, 84, 38, 12); ctx.fill(); ctx.stroke();
+    starPath(ctx, 24, 180, 11 + fresh * 5); ctx.fillStyle = ready ? '#ffe27a' : '#8d745c'; ctx.strokeStyle = '#24132f'; ctx.lineWidth = 2; ctx.fill(); ctx.stroke();
+    ctx.font = '900 18px ' + FONT; strokeText(ctx, '\u00d7' + sp.charges, 50, 175, '#fff6c8', '#2e1a08', 4);
+    for (i = 0; i < S.perCharge; i++) { ctx.beginPath(); ctx.arc(43 + i * 11, 191, 3.6, 0, Math.PI * 2); ctx.fillStyle = i < sp.dust || sp.charges >= S.max ? '#ffe27a' : 'rgba(0,0,0,0.45)'; ctx.fill(); }
+    for (i = 0; i < sp.tools.length; i++) {
+      var id = sp.tools[i], y = B.y + i * B.gap, on = !!(game.selected && game.selected.type === 'tool' && game.selected.id === id);
+      var hov = this.pointer && Math.hypot(this.pointer.x - B.x, this.pointer.y - y) <= B.r + 3, s = on ? 1.1 : hov ? 1.05 : 1;
+      ctx.save(); ctx.translate(B.x + this._shake(num(this.denyTool, -1), t), y); ctx.scale(s, s);
+      ctx.fillStyle = 'rgba(30,14,4,0.45)'; ctx.beginPath(); ctx.arc(1, 4, B.r, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = on ? '#ffefad' : ready ? '#3f3a86' : '#4a4152'; ctx.strokeStyle = on || ready ? '#ffcf3a' : '#241a2e'; ctx.lineWidth = on ? 5 : 3.5;
+      ctx.beginPath(); ctx.arc(0, 0, B.r - 2, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.globalAlpha = ready ? 1 : 0.45;
+      var img = BB.Assets && BB.Assets.get ? BB.Assets.get('tool-' + id) : null;
+      if (img && (img.naturalWidth || img.width)) ctx.drawImage(img, -18, -20, 36, 36);
+      ctx.globalAlpha = 1; ctx.font = '900 12px ' + FONT;
+      strokeText(ctx, on ? 'Pick!' : '[' + T[id].key + ']', 0, B.r - 7, ready ? '#fff6c8' : '#c9bcae', '#1e1030', 4);
+      ctx.restore();
+    }
+    ctx.restore();
+  };
+  function starPath(ctx, x, y, r) {
+    ctx.beginPath();
+    for (var i = 0; i < 10; i++) { var a = -Math.PI / 2 + i * Math.PI / 5, q = i % 2 ? r * 0.5 : r; ctx[i ? 'lineTo' : 'moveTo'](x + Math.cos(a) * q, y + Math.sin(a) * q); }
+    ctx.closePath();
+  }
+
   Hud.prototype._iconButton = function (ctx, R, hovered, alert) {
     ctx.save();
     ctx.fillStyle = 'rgba(30,14,4,0.45)';
@@ -2157,9 +2222,9 @@
 
   /** Challenge stages: a tag in the weather's place with the running mechanic (weather is off in these stages). */
   var STATUS_LOOK = { moon: ['#34397e', '#ffe9a0'], cold: ['#2f6d9f', '#d6f3ff'], poison: ['#566b14', '#d8f56a'], rush: ['#8a2f20', '#ffd36a'], sky: ['#3a7fb0', '#ffffff'], vents: ['#8a3418', '#ffc85a'], ash: ['#5c5466', '#f0eaf4'],
-    eclipse: ['#3a2468', '#ffd45a'], gates: ['#4a2f7c', '#d9a8ff'] };
+    eclipse: ['#3a2468', '#ffd45a'], gates: ['#4a2f7c', '#d9a8ff'], worms: ['#1f3f86', '#8fe6ff'] };
   Hud.prototype._drawStatus = function (ctx, game, t) {
-    var s = BB.Challenges && game.hz && game.state !== 'WON' && game.state !== 'LOST' && game.state !== 'MENU' ? BB.Challenges.status(game) : null;
+    var s = BB.Challenges && game.hz && game.state !== 'WON' && game.state !== 'LOST' && game.state !== 'MENU' ? BB.Challenges.status(game) || (BB.Orbit && BB.Orbit.status(game)) : null;
     if (!s) return;
     var r = rulesOf(game), look = STATUS_LOOK[s.kind], bw = 200, bh = 32, i;
     var x = L.wave.x + (r && r.mutators && r.mutators.length ? 4 : 94), y = L.wave.y + L.wave.h - 3;
@@ -2175,6 +2240,7 @@
     else if (s.kind === 'rush') { ctx.moveTo(-9, 6); ctx.lineTo(-10, -6); ctx.lineTo(-4, 0); ctx.lineTo(0, -8); ctx.lineTo(4, 0); ctx.lineTo(10, -6); ctx.lineTo(9, 6); ctx.closePath(); ctx.fill(); }
     else if (s.kind === 'eclipse') { ctx.arc(0, 0, 9.5, 0, Math.PI * 2); ctx.fill(); ctx.fillStyle = '#160c30'; ctx.beginPath(); ctx.arc(1.6, -1.6, 7.6, 0, Math.PI * 2); ctx.fill(); }
     else if (s.kind === 'gates') { ctx.moveTo(-7, 9); ctx.lineTo(-7, -2); ctx.arc(0, -2, 7, Math.PI, 0); ctx.lineTo(7, 9); ctx.stroke(); ctx.beginPath(); ctx.arc(0, 2, 2.6, 0, Math.PI * 2); ctx.fill(); }
+    else if (s.kind === 'worms') { for (i = 0; i < 24; i++) { var wa = i * 0.42; ctx[i ? 'lineTo' : 'moveTo'](Math.cos(wa) * i * 0.42, Math.sin(wa) * i * 0.42); } ctx.stroke(); }
     else if (s.kind === 'vents') { ctx.moveTo(-7, 8); ctx.quadraticCurveTo(-10, -1, -2, -11); ctx.quadraticCurveTo(-1, -5, 3, -7); ctx.quadraticCurveTo(10, 0, 7, 8); ctx.closePath(); ctx.fill(); }
     else { ctx.ellipse(0, 3, 10, 5, 0, 0, Math.PI * 2); ctx.ellipse(1, -2, 6, 6, 0, 0, Math.PI * 2); ctx.fill(); }
     ctx.restore();
@@ -2750,7 +2816,7 @@
     if (t - this.hoverT < 0.16) return;
     var C = cfg();
     var title, body, extra = '', extraCol = '#1d6a8f', badge = '', hotkey = '';
-    var anchorX = 0, y = 126, besideSuper = false;
+    var anchorX = 0, y = 126, besideSuper = null;
     if (hit.type === 'belt') {
       var belt = Array.isArray(game.belt) ? game.belt : [];
       var bItem = belt[hit.slot];
@@ -2813,7 +2879,15 @@
       extra = isReady ? 'READY \u2014 click a sprout!' : charge + '/' + need + ' pops';
       extraCol = isReady ? '#23661a' : '#1d6a8f';
       body = 'Supercharge one sprout: rapid fire, a dew shower, or a double shell.';
-      besideSuper = true;
+      besideSuper = L.super;
+    } else if (hit.type === 'tool') {
+      var TT = C.TOOLS[hit.id], SP = game.sp, left = C.STARS.perCharge - SP.dust;
+      title = TT.name;
+      hotkey = '[' + TT.key + ']';
+      extra = SP.charges > 0 ? SP.charges + (SP.charges === 1 ? ' charge' : ' charges') + ' ready, shared by all tools' : rulesOf(game).stars ? 'Catch ' + left + (left === 1 ? ' star' : ' stars') + ' for a charge' : 'Used up for this match';
+      extraCol = SP.charges > 0 ? '#23661a' : '#b53924';
+      body = TT.blurb;
+      besideSuper = { x: L.tools.x, y: L.tools.y + SP.tools.indexOf(hit.id) * L.tools.gap, r: L.tools.r };
     } else if (hit.type === 'speed') {
       var spd = 1;
       try { spd = BB.app && BB.app.getSpeed ? BB.app.getSpeed() : 1; } catch (e) { spd = 1; }
@@ -2863,8 +2937,8 @@
     var h = extra ? 76 : 58;
     var x;
     if (besideSuper) {
-      x = clamp(L.super.x + L.super.r + 14, 8, 1272 - w);
-      y = clamp(L.super.y - h / 2, 8, 712 - h);
+      x = clamp(besideSuper.x + besideSuper.r + 14, 8, 1272 - w);
+      y = clamp(besideSuper.y - h / 2, 8, 712 - h);
     } else {
       x = clamp(anchorX - w / 2, 8, 1272 - w);
       y = clamp(y, 8, 712 - h);
@@ -2888,7 +2962,7 @@
     ctx.stroke();
     // pointer arrow
     if (besideSuper) {
-      var ay = clamp(L.super.y, y + 16, y + h - 16);
+      var ay = clamp(besideSuper.y, y + 16, y + h - 16);
       ctx.fillStyle = '#faf0cf';
       ctx.beginPath();
       ctx.moveTo(x + 1.5, ay - 7);

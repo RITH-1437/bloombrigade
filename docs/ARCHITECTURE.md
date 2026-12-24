@@ -91,6 +91,7 @@ enemiesInRect(x0, y0, x1, y1) -> []         living enemies whose (x, y) is insid
 defenderAt(row, col) -> d|null
 weather {id, state 'CLEAR'|'WARN'|'ON', t} / weatherStat(key, dflt)   Weather (CFG.WEATHER), own RNG; none in classic and Stage 1.
                            Emits 'weatherWarn', 'weatherStart', 'weatherEnd' {id} and 'thunder' {enemy}
+canTool(id, row, col) -> {ok, reason} / tryTool(id, row, col) -> bool   Star Tools (js/orbit.js)
 superReady() / canSuper(row, col) -> {ok, reason} / trySuper(row, col) -> bool   Super Bloom (CFG.SUPER): each pop adds 1 to
                            game.superCharge; at game.superNeed the player can supercharge one sprout, then the need grows by STEP.
                            Effects live in BB.Defenders.superBloom. Emits 'superReady' and 'superBloom' {def, row, col}
@@ -226,7 +227,7 @@ BB.Audio.setMuted(bool) / BB.Audio.isMuted()
   toggles selection, shovel toggles, pause, mute) → `tryCollectAt` (pickups win over lawn) → lawn cell: shovel → `tryShovel`,
   card → `tryPlace` (keep the selection when it fails; clear it after a successful place) → otherwise clear the selection.
   Right-click or Esc cancels the selection (Esc closes an open dialog first). Esc or P with nothing selected toggles pause.
-  Keys 1-8 pick cards, S picks the shovel, M mutes, X toggles 1x/2x speed, C collects every dew drop. Arrow keys move a
+  Keys 1-8 pick cards, S picks the shovel, Z / V / B use the Star Tools, M mutes, X toggles 1x/2x speed, C collects every dew drop. Arrow keys move a
   keyboard tile cursor and Enter / Space plants or digs there. Hovering a pickup also collects it (forgiving input).
   Update `game.hover` on pointermove.
 - Pause automatically when the tab is hidden (`visibilitychange`) or the window loses focus (`blur`).

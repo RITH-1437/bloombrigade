@@ -100,6 +100,7 @@
       if (p.type === 'shard') { flyShard(p, game); return; }
       if (p.landX != null) { if (p.x >= p.landX) landCoal(p, game); return; }
 
+      if (game && game.sp && (game.sp.worms.length || game.sp.holes.length) && BB.Orbit.seedMoves(game, p, prevX)) return; // js/orbit.js
       var list = (game && game.enemiesInRow) ? game.enemiesInRow(p.row) : [];
       if (!list) return;
       var focus = (game && game.targetMode && game.targetMode !== 'front' && p.type !== 'shard' && typeof game.priorityTarget === 'function')
