@@ -25,7 +25,8 @@
   var MAX_COINS = 1e9;
   var DAY_RE = /^\d{4}-\d{2}-\d{2}$/;
   var SPROUTS = ['dewbloom', 'pipPod', 'stonecap', 'emberGourd', 'frostThistle', 'twinPod', 'lumenBulb', 'brambleMat',
-    'prismLily', 'healingMoss', 'solarVine', 'mirrorFern', 'crystalThorn'];
+    'prismLily', 'healingMoss', 'solarVine', 'mirrorFern', 'crystalThorn',
+    'kettlePoppy', 'basaltBud', 'gustDandelion', 'phoenixBloom'];
   var COUNTERS = ['monarchKills', 'gardenHarvests', 'endlessWavesBest', 'campaignCleared', 'specialsCleared', 'challengesCleared', 'expeditionsCleared', 'maxTier', 'dailyWins', 'mutatorWins'];
   // Player settings (Settings panel). Volumes are 0..1.
   var SETTINGS_DEFAULTS = { muted: false, musicVol: 0.5, sfxVol: 0.8, shake: true, reducedMotion: false, colorblind: false, autoCollectDew: false };

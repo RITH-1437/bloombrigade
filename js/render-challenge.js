@@ -182,6 +182,54 @@
     }
   };
 
+  THEMES.ember = function (g, rng, rules) { // Ember Hollow: warm dusk over scorched grass, cooled lava and a glowing rim
+    var c = C(), LX = c.LAWN_X, LY = c.LAWN_Y, W = c.COLS * c.TILE_W, H = c.ROWS * c.TILE_H, i, k, x, y;
+    grade(g, 'multiply', '#e6ae90');
+    grade(g, 'source-over', 'rgba(128,48,32,0.2)');
+    g.fillStyle = 'rgba(112,64,48,0.44)'; g.fillRect(LX, LY, W, H);
+    for (i = 0; i < 40; i++) { // scorched patches and pale ash
+      x = LX + rng() * W; y = LY + rng() * H;
+      g.fillStyle = rng() < 0.6 ? 'rgba(52,32,30,0.15)' : 'rgba(255,214,170,0.12)';
+      g.beginPath(); g.ellipse(x, y, 16 + rng() * 38, 6 + rng() * 10, 0, 0, TAU); g.fill();
+    }
+    g.lineCap = g.lineJoin = 'round';
+    for (i = 0; i < 9; i++) { // thin glowing cracks along the lane edges, never across a tile
+      y = LY + (i % 6) * c.TILE_H; x = LX + rng() * (W - 200);
+      var pts = [[x, y]];
+      for (k = 1; k < 6; k++) pts.push([x + k * (18 + rng() * 12), y + (rng() - 0.5) * 9]);
+      [['rgba(50,26,26,0.6)', 5.5], ['rgba(255,112,34,0.75)', 2.6], ['rgba(255,226,130,0.8)', 1]].forEach(function (s) {
+        g.strokeStyle = s[0]; g.lineWidth = s[1]; g.beginPath();
+        pts.forEach(function (p, n) { g[n ? 'lineTo' : 'moveTo'](p[0], p[1]); }); g.stroke();
+      });
+    }
+    for (i = 0; i < 13; i++) { // basalt columns with embers between them, by the hedge
+      x = LX + W + 24 + rng() * 116; y = LY + 40 + i * 43 + rng() * 12;
+      soft(g, '255,130,50', x, y - 6, 46, 26, 0.5);
+      for (k = -1; k <= 1; k++) {
+        var hh = 22 + rng() * 24 - Math.abs(k) * 7, bx = x + k * 14;
+        g.fillStyle = k > 0 ? '#4d475c' : '#686178'; g.strokeStyle = 'rgba(30,18,34,0.9)'; g.lineWidth = 2;
+        g.beginPath(); g.rect(bx - 7, y - hh, 14, hh); g.fill(); g.stroke();
+        g.fillStyle = '#8f889e'; g.beginPath(); g.ellipse(bx, y - hh, 7, 3.2, 0, 0, TAU); g.fill(); g.stroke();
+      }
+    }
+    soft(g, '255,120,40', c.STAGE_W * 0.72, 96, 330, 60, 0.4); // the caldera glows behind the fence
+  };
+
+  /** A fire vent: a ring of cooled lava around a glowing crack. Drawn into the background; the fire itself is live. */
+  function paintVent(g, t) {
+    var b = tile(t[0], t[1]), cx = b.x + b.w / 2, cy = b.y + b.h * 0.7, i;
+    soft(g, '255,120,40', cx, cy, 56, 34, 0.55);
+    g.fillStyle = '#3a2b34'; g.strokeStyle = 'rgba(30,16,24,0.95)'; g.lineWidth = 3;
+    g.beginPath(); g.ellipse(cx, cy, 40, 20, 0, 0, TAU); g.fill(); g.stroke();
+    g.fillStyle = '#e2521c'; g.beginPath(); g.ellipse(cx, cy + 1, 27, 11.5, 0, 0, TAU); g.fill();
+    g.fillStyle = '#ffb13c'; g.beginPath(); g.ellipse(cx, cy + 2, 17, 6.5, 0, 0, TAU); g.fill();
+    for (i = 0; i < 9; i++) {
+      var a = i / 9 * TAU + 0.2, px = cx + Math.cos(a) * 36, py = cy + Math.sin(a) * 17;
+      g.fillStyle = i % 2 ? '#6a6072' : '#554c60'; g.lineWidth = 2;
+      g.beginPath(); g.ellipse(px, py - 2, 9.5, 6.5, a, 0, TAU); g.fill(); g.stroke();
+    }
+  }
+
   /** Light wells (Crystal Canopy): a bright ring of crystal in the ground. */
   function paintWell(g, t) {
     var b = tile(t[0], t[1]), cx = b.x + b.w / 2, cy = b.y + b.h * 0.72, i;
@@ -201,13 +249,13 @@
     var paint = THEMES[rules.theme];
     if (!paint) return;
     g.save();
-    try { paint(g, makeRng(77 + rules.theme.length * 991), rules); (rules.wells || []).forEach(function (t) { paintWell(g, t); }); } catch (err) { this.lastError = err; }
+    try { paint(g, makeRng(77 + rules.theme.length * 991), rules); (rules.wells || []).forEach(function (t) { paintWell(g, t); }); ((rules.vents || {}).tiles || []).forEach(function (t) { paintVent(g, t); }); } catch (err) { this.lastError = err; }
     g.restore();
   };
 
   // ---------------------------------------------------------------- under the actors
   Renderer.prototype._challengeUnder = function (ctx, game, time) {
-    var hz = game.hz, r = rulesOf(game), still = setting('reducedMotion', false);
+    var hz = game.hz, r = rulesOf(game), still = setting('reducedMotion', false), self = this;
     if (!hz || !r) return;
     if (r.platform) this._platform(ctx, game, time, still);
     if (r.links) this._bridgeArrows(ctx, r, time, still);
@@ -220,6 +268,8 @@
       }
       ctx.globalAlpha = 1;
     });
+    (hz.vents || []).forEach(function (v) { self._vent(ctx, v, r.vents, time, still); });
+    (hz.embers || []).forEach(function (o) { self._embers(ctx, o, time, still); });
     for (var k in hz.poison) this._sludge(ctx, hz.poison[k], time, still);
     if (r.moon && r.moon.beam) this._moonbeam(ctx, game, time, still);
     game.defenders.forEach(function (d) { // lantern light
@@ -253,6 +303,147 @@
       ctx.beginPath(); ctx.arc(cx + (hash(seed + i) - 0.5) * 62 * k, cy + (hash(seed + 9 + i) - 0.5) * 48 * k, br, 0, TAU); ctx.fill();
     }
     ctx.restore();
+  };
+
+  /** One tongue of flame standing on (x, y), h high. */
+  function flame(ctx, x, y, w, h, time, seed, still) {
+    var sway = still ? 0 : Math.sin(time * 9 + seed * 2.1) * w * 0.28;
+    [['#f0541e', 1], ['#ff9a2e', 0.72], ['#ffe68a', 0.4]].forEach(function (s) {
+      var a = w * s[1], b = h * (0.35 + 0.65 * s[1]);
+      ctx.fillStyle = s[0]; ctx.beginPath(); ctx.moveTo(x - a / 2, y);
+      ctx.quadraticCurveTo(x - a * 0.75, y - b * 0.45, x + sway * s[1], y - b);
+      ctx.quadraticCurveTo(x + a * 0.75, y - b * 0.45, x + a / 2, y);
+      ctx.quadraticCurveTo(x, y + a * 0.22, x - a / 2, y); ctx.fill();
+    });
+  }
+
+  /** Vents: a dashed ring fills up before the eruption (shape, not only colour), then flames fill the tile. */
+  Renderer.prototype._vent = function (ctx, v, V, time, still) {
+    var b = tile(v.row, v.col), cx = b.x + b.w / 2, cy = b.y + b.h * 0.7, i;
+    if (v.on) {
+      var k = Math.min(1, (V.burn - v.t) / 0.25, v.t / 0.3 + 0.25);
+      soft(ctx, '255,140,50', cx, cy - 26, 74, 66, 0.75 * k);
+      ctx.fillStyle = 'rgba(255,110,40,0.22)'; ctx.fillRect(b.x + 3, b.y + 3, b.w - 6, b.h - 6);
+      for (i = 0; i < 5; i++) flame(ctx, cx - 32 + i * 16, cy + (i % 2 ? 9 : 3), 24, (52 + 30 * hash(i * 3 + v.col) + (still ? 0 : 12 * Math.sin(time * 11 + i * 1.7))) * k, time, i + v.row, still);
+      return;
+    }
+    if (v.t < V.warn) {
+      var u = 1 - v.t / V.warn, p = still ? 0.7 : 0.5 + 0.5 * Math.sin(time * 12);
+      ctx.fillStyle = 'rgba(255,120,40,' + (0.12 + 0.16 * p).toFixed(3) + ')'; ctx.fillRect(b.x + 4, b.y + 4, b.w - 8, b.h - 8);
+      ctx.strokeStyle = 'rgba(255,236,150,' + (0.6 + 0.4 * p).toFixed(3) + ')'; ctx.lineWidth = 3; ctx.setLineDash([9, 7]);
+      roundRect(ctx, b.x + 6, b.y + 6, b.w - 12, b.h - 12, 12); ctx.stroke(); ctx.setLineDash([]);
+      ctx.strokeStyle = '#fff3b0'; ctx.lineWidth = 5; ctx.beginPath(); ctx.ellipse(cx, cy, 33, 15, 0, -Math.PI / 2, -Math.PI / 2 + TAU * u); ctx.stroke();
+    }
+    var n = v.t < V.warn ? 5 : 2;
+    for (i = 0; i < n; i++) { // rising sparks
+      var h = hash(i * 5 + v.col * 3 + v.row), q = still ? 0.4 : (time * (0.5 + h * 0.6) + h) % 1;
+      ctx.fillStyle = 'rgba(255,' + Math.round(210 - 90 * q) + ',90,' + (1 - q).toFixed(3) + ')';
+      ctx.beginPath(); ctx.arc(cx - 20 + h * 40, cy - q * 58, 3.2 - q * 1.6, 0, TAU); ctx.fill();
+    }
+  };
+
+  /** Where a Phoenix Bloom fell: a pile of ash with a ring that closes until it grows back. */
+  Renderer.prototype._embers = function (ctx, o, time, still) {
+    var x = colX(o.col), y = rowY(o.row), k = 1 - o.t / o.total, i;
+    soft(ctx, '255,130,50', x, y - 8, 46, 24, 0.35 + 0.4 * k);
+    ctx.fillStyle = '#5f5866'; ctx.strokeStyle = '#2c222e'; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.moveTo(x - 30, y + 2); ctx.quadraticCurveTo(x - 18, y - 16, x, y - 18); ctx.quadraticCurveTo(x + 20, y - 15, x + 30, y + 2); ctx.quadraticCurveTo(x, y + 9, x - 30, y + 2); ctx.fill(); ctx.stroke();
+    for (i = 0; i < 4; i++) { ctx.fillStyle = i % 2 ? '#ff8a2a' : '#ffd45a'; ctx.globalAlpha = still ? 0.9 : 0.55 + 0.45 * Math.sin(time * 4 + i * 2); ctx.beginPath(); ctx.arc(x - 14 + i * 9, y - 5 - (i % 2) * 5, 3, 0, TAU); ctx.fill(); }
+    ctx.globalAlpha = 1;
+    if (k > 0.75) flame(ctx, x, y - 12, 15 * k, 34 * k, time, o.col, still);
+    ctx.strokeStyle = 'rgba(30,16,20,0.55)'; ctx.lineWidth = 6; ctx.beginPath(); ctx.arc(x, y - 58, 12, 0, TAU); ctx.stroke();
+    ctx.strokeStyle = '#ffc04a'; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(x, y - 58, 12, -Math.PI / 2, -Math.PI / 2 + TAU * k); ctx.stroke();
+  };
+
+  /** Ash on a sprout, scorch marks after fire, and the glint of a Basalt Bud that kept the fire off. */
+  Renderer.prototype._ashOn = function (ctx, d, x, y, now, time) {
+    var still = setting('reducedMotion', false), i;
+    if (d.guardedAt != null && now - d.guardedAt < 0.45) {
+      var g = 1 - (now - d.guardedAt) / 0.45;
+      ctx.strokeStyle = 'rgba(214,206,232,' + (0.9 * g).toFixed(3) + ')'; ctx.lineWidth = 4;
+      ctx.beginPath(); ctx.arc(x, y - 44, 46, Math.PI * 1.08, Math.PI * 1.92); ctx.stroke();
+    }
+    if (d.burntAt != null && now - d.burntAt < 0.8) {
+      for (i = 0; i < 3; i++) flame(ctx, x - 20 + i * 20, y - 4 - (i % 2) * 14, 13, 28 * (1 - (now - d.burntAt) / 0.8), time, i + d.id, still);
+    }
+    if (!(d.ash > 0)) return;
+    var a = Math.min(1, d.ash / 1.5);
+    ctx.save(); ctx.globalAlpha = 0.9 * a;
+    ctx.fillStyle = '#b9b2bd'; ctx.strokeStyle = '#6b6272'; ctx.lineWidth = 2.6; ctx.lineJoin = 'round';
+    ctx.beginPath(); ctx.moveTo(x - 32, y - 56);
+    ctx.bezierCurveTo(x - 34, y - 84, x - 14, y - 98, x + 2, y - 96); ctx.bezierCurveTo(x + 24, y - 96, x + 36, y - 78, x + 31, y - 55);
+    ctx.quadraticCurveTo(x + 24, y - 66, x + 18, y - 57); ctx.quadraticCurveTo(x + 9, y - 70, x + 2, y - 58); ctx.quadraticCurveTo(x - 8, y - 70, x - 15, y - 57); ctx.quadraticCurveTo(x - 24, y - 68, x - 32, y - 56);
+    ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#ded9e2'; ctx.beginPath(); ctx.ellipse(x - 8, y - 84, 13, 5.5, -0.35, 0, TAU); ctx.fill();
+    // a hand-sized hint that it can be brushed off
+    var p = still ? 0 : Math.sin(time * 5) * 5;
+    ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 4; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(x - 15 + p, y - 106); ctx.lineTo(x + 15 + p, y - 106); ctx.moveTo(x + 8 + p, y - 113); ctx.lineTo(x + 16 + p, y - 106); ctx.lineTo(x + 8 + p, y - 99); ctx.stroke();
+    ctx.restore();
+  };
+
+  /** Torch light, a shell that is closing, and the deep breath before a puff of fire. */
+  Renderer.prototype._heatOn = function (ctx, e, x, y, h, time) {
+    var still = setting('reducedMotion', false), i, c = C();
+    if (e.torch) {
+      soft(ctx, '255,170,70', x - 28, y - h * 0.86, 46, 40, 0.55 + (still ? 0 : 0.12 * Math.sin(time * 9 + e.id)));
+      var R = e.stats.torch.reach * c.TILE_W;
+      ctx.strokeStyle = 'rgba(255,190,90,0.4)'; ctx.lineWidth = 2.5; ctx.setLineDash([10, 9]);
+      ctx.beginPath(); ctx.ellipse(x, y - 4, R, 24, 0, 0, TAU); ctx.stroke(); ctx.setLineDash([]);
+    }
+    if (e.mending) for (i = 0; i < 4; i++) {
+      var u = still ? 0.5 : (time * 1.4 + i / 4) % 1, a = i * 1.7 + e.id;
+      ctx.fillStyle = 'rgba(255,190,80,' + u.toFixed(3) + ')';
+      ctx.beginPath(); ctx.arc(x + Math.cos(a) * 44 * (1 - u), y - h * 0.86 + Math.sin(a) * 34 * (1 - u), 3.6, 0, TAU); ctx.fill();
+    }
+    if (e.puffW > 0) {
+      var k = 1 - e.puffW / e.stats.puff.warn;
+      soft(ctx, '255,150,50', x - 40, y - h * 0.5, 16 + 22 * k, 14 + 18 * k, 0.9);
+      ctx.fillStyle = '#ffe68a'; ctx.beginPath(); ctx.arc(x - 42, y - h * 0.5, 3 + 7 * k, 0, TAU); ctx.fill();
+    }
+    if (e.pyre) soft(ctx, '255,120,40', x - 8, y - h * 0.4, 70, 56, still ? 0.6 : 0.5 + 0.3 * Math.sin(time * 14));
+  };
+
+  Renderer.prototype._emberFx = function (ctx, f, t, time) {
+    var still = setting('reducedMotion', false), seed = num(f.id, 1), x = f.x, y = f.y, i, u, a;
+    if (f.type === 'fireWarn') { // a column that is about to burn
+      var b = tile(f.row, f.col), p = still ? 0.7 : 0.5 + 0.5 * Math.sin(time * 12);
+      ctx.fillStyle = 'rgba(255,90,30,' + (0.1 + 0.16 * p + 0.1 * t).toFixed(3) + ')'; ctx.fillRect(b.x + 3, b.y + 3, b.w - 6, b.h - 6);
+      ctx.strokeStyle = 'rgba(255,232,140,' + (0.55 + 0.45 * p).toFixed(3) + ')'; ctx.lineWidth = 3.5; ctx.setLineDash([10, 7]);
+      roundRect(ctx, b.x + 6, b.y + 6, b.w - 12, b.h - 12, 12); ctx.stroke(); ctx.setLineDash([]);
+      flame(ctx, b.x + b.w / 2, b.y + b.h - 14, 14 + 12 * t, 18 + 26 * t, time, f.row, still);
+    } else if (f.type === 'fire') {
+      soft(ctx, '255,160,60', x, y, f.r * (0.7 + 0.5 * t), f.r * (0.55 + 0.35 * t), 0.85 * (1 - t));
+      for (i = 0; i < 9; i++) {
+        a = i / 9 * TAU + hash(seed + i); u = f.r * (0.15 + 0.6 * Math.min(1, t * 2)) * (0.6 + 0.4 * hash(seed + i + 3));
+        flame(ctx, x + Math.cos(a) * u, y + 14 + Math.sin(a) * u * 0.4, 22 * (1 - t) + 3, (40 + 26 * hash(seed + i + 7)) * (1 - t), time, i, still);
+      }
+    } else if (f.type === 'puff') {
+      var len = x - f.x1;
+      for (i = 0; i < 12; i++) {
+        u = clamp(t * 1.7 - i * 0.05, 0, 1);
+        if (u <= 0) continue;
+        ctx.globalAlpha = 1 - t;
+        ctx.fillStyle = i % 3 === 0 ? '#ffe68a' : i % 3 === 1 ? '#ff9a2e' : '#f0541e';
+        ctx.beginPath(); ctx.arc(x - u * len, y + (hash(seed + i) - 0.5) * 34 * u, 7 + 13 * u, 0, TAU); ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+    } else if (f.type === 'gust') {
+      ctx.lineCap = 'round';
+      for (i = 0; i < 7; i++) {
+        u = clamp(t * 1.5 - i * 0.07, 0, 1); var gx = x + u * (f.x1 - x), gy = y - 34 + i * 13;
+        ctx.strokeStyle = 'rgba(' + (i % 2 ? '255,255,255' : '196,226,250') + ',' + (0.85 * Math.sin(u * Math.PI)).toFixed(3) + ')'; ctx.lineWidth = 5 - (i % 3);
+        ctx.beginPath(); ctx.moveTo(Math.max(x, gx - 90), gy); ctx.quadraticCurveTo(gx - 40, gy - 10, gx, gy);
+        if (i % 2) ctx.arc(gx, gy - 9, 9, Math.PI / 2, -Math.PI * 0.8, true);
+        ctx.stroke();
+      }
+    } else { // ash comes down on one sprout
+      for (i = 0; i < 14; i++) {
+        u = clamp(t * 1.4 - hash(seed + i) * 0.4, 0, 1);
+        ctx.fillStyle = 'rgba(' + (i % 2 ? '196,188,200' : '142,132,148') + ',' + (0.9 * (1 - t)).toFixed(3) + ')';
+        ctx.beginPath(); ctx.ellipse(x - 34 + hash(seed + i * 3) * 68, y - 120 + u * 110, 7, 4.5, i, 0, TAU); ctx.fill();
+      }
+    }
   };
 
   /** Smoothed left edge (in columns) of the moonbeam. */
@@ -395,6 +586,18 @@
         var h1 = hash(i * 3 + 5), h2 = hash(i * 7 + 2), tt = still ? 0 : time;
         var x = ((h1 * 1280 - tt * vx * (0.6 + h2)) % 1280 + 1280) % 1280, y = c.LAWN_Y - 10 + (h2 * 600 + tt * vy * (0.6 + h1)) % 600;
         ctx.beginPath(); ctx.arc(x, y, 1.4 + h1 * 2, 0, TAU); ctx.fill();
+      }
+    }
+    if (r.theme === 'ember') { // sparks drift up; where ash falls, grey flakes drift down
+      for (i = 0; i < (still ? 10 : 26); i++) {
+        var e1 = hash(i * 3 + 1), e2 = hash(i * 7 + 4), ev = still ? e2 : (e2 + time * (0.05 + e1 * 0.06)) % 1;
+        ctx.fillStyle = 'rgba(255,' + Math.round(150 + 80 * e1) + ',80,' + (0.75 * Math.sin(ev * Math.PI)).toFixed(3) + ')';
+        ctx.beginPath(); ctx.arc(c.LAWN_X - 60 + e1 * 1080 + (still ? 0 : Math.sin(time + i) * 14), c.LAWN_Y + 590 * (1 - ev), 1.4 + e2 * 1.8, 0, TAU); ctx.fill();
+      }
+      if (r.ash) for (i = 0; i < (still ? 14 : 34); i++) {
+        var f1 = hash(i * 5 + 2), f2 = hash(i * 11 + 6), fv = still ? f2 : (f2 + time * (0.05 + f1 * 0.05)) % 1;
+        ctx.fillStyle = 'rgba(206,198,210,0.6)';
+        ctx.beginPath(); ctx.ellipse(c.LAWN_X - 40 + f1 * 1050 + (still ? 0 : Math.sin(time * 0.9 + i) * 20), c.LAWN_Y - 10 + 600 * fv, 3 + f2 * 2, 1.8 + f1, i + time * 0.6, 0, TAU); ctx.fill();
       }
     }
     if (r.theme === 'swamp' && !still) {

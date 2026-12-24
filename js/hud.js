@@ -73,6 +73,11 @@
     burrower: 'Tunnels under your sprouts and comes up behind them. Thorns dig it up.',
     mirrorling: 'Throws every third seed back as a shard. A Mirror Fern returns it.',
     leechling: 'Every bite heals it and makes it grow. Do not let it eat.',
+    cinderling: 'Bursts into flame when popped and scorches the sprouts beside it. Chill it first.',
+    magmaling: 'Its lava shell grows back when nothing hits it. Chill keeps it brittle.',
+    kindler: 'Its torch hurries every Gloomling around it. Chill puts it out.',
+    bellows: 'Breathes fire at sprouts from three tiles away. A Basalt Bud keeps it off.',
+    kilnKing: 'BOSS. Sets whole columns on fire and makes the vents erupt.',
     crystalMonarch: 'BOSS. Drops crystal shards on your sprouts and grows its crown back.',
     swampQueen: 'BOSS. Puts sludge under your sprouts and calls Toxic Gloomlings.',
     rimeKing: 'BOSS. Breathes frost down whole lanes. Lanterns keep it off.',
@@ -102,6 +107,11 @@
     burrower: { body: 'en-burrower' },
     mirrorling: { body: 'en-mirrorling', armor: 'armor-mirror', held: true },
     leechling: { body: 'en-leechling' },
+    cinderling: { body: 'en-cinderling' },
+    magmaling: { body: 'en-magmaling', armor: 'armor-magma' },
+    kindler: { body: 'en-kindler' },
+    bellows: { body: 'en-bellows' },
+    kilnKing: { body: 'en-kilnKing', armor: 'armor-kilncrown' },
     crystalMonarch: { body: 'en-crystalMonarch', armor: 'armor-crystalcrown' },
     swampQueen: { body: 'en-swampQueen', armor: 'armor-bloom' },
     rimeKing: { body: 'en-rimeKing', armor: 'armor-icecrown' },
@@ -144,7 +154,11 @@
     healingMoss: ['#a8e08c', '#3f8f48'],
     solarVine: ['#ffe08a', '#d9861c'],
     mirrorFern: ['#c4ecf5', '#4a93a8'],
-    crystalThorn: ['#d6c6ff', '#6f58c4']
+    crystalThorn: ['#d6c6ff', '#6f58c4'],
+    kettlePoppy: ['#ff9a7a', '#b8301f'],
+    basaltBud: ['#b9b2c8', '#5a5370'],
+    gustDandelion: ['#ffffff', '#8fb6d8'],
+    phoenixBloom: ['#ffc04a', '#d8431f']
   };
 
   function cfg() { return BB.CFG || {}; }
@@ -513,6 +527,7 @@
       var kind = d.enemy && d.enemy.stats && d.enemy.stats.special ? d.enemy.stats.special.kind : 'slam';
       if (p === 3) self._toast(kind === 'slam' ? 'The Monarch is enraged!' : 'The ' + enemyName(d.enemy.type) + ' is enraged!', 'boss');
       else if (p === 2 && kind === 'shards') self._toast('Its crown grew back, and more shards fall!', 'boss');
+      else if (p === 2 && kind === 'erupt') self._toast('The Kiln King now burns two columns!', 'boss');
       else if (p === 2 && kind !== 'spit') self._toast(kind === 'breath' ? 'The Rime King now freezes two lanes!' : 'The Monarch starts to slam!', 'boss');
     });
     // Challenge stages: say each new danger once per match; warnings that need a reaction repeat
@@ -547,6 +562,15 @@
     on('cropEaten', function () { once('eaten', 'They eat your crops! Stop them before they reach the beds', 'boss'); });
     on('timeWarn', function () { self._toast('Time is about to rewind...', 'boss'); });
     on('timeRewind', function (d) { self._toast('Loop ' + (d.loop + 1) + '! ' + (d.echoes ? 'Your sprouts return as echoes' : 'Nothing was planted, so no echoes'), 'good'); });
+    on('ventWarn', function () { once('vent', 'A vent is about to erupt! It burns Gloomlings and sprouts alike', 'boss'); });
+    on('ashFall', function () { once('ash', 'Ash slows your sprouts down. Tap them to brush it off', 'boss'); });
+    on('cinderBurst', function (d) { if (d.hit) once('cinder', 'Cinder Gloomlings burst into flame! Chill them before you pop them', 'boss'); });
+    on('cinderDoused', function () { once('doused', 'Chilled first: no fire!', 'good'); });
+    on('mend', function () { once('mend', 'Its shell grows back! Keep hitting it, or chill it', 'boss'); });
+    on('torchOut', function () { once('torch', 'Its torch went out. They slow down again', 'good'); });
+    on('puffWarn', function () { once('puff', 'Bellows Gloomlings breathe fire! A Basalt Bud keeps it off', 'boss'); });
+    on('phoenixFall', function () { once('phoenix', 'Leave its ashes alone: the Phoenix Bloom grows back', 'good'); });
+    on('bossFireWarn', function () { once('bossFire', 'A whole column is about to burn! Basalt Buds keep the tiles around them safe', 'boss'); });
     on('fall', function () { once('fall', 'It fell right through the clouds!', 'good'); });
     on('weatherWarn', function (d) {
       var w = cfg().WEATHER.TYPES[d.id];
@@ -1857,7 +1881,7 @@
   };
 
   /** Challenge stages: a tag in the weather's place with the running mechanic (weather is off in these stages). */
-  var STATUS_LOOK = { moon: ['#34397e', '#ffe9a0'], cold: ['#2f6d9f', '#d6f3ff'], poison: ['#566b14', '#d8f56a'], rush: ['#8a2f20', '#ffd36a'], sky: ['#3a7fb0', '#ffffff'] };
+  var STATUS_LOOK = { moon: ['#34397e', '#ffe9a0'], cold: ['#2f6d9f', '#d6f3ff'], poison: ['#566b14', '#d8f56a'], rush: ['#8a2f20', '#ffd36a'], sky: ['#3a7fb0', '#ffffff'], vents: ['#8a3418', '#ffc85a'], ash: ['#5c5466', '#f0eaf4'] };
   Hud.prototype._drawStatus = function (ctx, game, t) {
     var s = BB.Challenges && game.hz && game.state !== 'WON' && game.state !== 'LOST' && game.state !== 'MENU' ? BB.Challenges.status(game) : null;
     if (!s) return;
@@ -1873,6 +1897,7 @@
     else if (s.kind === 'cold') { for (i = 0; i < 3; i++) { var a = i * Math.PI / 3; ctx.moveTo(-Math.cos(a) * 9, -Math.sin(a) * 9); ctx.lineTo(Math.cos(a) * 9, Math.sin(a) * 9); } ctx.stroke(); }
     else if (s.kind === 'poison') { ctx.moveTo(0, -10); ctx.quadraticCurveTo(9, 1, 6, 6); ctx.arc(0, 4, 6.5, 0.3, Math.PI - 0.3); ctx.quadraticCurveTo(-9, 1, 0, -10); ctx.fill(); }
     else if (s.kind === 'rush') { ctx.moveTo(-9, 6); ctx.lineTo(-10, -6); ctx.lineTo(-4, 0); ctx.lineTo(0, -8); ctx.lineTo(4, 0); ctx.lineTo(10, -6); ctx.lineTo(9, 6); ctx.closePath(); ctx.fill(); }
+    else if (s.kind === 'vents') { ctx.moveTo(-7, 8); ctx.quadraticCurveTo(-10, -1, -2, -11); ctx.quadraticCurveTo(-1, -5, 3, -7); ctx.quadraticCurveTo(10, 0, 7, 8); ctx.closePath(); ctx.fill(); }
     else { ctx.ellipse(0, 3, 10, 5, 0, 0, Math.PI * 2); ctx.ellipse(1, -2, 6, 6, 0, 0, Math.PI * 2); ctx.fill(); }
     ctx.restore();
     var text = s.label + (s.value ? ' ' + s.value : '');

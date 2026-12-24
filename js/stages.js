@@ -536,6 +536,8 @@
       rush: r.rush || null,
       wells: r.wells || null,
       shardfall: r.shardfall || null,
+      vents: r.vents || null,
+      ash: r.ash || null,
       gaps: r.gaps || null,
       links: r.links || null,
       platform: r.platform || null,

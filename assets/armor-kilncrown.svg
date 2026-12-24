@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="80" height="58" viewBox="0 0 80 58">
+  <!-- Kiln crown, glowing iron spikes with a chimney: original. Bloom Brigade, CC0. -->
+  <g transform="translate(2 1) scale(.95)" stroke="#24132f" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round">
+    <path d="M32 26 L30 2 L50 2 L48 26 Z" fill="#6b6478"/><path d="M27 2 L53 2 L53 9 L27 9 Z" fill="#8d869c"/>
+    <path d="M6 48 L0 16 L15 32 L22 10 L31 32 L40 20 L49 32 L58 10 L65 32 L80 16 L74 48 Z" fill="#ff8a2a"/><path d="M22 10 L26 44 L31 32 Z M58 10 L58 44 L65 32 Z M80 16 L68 46 L74 48 Z M40 20 L42 44 L49 32 Z" fill="#c9441c" stroke="none"/><path d="M6 48 L0 16 L15 32 L22 10 L31 32 L40 20 L49 32 L58 10 L65 32 L80 16 L74 48 Z" fill="none"/>
+    <path d="M20 20 L21 32 M39 28 L38 34 M57 20 L55 32" fill="none" stroke="#ffe9a0" stroke-width="2.6"/>
+    <path d="M5 42 C26 38 54 38 75 42 L75 53 C54 57 26 57 5 53 Z" fill="#6b6478"/><path d="M75 47 C54 51 26 51 5 47 L5 53 C26 57 54 57 75 53 Z" fill="#474056" stroke="none"/><path d="M5 42 C26 38 54 38 75 42 L75 53 C54 57 26 57 5 53 Z" fill="none"/>
+    <circle cx="18" cy="47" r="3" fill="#ffd45a" stroke-width="2"/><circle cx="40" cy="47.5" r="4.4" fill="#ffd45a" stroke-width="2.4"/><circle cx="62" cy="47" r="3" fill="#ffd45a" stroke-width="2"/>
+  </g>
+</svg>

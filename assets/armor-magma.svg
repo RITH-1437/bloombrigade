@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="76" height="52" viewBox="0 0 76 52">
+  <!-- Magma shell, a cracked dome of cooled lava: original. Bloom Brigade, CC0. -->
+  <g stroke="#24132f" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round">
+    <path d="M4 46 C2 22 16 4 38 3 C60 4 74 22 72 46 C52 51 24 51 4 46 Z" fill="#5a4e62"/><path d="M72 46 C62 49 52 50 42 50 C56 40 60 22 52 6 C66 12 73 28 72 46 Z" fill="#3c3246" stroke="none"/>
+    <path d="M16 46 L22 34 L14 24 L26 14 M36 49 L34 36 L44 28 L38 14 M58 46 L54 34 L62 26" fill="none" stroke="#ff6a1f" stroke-width="5.4"/><path d="M16 46 L22 34 L14 24 L26 14 M36 49 L34 36 L44 28 L38 14 M58 46 L54 34 L62 26" fill="none" stroke="#ffe07a" stroke-width="2"/>
+    <path d="M4 46 C2 22 16 4 38 3 C60 4 74 22 72 46 C52 51 24 51 4 46 Z" fill="none"/><path d="M24 9 C28 7 32 6 36 6" fill="none" stroke="#a598b0" stroke-width="3"/>
+  </g>
+</svg>

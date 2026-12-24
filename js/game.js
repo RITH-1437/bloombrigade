@@ -965,7 +965,7 @@
         var dd = BB.util.dist(x, y, p.x, p.y);
         if (dd <= bestD) { bestD = dd; best = p; }
       }
-      if (!best) return !!this.ex && !hover && BB.Expeditions.collect(this, x, y);
+      if (!best) return !hover && ((!!this.ex && BB.Expeditions.collect(this, x, y)) || (!!this.hz && BB.Challenges.tap(this, x, y)));
       this._collect(best);
       return true;
     }

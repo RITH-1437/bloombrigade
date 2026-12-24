@@ -1012,6 +1012,7 @@ button:disabled { cursor: default; }
 .sp-badge.b-endless { background: linear-gradient(180deg, #7fd9ff, #2f8fc8); box-shadow: 0 2px 0 #174a66; }
 .sp-badge.b-stand { background: linear-gradient(180deg, #6fb7e8, #2a6aa8); box-shadow: 0 2px 0 #163f68; }
 .sp-badge.b-city { background: linear-gradient(180deg, #8b98a8, #465362); box-shadow: 0 2px 0 #28313c; }
+.sp-badge.b-vents { background: linear-gradient(180deg, #f0803a, #a83a16); box-shadow: 0 2px 0 #6a200a; }
 .sp-badge.b-clop { background: linear-gradient(180deg, #c8b04a, #806a18); box-shadow: 0 2px 0 #4e400c; }
 .sp-badge.b-silly { background: linear-gradient(180deg, #b98af0, #7a3fc0); box-shadow: 0 2px 0 #472078; }
 .sp-badge.b-mini { background: linear-gradient(180deg, #f29ac4, #b84480); box-shadow: 0 2px 0 #6e2049; }
@@ -1026,6 +1027,7 @@ button:disabled { cursor: default; }
 .sp-card.b-boss:not(.is-locked) { background: linear-gradient(180deg, #fff1ea, #f3d0c0); border-color: #c4643a; box-shadow: 0 3px 0 #a8321f, 0 6px 10px rgba(110, 30, 20, 0.2); }
 .sp-card.b-stand:not(.is-locked) { background: linear-gradient(180deg, #f0f8ff, #cfe3f4); border-color: #4b8fc4; box-shadow: 0 3px 0 #2a6aa8, 0 6px 10px rgba(22, 63, 104, 0.2); }
 .sp-card.b-city:not(.is-locked) { background: linear-gradient(180deg, #f6f8fa, #d6dde4); border-color: #76869a; box-shadow: 0 3px 0 #465362, 0 6px 10px rgba(40, 40, 50, 0.2); }
+.sp-card.b-vents:not(.is-locked) { background: linear-gradient(180deg, #fff1e6, #f6cdb0); border-color: #c8602e; box-shadow: 0 3px 0 #8a3414, 0 6px 10px rgba(40, 40, 50, 0.2); }
 .sp-card.b-clop:not(.is-locked) { background: linear-gradient(180deg, #fdfae6, #ece2b0); border-color: #a8923a; box-shadow: 0 3px 0 #806a18, 0 6px 10px rgba(40, 40, 50, 0.2); }
 .sp-card.b-silly:not(.is-locked) { background: linear-gradient(180deg, #faf3ff, #e4d2f7); border-color: #9a66d8; box-shadow: 0 3px 0 #7a3fc0, 0 6px 10px rgba(40, 40, 50, 0.2); }
 .sp-card.b-mini:not(.is-locked) { background: linear-gradient(180deg, #fff3f9, #f6d4e5); border-color: #cf6a9e; box-shadow: 0 3px 0 #b84480, 0 6px 10px rgba(110, 32, 73, 0.2); }
@@ -2697,7 +2699,7 @@ body.needs-landscape #rotate-guard { display: flex; }
 }
 
 /* ---------------------------------------------------------------- World cards */
-.wd-row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-bottom: 12px; }
+.wd-row { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-bottom: 12px; }
 .wd { position: relative; display: flex; align-items: flex-end; min-width: 0; min-height: 128px; padding: 0; overflow: hidden; border: 4px solid #6e3f19; border-radius: 18px; font-family: var(--font); text-align: left; color: #fff; background: #6bb646; box-shadow: 0 4px 0 #4a2810; cursor: pointer; }
 .wd > svg { position: absolute; inset: 0; width: 100%; height: 100%; }
 .wd::after { content: ''; position: absolute; inset: 0; background: linear-gradient(90deg, rgba(22, 14, 34, 0.72), rgba(22, 14, 34, 0.34) 55%, rgba(22, 14, 34, 0) 78%); }
@@ -2756,6 +2758,19 @@ body.needs-landscape #rotate-guard { display: flex; }
   .wd-t b { font-size: 19px; }
   .wd-t { padding: 8px 10px 9px; }
   .wd-boss .foe-ico { width: 58px; height: 66px; }
+}
+/* four worlds in one row: a smaller boss, so the name and the stars stay clear of it */
+@container tabbody (max-width: 1500px) {
+  .wd-t { padding-left: 12px; }
+  .wd-t b { font-size: 21px; }
+  .wd-p { gap: 5px 9px; }
+  .wd-dots { gap: 4px; }
+  .wd-dots i { width: 11px; height: 11px; }
+  .wd-boss { right: 4px; }
+  .wd-boss .foe-ico { width: 62px; height: 72px; }
+}
+@container tabbody (max-width: 1000px) {
+  .wd-row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @container tabbody (max-width: 560px) {
   .wd-row { grid-template-columns: minmax(0, 1fr); }

@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="100" height="110" viewBox="0 0 100 110">
+  <!-- Kindler Gloomling, torch bearer in a singed scarf: original. Bloom Brigade, CC0. -->
+  <g transform="translate(1 4) scale(.96)" stroke="#24132f" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round">
+    <path d="M24 107 C12 108 6 103 11 97 C18 92 19 82 20 72 C18 60 19 52 21 44 C24 26 36 15 52 15 C70 15 82 29 82 48 C82 66 80 82 84 93 C92 98 94 105 85 107 C68 110 42 110 24 107 Z" fill="#a8506a"/><path d="M82 48 C82 66 80 82 84 93 C92 98 94 105 85 107 C75 109 66 109 58 109 C71 100 74 80 72 62 C70 48 73 36 76 27 C80 33 82 40 82 48 Z" fill="#7c3450" stroke="none"/><path d="M24 107 C12 108 6 103 11 97 C18 92 19 82 20 72 C18 60 19 52 21 44 C24 26 36 15 52 15 C70 15 82 29 82 48 C82 66 80 82 84 93 C92 98 94 105 85 107 C68 110 42 110 24 107 Z" fill="none"/>
+    <path d="M22 40 C24 24 36 13 52 13 C70 13 81 25 82 42 C70 46 60 37 51 42 C42 47 32 38 22 40 Z" fill="#5a3a2a"/><path d="M62 15 C66 8 74 6 80 8 C78 14 78 20 74 24 Z" fill="#5a3a2a"/><path d="M34 26 L38 20 M52 24 L54 18 M66 28 L70 22" fill="none" stroke="#ff9a3c" stroke-width="3"/>
+    <path d="M19 78 C34 88 62 88 82 76 L84 88 C64 98 34 98 18 89 Z" fill="#ffb13c"/><path d="M30 84 L31 94 M46 87 L46 97 M62 86 L64 95" fill="none" stroke="#d9762a" stroke-width="3"/>
+    <ellipse cx="32" cy="55" rx="6" ry="7" fill="#ffe98a"/><ellipse cx="49" cy="53.5" rx="5.5" ry="6.5" fill="#ffe98a"/><circle cx="30" cy="56.4" r="2.6" fill="#24132f" stroke="none"/><circle cx="47" cy="55" r="2.4" fill="#24132f" stroke="none"/><path d="M26 69 C32 73 41 73 46 68" fill="none" stroke-width="3.2"/>
+    <path d="M17 104 L22 34" fill="none" stroke-width="11"/><path d="M17 104 L22 34" fill="none" stroke="#8a5a30" stroke-width="5"/>
+    <path d="M12 36 L33 38 L30 47 L14 45 Z" fill="#8f98a8"/>
+    <path d="M9 36 C1 24 11 16 9 4 C18 8 21 14 22 19 C24 13 28 9 32 7 C31 15 41 24 35 38 Z" fill="#ff7a2a"/><path d="M16 36 C12 28 18 23 17 16 C23 20 24 24 25 28 C27 24 29 22 31 21 C31 27 34 31 31 37 Z" fill="#ffe07a" stroke="none"/>
+    <path d="M46 72 C36 68 25 69 16 71 C10 75 13 82 20 81 C29 80 38 82 47 82 Z" fill="#a8506a"/>
+  </g>
+</svg>

@@ -18,3 +18,4 @@ require('./mutators.test.js');
 require('./stagetypes.test.js');
 require('./categories.test.js');
 require('./challenges.test.js');
+require('./ember.test.js');

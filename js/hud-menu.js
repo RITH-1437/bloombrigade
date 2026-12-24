@@ -145,6 +145,12 @@
       case 'copyDamage': return 'Copies hit for ' + Math.round(a * 100) + '% \u2192 ' + Math.round(b * 100) + '%';
       case 'strikeDamage': return 'Spikes hit for ' + a + ' \u2192 ' + b;
       case 'strikeEvery': return 'Spikes every ' + s(a) + ' \u2192 ' + s(b);
+      case 'splash': return 'Splash ' + a.damage + ' \u2192 ' + b.damage;
+      case 'bake': return 'Eruptions heal ' + Math.round(a * 100) + '% \u2192 ' + Math.round(b * 100) + '%';
+      case 'gustEvery': return 'Blows every ' + s(a) + ' \u2192 ' + s(b);
+      case 'gustReach': return 'Reaches ' + a + ' \u2192 ' + b + ' tiles';
+      case 'gustPush': return 'Pushes back ' + a + ' \u2192 ' + b + ' tiles';
+      case 'rebirth': return 'Regrows after ' + s(a.time) + ' \u2192 ' + s(b.time);
       case 'growValues': return 'Dew per drop up to ' + a[a.length - 1] + ' \u2192 ' + b[b.length - 1];
       default: return null;
     }
@@ -172,6 +178,17 @@
     if (s.forkDamage) add('Damage per fork', s.forkDamage, String(s.forkDamage));
     if (s.healAmount) add('Healing per second', s.healAmount / s.healEvery, r1(s.healAmount / s.healEvery) + ' HP');
     if (s.copyDamage) add('Copied seeds hit for', s.copyDamage, Math.round(s.copyDamage * 100) + '%');
+    if (s.splash) add('Splash damage', s.splash.damage, String(s.splash.damage));
+    if (s.bake) add('Health an eruption gives back', s.bake, Math.round(s.bake * 100) + '%');
+    if (s.gustEvery) {
+      add('Blows every', s.gustEvery, r1(s.gustEvery) + 's', true);
+      add('Reach', s.gustReach, s.gustReach + ' tiles');
+      add('Pushes them back', s.gustPush, r1(s.gustPush) + ' tiles');
+    }
+    if (s.rebirth) {
+      add('Blast when it falls', s.rebirth.damage, String(s.rebirth.damage));
+      add('Regrows after', s.rebirth.time, s.rebirth.time + 's', true);
+    }
     if (s.strikeDamage) {
       add('Spike damage per second', s.strikeDamage / s.strikeEvery, r1(s.strikeDamage / s.strikeEvery));
       add('Reach', s.strikeReach, s.strikeReach + ' tiles');
@@ -1274,11 +1291,12 @@
     if (b.indexOf('city') >= 0) return 'b-city';
     if (b.indexOf('stampede') >= 0) return 'b-clop';
     if (b.indexOf('silly') >= 0) return 'b-silly';
+    if (b.indexOf('vents') >= 0) return 'b-vents';
     return 'b-plain';
   }
   /** Small map of a stage's lawn, drawn from its rules, so what you see is what you will play on. */
   var mapCache = {};
-  var MAP_LOOK = { swamp: ['#6f8a34', '#617a2c'], frost: ['#d7ebf8', '#c3dff2'], moon: ['#46568f', '#3d4b80'], sky: ['#7cc653', '#6cb846'], rush: ['#d9ae70', '#cd9f5f'], canopy: ['#7cc4b0', '#6db5a4'],
+  var MAP_LOOK = { swamp: ['#6f8a34', '#617a2c'], frost: ['#d7ebf8', '#c3dff2'], moon: ['#46568f', '#3d4b80'], sky: ['#7cc653', '#6cb846'], rush: ['#d9ae70', '#cd9f5f'], canopy: ['#7cc4b0', '#6db5a4'], ember: ['#b98a68', '#ab7d5d'],
     crystal: ['#8f96d8', '#8088cc'], guardian: ['#a8d98a', '#9bce7c'], rift: ['#7a62bc', '#6d55b0'], harvest: ['#d9cc6e', '#cdbf60'], time: ['#a8c49a', '#9ab88e'],
     roof: ['#c9683f', '#b85a34'], dusk: ['#5a7a86', '#4f6d79'], lawn: ['#8fd05c', '#7fc24e'] };
   function stageMap(id) {
@@ -1299,6 +1317,8 @@
     each(r.poison && r.poison.tiles, function (a, b) { out += '<ellipse cx="' + (b * 10 + 5) + '" cy="' + (a * 10 + 5) + '" rx="5" ry="4.2" fill="#c3e63c" stroke="#4b5f14" stroke-width="1"/>'; });
     if (r.cold) [[1, 2], [3, 6], [0, 7], [4, 3], [2, 4]].forEach(function (t) { var x = t[1] * 10 + 5, y = t[0] * 10 + 5; out += '<path d="M' + (x - 3) + ' ' + y + 'h6M' + (x - 1.5) + ' ' + (y - 2.6) + 'l3 5.2M' + (x + 1.5) + ' ' + (y - 2.6) + 'l-3 5.2" stroke="#4b93c9" stroke-width="1"/>'; });
     each(r.wells, function (a, b) { out += '<ellipse cx="' + (b * 10 + 5) + '" cy="' + (a * 10 + 5) + '" rx="4.4" ry="3.4" fill="#e2fbff" stroke="#4a7fc0" stroke-width="1"/>'; });
+    each(r.vents && r.vents.tiles, function (a, b) { var x = b * 10 + 5, y = a * 10 + 5; out += '<ellipse cx="' + x + '" cy="' + (y + 2) + '" rx="4.6" ry="2.6" fill="#3a2b34"/><path d="M' + (x - 2.8) + ' ' + (y + 2.6) + 'q-1.4-3.6 2.4-7q.4 2 1.6 1.2q2.8 2.6 1.6 5.8z" fill="#ff8a2a" stroke="#7a2412" stroke-width="0.7"/>'; });
+    if (r.ash) [[0, 2], [2, 1], [4, 1], [1, 0], [3, 8]].forEach(function (t) { out += '<path d="M' + (t[1] * 10 + 1.5) + ' ' + (t[0] * 10 + 7) + 'q0-4 3.5-4t3.5 4z" fill="#d5cfda" stroke="#6b6272" stroke-width="0.7"/>'; });
     if (r.shardfall) [[1, 3], [3, 5], [0, 6], [4, 2], [2, 7]].forEach(function (t) { out += '<path d="M' + (t[1] * 10 + 5) + ' ' + (t[0] * 10 + 9) + 'l-2.6-5 1.6-3h2l1.6 3z" fill="#d6f6ff" stroke="#5a4fb0" stroke-width="0.8"/>'; });
     var goal = r.objective;
     if (goal) {
@@ -1332,9 +1352,12 @@
       '<g fill="#ffe98a"><circle cx="130" cy="50" r="2.6"/><circle cx="188" cy="66" r="2.2"/><circle cx="94" cy="60" r="2"/></g>',
     3: '<rect width="300" height="120" fill="#4a4a96"/><rect width="300" height="60" fill="#6a62b8" opacity=".5"/><g fill="#fff"><circle cx="30" cy="18" r="1.6"/><circle cx="88" cy="30" r="1.3"/><circle cx="152" cy="14" r="1.7"/><circle cx="214" cy="28" r="1.3"/><circle cx="270" cy="16" r="1.6"/></g>' +
       '<path d="M0 78Q70 60 150 74T300 66V120H0z" fill="#3d6f86"/><g stroke="#2a2f66" stroke-width="2" stroke-linejoin="round"><path d="M58 100L44 58l14-26 14 26-4 42z" fill="#b9a4ff"/><path d="M58 32l3 68h7l4-42z" fill="#8f78e6"/><path d="M88 104L78 74l10-18 11 18-3 30z" fill="#a8f0ff"/><path d="M226 102L210 52l16-34 17 34-5 50z" fill="#a8f0ff"/><path d="M226 18l4 84h8l5-50z" fill="#6cc6ea"/><path d="M196 104l-9-26 9-16 10 16-3 26z" fill="#ffb8ec"/></g>' +
-      '<path d="M0 100Q90 88 180 98T300 92V120H0z" fill="#3f9a86"/><g fill="#d6fff4" opacity=".85"><circle cx="130" cy="84" r="3"/><circle cx="150" cy="58" r="2.2"/><circle cx="116" cy="50" r="2"/><circle cx="172" cy="80" r="2.4"/></g>'
+      '<path d="M0 100Q90 88 180 98T300 92V120H0z" fill="#3f9a86"/><g fill="#d6fff4" opacity=".85"><circle cx="130" cy="84" r="3"/><circle cx="150" cy="58" r="2.2"/><circle cx="116" cy="50" r="2"/><circle cx="172" cy="80" r="2.4"/></g>',
+    4: '<rect width="300" height="120" fill="#5a2438"/><rect y="30" width="300" height="50" fill="#c4502a" opacity=".55"/><circle cx="216" cy="44" r="34" fill="#ff9a3c" opacity=".3"/><path d="M118 96L182 34q10 7 18 3t18 1q8 4 14-3l56 61z" fill="#4a2a3a"/><path d="M182 34q10 7 18 3t18 1q8 4 14-3l-6-8q-20 7-38 0z" fill="#ff8a2a"/>' +
+      '<path d="M200 38l-7 20 8 10-9 24M218 39l8 18-6 12 10 22" stroke="#ff7a2a" stroke-width="5" fill="none" stroke-linejoin="round"/><path d="M200 38l-7 20 8 10-9 24M218 39l8 18-6 12 10 22" stroke="#ffe07a" stroke-width="1.8" fill="none"/><g fill="#8a7280" opacity=".7"><circle cx="204" cy="16" r="9"/><circle cx="216" cy="9" r="11"/><circle cx="232" cy="3" r="12"/></g>' +
+      '<path d="M0 88Q80 76 160 88T300 82V120H0z" fill="#7a4a3a"/><g stroke="#2c1a28" stroke-width="1.6"><path d="M22 104V72h11v32zM33 104V62h12v42zM45 104V78h11v26z" fill="#6b6278"/><path d="M112 108V88h9v20zM121 108V82h10v26z" fill="#5a5268"/></g><path d="M0 106Q90 96 180 104T300 98V120H0z" fill="#4a2c30"/><g fill="#ffc04a"><circle cx="78" cy="58" r="2.2"/><circle cx="100" cy="40" r="1.7"/><circle cx="150" cy="62" r="2"/><circle cx="60" cy="34" r="1.6"/><circle cx="262" cy="60" r="2"/></g>'
   };
-  /** The three campaign worlds as big cards; the picked one shows its stages below. */
+  /** The campaign worlds as big cards; the picked one shows its stages below. */
   function worldCards(camp, AREAS, pick) {
     return '<div class="wd-row" role="group" aria-label="Worlds">' + AREAS.map(function (A) {
       var mine = camp.filter(function (s) { return (s.area || 1) === A.id; }), first = mine[0], last = mine[mine.length - 1];

@@ -6,11 +6,12 @@ const vm = require('node:vm');
 
 // Stage ids that saves may hold. Append only: renaming or removing one would lose players' stars and clears.
 const SHIPPED = ['c1', 'c2', 'c3', 'c4', 'c5', 'c6', 'c7', 'c8', 'c9', 'c10', 'c11', 'c12',
-  'c13', 'c14', 'c15', 'c16', 'c17', 'c18',
+  'c13', 'c14', 'c15', 'c16', 'c17', 'c18', 'c19', 'c20', 'c21', 'c22', 'c23', 'c24',
   's-dusk', 's-choke', 's-gauntlet', 's-conservatory', 's-pool', 's-flood', 's-monsoon', 's-roof', 's-chimney', 's-belt', 's-column', 's-stand', 's-tiny',
   's-city', 's-clop', 's-silly', 's-ambush', 's-eave', 's-eclipse', 's-twin', 's-critical',
   's-swamp', 's-frozen', 's-moon', 's-sky', 's-rush',
-  's-harvest', 's-crystal', 's-guardian', 's-rift', 's-time'];
+  's-harvest', 's-crystal', 's-guardian', 's-rift', 's-time',
+  's-caldera', 's-potato', 's-forge'];
 
 function load() {
   const ctx = vm.createContext({ console, Math });
@@ -64,6 +65,7 @@ function validate(BB) {
     const r = BB.Stages.buildRules(s.id, null);
     need(!r.chimneysBlock || r.lanesOpen.some((open, row) => open && !r.blocked.some((b) => b[0] === row)), s.id + ': chimneys wall off every lane');
     need(!r.ambush || r.water.length, s.id + ': ambush needs water');
+    for (const t of (r.vents || { tiles: [] }).tiles) need(t[0] >= 0 && t[0] < BB.CFG.ROWS && t[1] > 0 && t[1] < BB.CFG.COLS && !r.blocked.some((b) => b[0] === t[0] && b[1] === t[1]), s.id + ': vent ' + t + ' is off the lawn or under a stone');
   }
   // Challenge stages: complete data, a bridge before every gap, and a form to win.
   const forms = P.FORMS || [], inCat = (c) => P.SPECIALS.filter((s) => BB.Stages.categoryOf(s) === c);
