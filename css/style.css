@@ -1674,6 +1674,56 @@ body.needs-landscape #rotate-guard { display: flex; }
 .al-facts span { font-size: 11.5px; font-weight: 800; padding: 1px 7px; border-radius: 999px; background: rgba(110, 63, 25, 0.12); }
 .al-item.is-boss .al-name { color: #8a1e14; }
 
+/* Almanac: Garden Synergies guide */
+.al-syn-sec {
+  margin-top: 10px;
+  padding: 10px 14px;
+  flex: 0 1 auto;
+  min-width: 0;
+  max-height: 190px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.al-syn-list {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+.al-syn-card {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  padding: 7px 10px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.58);
+  box-shadow: inset 0 0 0 2px rgba(110, 63, 25, 0.22);
+}
+.al-syn-name {
+  font-size: 14.5px;
+  font-weight: 900;
+  color: #185a70;
+  line-height: 1.2;
+}
+.al-syn-pair {
+  font-size: 12px;
+  font-weight: 800;
+  color: #7a4a1f;
+  line-height: 1.25;
+}
+.al-syn-desc {
+  font-size: 12.5px;
+  font-weight: 700;
+  color: #4a3018;
+  line-height: 1.25;
+}
+@container ui (max-width: 720px) {
+  .al-syn-list { grid-template-columns: minmax(0, 1fr); }
+}
+@container ui (max-height: 560px) {
+  .al-syn-sec { max-height: 120px; margin-top: 8px; padding: 8px 12px; }
+}
+
 /* Hub top bar now holds five buttons: keep them compact. */
 .hub-top .btn-small { font-size: 15px; padding: 8px 12px 9px; white-space: nowrap; flex: 0 0 auto; }
 .hub-top .btn-small .ico { margin-right: 6px; }
@@ -2051,8 +2101,112 @@ body.needs-landscape #rotate-guard { display: flex; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .mut-pill, .mut-clear, .mut-pre, .seed-btn, .seed-input, .blessing-card, .bl-card, .lb-tab { transition: none; }
+  .mut-pill, .mut-clear, .mut-pre, .seed-btn, .seed-input, .asc-btn, .blessing-card, .bl-card, .lb-tab { transition: none; }
   .blessing-panel { animation: none; }
+}
+
+/* ------------------------------------------------------------------ NG+ Ascension Stepper & Badges */
+.asc-ctrl {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 8px;
+  margin-top: 7px;
+  padding-top: 7px;
+  border-top: 1.5px dashed rgba(138, 90, 46, 0.34);
+}
+.asc-lbl {
+  font-size: 12.5px;
+  font-weight: 900;
+  letter-spacing: 0.35px;
+  text-transform: uppercase;
+  color: #5a2ca0;
+  white-space: nowrap;
+}
+.asc-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 26px;
+  height: 26px;
+  padding: 0 7px;
+  border: 2px solid #6b3eb8;
+  border-radius: 999px;
+  font-family: var(--font);
+  font-size: 15px;
+  font-weight: 900;
+  line-height: 1;
+  color: #3f1c7a;
+  background: linear-gradient(180deg, #fffdf8, #ece1ff);
+  box-shadow: 0 2px 0 #532b96;
+  cursor: pointer;
+  transition: transform 0.08s ease, filter 0.1s ease, box-shadow 0.08s ease;
+}
+.asc-btn:hover:not(:disabled) {
+  filter: brightness(1.05);
+  transform: translateY(-1px);
+  box-shadow: 0 3px 0 #532b96;
+}
+.asc-btn:active:not(:disabled) {
+  transform: translateY(1px);
+  box-shadow: 0 1px 0 #532b96;
+}
+.asc-btn:disabled {
+  opacity: 0.42;
+  cursor: default;
+  box-shadow: none;
+}
+.asc-btn:focus { outline: none; }
+.asc-btn:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
+.asc-val {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 54px;
+  padding: 2px 10px 3px;
+  border-radius: 999px;
+  font-size: 12.5px;
+  font-weight: 900;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+  background: linear-gradient(180deg, #fffdf7, #f1dec0);
+  box-shadow: inset 0 0 0 2px #b88b52;
+  white-space: nowrap;
+}
+.asc-val.is-on {
+  color: #fff6d2;
+  background: linear-gradient(180deg, #7c4fd6, #4b2394);
+  box-shadow: inset 0 0 0 2px #ffd85a, 0 2px 0 #2e1261;
+  text-shadow: 0 1px 0 rgba(28, 10, 62, 0.7);
+}
+.asc-hint {
+  font-size: 12.5px;
+  font-weight: 800;
+  color: #6b4322;
+}
+.asc-best {
+  display: inline-flex;
+  align-items: center;
+  flex: 0 0 auto;
+  margin-left: auto;
+  padding: 1px 6px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 900;
+  line-height: 1.3;
+  color: #fff6d2;
+  background: linear-gradient(180deg, #7c4fd6, #4b2394);
+  box-shadow: inset 0 0 0 1.5px #ffd85a, 0 1px 0 #2e1261;
+  white-space: nowrap;
+}
+.sp-top .asc-best { margin-left: 4px; }
+.asc-best + .mut-best,
+.asc-best + .sc-mut,
+.mut-best + .asc-best,
+.sc-mut + .asc-best { margin-left: 4px; }
+@container tabbody (max-width: 860px) {
+  .asc-ctrl { gap: 5px 6px; }
+  .asc-hint { flex-basis: 100%; font-size: 12px; }
 }
 
 /* ------------------------------------------------------------------ Stage Mutator Clear Badge & Presets */
@@ -2774,3 +2928,333 @@ body.needs-landscape #rotate-guard { display: flex; }
 /* "Need 50" goes under the Buy button when it does not fit beside it; the card grows instead of getting wider. */
 .upg-foot { flex-wrap: wrap; row-gap: 3px; }
 .upg-card { height: auto; min-height: 175px; }
+
+/* ------------------------------------------------------------------ Garden Chronicle (Almanac Recent Runs) & [R] Hint */
+.rh-sec {
+  margin-top: 10px;
+  padding: 10px 14px;
+  flex: 0 1 auto;
+  min-width: 0;
+}
+.rh-empty {
+  padding: 6px 2px 2px;
+  font-size: 13.5px;
+  font-weight: 700;
+  color: #7a4a1f;
+}
+.rh-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-height: 136px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding-right: 4px;
+}
+.rh-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  padding: 6px 10px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.62);
+  box-shadow: inset 0 0 0 2px rgba(110, 63, 25, 0.22);
+}
+.rh-badge {
+  flex: 0 0 auto;
+  min-width: 50px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 900;
+  letter-spacing: 0.4px;
+  text-align: center;
+  text-transform: uppercase;
+}
+.rh-badge.is-win {
+  color: #ffffff;
+  background: linear-gradient(180deg, #6cc24a, #3c8a2c);
+  box-shadow: 0 2px 0 #23561c;
+}
+.rh-badge.is-loss {
+  color: #ffffff;
+  background: linear-gradient(180deg, #f07a5c, #c43d2a);
+  box-shadow: 0 2px 0 #7d2215;
+}
+.rh-meta {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  font-size: 13.5px;
+  font-weight: 800;
+  color: var(--ink);
+}
+.rh-stage {
+  font-weight: 900;
+  color: var(--ink);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 220px;
+}
+.rh-stat {
+  font-size: 12.5px;
+  font-weight: 800;
+  color: #6e4a28;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.rh-stars {
+  font-size: 13.5px;
+  line-height: 1;
+  color: #d98c00;
+  letter-spacing: 1px;
+  white-space: nowrap;
+}
+.rh-chip {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 7px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 900;
+  white-space: nowrap;
+}
+.rh-chip.is-mut {
+  color: #5a3200;
+  background: linear-gradient(180deg, #fff19c, #ffc83d);
+  box-shadow: inset 0 0 0 1.5px #b9781b;
+}
+.rh-chip.is-syn {
+  color: #164f66;
+  background: linear-gradient(180deg, #e2f7ff, #bfe8fb);
+  box-shadow: inset 0 0 0 1.5px #5aa8d0;
+}
+.rh-seed {
+  padding: 1px 7px;
+  border-radius: 8px;
+  font-family: ui-monospace, Menlo, Consolas, monospace;
+  font-size: 12px;
+  font-weight: 800;
+  color: #5a3818;
+  background: rgba(110, 63, 25, 0.12);
+  white-space: nowrap;
+}
+.rh-actions {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.rh-btn {
+  font-size: 13px;
+  padding: 5px 11px 6px;
+  border-width: 3px;
+  border-radius: 12px;
+  white-space: nowrap;
+}
+.rh-btn:focus-visible {
+  outline: 3px solid var(--gold);
+  outline-offset: 2px;
+}
+
+.btn-seed {
+  align-self: center;
+  font-size: 16px;
+  padding: 10px 16px 11px;
+  font-variant-numeric: tabular-nums;
+}
+
+.kbd-hint {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 22px;
+  height: 22px;
+  margin-left: 8px;
+  padding: 0 6px;
+  border-radius: 6px;
+  font-family: var(--font);
+  font-size: 12px;
+  font-weight: 900;
+  line-height: 1;
+  vertical-align: 2px;
+  color: var(--ink);
+  text-shadow: none;
+  background: linear-gradient(180deg, #fffaf0, #ecd7a6);
+  border: 2px solid #8a5a2e;
+  box-shadow: 0 2px 0 #7a4a1f;
+}
+
+@container ui (max-width: 720px) {
+  .rh-row {
+    flex-wrap: wrap;
+    gap: 6px 8px;
+    padding: 7px 9px;
+  }
+  .rh-meta {
+    flex: 1 1 200px;
+  }
+  .rh-actions {
+    width: 100%;
+    justify-content: flex-end;
+  }
+  .rh-stage {
+    max-width: 100%;
+  }
+}
+@container ui (max-height: 560px) {
+  .rh-sec {
+    margin-top: 8px;
+    padding: 8px 12px;
+  }
+  .rh-list {
+    max-height: 92px;
+  }
+}
+
+/* ------------------------------------------------------------------ Garden Sandbox card & floating dock */
+#overlay.is-sandbox-only {
+  pointer-events: none;
+  opacity: 1;
+  visibility: visible;
+}
+#overlay.is-sandbox-only .ov-scale {
+  pointer-events: none;
+}
+
+.sp-card.sb-card {
+  grid-column: 1 / -1;
+  min-height: 126px;
+  background: linear-gradient(180deg, #fffaf0, #f3e0b6);
+  border-color: #b8823c;
+  box-shadow: 0 3px 0 #8a5a24, 0 6px 10px rgba(74, 40, 16, 0.22);
+}
+.sp-badge.b-sandbox {
+  background: linear-gradient(180deg, #74cc82, #388e4c);
+  box-shadow: 0 2px 0 #1f5c2d;
+}
+.sb-card .sp-desc {
+  -webkit-line-clamp: 3;
+}
+.sb-foot {
+  margin-top: auto;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  padding-top: 4px;
+}
+.btn-sandbox {
+  --b-top: #8fdc5c;
+  --b-bot: #4ea533;
+  --b-edge: #2a6a1d;
+  min-width: 170px;
+  font-size: 17px;
+  padding: 7px 18px 9px;
+}
+
+.sb-dock {
+  position: absolute;
+  right: 12px;
+  bottom: 8px;
+  z-index: 6;
+  pointer-events: auto;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 6px;
+  max-width: calc(100% - 120px);
+  padding: 6px 8px;
+  border-radius: 16px;
+  background: linear-gradient(180deg, rgba(196, 136, 74, 0.94), rgba(135, 80, 31, 0.96));
+  border: 3px solid var(--wood-edge);
+  box-shadow:
+    inset 0 2px 0 rgba(255, 230, 190, 0.4),
+    0 4px 0 #3a1f0b,
+    0 8px 16px rgba(0, 0, 0, 0.45);
+}
+.sb-dock[hidden] {
+  display: none;
+}
+
+.sb-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 30px;
+  padding: 4px 10px 5px;
+  border-radius: 10px;
+  border: 2.5px solid #5a3214;
+  font-family: var(--font);
+  font-size: 13px;
+  font-weight: 900;
+  line-height: 1.1;
+  color: var(--ink);
+  white-space: nowrap;
+  cursor: pointer;
+  background: linear-gradient(180deg, #fff9e6, #ebd19a);
+  box-shadow:
+    inset 0 1.5px 0 rgba(255, 255, 255, 0.65),
+    0 2.5px 0 #4a2810;
+  transition: transform 0.08s ease, filter 0.1s ease, box-shadow 0.08s ease;
+}
+.sb-btn:hover {
+  filter: brightness(1.06);
+  transform: translateY(-1px);
+  box-shadow:
+    inset 0 1.5px 0 rgba(255, 255, 255, 0.75),
+    0 3.5px 0 #4a2810;
+}
+.sb-btn:active {
+  transform: translateY(2px);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.4),
+    0 0.5px 0 #4a2810;
+}
+.sb-btn:focus {
+  outline: none;
+}
+.sb-btn:focus-visible {
+  outline: 3px solid var(--gold);
+  outline-offset: 2px;
+}
+.sb-btn.sb-target {
+  color: #3b1c04;
+  border-color: #7a4a10;
+  background: linear-gradient(180deg, #fff2a6, #ffc83d);
+  box-shadow: inset 0 1.5px 0 rgba(255, 255, 255, 0.6), 0 2.5px 0 #7a4a10;
+}
+.sb-btn.sb-dew {
+  color: #103f59;
+  border-color: #22648a;
+  background: linear-gradient(180deg, #d8f5ff, #84d6f8);
+  box-shadow: inset 0 1.5px 0 rgba(255, 255, 255, 0.6), 0 2.5px 0 #1a4f6e;
+}
+.sb-btn.sb-clear {
+  color: #ffffff;
+  border-color: #7d2215;
+  text-shadow: 0 1px 0 rgba(0, 0, 0, 0.35);
+  background: linear-gradient(180deg, #f07a5c, #c43d2a);
+  box-shadow: inset 0 1.5px 0 rgba(255, 255, 255, 0.35), 0 2.5px 0 #6e1410;
+}
+
+@container ui (max-width: 720px) {
+  .sb-dock {
+    right: 8px;
+    bottom: 6px;
+    gap: 4px;
+    max-width: calc(100% - 96px);
+    padding: 5px 6px;
+  }
+  .sb-btn {
+    min-height: 27px;
+    padding: 3px 8px 4px;
+    font-size: 12px;
+  }
+}

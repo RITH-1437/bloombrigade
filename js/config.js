@@ -81,6 +81,14 @@
       THORN_TIME: 5, THORN_MULT: 2                        // Bramble Mat: thorns along the whole lane, stronger ticks
     },
 
+    COMBO: {
+      WINDOW: 4.0,          // seconds before an idle pop streak resets
+      FEVER_AT: 12,         // consecutive pops within WINDOW to ignite Bloom Fever
+      FEVER_TIME: 6.0,      // seconds Bloom Fever lasts
+      FEVER_FIRE_MULT: 1.15,// +15% shooter fire rate during Bloom Fever
+      FEVER_POP_DEW: 5      // bonus dew credited per pop during Bloom Fever
+    },
+
     // Weather: rolls in during a match (every stage but the first), warns, lasts TIME seconds, then the sky clears.
     WEATHER: {
       FIRST_MIN: 25, FIRST_MAX: 40,   // seconds until the first one

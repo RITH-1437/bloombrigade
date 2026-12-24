@@ -14,6 +14,7 @@
 
   function uid() { return (BB.util && BB.util.uid) ? BB.util.uid() : Math.floor(Math.random() * 1e9); }
   function rand(game) { return (game && typeof game.rng === 'function') ? game.rng() : 0.5; }
+  function hasSyn(d, id) { return !!(d && Array.isArray(d.synergies) && d.synergies.indexOf(id) >= 0); }
 
   /** Stats for one sprout type: the match rules (with upgrade tiers laid over) first, then CFG. */
   function statsFor(type, game) {
@@ -40,6 +41,7 @@
     var dmg = onWater ? Math.round(def.damage * (def.waterDamageMult || 1.2)) : def.damage;
     if (d.echo) dmg = Math.max(1, Math.round(dmg * d.echo)); // Time Garden: an echo of a sprout from the last loop
     var opts = { damage: dmg, slow: frost, from: d.id, sourceDefId: d.id, sourceDef: d };
+    if (hasSyn(d, 'frostShatter')) opts.frostShatter = true;
     if (frost) {
       // Upgrade tiers travel on the projectile so the hit applies this shooter's slow.
       opts.slowMult = def.slowMult != null ? def.slowMult : C.SLOW_MOVE_MULT;
@@ -188,7 +190,7 @@
       }
     }
 
-    if (d.fireT > 0) d.fireT -= dt * (game.weatherStat ? game.weatherStat('fireRate', 1) : 1) * workRate(d, game);
+    if (d.fireT > 0) d.fireT -= dt * (game.weatherStat ? game.weatherStat('fireRate', 1) : 1) * workRate(d, game) * (game.feverFireMult ? game.feverFireMult() : 1);
     if (target) {
       d.state = 'ATTACKING';
       d.anticT = (d.fireT > 0 && d.fireT <= ANTIC_WINDOW && d.burstLeft <= 0)
@@ -202,7 +204,8 @@
         d.burstLeft = count - 1;
         d.burstT = def.burstGap || 0.16;
         var waterMult = onWater ? (def.waterFireMult || 0.8) : 1;
-        d.fireT += def.fireInterval * boostMult(d, game) * waterMult;
+        var synMult = (d.type === 'twinPod' && hasSyn(d, 'twinPrism')) ? 0.85 : 1;
+        d.fireT += def.fireInterval * boostMult(d, game) * waterMult * synMult;
         if (d.fireT < 0) d.fireT = 0;
       }
     } else {
@@ -233,7 +236,7 @@
   function updateBramble(d, def, dt, game) {
     d.tickT = (d.tickT || 0) - dt;
     if (d.tickT > 0) return;
-    d.tickT += def.tickInterval || 0.5;
+    d.tickT += (def.tickInterval || 0.5) * (hasSyn(d, 'sunBramble') ? 0.75 : 1);
     var lane = game.enemiesInRow ? game.enemiesInRow(d.row) : [];
     var sup = d.superT > 0;
     var reach = sup ? Infinity : def.reachX || 46, hit = 0;
@@ -466,7 +469,12 @@
       }
       if (SHOOTERS[d.type]) updateShooter(d, def, dt, game);
       else if (d.type === 'dewbloom') updateDewbloom(d, def, dt, game);
-      else if (d.type === 'stonecap') d.stage = stageFor(d, def);
+      else if (d.type === 'stonecap') {
+        if (!d.dead && d.state !== 'DYING' && d.hp < d.maxHp && hasSyn(d, 'fortressWall')) {
+          d.hp = Math.min(d.maxHp, d.hp + 15 * dt);
+        }
+        d.stage = stageFor(d, def);
+      }
       else if (d.type === 'brambleMat') updateBramble(d, def, dt, game);
       else if (d.type === 'healingMoss') updateMoss(d, def, dt, game);
       else if (d.type === 'solarVine') updateVine(d, def, dt, game);

@@ -34,7 +34,9 @@
     contractComplete: 0.3, laneDanger: 1.2, poisonWarn: 1.5, freeze: 0.12, thaw: 0.15, laneShift: 0.4, surprise: 0.2, fall: 0.2,
     prismFork: 0.12, reflect: 0.1, bounce: 0.1, heal: 0.6, vineGrow: 0.2, spike: 0.12, surface: 0.2, leech: 0.2, shardWarn: 0.4, shardLand: 0.08, bossRegrow: 0.6,
     crystalLit: 0.2, crystalDim: 0.4, crystalAwake: 1, guardianBurst: 0.5, guardianHurt: 2, riftOpen: 0.4, riftGreat: 1, riftClose: 0.2, riftSpawn: 0.4, riftStrain: 2, warp: 0.2,
-    cropRipe: 0.25, cropPick: 0.05, cropEaten: 0.3, timeRewind: 1, timeWarn: 1
+    cropRipe: 0.25, cropPick: 0.05, cropEaten: 0.3, timeRewind: 1, timeWarn: 1, synergyOn: 0.35,
+    seedCopy: 0.12, quickRetry: 0.25, ascendUp: 0.08, targetSwitch: 0.08, sandboxSpawn: 0.08,
+    comboTick: 0.08, feverStart: 0.5
   };
 
   var ctx = null;
@@ -812,6 +814,81 @@
       tone({ type: 'sine', f0: 55, f1: 44, dur: 0.16, vol: 0.11, attack: 0.01 });
       tone({ type: 'triangle', f0: 110, f1: 74, dur: 0.19, vol: 0.19, delay: 0.19, attack: 0.012, lp: 340 });
       tone({ type: 'sine', f0: 55, f1: 42, dur: 0.2, vol: 0.12, delay: 0.19, attack: 0.01 });
+    },
+    synergyOn: function () {
+      // warm crystalline fifth-interval resonance (E5 -> B5 -> E6 soft sine/triangle harmonic shimmer)
+      var notes = [659, 988, 1319];
+      for (var i = 0; i < notes.length; i++) {
+        var last = i === notes.length - 1;
+        var dl = i * 0.065;
+        tone({ type: 'triangle', f0: notes[i], dur: last ? 0.52 : 0.28, vol: 0.085, delay: dl, attack: 0.012, lp: 3400 });
+        tone({ type: 'sine', f0: notes[i], dur: last ? 0.58 : 0.32, vol: 0.065, delay: dl, attack: 0.018 });
+      }
+      tone({ type: 'sine', f0: 1976, dur: 0.44, vol: 0.032, delay: 0.14, attack: 0.015 });
+      tone({ type: 'sine', f0: 2637, dur: 0.38, vol: 0.022, delay: 0.18, attack: 0.02, vib: { rate: 6, depth: 10 } });
+    },
+    seedCopy: function () {
+      // crisp two-note bright chime (A5 -> E6, sine + soft harmonic)
+      tone({ type: 'sine', f0: 880, dur: 0.16, vol: 0.12, attack: 0.003 });
+      tone({ type: 'sine', f0: 1760, dur: 0.13, vol: 0.04, attack: 0.003 });
+      tone({ type: 'sine', f0: 1319, dur: 0.26, vol: 0.13, delay: 0.065, attack: 0.003 });
+      tone({ type: 'sine', f0: 2637, dur: 0.22, vol: 0.042, delay: 0.068, attack: 0.003 });
+    },
+    quickRetry: function () {
+      // snappy upbeat reset whoosh + bright pluck (C5 -> G5 with brief filtered noise sweep)
+      noise({ ftype: 'bandpass', f0: 550, f1: 2400, dur: 0.16, vol: 0.11, q: 1.8, attack: 0.006, glideT: 0.14 });
+      tone({ type: 'triangle', f0: 523, dur: 0.14, vol: 0.13, delay: 0.02, attack: 0.003, lp: 3400 });
+      tone({ type: 'sine', f0: 1047, dur: 0.1, vol: 0.04, delay: 0.02, attack: 0.003 });
+      tone({ type: 'triangle', f0: 784, dur: 0.22, vol: 0.14, delay: 0.085, attack: 0.003, lp: 3800 });
+      tone({ type: 'sine', f0: 1568, dur: 0.18, vol: 0.045, delay: 0.088, attack: 0.003 });
+    },
+    ascendUp: function () {
+      // deep resonant ascending minor-to-major power chord (D4 -> A4 -> D5 -> F#5, warm triangle + shimmer sine)
+      tone({ type: 'sine', f0: 146.83, dur: 0.62, vol: 0.14, attack: 0.015 });
+      tone({ type: 'triangle', f0: 349.23, f1: 369.99, dur: 0.18, glideT: 0.14, vol: 0.045, delay: 0.04, attack: 0.01, lp: 2000 });
+      var notes = [293.66, 440, 587.33, 739.99];
+      for (var i = 0; i < notes.length; i++) {
+        var last = i === notes.length - 1;
+        var dl = i * 0.055;
+        tone({ type: 'triangle', f0: notes[i], dur: last ? 0.58 : 0.34, vol: last ? 0.13 : 0.105, delay: dl, attack: 0.008, lp: 3200 });
+        tone({ type: 'sine', f0: notes[i] * 2, dur: last ? 0.52 : 0.24, vol: last ? 0.045 : 0.03, delay: dl + 0.012, attack: 0.01 });
+      }
+      tone({ type: 'sine', f0: 1479.98, dur: 0.45, vol: 0.03, delay: 0.18, attack: 0.015, vib: { rate: 6, depth: 8 } });
+    },
+    targetSwitch: function () {
+      // crisp tactical click-chirp (880 -> 1175 Hz, short tight sine/triangle blip)
+      tone({ type: 'triangle', f0: 880, f1: 1175, dur: 0.065, glideT: 0.055, vol: 0.11, attack: 0.002, lp: 4200 });
+      tone({ type: 'sine', f0: 1175, dur: 0.055, vol: 0.075, delay: 0.032, attack: 0.002 });
+    },
+    sandboxSpawn: function (d) {
+      // playful bouncy pop (360 -> 540 Hz, quick sine pitch-up)
+      var pan = panFromX(d && d.x);
+      tone({ type: 'sine', f0: 360, f1: 540, dur: 0.085, glideT: 0.07, vol: 0.16, attack: 0.003, pan: pan });
+      tone({ type: 'triangle', f0: 540, f1: 720, dur: 0.06, glideT: 0.05, vol: 0.07, delay: 0.03, attack: 0.002, pan: pan });
+    },
+    comboTick: function (d) {
+      // bright ascending chime scaling smoothly with combo count (triangle + octave sine sparkle)
+      var pan = panFromX(d && d.x);
+      var cnt = Math.min(24, Math.max(0, Number(d && d.count) || 5));
+      var base = 523 * Math.pow(1.045, cnt);
+      tone({ type: 'triangle', f0: base, dur: 0.15, vol: 0.12, attack: 0.003, lp: 4600, pan: pan });
+      tone({ type: 'sine', f0: base * 2, dur: 0.18, vol: 0.055, delay: 0.012, attack: 0.003, pan: pan });
+      tone({ type: 'sine', f0: base * 1.5, dur: 0.13, vol: 0.035, delay: 0.025, attack: 0.003, pan: pan });
+    },
+    feverStart: function () {
+      // exhilarating rising major-add9 fanfare (C5 -> E5 -> G5 -> D6 -> G6 with warm chord shimmer)
+      var notes = [523, 659, 784, 1175, 1568];
+      for (var i = 0; i < notes.length; i++) {
+        var last = i === notes.length - 1;
+        var dl = i * 0.065;
+        tone({ type: 'triangle', f0: notes[i], dur: last ? 0.72 : 0.28, vol: last ? 0.13 : 0.105, delay: dl, attack: 0.005, lp: 4200 });
+        tone({ type: 'sine', f0: notes[i] * 2, dur: last ? 0.62 : 0.2, vol: last ? 0.048 : 0.032, delay: dl + 0.01, attack: 0.004 });
+      }
+      var shimmer = [523, 659, 784, 1175];
+      for (var j = 0; j < shimmer.length; j++) {
+        tone({ type: 'sine', f0: shimmer[j], dur: 0.78, vol: 0.048, delay: 0.22 + j * 0.015, attack: 0.05, vib: { rate: 6, depth: 8 } });
+      }
+      tone({ type: 'sine', f0: 262, dur: 0.75, vol: 0.09, delay: 0.2, attack: 0.03 });
     }
   };
 
@@ -874,6 +951,21 @@
         handlers[evt] = h;
         game.on(evt, h);
       });
+      var synH = function (data) { play('synergyOn', data); };
+      handlers.synergyActive = synH;
+      game.on('synergyActive', synH);
+      var tgtH = function (data) { play('targetSwitch', data); };
+      handlers.targetMode = tgtH;
+      game.on('targetMode', tgtH);
+      var sbH = function (data) { play('sandboxSpawn', data); };
+      handlers.sandboxSpawn = sbH;
+      game.on('sandboxSpawn', sbH);
+      var csH = function (data) { play('comboTick', data); };
+      handlers.comboStep = csH;
+      game.on('comboStep', csH);
+      var fsH = function (data) { play('feverStart', data); };
+      handlers.feverStart = fsH;
+      game.on('feverStart', fsH);
       // Background loop follows the match: calm in the menu, upbeat in a match, tense once a boss wave starts.
       var musicFor = {
         start: function (d) { var th = d && d.rules && d.rules.theme; setMusicMode(SONGS[th] ? th : 'match'); },

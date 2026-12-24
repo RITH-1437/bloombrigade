@@ -44,9 +44,22 @@
   BB.PROG = {
     SAVE_KEY: 'bb.save',
     SAVE_VERSION: 1,
+    RUN_HISTORY_MAX: 12,
+    LOADOUT_PRESET_COUNT: 3,
 
     // Enemy scaling per stage level n (1-based): hp *= 1 + HP_PER_LEVEL*(n-1), etc.
     SCALING: { HP_PER_LEVEL: 0.12, ARMOR_PER_LEVEL: 0.10, SPEED_PER_LEVEL: 0.03, SPEED_MAX_MULT: 1.2 },
+
+    // Ascension (NG+1..NG+5): optional post-clear difficulty tiers scaling foes and coin rewards.
+    ASCENSION: {
+      maxTier: 5,
+      hpPerTier: 0.15,
+      armorPerTier: 0.12,
+      speedPerTier: 0.04,
+      speedMaxMult: 1.25,
+      bossHpPerTier: 0.15,
+      coinBonusPerTier: 0.20
+    },
 
     // Campaign: cleared in order. `sprouts` = sprouts available in this stage.
     // `unlocks` = sprout granted when this stage is cleared the first time (it becomes available from the next stage on).
@@ -756,6 +769,22 @@
       bestKeep: 5
     },
 
+    // Garden Sandbox: free-form testing mode with 9,999 Dew and on-demand enemy spawners.
+    SANDBOX: {
+      id: 'sandbox',
+      name: 'Garden Sandbox',
+      startDew: 9999,
+      desc: 'Test builds, synergies, and boss counters freely with 9,999 Dew and on-demand enemy spawners.',
+      spawnPresets: ['gloomling', 'potted', 'hopper', 'shielded', 'monarch']
+    },
+
+    // Target priority modes for shooters.
+    TARGET_MODES: [
+      { id: 'front',  name: 'Front',  desc: 'Hit the front-most Gloomling in the lane.' },
+      { id: 'strong', name: 'Strong', desc: 'Focus the highest-HP Gloomling in the lane.' },
+      { id: 'boss',   name: 'Boss',   desc: 'Prioritize Bosses & Elites in the lane.' }
+    ],
+
     // Coins
     REWARDS: {
       campaignFirst: [0, 100, 125, 150, 175, 200, 400, 250, 275, 300, 325, 350, 600, 375, 400, 425, 450, 475, 800], // index = stage level; first clear
@@ -831,7 +860,8 @@
       { id: 'm-canopy',   title: 'Canopy climber',  desc: 'Clear every Crystal Canopy stage', stat: 'campaignCleared', goal: 18, reward: 700, max: true },
       { id: 'm-garden',   title: 'Coin gardener',   desc: 'Raise and sell 5 crops in the Coin Garden', stat: 'gardenHarvests', goal: 5, reward: 80 },
       { id: 'm-endless',  title: 'Unbending',       desc: 'Survive 20 waves in one Endless run', stat: 'endlessWavesBest', goal: 20, reward: 250, max: true },
-      { id: 'm-mutator',  title: 'Daredevil',       desc: 'Win 3 runs with a Mutator active', stat: 'mutatorWins', goal: 3, reward: 200 }
+      { id: 'm-mutator',  title: 'Daredevil',       desc: 'Win 3 runs with a Mutator active', stat: 'mutatorWins', goal: 3, reward: 200 },
+      { id: 'm-ascend',   title: 'Ascended gardener', desc: 'Clear any stage on Ascension NG+3 or higher', stat: 'maxAscension', goal: 3, reward: 350, max: true }
     ],
 
     // Coin Garden: plant a seed, raise it through STAGES equal growth stages, sell the full-grown crop.
@@ -884,6 +914,14 @@
       { id: 'frostBite',  name: 'Deep Frost',     tag: 'Control', desc: 'Frost slows last +2s longer; all seeds deal +20% damage.' },
       { id: 'superSurge', name: 'Overcharge',     tag: 'Special', desc: 'Fill Super Bloom to 100% and cut next charge cost by 2.' },
       { id: 'guardRally', name: 'Beetle Rally',   tag: 'Safety',  desc: 'Restore 1 spent House Guard (or +150 Dew if none spent).' }
+    ],
+
+    // Garden Synergies: positional sprout pairings that grant passive bonuses during a match.
+    SYNERGIES: [
+      { id: 'frostShatter', name: 'Shatter Chill',  pair: 'Frost Thistle + Shooter (same lane)', desc: 'Shooters in the same lane as a Frost Thistle deal +20% damage to chilled foes.' },
+      { id: 'sunBramble',   name: 'Sunlit Thorns',  pair: 'Bramble Mat + Lumen Bulb (adjacent)', desc: 'Bramble Mats next to a Lumen Bulb or Hearth Lantern tick 25% faster.' },
+      { id: 'fortressWall', name: 'Living Bastion', pair: 'Dewbloom directly behind Stonecap',   desc: 'Stonecaps with a Dewbloom behind them regenerate 15 HP/s.' },
+      { id: 'twinPrism',    name: 'Refraction Volley', pair: 'Twin Pod + Prism Lily (adjacent)', desc: 'Twin Pods adjacent to a Prism Lily fire 15% faster.' }
     ],
 
     // Garden Mastery: a sprout earns experience in every match it is planted in. A level unlocks a look and pays coins once.
@@ -962,7 +1000,11 @@
       { id: 'a-mastery',   title: 'Old friends',     desc: 'Raise a sprout to mastery level 3',               rule: 'mastery:3',        reward: 100 },
       { id: 'a-gilded',    title: 'Worth its weight', desc: 'Raise a sprout to mastery level 5',              rule: 'mastery:5',        reward: 250 },
       { id: 'a-relics',    title: 'Curator',         desc: 'Bring home all five Expedition relics',           rule: 'relics:5',         reward: 250 },
-      { id: 'a-codex',     title: 'Crown collector', desc: 'Beat every boss in the Boss Codex',               rule: 'bosses:5',         reward: 250 }
+      { id: 'a-codex',     title: 'Crown collector', desc: 'Beat every boss in the Boss Codex',               rule: 'bosses:5',         reward: 250 },
+      { id: 'a-synergy',   title: 'Master botanist', desc: 'Win a stage with 2 or more Garden Synergies active', rule: 'synergy2',      reward: 150 },
+      { id: 'a-ascend-5',  title: 'Apex bloom',      desc: 'Clear any stage on Ascension NG+5',               rule: 'ascension5',       reward: 400 },
+      { id: 'a-combo-20',  title: 'Chain reaction',  desc: 'Reach a 20x Pop Combo Streak in one match',       rule: 'combo20',          reward: 150 },
+      { id: 'a-bold-call', title: 'Bring it on',     desc: 'Call 10 waves early across your runs',            rule: 'boldCall10',       reward: 150 }
     ],
 
     // Tactical Contracts: one-time challenge objectives evaluated on stage victory and claimed for coin rewards.

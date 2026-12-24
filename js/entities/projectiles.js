@@ -64,6 +64,7 @@
         sourceDef: opts.sourceDef || null,
         // Evolved forms: poison {dps, time}, hold (seconds frozen solid), pierce (Gloomlings it may still fly through)
         poison: opts.poison || null, hold: opts.hold || 0, pierce: opts.pierce || 0, hits: null,
+        frostShatter: !!opts.frostShatter,
         age: 0,
         dead: false
       };
@@ -81,6 +82,9 @@
 
       var list = (game && game.enemiesInRow) ? game.enemiesInRow(p.row) : [];
       if (!list) return;
+      var focus = (game && game.targetMode && game.targetMode !== 'front' && p.type !== 'shard' && typeof game.priorityTarget === 'function')
+        ? game.priorityTarget(p.row, p.x - 10)
+        : null;
       var half = C.ENEMY_HALF_W;
       // Swept test (prevX..x) so a fast step can never tunnel through a body. List is sorted by x asc,
       // so the first match is the enemy nearest the projectile's approach side.
@@ -90,8 +94,10 @@
         if (e.x + half < prevX) continue;
         if (p.hits && p.hits[e.id]) continue;
         if (e.x - half > p.x) break;
+        if (focus && focus !== e && focus.x > e.x) continue;
         if (reflects(p, e, game)) { p.dead = true; return; }
-        var dealt = BB.Enemies.damage(e, p.damage, game, {
+        var hitDmg = (p.frostShatter && e.slowT > 0) ? Math.round(p.damage * 1.2) : p.damage;
+        var dealt = BB.Enemies.damage(e, hitDmg, game, {
           source: 'projectile', slow: p.slow,
           slowMult: p.slowMult != null ? p.slowMult : undefined,
           slowDuration: p.slowDuration != null ? p.slowDuration : undefined,

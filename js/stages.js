@@ -61,11 +61,27 @@
   function campaign() { return P().CAMPAIGN || []; }
   function specials() { return P().SPECIALS || []; }
   function endlessId() { var E = P().ENDLESS; return (E && E.id) || 'endless'; }
+  function sandboxId() { var S = P().SANDBOX; return (S && S.id) || 'sandbox'; }
 
   function endlessDef() {
     var E = P().ENDLESS || {};
     return { id: endlessId(), name: E.name || 'Endless Survival', kind: 'endless', level: 1, boss: 'eliteMonarch',
       badge: 'Survival', desc: 'Hold out as long as you can. Waves never stop and grow tougher.', rules: {}, waves: null };
+  }
+
+  function sandboxDef() {
+    var S = P().SANDBOX || {};
+    return {
+      id: sandboxId(),
+      name: S.name || 'Garden Sandbox',
+      kind: 'sandbox',
+      level: 6,
+      boss: 'monarch',
+      badge: 'Sandbox',
+      desc: S.desc || 'Test builds, synergies, and boss counters freely with 9,999 Dew and on-demand enemy spawners.',
+      rules: { startDew: S.startDew || 9999 },
+      waves: null
+    };
   }
 
   function classicDef() {
@@ -79,6 +95,7 @@
     list = specials();
     for (i = 0; i < list.length; i++) if (list[i].id === stageId) return list[i];
     if (stageId === endlessId()) return endlessDef();
+    if (stageId === sandboxId()) return sandboxDef();
     if (stageId === 'classic') return classicDef();
     return null;
   }
@@ -88,6 +105,7 @@
     for (i = 0; i < campaign().length; i++) if (campaign()[i].id === stageId) return 'campaign';
     for (i = 0; i < specials().length; i++) if (specials()[i].id === stageId) return 'special';
     if (stageId === endlessId()) return 'endless';
+    if (stageId === sandboxId()) return 'sandbox';
     return 'classic';
   }
 
@@ -414,6 +432,40 @@
     return rules;
   }
 
+  /**
+   * Ascension tier (NG+1..NG+5), applied to a freshly built rules object (mutates and returns it).
+   */
+  function applyAscension(rules, tier) {
+    if (!rules) return rules;
+    var A = P().ASCENSION || {};
+    var t = Math.max(0, Math.min(A.maxTier || 5, tier | 0));
+    rules.ascension = t;
+    rules.ascensionBonus = Math.round(t * (A.coinBonusPerTier || 0.20) * 100) / 100;
+    if (t <= 0) return rules;
+
+    var hpM = 1 + (A.hpPerTier || 0.15) * t;
+    var bossHpM = 1 + (A.bossHpPerTier || 0.15) * t;
+    var arM = 1 + (A.armorPerTier || 0.12) * t;
+    var spM = Math.min(A.speedMaxMult || 1.25, 1 + (A.speedPerTier || 0.04) * t);
+
+    Object.keys(rules.enemies || {}).forEach(function (id) {
+      var e = rules.enemies[id];
+      if (!e) return;
+      if (e.boss) {
+        e.hp = Math.round(e.hp * bossHpM);
+        if (e.armor) e.armor.hp = Math.round(e.armor.hp * arM);
+      } else {
+        e.hp = Math.round(e.hp * hpM);
+        if (e.armor) e.armor.hp = Math.round(e.armor.hp * arM);
+        if (typeof e.speed === 'number') e.speed *= spM;
+        if (typeof e.speedAfterLeap === 'number') e.speedAfterLeap *= spM;
+        if (typeof e.groundSpeed === 'number') e.groundSpeed *= spM;
+      }
+    });
+
+    return rules;
+  }
+
   function stageEnemyTypes(def, waves) {
     if (def && Array.isArray(def.enemies)) return def.enemies.slice();
     var seen = {}, out = [];
@@ -444,8 +496,11 @@
       boss: null,
       mutators: [],
       mutatorBonus: 0,
+      ascension: 0,
+      ascensionBonus: 0,
       noGuards: false,
       wildWeather: false,
+      sandbox: false,
       upgrades: d.tiers,
       enemyTypes: stageEnemyTypes(null, waves),
       seed: CF.RNG_SEED
@@ -478,11 +533,18 @@
 
     var cardOrder;
     if (kind === 'campaign') cardOrder = (def.sprouts || []).filter(function (id) { return !!CF.DEFENDERS[id]; });
+    else if (kind === 'sandbox') cardOrder = orderedSprouts((save && save.unlockedSprouts) || ['dewbloom', 'pipPod']);
     else cardOrder = loadout(save);
     var conveyor = conveyorFrom(r);
     if (conveyor) cardOrder = CF.CARD_ORDER.filter(function (id) { return !!conveyor.mix[id]; }); // the belt brings its own sprouts
     if (Array.isArray(r.ban)) cardOrder = cardOrder.filter(function (id) { return r.ban.indexOf(id) < 0; });
-    if (typeof r.cooldownMult === 'number') Object.keys(d.defenders).forEach(function (id) {
+    if (kind === 'sandbox') {
+      Object.keys(d.defenders).forEach(function (id) {
+        var s = d.defenders[id];
+        s.cooldown = 0.25;
+        s.initialCooldown = 0;
+      });
+    } else if (typeof r.cooldownMult === 'number') Object.keys(d.defenders).forEach(function (id) {
       var s = d.defenders[id];
       s.cooldown *= r.cooldownMult;
       s.initialCooldown = (s.initialCooldown || 0) * r.cooldownMult;
@@ -502,8 +564,8 @@
     var displayTiers = {};
     cardOrder.forEach(function (id) { displayTiers[id] = d.tiers[id] || 0; });
 
-    var waves = kind === 'endless' ? null : clone(def.waves || []);
-    if (tune.boss) waves.forEach(function (w) {
+    var waves = (kind === 'endless' || kind === 'sandbox') ? null : clone(def.waves || []);
+    if (tune.boss && waves) waves.forEach(function (w) {
       if (!w.boss) return;
       var m = w.bossMult || {};
       w.bossMult = { hp: (m.hp || 1) * tune.boss, armor: (m.armor || 1) * tune.boss };
@@ -514,6 +576,7 @@
     var number = kind === 'campaign' ? campaign().indexOf(def) + 1 : 0;
 
     var E = P().ENDLESS || {};
+    var S = P().SANDBOX || {};
     return {
       mode: kind, kind: kind, category: category, type: def.type || '', theme: category === 'challenge' || category === 'expedition' ? def.type : (r.theme || ''), difficulty: diff ? diff.id : '', stageId: def.id, stageName: def.name, level: level, number: number,
       badge: def.badge || (def.boss ? 'Boss' : ''), desc: def.desc || '',
@@ -548,19 +611,24 @@
       skyDew: skyFrom(r),
       dusk: !!r.dusk,
       fog: fogFrom(r),
-      startDew: typeof r.startDew === 'number' ? r.startDew : null,
+      startDew: kind === 'sandbox' ? (S.startDew || 9999) : (typeof r.startDew === 'number' ? r.startDew : null),
       boss: def.boss || null,
       mutators: [],
       mutatorBonus: 0,
+      ascension: 0,
+      ascensionBonus: 0,
       noGuards: false,
       wildWeather: !!r.wildWeather,
+      sandbox: kind === 'sandbox',
       upgrades: displayTiers,
       enemyTypes: kind === 'endless'
         ? (E.pool || []).map(function (p) { return p.id; })
             .concat((E.pool || []).some(function (p) { return p.id === 'splitter'; }) ? ['dropling'] : [])
             .concat(['eliteMonarch'])
-        : stageEnemyTypes(def, waves),
-      seed: customSeed != null ? customSeed : (kind === 'endless' ? hashStr('bb-endless') : CF.RNG_SEED)
+        : kind === 'sandbox'
+          ? (S.spawnPresets || ['gloomling', 'potted', 'hopper', 'shielded', 'monarch']).slice()
+          : stageEnemyTypes(def, waves),
+      seed: customSeed != null ? customSeed : (kind === 'endless' ? hashStr('bb-endless') : (kind === 'sandbox' ? hashStr('bb-sandbox') : CF.RNG_SEED))
     };
   }
 
@@ -642,10 +710,12 @@
     buildRules: buildRules,
     applyDaily: applyDaily,
     applyMutators: applyMutators,
+    applyAscension: applyAscension,
     classicRules: classicRules,
     endlessWave: endlessWave,
     scaleEnemy: scaleEnemy,
     endlessId: endlessId,
+    sandboxId: sandboxId,
     _clone: clone,
     _hash: hashStr
   };

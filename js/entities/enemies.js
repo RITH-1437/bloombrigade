@@ -602,6 +602,7 @@
         }
       }
       emit(game, 'enemyDie', { enemy: e, source: source || 'unknown' });
+      if (game && typeof game._onEnemyPop === 'function') game._onEnemyPop(e, source);
       if (game && typeof game.dropSeedFor === 'function') game.dropSeedFor(e);
       if (game && typeof game.chargeSuper === 'function') game.chargeSuper();
       if (game && game.ex) BB.Expeditions.onPop(game, e);

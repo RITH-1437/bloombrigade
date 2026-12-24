@@ -38,6 +38,10 @@
     dew: { x: 18, y: 14, w: 104, h: 90 },
     cardX: 132, cardY: 13, cardW: 82, cardH: 92, cardGap: 8,
     shovel: { x: 676, y: 17, w: 84, h: 84 },
+    combo: { x: 10, y: 424, w: 92, h: 28 },
+    target: { x: 10, y: 458, w: 92, h: 26 },
+    ascension: { x: 10, y: 490, w: 92, h: 26 },
+    synergy: { x: 10, y: 522, w: 92, h: 26 },
     super: { x: 46, y: 640, r: 40 }, // round button on the shed wall, clear of every lane
     pause: { x: 774, y: 15, w: 48, h: 42 },
     mute: { x: 774, y: 61, w: 48, h: 42 },
@@ -174,6 +178,30 @@
     return r && r.upgrades ? Math.max(0, Math.min(3, num(r.upgrades[id], 0))) : 0;
   }
   function isEndless(g) { var r = rulesOf(g); return !!(r && r.mode === 'endless'); }
+  function isSandbox(g) { var r = rulesOf(g); return !!(r && (r.mode === 'sandbox' || r.sandbox)); }
+  function targetModeInfo(mode) {
+    var m = mode || 'front';
+    var defaults = {
+      front: { id: 'front', label: 'Front', desc: 'Targets the Gloomling closest to your house.' },
+      strong: { id: 'strong', label: 'Strong', desc: 'Targets the Gloomling with the highest HP.' },
+      boss: { id: 'boss', label: 'Boss', desc: 'Prioritizes bosses and elites first.' }
+    };
+    var base = defaults[m] || defaults.front;
+    var list = BB.PROG && Array.isArray(BB.PROG.TARGET_MODES) ? BB.PROG.TARGET_MODES : null;
+    if (list) {
+      for (var i = 0; i < list.length; i++) {
+        var it = list[i];
+        if (it && it.id === m) {
+          return {
+            id: m,
+            label: it.label || it.name || base.label,
+            desc: it.desc || base.desc
+          };
+        }
+      }
+    }
+    return base;
+  }
   function isConveyor(g) {
     return !!(g && ((typeof g.isConveyor === 'function' && g.isConveyor()) || (g.rules && g.rules.conveyor)));
   }
@@ -435,6 +463,7 @@
     // menu hub state
     this.tab = 'stages';
     this.activeMutators = [];
+    this.ascensionTier = 0;
     this.customSeed = '';
     this.refundConfirm = false;
     this.flash = {};        // key -> real ms until which the card pulses / shakes
@@ -562,6 +591,10 @@
     on('blessingOffer', function () { if (self._syncBlessings) self._syncBlessings(self.game); });
     on('blessingPick', function () { if (self._syncBlessings) self._syncBlessings(self.game); });
     on('blessingPicked', function () { if (self._syncBlessings) self._syncBlessings(self.game); });
+    on('synergyActive', function (e) {
+      var label = typeof e === 'string' ? e : (e && (e.name || e.id));
+      if (label) self._toast('\u2728 Synergy: ' + label, 'good');
+    });
     this._sync(true);
   };
 
@@ -713,6 +746,10 @@
       this._drawButtons(ctx, game);
       this._drawWave(ctx, game, t);
       this._drawWavePreview(ctx, game);
+      this._drawComboPill(ctx, game);
+      this._drawTargetPill(ctx, game);
+      this._drawAscensionPill(ctx, game);
+      this._drawSynergyPill(ctx, game);
       this._drawGuardMargin(ctx, game, t);
       this._drawWeather(ctx, game, t);
       this._drawStatus(ctx, game, t);
@@ -1564,6 +1601,7 @@
     var r = rulesOf(game);
     if (!r || !r.mode || r.mode === 'classic') return '';
     var wave = game.wave || {};
+    if (isSandbox(game)) return 'Garden Sandbox';
     if (r.mode === 'endless') return 'Endless \u00b7 Wave ' + Math.max(1, num(wave.index, 0));
     if (r.mode === 'special') return (r.stageName || 'Special stage');
     var n = num(r.level, 0);
@@ -1598,6 +1636,7 @@
     var W = L.wave, B = L.bar;
     var wave = game.wave || {};
     var r = rulesOf(game);
+    if (isSandbox(game)) { this._drawWaveSandbox(ctx, game, t); return; }
     if (isEndless(game)) { this._drawWaveEndless(ctx, game, t); return; }
     if (game.ex) { this._drawWaveGoal(ctx, game, t); return; }
     var rw = r && Array.isArray(r.waves) ? r.waves.length : 0;
@@ -1748,6 +1787,223 @@
         ctx.lineWidth = 1.5; ctx.strokeStyle = '#ffffff'; ctx.stroke();
       }
     }
+    ctx.restore();
+  };
+
+  /** Compact live Pop Combo & Bloom Fever meter pill on the left shed wall, directly above the target pill. */
+  Hud.prototype._drawComboPill = function (ctx, game) {
+    if (!game || game.state !== 'PLAYING') return;
+    var combo = game.combo;
+    if (!combo || typeof combo !== 'object') return;
+    var count = Math.max(0, Math.floor(num(combo.count, 0)));
+    var feverT = Math.max(0, num(combo.feverT, 0));
+    if (count < 3 && feverT <= 0) return;
+
+    var CB = (cfg().COMBO && typeof cfg().COMBO === 'object') ? cfg().COMBO : {};
+    var win = Math.max(0.01, num(CB.WINDOW, 4.0));
+    var feverDur = Math.max(0.01, num(CB.FEVER_TIME, 6.0));
+    var timer = Math.max(0, num(combo.timer, 0));
+    var isFever = feverT > 0;
+    var ratio = clamp(isFever ? (feverT / feverDur) : (timer / win), 0, 1);
+    var cb = !!mcall('setting', 'colorblind');
+
+    var C = L.combo;
+    var x = C.x, y = C.y, w = C.w, h = C.h;
+    var label = isFever
+      ? (count > 0 ? '\uD83D\uDD25 FEVER! ' + count + 'x' : '\uD83D\uDD25 FEVER!')
+      : ('\uD83D\uDD25 ' + count + 'x');
+
+    ctx.save();
+    ctx.fillStyle = 'rgba(0,0,0,0.40)';
+    rr(ctx, x + 1, y + 3, w, h, h / 2);
+    ctx.fill();
+
+    var bg = ctx.createLinearGradient(0, y, 0, y + h);
+    if (isFever) {
+      if (cb) {
+        bg.addColorStop(0, '#2a68c4');
+        bg.addColorStop(0.55, '#18448c');
+        bg.addColorStop(1, '#0d2858');
+      } else {
+        bg.addColorStop(0, '#ffca4b');
+        bg.addColorStop(0.5, '#e85d22');
+        bg.addColorStop(1, '#a81e22');
+      }
+    } else {
+      bg.addColorStop(0, '#fff1a8');
+      bg.addColorStop(0.55, '#e8b243');
+      bg.addColorStop(1, '#b56e24');
+    }
+    ctx.fillStyle = bg;
+    rr(ctx, x, y, w, h, h / 2);
+    ctx.fill();
+
+    ctx.lineWidth = 2.5;
+    ctx.strokeStyle = isFever ? '#ffd85a' : '#5a2d08';
+    ctx.stroke();
+
+    ctx.fillStyle = isFever ? 'rgba(255,244,196,0.34)' : 'rgba(255,255,255,0.40)';
+    rr(ctx, x + 8, y + 2.5, w - 16, 3, 1.5);
+    ctx.fill();
+
+    // Thin live decay progress bar along the bottom edge
+    var barX = x + 10, barY = y + h - 5.5, barW = w - 20, barH = 3;
+    ctx.fillStyle = 'rgba(0,0,0,0.32)';
+    rr(ctx, barX, barY, barW, barH, 1.5);
+    ctx.fill();
+    if (ratio > 0) {
+      ctx.fillStyle = isFever ? (cb ? '#ffd85a' : '#fff08a') : (cb ? '#1b478f' : '#c93a18');
+      rr(ctx, barX, barY, Math.max(3, barW * ratio), barH, 1.5);
+      ctx.fill();
+    }
+
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    fitText(ctx, label, w - 12, 12, '900');
+    ctx.fillStyle = isFever ? '#fff8e0' : '#3b1c04';
+    ctx.fillText(label, x + w / 2, y + h / 2 - 1.5);
+    ctx.restore();
+  };
+
+  /** Compact in-match targeting mode pill on the left shed wall, directly above the ascension pill. */
+  Hud.prototype._drawTargetPill = function (ctx, game) {
+    if (!game || game.state !== 'PLAYING') return;
+    var mode = (game && game.targetMode) || 'front';
+    var info = targetModeInfo(mode);
+    var highlighted = mode !== 'front';
+    var cb = !!mcall('setting', 'colorblind');
+    var T = L.target;
+    var x = T.x, y = T.y, w = T.w, h = T.h;
+    var hov = !!(this.pointer && inRect(this.pointer.x, this.pointer.y, T));
+    var label = '\uD83C\uDFAF ' + info.label;
+
+    ctx.save();
+    ctx.fillStyle = 'rgba(0,0,0,0.38)';
+    rr(ctx, x + 1, y + 3, w, h, h / 2);
+    ctx.fill();
+
+    var bg = ctx.createLinearGradient(0, y, 0, y + h);
+    if (highlighted) {
+      if (cb) {
+        bg.addColorStop(0, hov ? '#fff9c4' : '#fff2a6');
+        bg.addColorStop(1, hov ? '#f2ae2e' : '#e09618');
+      } else {
+        bg.addColorStop(0, hov ? '#fff7b8' : '#fff09a');
+        bg.addColorStop(0.55, hov ? '#ffd254' : '#ffc83d');
+        bg.addColorStop(1, hov ? '#e69b24' : '#d98c1c');
+      }
+    } else {
+      bg.addColorStop(0, hov ? '#fffdf0' : '#fff7dc');
+      bg.addColorStop(1, hov ? '#f0d69e' : '#e5c688');
+    }
+    ctx.fillStyle = bg;
+    rr(ctx, x, y, w, h, h / 2);
+    ctx.fill();
+
+    ctx.lineWidth = 2.5;
+    ctx.strokeStyle = highlighted ? (cb ? '#4a2204' : '#5a2d08') : '#5a3214';
+    ctx.stroke();
+
+    ctx.fillStyle = 'rgba(255,255,255,0.42)';
+    rr(ctx, x + 8, y + 2.5, w - 16, 3, 1.5);
+    ctx.fill();
+
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    fitText(ctx, label, w - 12, 12.5, '900');
+    ctx.fillStyle = highlighted ? (cb ? '#2a1202' : '#3b1c04') : '#3b2412';
+    ctx.fillText(label, x + w / 2, y + h / 2 + 0.5);
+    ctx.restore();
+  };
+
+  /** Compact NG+ Ascension pill on the left shed wall, directly above the synergy pill. */
+  Hud.prototype._drawAscensionPill = function (ctx, game) {
+    if (!game || game.state !== 'PLAYING') return;
+    var r = rulesOf(game);
+    var tier = r ? (r.ascension | 0) : 0;
+    if (tier <= 0) return;
+    var cb = !!mcall('setting', 'colorblind');
+    var A = L.ascension;
+    var x = A.x, y = A.y, w = A.w, h = A.h;
+    var label = '\uD83D\uDC51 NG+' + tier;
+
+    ctx.save();
+    ctx.fillStyle = 'rgba(0,0,0,0.40)';
+    rr(ctx, x + 1, y + 3, w, h, h / 2);
+    ctx.fill();
+
+    var bg = ctx.createLinearGradient(0, y, 0, y + h);
+    if (cb) {
+      bg.addColorStop(0, '#2a63b8');
+      bg.addColorStop(0.55, '#1b478f');
+      bg.addColorStop(1, '#102e63');
+    } else {
+      bg.addColorStop(0, '#7c4fd6');
+      bg.addColorStop(0.55, '#582ca8');
+      bg.addColorStop(1, '#391873');
+    }
+    ctx.fillStyle = bg;
+    rr(ctx, x, y, w, h, h / 2);
+    ctx.fill();
+
+    ctx.lineWidth = 2.5;
+    ctx.strokeStyle = '#ffd85a';
+    ctx.stroke();
+
+    ctx.fillStyle = 'rgba(255,244,196,0.34)';
+    rr(ctx, x + 8, y + 2.5, w - 16, 3, 1.5);
+    ctx.fill();
+
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    fitText(ctx, label, w - 12, 12.5, '900');
+    ctx.fillStyle = '#fff5cc';
+    ctx.fillText(label, x + w / 2, y + h / 2 + 0.5);
+    ctx.restore();
+  };
+
+  /** Compact active Garden Synergy pill on the left shed wall, above the guard margin. */
+  Hud.prototype._drawSynergyPill = function (ctx, game) {
+    if (game.state !== 'PLAYING') return;
+    if (!Array.isArray(game.activeSynergies) || !game.activeSynergies.length) return;
+    var n = game.activeSynergies.length;
+    var cb = !!mcall('setting', 'colorblind');
+    var S = L.synergy;
+    var x = S.x, y = S.y, w = S.w, h = S.h;
+    var hov = !!(this.pointer && inRect(this.pointer.x, this.pointer.y, S));
+    var label = '\u2728 ' + n + (n === 1 ? ' Combo' : ' Combos');
+
+    ctx.save();
+    ctx.fillStyle = 'rgba(0,0,0,0.38)';
+    rr(ctx, x + 1, y + 3, w, h, h / 2);
+    ctx.fill();
+
+    var bg = ctx.createLinearGradient(0, y, 0, y + h);
+    if (cb) {
+      bg.addColorStop(0, hov ? '#fff9c4' : '#fff2a6');
+      bg.addColorStop(1, hov ? '#f0a828' : '#e09618');
+    } else {
+      bg.addColorStop(0, hov ? '#e6feff' : '#ccf9ff');
+      bg.addColorStop(0.55, hov ? '#78e6f5' : '#58d4e8');
+      bg.addColorStop(1, hov ? '#38b4cc' : '#2698b4');
+    }
+    ctx.fillStyle = bg;
+    rr(ctx, x, y, w, h, h / 2);
+    ctx.fill();
+
+    ctx.lineWidth = 2.5;
+    ctx.strokeStyle = cb ? '#5a3204' : '#d99a1c';
+    ctx.stroke();
+
+    ctx.fillStyle = 'rgba(255,255,255,0.42)';
+    rr(ctx, x + 8, y + 2.5, w - 16, 3, 1.5);
+    ctx.fill();
+
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    fitText(ctx, label, w - 12, 12.5, '900');
+    ctx.fillStyle = cb ? '#3b1c04' : '#0d3344';
+    ctx.fillText(label, x + w / 2, y + h / 2 + 0.5);
     ctx.restore();
   };
 
@@ -1988,6 +2244,43 @@
     fitText(ctx, r.stageName, w - 60, 26, '900'); strokeText(ctx, r.stageName, x + w / 2, y + 30, '#ffd85a', '#4a2810', 5);
     ctx.fillStyle = '#2a6a1d'; fitText(ctx, 'Goal: ' + st.win, w - 48, 19, '900'); ctx.fillText('Goal: ' + st.win, x + w / 2, y + 72);
     if (st.lose) { ctx.fillStyle = '#a8321f'; fitText(ctx, 'You lose if: ' + st.lose, w - 48, 16, '800'); ctx.fillText('You lose if: ' + st.lose, x + w / 2, y + 108); }
+    ctx.restore();
+  };
+
+  Hud.prototype._drawWaveSandbox = function (ctx, game, t) {
+    var W = L.wave, B = L.bar;
+    var time = num(game.time, num(game.stats && game.stats.time, 0));
+    var foes = 0;
+    if (Array.isArray(game.enemies)) {
+      for (var i = 0; i < game.enemies.length; i++) {
+        var e = game.enemies[i];
+        if (e && !e.dead && e.state !== 'DYING') foes++;
+      }
+    }
+    this._drawPlank(ctx, W.x, W.y, W.w, W.h, 16);
+    ctx.save();
+    this._drawChip(ctx, 'Garden Sandbox', W.x + 16, W.y + 15, 200, 'endless');
+    ctx.textAlign = 'right';
+    ctx.textBaseline = 'middle';
+    ctx.font = '900 16px ' + FONT;
+    strokeText(ctx, 'Free Play', W.x + W.w - 20, W.y + 27, '#fff4d6', '#4a2810', 4);
+    ctx.fillStyle = '#3a200c';
+    rr(ctx, B.x - 3, B.y - 9, B.w + 6, B.h + 14, 12);
+    ctx.fill();
+    ctx.fillStyle = '#5a3a1e';
+    rr(ctx, B.x, B.y - 6, B.w, B.h + 8, 10);
+    ctx.fill();
+    var cy = B.y + B.h / 2 - 2;
+    drawGloomHead(ctx, B.x + 18, cy + Math.sin(t * 5) * 1.5, 11);
+    ctx.textAlign = 'left';
+    ctx.font = '900 18px ' + FONT;
+    strokeText(ctx, foes > 0 ? foes + (foes === 1 ? ' foe active' : ' foes active') : 'Free Play', B.x + 38, cy + 1, '#fff4d6', '#2e1a08', 4);
+    ctx.textAlign = 'right';
+    ctx.font = '900 18px ' + FONT;
+    var ts = fmtTime(time);
+    strokeText(ctx, ts, B.x + B.w - 12, cy + 1, '#bff0ff', '#2e1a08', 4);
+    var tw = ctx.measureText(ts).width;
+    drawClock(ctx, B.x + B.w - 24 - tw, cy, 8);
     ctx.restore();
   };
 
@@ -2379,6 +2672,19 @@
     if (!p || game.state !== 'PLAYING') { this.hoverKey = null; return; }
     var hit = this.hitTest(p.x, p.y);
     if (!hit) {
+      if (inRect(p.x, p.y, L.target)) {
+        var tMode = (game && game.targetMode) || 'front';
+        var tKey = 'target:' + tMode;
+        if (tKey !== this.hoverKey) { this.hoverKey = tKey; this.hoverT = t; }
+        if (t - this.hoverT >= 0.12) this._drawTargetTooltip(ctx, game, t);
+        return;
+      }
+      if (Array.isArray(game.activeSynergies) && game.activeSynergies.length > 0 && inRect(p.x, p.y, L.synergy)) {
+        var sKey = 'synergy:' + game.activeSynergies.join(',');
+        if (sKey !== this.hoverKey) { this.hoverKey = sKey; this.hoverT = t; }
+        if (t - this.hoverT >= 0.12) this._drawSynergyTooltip(ctx, game, t);
+        return;
+      }
       if (!game.selected && BB.util && typeof BB.util.cellAt === 'function' && typeof game.defenderAt === 'function') {
         var cell = BB.util.cellAt(p.x, p.y);
         var def = cell ? game.defenderAt(cell.row, cell.col) : null;
@@ -2615,6 +2921,197 @@
     ctx.restore();
   };
 
+  /** Wooden-parchment tooltip beside the targeting mode pill. */
+  Hud.prototype._drawTargetTooltip = function (ctx, game, t) {
+    var mode = (game && game.targetMode) || 'front';
+    var info = targetModeInfo(mode);
+    var title = 'Target: ' + info.label + ' [T]';
+    var desc = info.desc || '';
+    var hint = 'Press [T] to cycle Front / Strong / Boss';
+    var a = clamp((t - this.hoverT - 0.12) / 0.12, 0, 1);
+
+    ctx.save();
+    ctx.globalAlpha = a;
+    ctx.font = '900 15px ' + FONT;
+    var wTitle = ctx.measureText(title).width;
+    ctx.font = '700 13px ' + FONT;
+    var wDesc = desc ? ctx.measureText(desc).width : 0;
+    ctx.font = '800 12.5px ' + FONT;
+    var wHint = ctx.measureText(hint).width;
+    var w = clamp(Math.max(wTitle, wDesc, wHint) + 28, 220, 360);
+    var h = desc ? 74 : 56;
+    var T = L.target;
+    var x = clamp(T.x + T.w + 14, 8, 1272 - w);
+    var y = clamp(T.y + T.h / 2 - h / 2, 124, 712 - h);
+
+    ctx.fillStyle = 'rgba(20,10,4,0.38)';
+    rr(ctx, x + 2, y + 4, w, h, 12);
+    ctx.fill();
+    var bg = ctx.createLinearGradient(0, y, 0, y + h);
+    bg.addColorStop(0, '#fff9e6');
+    bg.addColorStop(1, '#f3dca8');
+    ctx.fillStyle = bg;
+    rr(ctx, x, y, w, h, 12);
+    ctx.fill();
+    ctx.lineWidth = 3;
+    ctx.strokeStyle = '#5a3214';
+    ctx.stroke();
+    ctx.lineWidth = 1.5;
+    ctx.strokeStyle = 'rgba(255,255,255,0.55)';
+    rr(ctx, x + 2.5, y + 2.5, w - 5, h - 5, 9.5);
+    ctx.stroke();
+
+    var ay = clamp(T.y + T.h / 2, y + 16, y + h - 16);
+    ctx.fillStyle = '#faf0cf';
+    ctx.beginPath();
+    ctx.moveTo(x + 1.5, ay - 7);
+    ctx.lineTo(x - 8, ay);
+    ctx.lineTo(x + 1.5, ay + 7);
+    ctx.closePath();
+    ctx.fill();
+    ctx.lineWidth = 3;
+    ctx.strokeStyle = '#5a3214';
+    ctx.beginPath();
+    ctx.moveTo(x, ay - 7);
+    ctx.lineTo(x - 8, ay);
+    ctx.lineTo(x, ay + 7);
+    ctx.stroke();
+
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'top';
+    ctx.font = '900 15px ' + FONT;
+    ctx.fillStyle = '#3b2412';
+    ctx.fillText(title, x + 14, y + 10);
+    if (desc) {
+      ctx.font = '700 13px ' + FONT;
+      ctx.fillStyle = '#5a3d22';
+      fitText(ctx, desc, w - 28, 13, '700');
+      ctx.fillText(desc, x + 14, y + 31);
+      ctx.font = '800 12.5px ' + FONT;
+      ctx.fillStyle = '#7a4a1f';
+      fitText(ctx, hint, w - 28, 12.5, '800');
+      ctx.fillText(hint, x + 14, y + 50);
+    } else {
+      ctx.font = '800 12.5px ' + FONT;
+      ctx.fillStyle = '#7a4a1f';
+      fitText(ctx, hint, w - 28, 12.5, '800');
+      ctx.fillText(hint, x + 14, y + 31);
+    }
+    ctx.restore();
+  };
+
+  /** Wooden-parchment tooltip beside the active synergy pill listing each active combo. */
+  Hud.prototype._drawSynergyTooltip = function (ctx, game, t) {
+    var active = Array.isArray(game.activeSynergies) ? game.activeSynergies : [];
+    if (!active.length) return;
+    var defs = (BB.PROG && Array.isArray(BB.PROG.SYNERGIES)) ? BB.PROG.SYNERGIES : (mcall('synergies') || []);
+    var byId = {};
+    for (var i = 0; i < defs.length; i++) if (defs[i] && defs[i].id) byId[defs[i].id] = defs[i];
+
+    var items = [];
+    for (var j = 0; j < active.length; j++) {
+      var entry = active[j];
+      var id = typeof entry === 'string' ? entry : (entry && entry.id);
+      var metaSyn = (id && byId[id]) || (typeof entry === 'object' ? entry : null);
+      if (!metaSyn && !id) continue;
+      items.push({
+        name: (metaSyn && metaSyn.name) || id || 'Synergy',
+        desc: (metaSyn && metaSyn.desc) || ''
+      });
+    }
+    if (!items.length) return;
+
+    var cb = !!mcall('setting', 'colorblind');
+    var a = clamp((t - this.hoverT - 0.12) / 0.12, 0, 1);
+    var w = 316, padX = 14, maxTextW = w - padX * 2;
+
+    function wrapLines(text) {
+      if (!text) return [];
+      var words = String(text).split(/\s+/), lines = [], cur = '';
+      for (var wi = 0; wi < words.length; wi++) {
+        var next = cur ? cur + ' ' + words[wi] : words[wi];
+        if (cur && ctx.measureText(next).width > maxTextW) { lines.push(cur); cur = words[wi]; }
+        else cur = next;
+      }
+      if (cur) lines.push(cur);
+      return lines;
+    }
+
+    ctx.save();
+    ctx.globalAlpha = a;
+    ctx.font = '700 12.5px ' + FONT;
+    var totalH = 34;
+    for (var k = 0; k < items.length; k++) {
+      items[k].lines = wrapLines(items[k].desc);
+      totalH += 18 + items[k].lines.length * 15 + (k < items.length - 1 ? 8 : 0);
+    }
+    var h = totalH + 10;
+    var S = L.synergy;
+    var x = clamp(S.x + S.w + 14, 8, 1272 - w);
+    var y = clamp(S.y + S.h / 2 - h / 2, 124, 712 - h);
+
+    // shadow + wooden-parchment card
+    ctx.fillStyle = 'rgba(20,10,4,0.38)';
+    rr(ctx, x + 2, y + 4, w, h, 12);
+    ctx.fill();
+    var bg = ctx.createLinearGradient(0, y, 0, y + h);
+    bg.addColorStop(0, '#fff9e6');
+    bg.addColorStop(1, '#f3dca8');
+    ctx.fillStyle = bg;
+    rr(ctx, x, y, w, h, 12);
+    ctx.fill();
+    ctx.lineWidth = 3;
+    ctx.strokeStyle = '#5a3214';
+    ctx.stroke();
+    ctx.lineWidth = 1.5;
+    ctx.strokeStyle = 'rgba(255,255,255,0.55)';
+    rr(ctx, x + 2.5, y + 2.5, w - 5, h - 5, 9.5);
+    ctx.stroke();
+
+    // left pointer arrow toward the synergy pill
+    var ay = clamp(S.y + S.h / 2, y + 16, y + h - 16);
+    ctx.fillStyle = '#faf0cf';
+    ctx.beginPath();
+    ctx.moveTo(x + 1.5, ay - 7);
+    ctx.lineTo(x - 8, ay);
+    ctx.lineTo(x + 1.5, ay + 7);
+    ctx.closePath();
+    ctx.fill();
+    ctx.lineWidth = 3;
+    ctx.strokeStyle = '#5a3214';
+    ctx.beginPath();
+    ctx.moveTo(x, ay - 7);
+    ctx.lineTo(x - 8, ay);
+    ctx.lineTo(x, ay + 7);
+    ctx.stroke();
+
+    // header
+    var tx = x + padX, cy = y + 10;
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'top';
+    ctx.font = '900 15px ' + FONT;
+    ctx.fillStyle = '#3b2412';
+    ctx.fillText('\u2728 Active Synergies', tx, cy);
+    cy += 24;
+
+    for (var m = 0; m < items.length; m++) {
+      var it = items[m];
+      ctx.font = '900 13.5px ' + FONT;
+      ctx.fillStyle = cb ? '#6e3f19' : '#185a70';
+      fitText(ctx, it.name, maxTextW, 13.5, '900');
+      ctx.fillText(it.name, tx, cy);
+      cy += 17;
+      ctx.font = '700 12.5px ' + FONT;
+      ctx.fillStyle = '#5a3d22';
+      for (var li = 0; li < it.lines.length; li++) {
+        ctx.fillText(it.lines[li], tx, cy);
+        cy += 15;
+      }
+      cy += 8;
+    }
+    ctx.restore();
+  };
+
   /** Compact wooden-parchment inspector card for a planted sprout hovered on the lawn. */
   Hud.prototype._drawSproutInspector = function (ctx, game, def, cell, t) {
     var C = cfg();
@@ -2795,6 +3292,7 @@
     getImg: getImg,
     isConveyor: isConveyor,
     isEndless: isEndless,
+    isSandbox: isSandbox,
     mcall: mcall,
     meta: meta,
     num: num,

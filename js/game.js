@@ -81,7 +81,7 @@
         maxActive: C.SKY_DEW_MAX_ACTIVE != null ? C.SKY_DEW_MAX_ACTIVE : 6,
         value: C.SKY_DEW_VALUE != null ? C.SKY_DEW_VALUE : 10
       },
-      dusk: false, boss: null, mutators: [], mutatorBonus: 0, noGuards: false, wildWeather: false,
+      dusk: false, boss: null, mutators: [], mutatorBonus: 0, ascension: 0, ascensionBonus: 0, noGuards: false, wildWeather: false,
       upgrades: ups, enemyTypes: [], seed: C.RNG_SEED
     };
   }
@@ -340,15 +340,17 @@
 
       this.selected = null;
       this.hover = null;
+      this.targetMode = 'front';
       this.shake = { t: 0, mag: 0 };
       this._shakeBase = 0;
       this._shakeDur = 0;
       this.stats = {
         kills: 0, planted: 0, dewCollected: 0, shoveled: 0, time: 0,
         dewFromDewbloom: 0, sweepersUsed: 0, bossKills: { monarch: 0, eliteMonarch: 0 }, wavesSurvived: 0,
-        sproutsLost: 0, plantedTypes: {}, seeds: {},
+        sproutsLost: 0, plantedTypes: {}, seeds: {}, maxCombo: 0,
         popped: {}, bossMet: {}, bossTimes: {} // by type: Gloomlings popped, bosses seen, fastest boss fight in seconds
       };
+      this.combo = { count: 0, timer: 0, best: 0, feverT: 0 };
       this._planSeedDrops(seed);
       this._resetWeather(seed);
       this._resetBelt(seed);
@@ -364,6 +366,8 @@
       this.blessings = [];
       this.blessingDraft = null;
       this.blessingChoices = null;
+      this.activeSynergies = [];
+      this._synergiesSeen = {};
       var bEvery = (BB.PROG && BB.PROG.ENDLESS && BB.PROG.ENDLESS.blessingEvery) || 5;
       this._nextBlessingWave = bEvery;
       this._blessingRng = U.makeRng((seed ^ 0x3c6ef372) >>> 0);
@@ -381,6 +385,56 @@
     }
 
     _isEndless() { return !!(this.rules && this.rules.mode === 'endless'); }
+
+    _isSandbox() { return !!(this.rules && (this.rules.mode === 'sandbox' || this.rules.sandbox)); }
+
+    setTargetMode(mode) {
+      if (mode !== 'front' && mode !== 'strong' && mode !== 'boss') return this.targetMode;
+      this.targetMode = mode;
+      this.emit('targetMode', { mode: this.targetMode });
+      return this.targetMode;
+    }
+
+    cycleTargetMode() {
+      var order = ['front', 'strong', 'boss'];
+      var idx = order.indexOf(this.targetMode);
+      return this.setTargetMode(order[(idx + 1) % order.length]);
+    }
+
+    sandboxSpawn(type, row) {
+      if (!this._isSandbox() || this.state !== STATES.PLAYING) return null;
+      var r = Number.isInteger(row) ? row : this._openRows[Math.floor(this.rng() * this._openRows.length)];
+      var e = this.spawnEnemy(type, r);
+      this.emit('sandboxSpawn', { type: type, row: r, enemy: e });
+      return e;
+    }
+
+    sandboxClear() {
+      if (!this._isSandbox()) return false;
+      this.enemies.length = 0;
+      this.projectiles.length = 0;
+      var C = BB.CFG;
+      for (var r = 0; r < this.sweepers.length; r++) {
+        var s = this.sweepers[r];
+        if (s && s.state !== 'READY') {
+          s.state = 'READY';
+          s.x = C.SWEEPER_X;
+          delete s._knocked;
+        }
+      }
+      this._rebuildLanes();
+      this.emit('sandboxClear', {});
+      return true;
+    }
+
+    sandboxRefillDew() {
+      if (!this._isSandbox()) return false;
+      this.dew = Math.max(this.dew, 9999);
+      for (var id in this.cards) {
+        if (this.cards[id]) this.cards[id].cooldownLeft = 0;
+      }
+      return true;
+    }
 
     /** Wave entry i (0-based) of this match, or null past the end. */
     _waveAt(i) {
@@ -403,7 +457,12 @@
     _resetWaves() {
       this._endlessCache = {};
       var flagsAt = [], flagsFrac = [];
-      if (this._isEndless()) {
+      if (this._isSandbox()) {
+        this.wave = {
+          index: 0, total: Infinity, progress: 0, flagWarnT: 0, isFinal: false, endless: false, sandbox: true,
+          flagsAt: flagsAt, flagsFrac: flagsFrac, spawnedAll: false
+        };
+      } else if (this._isEndless()) {
         this.wave = {
           index: 0, total: Infinity, progress: 0, flagWarnT: 0, isFinal: false, endless: true,
           flagsAt: flagsAt, flagsFrac: flagsFrac, spawnedAll: false
@@ -456,6 +515,13 @@
           this._startOpts.mutators = this.rules.mutators.slice();
         }
       }
+      if (opts && opts.ascension > 0 && BB.Stages && typeof BB.Stages.applyAscension === 'function') {
+        BB.Stages.applyAscension(this.rules, opts.ascension);
+        if (this.rules.ascension > 0) {
+          if (!this._startOpts) this._startOpts = {};
+          this._startOpts.ascension = this.rules.ascension;
+        }
+      }
       this.seed = fixedSeed != null ? fixedSeed : this._pickSeed(stageId);
       this.runId = newRunId();
       this._matchEnded = false;
@@ -493,17 +559,24 @@
       var s = this.stats, bk = s.bossKills || {}, bosses = { monarch: 0, eliteMonarch: 0 };
       for (var bt in bk) bosses[bt] = bk[bt] | 0;
       return {
-        runId: this.runId, mode: this.rules.mode, stageId: this.rules.stageId, level: this.rules.level, won: !!won,
+        runId: this.runId, mode: this.rules.mode, stageId: this.rules.stageId,
+        stageName: (this.rules && this.rules.stageName) || (this.rules && this.rules.stageId) || 'Classic Lawn',
+        level: this.rules.level, won: !!won,
         seed: this.seed >>> 0, daily: this.rules.daily ? this.rules.daily.day : null,
         isWater: !!(this.rules && (Array.isArray(this.rules.water) ? this.rules.water.length > 0 : this.rules.water)),
         isRoof: !!(this.rules && this.rules.roof),
         mutators: (this.rules && Array.isArray(this.rules.mutators)) ? this.rules.mutators.slice() : [],
         mutatorBonus: (this.rules && typeof this.rules.mutatorBonus === 'number') ? this.rules.mutatorBonus : 0,
+        ascension: (this.rules && this.rules.ascension) | 0,
+        ascensionBonus: (this.rules && typeof this.rules.ascensionBonus === 'number') ? this.rules.ascensionBonus : 0,
         blessings: (this.blessings || []).slice(),
+        synergiesTriggered: Object.keys(this._synergiesSeen || {}),
+        activeSynergies: (this.activeSynergies || []).slice(),
         sproutsLost: s.sproutsLost | 0, plantedTypes: Object.assign({}, s.plantedTypes || {}),
         seeds: Object.assign({}, s.seeds || {}),
         time: this.time, wavesSurvived: s.wavesSurvived | 0, kills: s.kills | 0, planted: s.planted | 0,
         shoveled: s.shoveled | 0, dewFromDewbloom: s.dewFromDewbloom | 0, sweepersUsed: s.sweepersUsed | 0,
+        maxCombo: (s && s.maxCombo) | 0,
         popped: Object.assign({}, s.popped || {}), bossMet: Object.assign({}, s.bossMet || {}), bossTimes: Object.assign({}, s.bossTimes || {}),
         bossKills: bosses, difficulty: this.rules.difficulty || '', reason: this.loseReason
       };
@@ -658,7 +731,8 @@
       this.dew -= def.cost;
       card.cooldownTotal = def.cooldown;
       card.cooldownLeft = def.cooldown;
-      this._plant(row, col, defId, def);
+      var d = this._plant(row, col, defId, def);
+      this._recomputeSynergies(d);
       return true;
     }
 
@@ -749,10 +823,14 @@
       }
       var def = this._defStats(item.id);
       this.belt.splice(slot, 1);
-      this._plant(row, col, item.id, def);
+      var planted = this._plant(row, col, item.id, def);
+      this._recomputeSynergies(planted);
       if (this.rules.columnPlant) {
         for (var r = 0; r < BB.CFG.ROWS; r++) {
-          if (r !== row && this._tileCheck(r, col, item.id, def).ok) this._plant(r, col, item.id, def);
+          if (r !== row && this._tileCheck(r, col, item.id, def).ok) {
+            var extra = this._plant(r, col, item.id, def);
+            this._recomputeSynergies(extra);
+          }
         }
       }
       return true;
@@ -848,6 +926,47 @@
       this.addFx({ type: 'float', x: e.x, y: e.y - 70, life: 0.9, text: '+' + dew, value: dew, color: '#8ce0ff' });
     }
 
+    /* ---- Pop Combo & Bloom Fever (CFG.COMBO) */
+
+    _onEnemyPop(e, source) {
+      var CB = BB.CFG.COMBO || { WINDOW: 4.0, FEVER_AT: 12, FEVER_TIME: 6.0, FEVER_FIRE_MULT: 1.15, FEVER_POP_DEW: 5 };
+      if (!this.combo) this.combo = { count: 0, timer: 0, best: 0, feverT: 0 };
+      this.combo.count += 1;
+      this.combo.timer = CB.WINDOW;
+      if (this.combo.count > this.combo.best) this.combo.best = this.combo.count;
+      if (this.stats) this.stats.maxCombo = this.combo.best;
+      if (this.combo.feverT > 0 && CB.FEVER_POP_DEW > 0) {
+        this.dew += CB.FEVER_POP_DEW;
+        if (e) this.addFx({ type: 'float', x: e.x, y: e.y - 44, text: '+' + CB.FEVER_POP_DEW, life: 0.7 });
+      }
+      if (this.combo.count >= CB.FEVER_AT && this.combo.count % CB.FEVER_AT === 0) {
+        this.combo.feverT = CB.FEVER_TIME;
+        this.addFx({ type: 'comboPop', x: e ? e.x : 640, y: e ? e.y - 52 : 360, text: 'FEVER!', fever: true, life: 1.1 });
+        this.emit('feverStart', { count: this.combo.count, duration: CB.FEVER_TIME });
+      } else if (this.combo.count >= 5 && this.combo.count % 5 === 0) {
+        this.addFx({ type: 'comboPop', x: e ? e.x : 640, y: e ? e.y - 52 : 360, text: this.combo.count + 'x!', fever: false, life: 0.85 });
+        this.emit('comboStep', { count: this.combo.count });
+      }
+    }
+
+    _updateCombo(dt) {
+      if (!this.combo) return;
+      if (this.combo.feverT > 0) {
+        this.combo.feverT = Math.max(0, this.combo.feverT - dt);
+      }
+      if (this.combo.timer > 0) {
+        this.combo.timer -= dt;
+        if (this.combo.timer <= 0) {
+          this.combo.timer = 0;
+          this.combo.count = 0;
+        }
+      }
+    }
+
+    feverFireMult() {
+      return (this.combo && this.combo.feverT > 0) ? ((BB.CFG.COMBO && BB.CFG.COMBO.FEVER_FIRE_MULT) || 1.15) : 1;
+    }
+
     /* ---- Super Bloom (CFG.SUPER) */
 
     superReady() { return this.superCharge >= this.superNeed; }
@@ -896,6 +1015,103 @@
         if (this.mounts && this.mounts[d.row][d.col] === d) this.mounts[d.row][d.col] = null;
       }
       d.dead = true;
+      this._recomputeSynergies(null);
+    }
+
+    hasSynergy(id) {
+      return !!(this.activeSynergies && this.activeSynergies.indexOf(id) >= 0);
+    }
+
+    _recomputeSynergies(triggerDef) {
+      var live = [], i, j, d, o;
+      for (i = 0; i < this.defenders.length; i++) {
+        d = this.defenders[i];
+        if (!d) continue;
+        d.synergies = [];
+        if (!d.dead && d.state !== 'DYING') live.push(d);
+      }
+
+      function addSyn(defObj, id) {
+        if (defObj.synergies.indexOf(id) < 0) defObj.synergies.push(id);
+      }
+
+      // 1. frostShatter: frostThistle + shooter (pipPod, twinPod, reedLancer, prismLily) in the same lane
+      var frostShooters = { pipPod: true, twinPod: true, reedLancer: true, prismLily: true };
+      var laneFrosts = {}, laneShooters = {};
+      for (i = 0; i < live.length; i++) {
+        d = live[i];
+        if (d.type === 'frostThistle') (laneFrosts[d.row] || (laneFrosts[d.row] = [])).push(d);
+        else if (frostShooters[d.type]) (laneShooters[d.row] || (laneShooters[d.row] = [])).push(d);
+      }
+      for (var rowKey in laneFrosts) {
+        var fs = laneFrosts[rowKey], sh = laneShooters[rowKey];
+        if (fs && fs.length && sh && sh.length) {
+          for (i = 0; i < fs.length; i++) addSyn(fs[i], 'frostShatter');
+          for (i = 0; i < sh.length; i++) addSyn(sh[i], 'frostShatter');
+        }
+      }
+
+      // 2. sunBramble, 3. fortressWall, 4. twinPrism
+      for (i = 0; i < live.length; i++) {
+        d = live[i];
+        if (d.type === 'brambleMat') {
+          for (j = 0; j < live.length; j++) {
+            o = live[j];
+            if (o === d || (o.type !== 'lumenBulb' && o.type !== 'hearthLamp')) continue;
+            if (Math.abs(o.row - d.row) <= 1 && Math.abs(o.col - d.col) <= 1) {
+              addSyn(d, 'sunBramble');
+              addSyn(o, 'sunBramble');
+            }
+          }
+        } else if (d.type === 'stonecap') {
+          for (j = 0; j < live.length; j++) {
+            o = live[j];
+            if (o === d || o.type !== 'dewbloom') continue;
+            if (o.row === d.row && o.col === d.col - 1) {
+              addSyn(d, 'fortressWall');
+              addSyn(o, 'fortressWall');
+            }
+          }
+        } else if (d.type === 'twinPod') {
+          for (j = 0; j < live.length; j++) {
+            o = live[j];
+            if (o === d || o.type !== 'prismLily') continue;
+            if (Math.abs(o.row - d.row) <= 1 && Math.abs(o.col - d.col) <= 1) {
+              addSyn(d, 'twinPrism');
+              addSyn(o, 'twinPrism');
+            }
+          }
+        }
+      }
+
+      var active = [], seenActive = {};
+      for (i = 0; i < live.length; i++) {
+        var syns = live[i].synergies;
+        for (j = 0; j < syns.length; j++) {
+          var sid = syns[j];
+          if (!seenActive[sid]) {
+            seenActive[sid] = true;
+            active.push(sid);
+          }
+        }
+      }
+      this.activeSynergies = active;
+
+      var metaList = (BB.PROG && BB.PROG.SYNERGIES) || [];
+      if (!this._synergiesSeen) this._synergiesSeen = {};
+      for (i = 0; i < active.length; i++) {
+        var id = active[i];
+        if (this._synergiesSeen[id]) continue;
+        this._synergiesSeen[id] = true;
+        var entry = null;
+        for (j = 0; j < metaList.length; j++) {
+          if (metaList[j] && metaList[j].id === id) { entry = metaList[j]; break; }
+        }
+        if (triggerDef && this.addFx) {
+          this.addFx({ type: 'synergy', x: triggerDef.x, y: triggerDef.y - 40, life: 0.75, synergy: id });
+        }
+        this.emit('synergyActive', { id: id, name: entry ? entry.name : id, count: this.activeSynergies.length });
+      }
     }
 
     /* ------------------------------------------------------------------ pickups */
@@ -1218,6 +1434,41 @@
       return null;
     }
 
+    priorityTarget(row, minX, maxX) {
+      var raw = this.enemiesInRow(row);
+      if (!raw || !raw.length) return null;
+      var lo = (minX || 0) - 10;
+      var hi = maxX || BB.CFG.TARGET_MAX_X;
+      var lane = [];
+      for (var i = 0; i < raw.length; i++) {
+        var e = raw[i];
+        if (!alive(e) || e.burrowed) continue;
+        if (e.x >= lo && e.x <= hi) lane.push(e);
+      }
+      if (!lane.length) return null;
+      if (this.targetMode === 'front') return lane[0];
+      if (this.targetMode === 'boss') {
+        for (var j = 0; j < lane.length; j++) {
+          if (lane[j].boss || lane[j].elite || this._isBoss(lane[j]) || (lane[j].stats && lane[j].stats.elite)) {
+            return lane[j];
+          }
+        }
+        return lane[0];
+      }
+      if (this.targetMode === 'strong') {
+        var best = lane[0], bestHp = effHp(best);
+        for (var k = 1; k < lane.length; k++) {
+          var cand = lane[k], hp = effHp(cand);
+          if (hp > bestHp || (hp === bestHp && cand.x < best.x)) {
+            best = cand;
+            bestHp = hp;
+          }
+        }
+        return best;
+      }
+      return lane[0];
+    }
+
     enemiesInRect(x0, y0, x1, y1) {
       var out = [];
       var ax = Math.min(x0, x1), bx = Math.max(x0, x1), ay = Math.min(y0, y1), by = Math.max(y0, y1);
@@ -1232,19 +1483,27 @@
 
     /** Up to 5 distinct enemy type IDs in the next unspawned wave, or [] if none remain. */
     nextWavePreview() {
-      if (!this.wave || this.wave.spawnedAll) return [];
-      var w = this._waveAt(this.wave.index);
-      if (!w || !Array.isArray(w.enemies)) return [];
-      var seen = {}, out = [];
-      for (var i = 0; i < w.enemies.length; i++) {
-        var id = typeof w.enemies[i] === 'string' ? this._waveType(w.enemies[i]) : null;
-        if (id && !seen[id]) {
-          seen[id] = true;
-          out.push(id);
-          if (out.length >= 5) break;
+      try {
+        if (!this.wave || this.wave.spawnedAll) return [];
+        var w = this._waveAt(this.wave.index);
+        if (!w || typeof w !== 'object') return [];
+        var list = Array.isArray(w.enemies) ? w.enemies : (typeof w.boss === 'string' ? [w.boss] : null);
+        if (!list || !list.length) return [];
+        var seen = {}, out = [];
+        for (var i = 0; i < list.length; i++) {
+          var raw = list[i];
+          var name = typeof raw === 'string' ? raw : (raw && typeof raw.type === 'string' ? raw.type : null);
+          var id = name ? this._waveType(name) : null;
+          if (id && !seen[id]) {
+            seen[id] = true;
+            out.push(id);
+            if (out.length >= 5) break;
+          }
         }
+        return out;
+      } catch (err) {
+        return [];
       }
-      return out;
     }
 
     nextWaveEnemies() { return this.nextWavePreview(); }
@@ -1438,6 +1697,10 @@
 
     _updateWaves(dt) {
       var C = BB.CFG, wd = this._wd, wave = this.wave;
+      if (this._isSandbox()) {
+        wave.spawnedAll = false;
+        return;
+      }
       wd.since += dt;
       this._flushSpawnQueue(dt);
 
@@ -1581,6 +1844,7 @@
         e.state = 'DYING'; e.dyingT = 0; e.hp = 0;
         this.stats.kills++;
         this.emit('enemyDie', { enemy: e, source: source });
+        this._onEnemyPop(e, source);
       }
     }
 
@@ -1596,6 +1860,7 @@
       // 1. time and cooldowns
       this.time += dt;
       this.stats.time = this.time;
+      this._updateCombo(dt);
       for (var id in this.cards) {
         var card = this.cards[id];
         if (card.cooldownLeft > 0) card.cooldownLeft = Math.max(0, card.cooldownLeft - dt);
@@ -1698,6 +1963,9 @@
         this.selected = null;
         this.hover = null;
         if (!this.ex && this.wave.total !== Infinity) this.stats.wavesSurvived = this.wave.total;
+        if (typeof this.addFx === 'function') {
+          this.addFx({ type: 'confetti', x: C.LAWN_X + C.COLS * C.TILE_W * 0.5, y: C.LAWN_Y + 90, life: 1.6 });
+        }
         this._emitMatchEnd(true);
         this.emit('win', { stats: this.stats, mode: this.rules.mode });
       }
