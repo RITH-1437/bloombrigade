@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="100" height="110" viewBox="0 0 100 110">
+  <!-- Magma-Shell Gloomling, soft and molten without its shell: original. Bloom Brigade, CC0. -->
+  <g stroke="#24132f" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round">
+    <path d="M40 62 C30 57 18 57 9 62 C6 68 11 71 17 69 C25 67 33 70 40 70 Z" fill="#c43a1c"/>
+    <path d="M24 107 C12 108 6 103 11 97 C18 92 19 82 20 72 C18 60 19 52 21 44 C24 26 36 15 52 15 C70 15 82 29 82 48 C82 66 80 82 84 93 C92 98 94 105 85 107 C68 110 42 110 24 107 Z" fill="#f2602c"/><path d="M82 48 C82 66 80 82 84 93 C92 98 94 105 85 107 C75 109 66 109 58 109 C71 100 74 80 72 62 C70 48 73 36 76 27 C80 33 82 40 82 48 Z" fill="#b8321a" stroke="none"/><path d="M24 107 C12 108 6 103 11 97 C18 92 19 82 20 72 C18 60 19 52 21 44 C24 26 36 15 52 15 C70 15 82 29 82 48 C82 66 80 82 84 93 C92 98 94 105 85 107 C68 110 42 110 24 107 Z" fill="none"/>
+    <path d="M56 107 L52 98 L60 92 L68 96 L66 106 Z M66 80 L62 70 L70 62 L78 68 L77 80 Z M30 104 L28 94 L36 90 L42 96 L40 106 Z M60 40 L58 30 L68 26 L76 36 L70 44 Z" fill="#4a3f52"/><path d="M63 70 L70 64 L76 69 M30 95 L36 92 M59 32 L68 28" fill="none" stroke="#8d8198" stroke-width="2.2"/>
+    <path d="M26 40 C30 29 39 22 50 21" fill="none" stroke="#ffc08a" stroke-width="4"/><circle cx="50" cy="86" r="4" fill="#ffd45a" stroke="none"/><circle cx="26" cy="78" r="3" fill="#ffd45a" stroke="none"/><circle cx="54" cy="68" r="2.6" fill="#ffd45a" stroke="none"/>
+    <ellipse cx="32" cy="52" rx="6" ry="7" fill="#fff3c4"/><ellipse cx="49" cy="50.5" rx="5.5" ry="6.5" fill="#fff3c4"/><circle cx="30" cy="53.4" r="2.6" fill="#24132f" stroke="none"/><circle cx="47" cy="52" r="2.4" fill="#24132f" stroke="none"/><path d="M27 71 L32 68 L37 72 L42 68 L47 71" fill="none" stroke-width="3.2"/>
+    <path d="M45 76 C34 73 21 75 12 79 C8 85 13 89 20 87 C29 85 38 86 47 86 Z" fill="#f2602c"/>
+  </g>
+</svg>

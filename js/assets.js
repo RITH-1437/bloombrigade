@@ -34,6 +34,9 @@
     'def-healingMoss-heart', 'def-mirrorFern-rift', 'def-solarVine-harvest', 'def-crystalThorn-clock', 'en-crystalling', 'en-burrower',
     'en-mirrorling', 'en-leechling', 'en-crystalMonarch', 'armor-crystal', 'armor-mirror', 'armor-crystalcrown',
     'proj-prism', 'proj-shard',
+    // Ember Hollow (campaign area 4)
+    'def-kettlePoppy', 'def-basaltBud', 'def-gustDandelion', 'def-phoenixBloom', 'en-cinderling', 'en-magmaling', 'en-kindler', 'en-bellows',
+    'en-kilnKing', 'armor-magma', 'armor-kilncrown', 'proj-coal', 'proj-flame',
     // Expeditions
     'xp-crystal', 'xp-guardian', 'xp-guardian-open', 'xp-crop', 'xp-crop-ripe',
     'relic-crystal', 'relic-guardian', 'relic-rift', 'relic-harvest', 'relic-time'

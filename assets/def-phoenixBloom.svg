@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="100" height="110" viewBox="0 0 100 110">
+  <!-- Phoenix Bloom, a firebird of petals that grows from ash: original. Bloom Brigade, CC0. -->
+  <g transform="translate(2.5 6) scale(.95)" stroke="#1e2a1d" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round">
+    <path d="M22 104 C26 94 40 92 50 94 C62 90 76 94 80 104 C64 109 36 109 22 104 Z" fill="#6b6470"/><path d="M34 99 L39 96 M58 97 L64 99" fill="none" stroke="#ff8a2a" stroke-width="3"/>
+    <path d="M49 98 C46 88 52 82 49 72" fill="none" stroke-width="10"/><path d="M49 98 C46 88 52 82 49 72" fill="none" stroke="#c4502a" stroke-width="4.5"/>
+    <path d="M38 60 C22 66 6 58 2 40 C10 44 14 42 16 36 C10 30 10 20 16 12 C20 22 28 26 34 30 Z" fill="#ff9a2e"/><path d="M34 56 C24 58 14 52 10 45 C18 47 24 43 24 34 C30 40 34 46 38 50 Z" fill="#ffd45a" stroke="none"/>
+    <path d="M62 60 C76 68 92 60 97 44 C89 47 85 44 84 38 C91 32 91 22 86 14 C81 23 73 26 66 30 Z" fill="#f0742a"/><path d="M66 56 C76 59 85 54 89 48 C82 49 76 45 76 36 C70 41 66 46 62 50 Z" fill="#ffc04a" stroke="none"/>
+    <path d="M36 30 C30 20 36 10 34 2 C42 6 46 12 47 18 C49 10 55 5 60 1 C60 9 66 16 63 28 Z" fill="#ff7a2a"/><path d="M42 28 C40 20 44 16 43 11 C48 15 50 20 50 24 C52 19 55 16 57 12 C58 18 60 22 58 28 Z" fill="#ffe07a" stroke="none"/>
+    <path d="M28 52 C26 36 36 25 50 25 C64 25 74 36 72 52 C70 68 62 78 50 78 C38 78 30 68 28 52 Z" fill="#f2502e"/><path d="M72 52 C70 68 62 78 50 78 C47 78 44 77 42 76 C56 72 62 58 59 27 C68 31 73 41 72 52 Z" fill="#c93420" stroke="none"/><path d="M28 52 C26 36 36 25 50 25 C64 25 74 36 72 52 C70 68 62 78 50 78 C38 78 30 68 28 52 Z" fill="none"/>
+    <path d="M34 62 C40 58 44 66 50 61 C56 66 60 58 66 61 C63 71 57 77 50 77 C42 77 37 71 34 62 Z" fill="#ffc04a" stroke-width="2.6"/>
+    <ellipse cx="42" cy="46" rx="5" ry="7" fill="#fff"/><ellipse cx="43.8" cy="47" rx="2.75" ry="4" fill="#1e2a1d" stroke="none"/><circle cx="45" cy="44.6" r="1.2" fill="#fff" stroke="none"/><ellipse cx="58" cy="45" rx="4.6" ry="6.4399999999999995" fill="#fff"/><ellipse cx="59.8" cy="46" rx="2.53" ry="3.6799999999999997" fill="#1e2a1d" stroke="none"/><circle cx="61" cy="43.6" r="1.2" fill="#fff" stroke="none"/><path d="M34 37 L45 40 M65 35 L55 39" fill="none" stroke-width="3.2"/>
+    <path d="M68 48 L88 53 L69 60 Z" fill="#ffd45a"/><path d="M70 54 L84 53.5" fill="none" stroke-width="2.2"/><path d="M34 42 C36 36 39 33 43 31" fill="none" stroke="#ffb59a" stroke-width="3.2"/>
+  </g>
+</svg>

@@ -212,7 +212,7 @@
     var sy = 1 + w * 0.04, sx = 1 / sy, ox = 0, rot = Math.sin(animT * 1.3 + phase) * 0.025;
     var overlays = [];
     // Living idle: stems bend in a shared breeze that rolls across the lawn (roots stay put), plus a small happy hop now and then.
-    var rooted = type === 'stonecap' || type === 'brambleMat' || type === 'emberGourd' || type === 'lilyRaft' || type === 'planterPot' || type === 'healingMoss' || type === 'crystalThorn';
+    var rooted = type === 'stonecap' || type === 'brambleMat' || type === 'emberGourd' || type === 'lilyRaft' || type === 'planterPot' || type === 'healingMoss' || type === 'crystalThorn' || type === 'basaltBud';
     var bend = 0, hop = 0;
     if (!rooted) {
       rot *= 0.4;
@@ -233,7 +233,7 @@
     if (type === 'brambleMat') { sy = 1 + w * 0.02; sx = 1 / sy; rot = 0; }
     if (type === 'lilyRaft') { sy = 1 + w * 0.015; sx = 1 / sy; rot = 0; }
     if (type === 'planterPot') { sy = 1 + w * 0.012; sx = 1 / sy; rot = 0; }
-    if (type === 'healingMoss' || type === 'crystalThorn') { sy = 1 + w * 0.028; sx = 1 / sy; rot = 0; }
+    if (type === 'healingMoss' || type === 'crystalThorn' || type === 'basaltBud') { sy = 1 + w * 0.028; sx = 1 / sy; rot = 0; }
     if (type === 'solarVine') s *= [0.62, 0.82, 1][num(d.stage, 0)] || 1; // grows up
     if (type === 'lumenBulb') {
       var lg = ctx.createRadialGradient(x, y - 54, 6, x, y - 54, 58);
@@ -469,6 +469,7 @@
       ctx.beginPath(); ctx.arc(x + 36, y - 58, 4 + (1 - sa) * 8, 0, Math.PI * 2); ctx.fill();
     }
     if ((d.frozen || d.cold > 0.25) && this._coldOn) this._coldOn(ctx, d, x, y, time);
+    if ((d.ash > 0 || d.burntAt != null || d.guardedAt != null) && this._ashOn) this._ashOn(ctx, d, x, y, num(game && game.time, 0), time);
     // hp bar
     var hp = num(d.hp, 0), maxHp = num(d.maxHp, 0);
     if (!dying && type !== 'emberGourd' && maxHp > 0 && hp < maxHp) {
@@ -951,6 +952,7 @@
         ctx.beginPath(); ctx.arc(x - 20 * ek + hb * 40 * ek, y + lift - 30 * ek - k * 50, 1.8, 0, Math.PI * 2); ctx.fill();
       }
     }
+    if ((e.torch || e.mending || e.puffW > 0 || e.pyre) && state !== 'DYING' && this._heatOn) this._heatOn(ctx, e, x, y + lift, 100 * s, time);
     if ((e.holdT > 0 || e.poisonT > 0) && state !== 'DYING' && this._ailments) this._ailments(ctx, e, x, y + lift, 100 * s, time);
     // hp bar (only after damage)
     var hp = num(e.hp, 0), maxHp = num(e.maxHp, 0);
@@ -965,18 +967,27 @@
   // ---------------------------------------------------------------- projectiles
   Renderer.prototype._projectile = function (ctx, p, alpha, time) {
     if (p.dead) return;
-    var type = p.type === 'frost' || p.type === 'prism' || p.type === 'shard' ? p.type : 'seed';
+    var type = p.type === 'frost' || p.type === 'prism' || p.type === 'shard' || p.type === 'coal' || p.type === 'flame' ? p.type : 'seed';
     var step = num(C().SIM_STEP, 1 / 60);
     var x = num(p.x, 0) + num(p.vx, 0) * step * clamp(alpha, 0, 1), y = num(p.y, 0);
     var gy = rowY(num(p.row, 0));
+    if (type === 'coal' && p.landX != null) { // lobbed: a high arc that ends on the ground
+      var arc = clamp((x - p.fromX) / Math.max(1, p.landX - p.fromX), 0, 1);
+      y += arc * (gy - 14 - y) - Math.sin(arc * Math.PI) * Math.min(150, 50 + (p.landX - p.fromX) * 0.22);
+    }
     shadow(ctx, x, gy, 9, 3, 0.8);
     var key = 'proj-' + type, img = asset(key);
-    soft(ctx, p.poison ? '186,110,255' : p.pierce ? '150,226,255' : type === 'frost' ? '150,225,255' : type === 'prism' ? '244,190,255' : type === 'shard' ? '210,240,255' : '205,255,120', x, y, p.hold ? 38 : 24, p.hold ? 32 : 20, p.poison || p.hold ? 0.85 : 0.6);
+    soft(ctx, p.poison ? '186,110,255' : p.pierce ? '150,226,255' : type === 'frost' ? '150,225,255' : type === 'prism' ? '244,190,255' : type === 'shard' ? '210,240,255' : type === 'coal' || type === 'flame' ? '255,150,60' : '205,255,120', x, y, p.hold ? 38 : 24, p.hold ? 32 : 20, p.poison || p.hold ? 0.85 : 0.6);
     if (type === 'frost') {
       // icy trail
       for (var i = 1; i <= 4; i++) {
         ctx.fillStyle = 'rgba(200,240,255,' + (0.5 - i * 0.1).toFixed(3) + ')';
         ctx.beginPath(); ctx.arc(x - i * 8, y + Math.sin(time * 20 + i) * 1.5, 5 - i * 0.8, 0, Math.PI * 2); ctx.fill();
+      }
+    } else if (type === 'coal' || type === 'flame') {
+      for (var j = 1; j <= 4; j++) { // sparks and a wisp of smoke
+        ctx.fillStyle = type === 'coal' && j > 2 ? 'rgba(80,66,70,' + (0.5 - j * 0.09).toFixed(3) + ')' : 'rgba(255,' + (190 - j * 26) + ',70,' + (0.75 - j * 0.14).toFixed(3) + ')';
+        ctx.beginPath(); ctx.arc(x - j * 9, y + Math.sin(time * 18 + j * 2) * 2.4 - (type === 'coal' ? j * 1.5 : 0), 6 - j * 0.8, 0, Math.PI * 2); ctx.fill();
       }
     } else if (type === 'prism' || type === 'shard') {
       // light trail in three bands
@@ -991,6 +1002,7 @@
       ctx.beginPath(); ctx.moveTo(x, y - 7); ctx.quadraticCurveTo(x - 16, y - 4, x - 36, y); ctx.quadraticCurveTo(x - 16, y + 4, x, y + 7); ctx.closePath(); ctx.fill();
     }
     ctx.translate(x, y);
+    if (type === 'coal') ctx.rotate(time * 9 + num(p.id, 0));
     if (type === 'frost') ctx.rotate(Math.sin(time * 10 + num(p.id, 0)) * 0.12);
     if (imgOk(img)) {
       var w = img.naturalWidth || img.width, h = img.naturalHeight || img.height;
@@ -1496,6 +1508,9 @@
       case 'breathWarn':
       case 'breath':
         if (this._breathFx) this._breathFx(ctx, f, t, time);
+        break;
+      case 'ash': case 'fire': case 'fireWarn': case 'puff': case 'gust':
+        if (this._emberFx) this._emberFx(ctx, f, t, time);
         break;
       case 'splash': {
         // someone goes in or comes out of the water: rings and droplets

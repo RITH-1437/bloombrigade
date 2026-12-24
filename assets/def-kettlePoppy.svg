@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="100" height="110" viewBox="0 0 100 110">
+  <!-- Kettle Poppy, a poppy pod grown into a kettle that lobs coals: original. Bloom Brigade, CC0. -->
+  <g transform="translate(1 5) scale(.95)" stroke="#1e2a1d" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round">
+    <path d="M48 106 C47 98 49 92 48 86" fill="none" stroke-width="10"/><path d="M48 106 C47 98 49 92 48 86" fill="none" stroke="#3f9a3c" stroke-width="4.5"/>
+    <path d="M48 105 C32 109 14 102 9 90 C25 86 41 92 48 102 Z" fill="#5cbd52"/><path d="M48 105 C64 109 82 102 87 90 C71 86 55 92 48 102 Z" fill="#4aa847"/>
+    <path d="M20 46 C8 40 2 28 6 18 C18 18 30 28 32 42 Z" fill="#e8432e"/><path d="M72 40 C76 26 88 18 97 20 C99 32 90 44 76 50 Z" fill="#c9301f"/><path d="M34 34 C28 20 32 8 44 3 C52 12 54 24 50 36 Z" fill="#f25a3c"/><path d="M54 34 C54 18 62 8 74 8 C78 20 74 32 64 40 Z" fill="#e8432e"/>
+    <path d="M18 56 C16 40 30 30 48 30 C68 30 80 42 79 58 C78 78 66 90 48 90 C30 90 19 76 18 56 Z" fill="#8f98a8"/>
+    <path d="M79 58 C78 78 66 90 48 90 C43 90 38 89 34 87 C54 84 66 72 66 52 C66 44 63 38 60 33 C72 37 79 46 79 58 Z" fill="#646d80" stroke="none"/>
+    <path d="M76 50 L95 38 L99 48 L79 66 Z" fill="#747d90"/><ellipse cx="96.5" cy="43" rx="3.6" ry="7" transform="rotate(-20 96.5 43)" fill="#ffb13c"/>
+    <path d="M18 56 C16 40 30 30 48 30 C68 30 80 42 79 58 C78 78 66 90 48 90 C30 90 19 76 18 56 Z" fill="none"/>
+    <ellipse cx="48" cy="33" rx="22" ry="7" fill="#3a2320"/><path d="M31 33 C36 24 42 30 45 23 C50 28 54 22 57 28 C61 27 64 31 65 33 C60 38 37 38 31 33 Z" fill="#ff8a2a"/><path d="M40 34 C43 29 47 31 49 28 C52 31 55 31 57 34 Z" fill="#ffe07a" stroke="none"/>
+    <ellipse cx="41" cy="58" rx="4.6" ry="6.4399999999999995" fill="#fff"/><ellipse cx="42.8" cy="59" rx="2.53" ry="3.6799999999999997" fill="#1e2a1d" stroke="none"/><circle cx="44" cy="56.6" r="1.2" fill="#fff" stroke="none"/><ellipse cx="57" cy="57" rx="4.2" ry="5.88" fill="#fff"/><ellipse cx="58.8" cy="58" rx="2.3100000000000005" ry="3.3600000000000003" fill="#1e2a1d" stroke="none"/><circle cx="60" cy="55.6" r="1.2" fill="#fff" stroke="none"/>
+    <path d="M42 72 C46 77 54 77 58 71" fill="none" stroke-width="2.8"/><path d="M25 52 C26 45 30 41 35 39" fill="none" stroke="#d9e0ea" stroke-width="3.6"/>
+    <circle cx="29" cy="68" r="3.6" fill="#f0a58c" stroke="none" opacity=".8"/><circle cx="68" cy="67" r="3.4" fill="#f0a58c" stroke="none" opacity=".7"/>
+  </g>
+</svg>

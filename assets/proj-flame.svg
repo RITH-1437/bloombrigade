@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="34" height="24" viewBox="0 0 34 24">
+  <!-- Phoenix flame: original. Bloom Brigade, CC0. -->
+  <g stroke="#1e2a1d" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round">
+    <path d="M32 12 C30 20 21 23 15 20 C10 22 5 20 2 21 C5 17 6 15 4 12 C6 9 5 7 2 3 C6 4 11 2 15 4 C22 1 30 5 32 12 Z" fill="#ff7a2a" stroke-width="2.4"/><path d="M28 12 C26 17 20 18 16 16 C13 17 11 16 10 15 C12 13 12 11 10 9 C12 8 14 8 16 8 C20 6 26 7 28 12 Z" fill="#ffe07a" stroke="none"/>
+  </g>
+</svg>
