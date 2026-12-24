@@ -346,7 +346,8 @@
       this.stats = {
         kills: 0, planted: 0, dewCollected: 0, shoveled: 0, time: 0,
         dewFromDewbloom: 0, sweepersUsed: 0, bossKills: { monarch: 0, eliteMonarch: 0 }, wavesSurvived: 0,
-        sproutsLost: 0, plantedTypes: {}, seeds: {}
+        sproutsLost: 0, plantedTypes: {}, seeds: {},
+        popped: {}, bossMet: {}, bossTimes: {} // by type: Gloomlings popped, bosses seen, fastest boss fight in seconds
       };
       this._planSeedDrops(seed);
       this._resetWeather(seed);
@@ -503,6 +504,7 @@
         seeds: Object.assign({}, s.seeds || {}),
         time: this.time, wavesSurvived: s.wavesSurvived | 0, kills: s.kills | 0, planted: s.planted | 0,
         shoveled: s.shoveled | 0, dewFromDewbloom: s.dewFromDewbloom | 0, sweepersUsed: s.sweepersUsed | 0,
+        popped: Object.assign({}, s.popped || {}), bossMet: Object.assign({}, s.bossMet || {}), bossTimes: Object.assign({}, s.bossTimes || {}),
         bossKills: bosses, difficulty: this.rules.difficulty || '', reason: this.loseReason
       };
     }
@@ -1144,6 +1146,8 @@
       if (e.y == null) e.y = U.rowY(row);
       if (opts && opts.mult) this._applyMult(e, opts.mult);
       if (this.rules && this.rules.oddSizes && !this._isBoss(e)) this._oddSize(e, this.rules.oddSizes);
+      e.metAt = this.time;
+      if (this._isBoss(e) && this.stats) this.stats.bossMet[e.type] = 1;
       this.enemies.push(e);
       return e;
     }

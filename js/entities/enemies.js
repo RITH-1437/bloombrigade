@@ -591,6 +591,11 @@
       }
       if (game && game.stats) {
         game.stats.kills = (game.stats.kills || 0) + 1;
+        if (source !== 'dawn' && game.stats.popped) game.stats.popped[e.type] = (game.stats.popped[e.type] || 0) + 1;
+        if (e.boss && source !== 'dawn' && game.stats.bossTimes && e.metAt != null) {
+          var took = Math.max(1, game.time - e.metAt), was = game.stats.bossTimes[e.type];
+          game.stats.bossTimes[e.type] = was ? Math.min(was, took) : took;
+        }
         if (e.boss && source !== 'dawn') {
           if (!game.stats.bossKills || typeof game.stats.bossKills !== 'object') game.stats.bossKills = {};
           game.stats.bossKills[e.type] = (game.stats.bossKills[e.type] || 0) + 1;

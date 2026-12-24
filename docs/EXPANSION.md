@@ -55,3 +55,23 @@ After wave 5 the waves from `repeat.from` come again, `repeat.hp` tougher each t
 
 Adding one: a new kind in `K` (js/expeditions.js), a stage and a type in `js/progression.js`, a theme and a row painter in
 `js/render-expedition.js`, a song in `js/audio.js`, a colour in `GOAL_LOOK` (js/hud.js) and `MAP_LOOK` (js/hud-menu.js). The validator checks the data.
+
+## Garden Mastery, Garden Museum, Boss Codex
+
+All three read the match report (`game.buildReport`) and live in the save. None of them reaches the simulation: a test plays the same seeded match
+at mastery 0 and 5 and compares every step.
+
+- **Mastery** (`PROG.MASTERY`): a sprout learns 2 for each planting (10 plantings count per match) and 12 for a win; Endless gives 1 per wave.
+  Matches under 45 s teach nothing. Five levels at 60, 180, 400, 750 and 1200: glimmer, dawn colours, petals, midnight colours, gilded.
+  A level pays its coins once (320 for a whole sprout). `js/looks.js` paints the looks from the sprites that already exist.
+- **Museum** (`PROG.MUSEUM`): an exhibit for every Gloomling with three portrait tiers by number popped, and one relic for each Expedition.
+- **Codex** (`PROG.BOSS_CODEX`): story, abilities, advice, times beaten and fastest fight for all five bosses.
+
+| Save field | Shape | On merge with the cloud |
+| :--- | :--- | :--- |
+| `mastery` | sprout id -> experience, capped at the last level | the higher one |
+| `looks` | sprout id -> `{skin, fx}`; `''` = taken off on purpose | this device wins, the other fills gaps |
+| `museum.popped` | Gloomling id -> count | the higher one |
+| `museum.bosses` | boss id -> `{met, beaten, best}` | higher counts, shorter time |
+
+The save version stays 1: a save without these fields gets empty ones, and an old `monarchKills` counter fills in the Monarch's codex page.

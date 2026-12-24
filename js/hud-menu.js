@@ -82,8 +82,26 @@
     this.style.display = 'none';
     if (fb !== 'hide' && p && p.classList) p.classList.add('missing');
   }
+  /** A sprout in mastery looks, painted by paintLooks once it is in the page. */
+  function lookIco(id, skin, fx, cls, title) {
+    return '<canvas class="look-cv' + (cls ? ' ' + cls : '') + '" width="260" height="280" data-look="' + esc(id) + '" data-skin="' + esc(skin || '') + '" data-fx="' + esc(fx || '') + '"' +
+      (title ? ' role="img" aria-label="' + esc(title) + '"' : ' aria-hidden="true"') + '></canvas>';
+  }
+  function paintLooks(root) {
+    var L = BB.Looks, list = root.querySelectorAll('canvas[data-look]');
+    for (var i = 0; i < list.length; i++) {
+      var cv = list[i], key = 'def-' + cv.getAttribute('data-look'), skin = cv.getAttribute('data-skin'), img = K.getImg(key), g = cv.getContext && cv.getContext('2d');
+      if (!img || !g || !L) continue;
+      var pic = L.dress(img, key, skin), w = img.naturalWidth, h = img.naturalHeight, k = Math.min(92 / w, 104 / h, 1);
+      g.setTransform(2, 0, 0, 2, 0, 0); g.clearRect(0, 0, 130, 140);
+      if (skin === 'gilded') L.ring(g, 65, 124, 0.4, 1);
+      g.drawImage(pic, 65 - w * k / 2, 126 - h * k, w * k, h * k);
+      L.fx(g, cv.getAttribute('data-fx'), 65, 122, 2.35, 0.2, 1);
+    }
+  }
   function wireImgs(root) {
     if (!root || !root.querySelectorAll) return;
+    paintLooks(root);
     var imgs = root.querySelectorAll('img');
     for (var i = 0; i < imgs.length; i++) {
       if (imgs[i]._bbw) continue;
@@ -656,6 +674,13 @@
         this.levelPick = this.levelPick || {};
         this.levelPick[lv[0]] = lv[1];
         this._renderTab(); sfx('select');
+      }
+      else if (act === 'coll') { this.collView = id; this._renderTab(true); this._focus('[data-act="coll"][data-id="' + id + '"]'); sfx('select'); }
+      else if (act === 'mastery') { this.mastId = id; this._renderTab(); sfx('select'); }
+      else if (act === 'look') { // data-id: "<sprout>:<skin|fx>:<look>", look empty for none
+        var lk = id.split(':'), lr0 = mcall('setLook', lk[0], lk[1], lk[2]) || { ok: false };
+        sfx(lr0.ok ? 'purchase' : 'denied');
+        this._renderTab();
       }
       else if (act === 'wear') { // data-id: "<sprout>:<form>", form empty for the base sprout
         var wf = id.split(':'), wr = mcall('wearForm', wf[0], wf[1] || null) || { ok: false };
@@ -1523,8 +1548,15 @@
 
   /** Garden Collection: totals, every evolved form with what it takes, and the Gloomlings met so far. */
   Hud.prototype._htmlCollection = function () {
-    var totals = mcall('collection') || [], forms = mcall('forms') || [], seen = mcall('seenEnemies') || {}, E = cfg().ENEMIES || {}, d = BB.Save.data;
-    var html = secHead('Garden Collection', 'Everything your garden has grown and met.') + '<div class="gc-totals">' + totals.map(function (t) {
+    var view = this.collView || 'album', totals = mcall('collection') || [], forms = mcall('forms') || [], d = BB.Save.data;
+    var tabs = '<div class="cat-tabs coll-tabs" role="tablist" aria-label="Collection pages">' + [['album', 'Album'], ['mastery', 'Mastery'], ['museum', 'Museum'], ['codex', 'Boss Codex'], ['feats', 'Achievements']].map(function (k) {
+      return '<button class="cat-tab c-' + k[0] + (k[0] === view ? ' is-on' : '') + '" type="button" role="tab" data-act="coll" data-id="' + k[0] + '" aria-selected="' + (k[0] === view) + '">' + k[1] + '</button>';
+    }).join('') + '</div>';
+    if (view === 'mastery') return tabs + this._htmlMastery();
+    if (view === 'museum') return tabs + this._htmlMuseum();
+    if (view === 'codex') return tabs + this._htmlCodex();
+    if (view === 'feats') return tabs + this._htmlAchievements();
+    var html = tabs + secHead('Garden Collection', 'Everything your garden has grown and met.') + '<div class="gc-totals">' + totals.map(function (t) {
       var full = t.have >= t.goal;
       return '<div class="gc-total' + (full ? ' is-full' : '') + '"><b>' + fmtInt(t.have) + '<small> / ' + fmtInt(t.goal) + '</small></b><span>' + esc(t.name) + '</span><i class="gc-bar"><i style="width:' + pct(t.have, t.goal) + '%"></i></i></div>';
     }).join('') + '</div>';
@@ -1539,11 +1571,64 @@
         (f.rank ? '<button type="button" class="btn btn-small ' + (f.worn ? 'btn-wood' : 'btn-dew') + '" data-act="wear" data-id="' + f.sprout + ':' + (f.worn ? '' : f.id) + '"' + (have ? '' : ' disabled') + '>' +
           (!have ? 'Grow ' + esc(defName(f.sprout)) + ' first' : f.worn ? 'Wear the original' : 'Wear this form') + '</button>' : '') + '</div></div>';
     }).join('') + '</div>';
-    html += secHead('Gloomlings', 'A Gloomling is met once a stage that sends it is open. Details are in the Almanac.') + '<div class="gc-foes">' + Object.keys(E).map(function (id) {
-      return '<div class="gc-foe' + (seen[id] ? '' : ' is-new') + (E[id].boss ? ' is-boss' : '') + '"' + (seen[id] ? ' title="' + esc(ENEMY_BLURBS[id] || '') + '"' : '') + '>' +
-        (seen[id] ? foeIco(id) : '<span class="gc-q" aria-hidden="true">?</span>') + '<span>' + (seen[id] ? esc(E[id].name) : 'Not met') + '</span></div>';
+    return html;
+  };
+
+  /** Garden Mastery: every sprout with its level, and the looks of the one picked. */
+  Hud.prototype._htmlMastery = function () {
+    var list = mcall('mastery') || [];
+    if (!list.length) return '';
+    var self = this, cur = list.filter(function (s) { return s.id === self.mastId; })[0] ||
+      list.slice().sort(function (a, b) { return b.xp - a.xp; })[0]; // opens on the sprout played most
+    function wornOf(s, kind) { var x = s.levels.filter(function (l) { return l.worn && l.kind === kind; })[0]; return x ? x.id : ''; }
+    function dots(n) { var o = ''; for (var i = 0; i < 5; i++) o += '<i' + (i < n ? ' class="on"' : '') + '></i>'; return '<span class="ms-dots" aria-hidden="true">' + o + '</span>'; }
+    var html = secHead('Garden Mastery', 'Sprouts learn in every match you plant them in. Mastery changes how they look, never how they fight.');
+    html += '<div class="ms-wrap"><div class="ms-grid">' + list.map(function (s) {
+      return '<button type="button" class="ms-tile lv' + s.level + (s.id === cur.id ? ' is-on' : '') + (s.open ? '' : ' is-locked') + '" data-act="mastery" data-id="' + s.id + '" aria-pressed="' + (s.id === cur.id) + '">' +
+        lookIco(s.id, wornOf(s, 'skin'), wornOf(s, 'fx')) + '<b>' + esc(s.name) + '</b>' + dots(s.level) + '<span class="ms-lv">' + (s.open ? 'Level ' + s.level : 'Not grown yet') + '</span></button>';
     }).join('') + '</div>';
-    return html + this._htmlAchievements();
+    var M = prog().MASTERY || {}, skin = wornOf(cur, 'skin'), fx = wornOf(cur, 'fx');
+    html += '<div class="ms-detail"><div class="ms-hero">' + lookIco(cur.id, skin, fx, 'xl', cur.name) + '<div><h4>' + esc(cur.name) + '</h4>' + dots(cur.level) +
+      '<div class="ms-xp"><i style="width:' + (cur.goal ? pct(cur.xp - cur.from, cur.goal - cur.from) : 100) + '%"></i></div>' +
+      '<span class="ms-xpt">' + (cur.goal ? fmtInt(cur.xp) + ' / ' + fmtInt(cur.goal) + ' experience to level ' + (cur.level + 1) : 'Fully mastered') + '</span>' +
+      '<span class="ms-how">Each planting teaches ' + num(M.perPlant, 0) + ' (up to ' + num(M.plantCap, 0) + ' plantings a match). A win adds ' + num(M.win, 0) + '.</span></div></div>';
+    html += '<div class="ms-levels">' + cur.levels.map(function (l) {
+      return '<div class="ms-row' + (l.have ? ' is-got' : '') + (l.worn ? ' is-worn' : '') + '">' + lookIco(cur.id, l.kind === 'skin' ? l.id : '', l.kind === 'fx' ? l.id : '') +
+        '<div class="ms-rt"><b>' + l.level + '. ' + esc(l.name) + '</b><span>' + esc(l.desc) + '</span></div>' +
+        (l.have ? '<button type="button" class="btn btn-small ' + (l.worn ? 'btn-wood' : 'btn-dew') + '" data-act="look" data-id="' + cur.id + ':' + l.kind + ':' + (l.worn ? '' : l.id) + '">' + (l.worn ? 'Take off' : 'Wear') + '</button>'
+          : '<span class="ms-need">' + ico('lock') + fmtInt(l.xp) + ' exp<em>' + coinIco('sm') + '+' + fmtInt(l.coins) + '</em></span>') + '</div>';
+    }).join('') + '</div></div></div>';
+    return html;
+  };
+
+  /** Garden Museum: relics from Expeditions and an exhibit for every Gloomling. */
+  Hud.prototype._htmlMuseum = function () {
+    var mu = mcall('museum') || { relics: [], foes: [] }, got = mu.relics.filter(function (r) { return r.have; }).length;
+    var html = secHead('Relics', 'Clear an Expedition for the first time to bring its relic home.', got + ' / ' + mu.relics.length) + '<div class="mu-relics">' + mu.relics.map(function (r) {
+      return '<div class="mu-relic' + (r.have ? '' : ' is-locked') + '"><span class="mu-case">' + imgTag(r.id, '', 'hide', r.have ? r.name : '') + '</span><b>' + (r.have ? esc(r.name) : '???') + '</b>' +
+        '<span>' + (r.have ? esc(r.lore) : 'Clear ' + esc(r.stageName)) + '</span></div>';
+    }).join('') + '</div>';
+    var total = mu.foes.reduce(function (n, f) { return n + f.popped; }, 0), T = (prog().MUSEUM || {}).tiers || [];
+    html += secHead('Exhibits', 'Pop more of a Gloomling to improve its portrait: ' + T.map(function (t) { return t.name + ' at ' + t.pops; }).join(', ') + '.', fmtInt(total) + ' popped');
+    return html + '<div class="gc-foes mu-foes">' + mu.foes.map(function (f) {
+      return '<div class="gc-foe t' + f.tier + (f.met ? '' : ' is-new') + (f.boss ? ' is-boss' : '') + '"' + (f.met ? ' title="' + esc(ENEMY_BLURBS[f.id] || '') + '"' : '') + '>' +
+        '<span class="mu-frame">' + (f.met ? foeIco(f.id) : '<span class="gc-q" aria-hidden="true">?</span>') + '</span><span class="mu-n">' + (f.met ? esc(f.name) : 'Not met') + '</span>' +
+        (f.met ? '<span class="mu-c">' + (f.next ? fmtInt(f.popped) + ' / ' + fmtInt(f.next) : fmtInt(f.popped) + ' popped') + '</span>' + (f.tier ? '<em>' + esc(f.tierName) + '</em>' : '') : '') + '</div>';
+    }).join('') + '</div>';
+  };
+
+  /** Boss Codex: story, abilities, advice and your record against every boss. */
+  Hud.prototype._htmlCodex = function () {
+    var list = mcall('bossCodex') || [], E = cfg().ENEMIES || {}, beat = list.filter(function (b) { return b.beaten; }).length;
+    return secHead('Boss Codex', 'A page fills in when you first meet the boss.', beat + ' / ' + list.length + ' beaten') + '<div class="bc-list">' + list.map(function (b) {
+      var e = E[b.type] || {}, where = b.stages.slice(0, 3).join(', ') + (b.stages.length > 3 ? ' and ' + (b.stages.length - 3) + ' more' : '');
+      return '<article class="bc' + (b.beaten ? ' is-beaten' : '') + (b.met ? '' : ' is-locked') + '"><div class="bc-art">' + foeIco(b.type) + (b.beaten ? '<span class="bc-stamp">Beaten</span>' : '') + '</div><div class="bc-t">' +
+        '<h4>' + (b.met ? esc(b.name) + '<small>' + esc(b.title) + '</small>' : 'Unknown boss') + '</h4>' +
+        (b.met ? '<p class="bc-lore">' + esc(b.lore) + '</p><ul>' + b.abilities.map(function (a) { return '<li>' + esc(a) + '</li>'; }).join('') + '</ul><p class="bc-tip">' + ico('sprout') + '<span>' + esc(b.tip) + '</span></p>' : '') +
+        '<div class="bc-facts">' + (b.met ? '<span>Health ' + fmtInt(e.hp) + '</span>' + (e.armor ? '<span>Crown ' + fmtInt(e.armor.hp) + '</span>' : '') +
+          (b.times ? '<span>Beaten ' + fmtInt(b.times) + '\u00d7</span>' : '') + (b.best ? '<span>Fastest fight ' + esc(fmtTime(b.best)) + '</span>' : '') : '') +
+          '<span>Found in ' + esc(where) + '</span></div></div></article>';
+    }).join('') + '</div>';
   };
 
   Hud.prototype._htmlUpgrades = function () {

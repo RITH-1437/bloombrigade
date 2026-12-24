@@ -348,8 +348,123 @@
       { id: 'perfect', name: 'Perfected', have: F.filter(function (f) { return f.rank > 1; }).length, goal: F.length },
       { id: 'foes', name: 'Gloomlings met', have: foes.filter(function (id) { return seen[id]; }).length, goal: foes.length },
       { id: 'stars', name: 'Stars', have: BB.Stages.starTotal(d), goal: all.length * 3 },
+      { id: 'mastery', name: 'Mastery levels', have: sprouts().reduce(function (n, id) { return n + masteryLevel(d.mastery[id]); }, 0), goal: sprouts().length * M().levels.length },
+      { id: 'relics', name: 'Relics', have: relics().filter(function (x) { return x.have; }).length, goal: relics().length },
       { id: 'achievements', name: 'Achievements', have: Object.keys(d.achievements).length, goal: (P().ACHIEVEMENTS || []).length }
     ];
+  }
+
+  /* ------------------------------------------------------------------ mastery, museum, boss codex */
+
+  function M() { return P().MASTERY || { levels: [] }; }
+  function sprouts() { return CFG().CARD_ORDER || []; }
+  function masteryLevel(xp) { var L = M().levels, n = 0; while (n < L.length && (xp | 0) >= L[n].xp) n++; return n; }
+
+  /** The look a sprout wears of one kind ('skin' | 'fx'), or '' for none. Asked for every frame, so it only reads. */
+  function lookOf(sprout, kind) {
+    var d = S(), l = d && d.looks && d.looks[sprout], id = l && l[kind];
+    if (!id) return '';
+    for (var L = M().levels, i = 0; i < L.length; i++) if (L[i].kind === kind && L[i].id === id) return (d.mastery[sprout] | 0) >= L[i].xp ? id : '';
+    return '';
+  }
+
+  /** Every sprout with its experience: [{id, name, open, xp, level, from, goal, levels: [{level, kind, id, name, desc, coins, xp, have, worn}]}] */
+  function mastery() {
+    var d = S(), L = M().levels;
+    return sprouts().map(function (id) {
+      var xp = d.mastery[id] | 0, lv = masteryLevel(xp);
+      return {
+        id: id, name: defName(id), open: d.unlockedSprouts.indexOf(id) >= 0, xp: xp, level: lv,
+        from: lv ? L[lv - 1].xp : 0, goal: lv < L.length ? L[lv].xp : 0,
+        levels: L.map(function (x, i) {
+          return { level: i + 1, kind: x.kind, id: x.id, name: x.name, desc: x.desc, coins: x.coins, xp: x.xp, have: lv > i, worn: lv > i && lookOf(id, x.kind) === x.id };
+        })
+      };
+    });
+  }
+
+  /** Wear a look, or take that kind off with id ''. reasons: 'unknown' | 'locked' */
+  function setLook(sprout, kind, id) {
+    var d = S(), x = M().levels.filter(function (l) { return l.kind === kind && l.id === id; })[0];
+    if (sprouts().indexOf(sprout) < 0 || (kind !== 'skin' && kind !== 'fx') || (id && !x)) return { ok: false, reason: 'unknown' };
+    if (id && (d.mastery[sprout] | 0) < x.xp) return { ok: false, reason: 'locked' };
+    (d.looks[sprout] = d.looks[sprout] || {})[kind] = id || '';
+    commit('look');
+    return { ok: true, reason: '' };
+  }
+
+  /** Adds one match's experience. Returns [{id, gain, xp, from, level, was, names}] for the sprouts that learned something. */
+  function learn(r, breakdown) {
+    var d = S(), m = M(), L = m.levels, out = [], planted = r.plantedTypes || {};
+    if (!L.length || r.mode === 'classic' || !(+r.time >= m.minTime)) return out;
+    var extra = r.won ? m.win : Math.min(m.win, m.perWave * Math.max(0, r.wavesSurvived | 0)), top = L[L.length - 1].xp;
+    sprouts().forEach(function (id) {
+      var n = planted[id] | 0, from = d.mastery[id] | 0;
+      if (n <= 0 || from >= top || d.unlockedSprouts.indexOf(id) < 0) return;
+      var xp = Math.min(top, from + m.perPlant * Math.min(m.plantCap, n) + extra), was = masteryLevel(from), now = masteryLevel(xp), names = [];
+      d.mastery[id] = xp;
+      for (var i = was; i < now; i++) {
+        names.push(L[i].name);
+        breakdown.push({ label: defName(id) + ' mastery ' + (i + 1), coins: L[i].coins || 0, mastery: id });
+        var worn = d.looks[id] = d.looks[id] || {};
+        if (worn[L[i].kind] === undefined) worn[L[i].kind] = L[i].id; // the first look of a kind goes on by itself
+      }
+      out.push({ id: id, gain: xp - from, xp: xp, from: from, level: now, was: was, names: names });
+    });
+    return out.sort(function (a, b) { return (b.level - b.was) - (a.level - a.was) || b.gain - a.gain; });
+  }
+
+  /** Adds what this match popped and which bosses it met. `known`: bosses beaten before it. Returns the ones beaten for the first time. */
+  function record(r, known) {
+    var mu = S().museum, E = CFG().ENEMIES || {}, news = [], beat = r.bossKills || {}, met = r.bossMet || {}, t = r.bossTimes || {};
+    Object.keys(E).forEach(function (id) {
+      var n = Math.max(0, (r.popped || {})[id] | 0), won = Math.max(0, beat[id] | 0);
+      if (n) mu.popped[id] = Math.min(1e9, (mu.popped[id] | 0) + n);
+      if (!E[id].boss || !(met[id] || won)) return;
+      var b = mu.bosses[id] = mu.bosses[id] || { met: 0, beaten: 0, best: 0 };
+      b.met += Math.max(1, won); b.beaten += won;
+      if (won && +t[id] > 0) b.best = b.best ? Math.min(b.best, +t[id]) : +t[id];
+      if (won && known.indexOf(id) < 0) news.push(id);
+    });
+    return news;
+  }
+
+  /** Beaten in a recorded match, or in a stage cleared before the codex existed. */
+  function isBeaten(type) {
+    var d = S(), b = d.museum.bosses[type];
+    return !!(b && b.beaten) || campaign().concat(specials()).some(function (st) {
+      return st.boss === type && (d.stageProgress.cleared[st.id] || (d.specialClears[st.id] | 0) > 0);
+    });
+  }
+
+  function relics() {
+    var d = S();
+    return ((P().MUSEUM || {}).relics || []).map(function (x) {
+      return { id: x.id, name: x.name, lore: x.lore, stageId: x.stage, stageName: stageName(x.stage), have: (d.specialClears[x.stage] | 0) > 0 };
+    });
+  }
+
+  /** {foes: [{id, name, boss, met, popped, tier, tierName, next}], relics: [...]} */
+  function museum() {
+    var d = S(), E = CFG().ENEMIES || {}, seen = seenEnemies(), T = (P().MUSEUM || {}).tiers || [];
+    return { relics: relics(), foes: Object.keys(E).map(function (id) {
+      var n = d.museum.popped[id] | 0, t = 0;
+      while (t < T.length && n >= T[t].pops) t++;
+      return { id: id, name: E[id].name, boss: !!E[id].boss, met: n > 0 || !!seen[id], popped: n, tier: t, tierName: t ? T[t - 1].name : '', next: t < T.length ? T[t].pops : 0 };
+    }) };
+  }
+
+  /** Bosses in codex order: [{type, name, title, lore, abilities, tip, met, beaten, times, best, stages: [names]}] */
+  function bossCodex() {
+    var d = S();
+    return (P().BOSS_CODEX || []).map(function (x) {
+      var b = d.museum.bosses[x.type] || { met: 0, beaten: 0, best: 0 }, won = isBeaten(x.type);
+      return {
+        type: x.type, name: enemyName(x.type), title: x.title, lore: x.lore, abilities: x.abilities, tip: x.tip,
+        met: won || b.met > 0, beaten: won, times: b.beaten, best: b.best,
+        stages: campaign().concat(specials()).filter(function (st) { return st.boss === x.type; }).map(function (st) { return stageName(st.id); })
+      };
+    });
   }
 
   /** A Gloomling counts as met once a stage that sends it is open. */
@@ -522,6 +637,9 @@
         case 'forms': return ids.filter(function (k) { return ranks[k] > 0; }).length >= n;
         case 'perfect': return ids.filter(function (k) { return ranks[k] > 1; }).length >= n;
         case 'stars': return BB.Stages.starTotal(d) >= n;
+        case 'mastery': return sprouts().some(function (id) { return masteryLevel(d.mastery[id]) >= n; });
+        case 'relics': return relics().filter(function (x) { return x.have; }).length >= n;
+        case 'bosses': return bossCodex().filter(function (x) { return x.beaten; }).length >= n;
         default: return false;
       }
     }
@@ -684,7 +802,7 @@
     var d = S();
     if (d.rewardedRuns.indexOf(r.runId) >= 0) return null;
     var R = P().REWARDS || {};
-    var before = unlockedSet(), ranksBefore = formRanks();
+    var before = unlockedSet(), ranksBefore = formRanks(), beatBefore = Object.keys(CFG().ENEMIES || {}).filter(isBeaten);
     var breakdown = [], newSprout = null, newBest = false;
     var mode = r.mode, st;
 
@@ -786,7 +904,9 @@
     }
 
     applyTaskProgress(r, now);
+    var firstBeaten = record(r, beatBefore);
     refreshCounters();
+    var learned = learn(r, breakdown), gotRelic = relics().filter(function (x) { return x.stageId === r.stageId && r.won && !r.daily && d.specialClears[r.stageId] === 1; })[0];
 
     // Evolved forms this run unlocked or perfected. A new one is worn at once unless the sprout already wears another.
     var ranksNow = formRanks(), newForms = [];
@@ -828,7 +948,7 @@
       stars: r.won && r.stageId && !r.daily ? starsFor(r) : 0, bestStars: (r.stageId && d.stars[r.stageId]) || 0,
       achievements: newAch.map(function (a) { return a.id; }), daily: r.daily || null,
       mutators: muts.slice(), mutatorBonus: mutBonus, newForms: newForms, difficulty: r.difficulty || '',
-      completedContracts: completedContracts
+      completedContracts: completedContracts, mastery: learned, relic: gotRelic || null, bossesBeaten: firstBeaten
     };
     commit('report');
     return Meta.lastResult;
@@ -1129,6 +1249,11 @@
     wearForm: wearForm,
     collection: collection,
     seenEnemies: seenEnemies,
+    mastery: mastery,
+    setLook: setLook,
+    lookOf: lookOf,
+    museum: museum,
+    bossCodex: bossCodex,
     difficulties: difficulties,
 
     upgradeInfo: upgradeInfo,

@@ -886,6 +886,47 @@
       { id: 'guardRally', name: 'Beetle Rally',   tag: 'Safety',  desc: 'Restore 1 spent House Guard (or +150 Dew if none spent).' }
     ],
 
+    // Garden Mastery: a sprout earns experience in every match it is planted in. A level unlocks a look and pays coins once.
+    // Mastery never touches match numbers: no damage, health, cost or cooldown. js/looks.js draws the looks.
+    MASTERY: {
+      perPlant: 2, plantCap: 10,     // experience per planting, up to this many plantings a match
+      win: 12, perWave: 1,           // extra for a win; without one, per wave survived up to `win`
+      minTime: 45,                   // shorter matches teach nothing
+      levels: [
+        { xp: 60,   kind: 'fx',   id: 'glimmer',  name: 'Glimmer',          desc: 'Small lights twinkle around it',  coins: 20 },
+        { xp: 180,  kind: 'skin', id: 'dawn',     name: 'Dawn colours',     desc: 'Peach and rose, like first light', coins: 40 },
+        { xp: 400,  kind: 'fx',   id: 'petals',   name: 'Drifting petals',  desc: 'Petals circle around it',         coins: 60 },
+        { xp: 750,  kind: 'skin', id: 'midnight', name: 'Midnight colours', desc: 'Deep violet with tiny stars',     coins: 80 },
+        { xp: 1200, kind: 'skin', id: 'gilded',   name: 'Gilded',           desc: 'Polished gold on a glowing ring', coins: 120 }
+      ]
+    },
+
+    // Garden Museum: a Gloomling's exhibit improves with the number popped. Relics come home from cleared Expeditions.
+    MUSEUM: {
+      tiers: [{ pops: 1, name: 'Sketch' }, { pops: 25, name: 'Study' }, { pops: 150, name: 'Masterpiece' }],
+      relics: [
+        { id: 'relic-harvest',  stage: 's-harvest',  name: 'Golden Pumpkin',   lore: 'The last crop of the season. Nobody could bring themselves to cook it.' },
+        { id: 'relic-crystal',  stage: 's-crystal',  name: 'First Light Shard', lore: 'A splinter of the first crystal to wake. It still hums at dusk.' },
+        { id: 'relic-guardian', stage: 's-guardian', name: 'Guardian Petal',   lore: 'One petal, as wide as an umbrella. It smells of rain.' },
+        { id: 'relic-rift',     stage: 's-rift',     name: 'Rift Stitch',      lore: 'The knot that closed the Great Rift. Do not pull the loose end.' },
+        { id: 'relic-time',     stage: 's-time',     name: 'Borrowed Hour',    lore: 'An hourglass that runs upward. The garden asks for it back every spring.' }
+      ]
+    },
+
+    // Boss Codex, in the order bosses are met. Facts and numbers come from CFG.ENEMIES; this is the story and the advice.
+    BOSS_CODEX: [
+      { type: 'monarch', title: 'Lord of the Mire', lore: 'He crowned himself with a bucket hoop and has never been told it is not gold.',
+        abilities: ['Calls two Gloomlings every 12 seconds', 'Below 60% he slams planted tiles', 'Below 30% he walks much faster'], tip: 'Chill does nothing while the crown holds. Break it first, then slow him.' },
+      { type: 'eliteMonarch', title: 'The understudies', lore: 'Twins, cousins or a very good mirror. They finish each other\'s snacks.',
+        abilities: ['Often arrive in pairs', 'Call a Gloomling every 14 seconds'], tip: 'Bring one down at a time. Two half-beaten bosses still eat twice as much.' },
+      { type: 'swampQueen', title: 'Keeper of the sludge', lore: 'She only wanted a bigger pond. The pond wanted a bigger queen.',
+        abilities: ['Spits sludge under planted sprouts', 'Two pools at a time below 30%', 'Toxlings follow her'], tip: 'An Ember Gourd burns the sludge away and hurts her too.' },
+      { type: 'rimeKing', title: 'The long winter', lore: 'He came for one cold evening and forgot how to leave.',
+        abilities: ['Breath freezes the four tiles in front of him', 'Below 60% it reaches the next lane too', 'Chill never slows him'], tip: 'Hearth Lamps thaw frozen sprouts. Keep one near your shooters.' },
+      { type: 'crystalMonarch', title: 'Heart of Eternity', lore: 'The canopy grew a crown, and the crown grew a king around itself.',
+        abilities: ['Marks planted tiles, then drops shards on them', 'One more shard in every phase', 'A smaller crown grows back at 65% and 30%'], tip: 'Plant something cheap to draw the shards away from your best sprouts.' }
+    ],
+
     // Achievements: granted automatically (no claim) the first time their rule is met; `reward` coins are paid then.
     // `rule` names are evaluated in js/meta.js.
     ACHIEVEMENTS: [
@@ -901,7 +942,8 @@
       { id: 'a-tier3',     title: 'Full bloom',      desc: 'Raise any sprout to Tier 3',                      rule: 'tier3',         reward: 100 },
       { id: 'a-hoard',     title: 'Coin hoard',      desc: 'Hold 2,000 coins at once',                        rule: 'hoard',         reward: 100 },
       { id: 'a-mutator-3', title: 'Wild gardener',   desc: 'Win a stage with 3 or more Mutators active',      rule: 'mutator3',      reward: 250 },
-      // 'name:argument' rules: stage:<campaign id>, cleared:<stage id>, challenges:<n>, fierce:<n>, forms:<n>, perfect:<n>, stars:<n>
+      // 'name:argument' rules: stage:<campaign id>, cleared:<stage id>, challenges:<n>, fierce:<n>, forms:<n>, perfect:<n>, stars:<n>,
+      // mastery:<level any sprout reached>, relics:<n>, bosses:<n>
       { id: 'a-swamp',     title: 'Sludge buster',   desc: 'Clear Toxic Swamp',                               rule: 'cleared:s-swamp',  reward: 100 },
       { id: 'a-frozen',    title: 'Warm hands',      desc: 'Clear Frozen Garden',                             rule: 'cleared:s-frozen', reward: 100 },
       { id: 'a-moon',      title: 'Early riser',     desc: 'See the dawn in Moonlight Survival',              rule: 'cleared:s-moon',   reward: 100 },
@@ -916,7 +958,11 @@
       { id: 'a-guardian',  title: 'Bodyguard',       desc: 'Clear Guardian Bloom',                            rule: 'cleared:s-guardian', reward: 100 },
       { id: 'a-rift',      title: 'Door closer',     desc: 'Clear Rift Dimension',                            rule: 'cleared:s-rift',     reward: 100 },
       { id: 'a-time',      title: 'Deja vu',         desc: 'Clear Time Garden',                               rule: 'cleared:s-time',     reward: 150 },
-      { id: 'a-stars60',   title: 'Night sky',       desc: 'Earn 60 stars in total',                          rule: 'stars:60',         reward: 300 }
+      { id: 'a-stars60',   title: 'Night sky',       desc: 'Earn 60 stars in total',                          rule: 'stars:60',         reward: 300 },
+      { id: 'a-mastery',   title: 'Old friends',     desc: 'Raise a sprout to mastery level 3',               rule: 'mastery:3',        reward: 100 },
+      { id: 'a-gilded',    title: 'Worth its weight', desc: 'Raise a sprout to mastery level 5',              rule: 'mastery:5',        reward: 250 },
+      { id: 'a-relics',    title: 'Curator',         desc: 'Bring home all five Expedition relics',           rule: 'relics:5',         reward: 250 },
+      { id: 'a-codex',     title: 'Crown collector', desc: 'Beat every boss in the Boss Codex',               rule: 'bosses:5',         reward: 250 }
     ],
 
     // Tactical Contracts: one-time challenge objectives evaluated on stage victory and claimed for coin rewards.

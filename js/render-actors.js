@@ -194,6 +194,9 @@
     }
     var img = asset(key);
     if (!imgOk(img) && key !== 'def-' + type) { key = 'def-' + type; img = asset(key); }
+    var Look = BB.Looks && BB.Meta && BB.Meta.lookOf ? BB.Looks : null; // Garden Mastery: pictures only
+    var skin = Look ? BB.Meta.lookOf(type, 'skin') : '', aura = Look ? BB.Meta.lookOf(type, 'fx') : '';
+    if (skin && imgOk(img)) img = Look.dress(img, key, skin);
     var dying = d.state === 'DYING';
     var alpha = 1, sinkY = 0;
     if (dying) {
@@ -370,6 +373,7 @@
       shadow(ctx, x, y + 1, shW * (1 + swell * 0.2) * (1 - hop * 0.008), 8, alpha * (1 - hop * 0.01));
     }
 
+    if (skin === 'gilded') Look.ring(ctx, x, y + 1, time + phase, alpha);
     // dewbloom glow
     var pulse = clamp(num(d.pulse, 0), 0, 1);
     if ((type === 'dewbloom' || type === 'solarVine') && pulse > 0.01) {
@@ -398,6 +402,7 @@
     else this._fallbackDefender(ctx, type);
     ctx.restore();
 
+    if (aura) Look.fx(ctx, aura, x + ox, y - hop, time, phase / 6.28, alpha);
     // dewbloom sparkles when about to produce
     if (type === 'dewbloom' && pulse > 0.55) {
       ctx.fillStyle = 'rgba(255,255,255,' + (0.9 * alpha).toFixed(3) + ')';

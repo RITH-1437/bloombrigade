@@ -161,6 +161,13 @@
     return (r && r.defenders && r.defenders[id]) || (cfg().DEFENDERS || {})[id] || null;
   }
   /** Sprite of a sprout in this match: its evolved form's, when it wears one. */
+  /** The sprite on a seed card: the form the sprout wears, in its Garden Mastery colours. */
+  function cardImg(g, id) {
+    var key = artKey(g, id), img = getImg(key), skin;
+    if (!img) { key = 'def-' + id; img = getImg(key); }
+    skin = img && BB.Looks && BB.Meta && BB.Meta.lookOf ? BB.Meta.lookOf(id, 'skin') : '';
+    return skin ? BB.Looks.dress(img, key, skin) : img;
+  }
   function artKey(g, id) { return (defStats(g, id) || {}).art || 'def-' + id; }
   function tierOf(g, id) {
     var r = rulesOf(g);
@@ -950,7 +957,7 @@
       ctx.beginPath();
       ctx.ellipse(ax + aw / 2, ay + ah + 2, aw * 0.5, 9, 0, Math.PI, 0);
       ctx.fill();
-      var img = getImg(artKey(game, id)) || getImg('def-' + id);
+      var img = cardImg(game, id);
       if (img) drawFit(ctx, img, ax + 2, ay + 3, aw - 4, ah - 4);
       else drawDefFallback(ctx, id, ax + 6, ay + 4, aw - 12, ah - 4);
       ctx.restore();
@@ -1220,7 +1227,7 @@
       ctx.beginPath();
       ctx.ellipse(ax + aw / 2, ay + ah + 2, aw * 0.5, 9, 0, Math.PI, 0);
       ctx.fill();
-      var img = getImg(artKey(game, id)) || getImg('def-' + id);
+      var img = cardImg(game, id);
       if (img) drawFit(ctx, img, ax + 2, ay + 2, aw - 4, ah - 3);
       else drawDefFallback(ctx, id, ax + 5, ay + 3, aw - 10, ah - 3);
       ctx.restore();
