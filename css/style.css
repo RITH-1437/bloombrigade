@@ -953,7 +953,7 @@ button:disabled { cursor: default; }
 .lo-it:focus-visible { outline: 4px solid var(--gold); outline-offset: 2px; }
 
 /* special + endless cards */
-.cat-tabs { display: flex; gap: 8px; margin: 0 0 10px; }
+.cat-tabs { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 10px; }
 .cat-tab { flex: 1 1 0; display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 0 10px; border: 3px solid #b98a55; border-radius: 14px;
   font-family: var(--font); font-size: 16px; font-weight: 900; color: #6b4423; white-space: nowrap; background: linear-gradient(180deg, #fff6df, #ecd3a4); box-shadow: 0 3px 0 #a5774a; cursor: pointer; }
 .cat-tab:hover { filter: brightness(1.05); }
@@ -2760,3 +2760,17 @@ body.needs-landscape #rotate-guard { display: flex; }
 @container tabbody (max-width: 560px) {
   .wd-row { grid-template-columns: minmax(0, 1fr); }
 }
+
+/* Coin Garden pots: never wider than the page, also with a wide fallback font. */
+@container tabbody (max-width: 1060px) {
+  .plots { gap: 8px; padding: 2px 0 0; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .plot { padding-left: 6px; padding-right: 6px; }
+  .seeds { gap: 7px; }
+  .seeds .seed { min-width: 0; padding-left: 6px; padding-right: 8px; gap: 6px; }
+}
+@container tabbody (max-width: 860px) {
+  .plots { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+/* "Need 50" goes under the Buy button when it does not fit beside it; the card grows instead of getting wider. */
+.upg-foot { flex-wrap: wrap; row-gap: 3px; }
+.upg-card { height: auto; min-height: 175px; }

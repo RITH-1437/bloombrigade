@@ -81,7 +81,11 @@ try {
       check((await page.locator('[data-act="stage"][data-id="c13"]').count()) === 1, `${tag}: a world card shows its stages`);
       await page.click('[data-act="tab"][data-id="collection"]');
       for (const c of ['mastery', 'museum', 'codex', 'feats', 'album']) { await page.click(`[data-act="coll"][data-id="${c}"]`); await fits('collection page ' + c); }
-      await page.click('[data-act="tab"][data-id="stages"]');
+      // The same with a wide font: devices without the game's first font fall back to one.
+      await page.evaluate(() => { BB.Save.data.coins = 45; });
+      const wide = await page.addStyleTag({ content: '* { font-family: Verdana, "DejaVu Sans", sans-serif !important; }' });
+      for (const t of ['upgrades', 'tasks', 'garden', 'collection', 'stages']) { await page.click(`[data-act="tab"][data-id="${t}"]`); await fits(`tab ${t} in a wide font`); }
+      await wide.evaluate((el) => el.remove());
 
       // Mutator bar in Stages tab: toggle adds .is-on, updates playSub, clearMut resets.
       check(await page.locator('.mut-bar').isVisible(), `${tag}: mutator bar visible in Stages tab`);
