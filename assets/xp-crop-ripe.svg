@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="90" height="90" viewBox="0 0 90 90">
+  <!-- Ripe golden gourd: original. Bloom Brigade, CC0. -->
+  <defs><radialGradient id="xgG" cx="40%" cy="35%" r="70%"><stop offset="0" stop-color="#fff3a0"/><stop offset="0.6" stop-color="#ffc42e"/><stop offset="1" stop-color="#e58a14"/></radialGradient></defs>
+  <g stroke="#1e2a1d" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round">
+    <path d="M45 86 C28 88 8 82 4 66 C22 60 38 70 45 82 Z" fill="#7cc94c"/><path d="M45 86 C62 88 82 82 86 66 C68 60 52 70 45 82 Z" fill="#5fae3a"/><path d="M45 20 C70 16 82 34 78 54 C75 70 60 78 45 78 C30 78 15 70 12 54 C8 34 20 16 45 20 Z" fill="url(#xgG)"/><path d="M45 20 L45 78 M28 24 C20 36 20 62 30 75 M62 24 C70 36 70 62 60 75" fill="none" stroke="#c9741a" stroke-width="2.8"/><path d="M45 20 C43 12 47 6 55 4" fill="none" stroke-width="6"/><path d="M45 20 C43 12 47 6 55 4" fill="none" stroke="#5fae3a" stroke-width="2.6"/><path d="M22 36 C24 31 27 28 31 27" fill="none" stroke="#fff" stroke-width="4"/>
+  </g>
+</svg>

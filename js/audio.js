@@ -31,7 +31,10 @@
     bossPhase: 0.6, bossSummon: 0.4, bossSlamWarn: 0.3, bossSlam: 0.3, bossKnockback: 0.3, bossDefeated: 1.5,
     bossArrive: 1, weatherWarn: 1, thunder: 0.4, superReady: 0.5, superBloom: 0.3, coin: 0.06, purchase: 0.15, unlock: 0.8,
     mutatorOn: 0.08, blessingOffer: 0.5, blessingPick: 0.3, splash: 0.08, clop: 0.1,
-    contractComplete: 0.3, laneDanger: 1.2
+    contractComplete: 0.3, laneDanger: 1.2, poisonWarn: 1.5, freeze: 0.12, thaw: 0.15, laneShift: 0.4, surprise: 0.2, fall: 0.2,
+    prismFork: 0.12, reflect: 0.1, bounce: 0.1, heal: 0.6, vineGrow: 0.2, spike: 0.12, surface: 0.2, leech: 0.2, shardWarn: 0.4, shardLand: 0.08, bossRegrow: 0.6,
+    crystalLit: 0.2, crystalDim: 0.4, crystalAwake: 1, guardianBurst: 0.5, guardianHurt: 2, riftOpen: 0.4, riftGreat: 1, riftClose: 0.2, riftSpawn: 0.4, riftStrain: 2, warp: 0.2,
+    cropRipe: 0.25, cropPick: 0.05, cropEaten: 0.3, timeRewind: 1, timeWarn: 1
   };
 
   var ctx = null;
@@ -247,7 +250,19 @@
   var SONGS = {
     menu:  { bpm: 84,  chords: [[57, 60, 64], [53, 57, 60], [55, 59, 62], [52, 55, 59]], arp: [0, 1, 2, 1], pad: 0.05, pluck: 0.035, bass: 0.06 },
     match: { bpm: 104, chords: [[60, 64, 67], [57, 60, 64], [53, 57, 60], [55, 59, 62]], arp: [0, 2, 1, 2, 0, 1, 2, 1], pad: 0.04, pluck: 0.03, bass: 0.07 },
-    boss:  { bpm: 128, chords: [[57, 60, 64], [58, 62, 65], [53, 57, 60], [52, 56, 59]], arp: [0, 1, 2, 1, 0, 2, 1, 2], pad: 0.05, pluck: 0.035, bass: 0.09 }
+    boss:  { bpm: 128, chords: [[57, 60, 64], [58, 62, 65], [53, 57, 60], [52, 56, 59]], arp: [0, 1, 2, 1, 0, 2, 1, 2], pad: 0.05, pluck: 0.035, bass: 0.09 },
+    // Challenge stages: one loop per theme (rules.theme)
+    swamp: { bpm: 88,  chords: [[50, 53, 57], [51, 55, 58], [48, 51, 55], [50, 54, 57]], arp: [0, 2, 0, 1, 2, 0, 1, 0], pad: 0.055, pluck: 0.032, bass: 0.1, wave: 'sawtooth', lp: 900 },
+    frost: { bpm: 76,  chords: [[64, 67, 71], [62, 66, 69], [60, 64, 67], [59, 62, 66]], arp: [0, 1, 2, 1, 2, 1], pad: 0.045, pluck: 0.04, bass: 0.045, wave: 'sine', lp: 5200, up: 12 },
+    moon:  { bpm: 70,  chords: [[57, 60, 64], [57, 60, 65], [55, 59, 62], [52, 56, 59]], arp: [0, 2, 1, 2], pad: 0.06, pluck: 0.03, bass: 0.07, wave: 'sine', lp: 2400 },
+    rush:  { bpm: 142, chords: [[52, 55, 59], [52, 55, 59], [48, 52, 55], [50, 54, 57]], arp: [0, 0, 2, 0, 1, 0, 2, 1], pad: 0.04, pluck: 0.036, bass: 0.11, wave: 'square', lp: 1500 },
+    canopy: { bpm: 96, chords: [[57, 61, 64], [59, 62, 66], [54, 57, 61], [56, 59, 64]], arp: [0, 2, 1, 2, 0, 1], pad: 0.05, pluck: 0.036, bass: 0.06, wave: 'sine', lp: 4600, up: 12 },
+    crystal:  { bpm: 88,  chords: [[62, 66, 69], [59, 62, 69], [55, 62, 66], [57, 61, 64]], arp: [0, 1, 2, 1], pad: 0.055, pluck: 0.036, bass: 0.055, wave: 'sine', lp: 5200, up: 12 },
+    guardian: { bpm: 104, chords: [[60, 64, 67], [65, 69, 72], [57, 60, 64], [55, 59, 62]], arp: [0, 2, 1, 0, 1, 2], pad: 0.05, pluck: 0.034, bass: 0.07, wave: 'triangle', lp: 3400 },
+    rift:     { bpm: 126, chords: [[54, 57, 61], [53, 57, 60], [54, 57, 61], [50, 54, 57]], arp: [0, 2, 0, 1, 2, 0, 1, 2], pad: 0.05, pluck: 0.032, bass: 0.09, wave: 'sawtooth', lp: 1300 },
+    harvest:  { bpm: 118, chords: [[55, 59, 62], [60, 64, 67], [62, 66, 69], [55, 59, 62]], arp: [0, 1, 2, 1, 0, 2, 1, 2], pad: 0.035, pluck: 0.04, bass: 0.075, wave: 'triangle', lp: 3000 },
+    time:     { bpm: 120, chords: [[57, 60, 64], [52, 55, 59], [53, 57, 60], [52, 56, 59]], arp: [0, 0, 1, 0, 2, 0, 1, 0], pad: 0.04, pluck: 0.036, bass: 0.07, wave: 'square', lp: 1900 },
+    sky:   { bpm: 112, chords: [[65, 69, 72], [67, 71, 74], [64, 67, 71], [69, 72, 76]], arp: [0, 1, 2, 1, 2, 1, 0, 2], pad: 0.035, pluck: 0.032, bass: 0.055, wave: 'triangle', lp: 4200 }
   };
   var music = { mode: 'off', timer: 0, next: 0, step: 0 };
 
@@ -288,7 +303,7 @@
           for (var i = 0; i < chord.length; i++) musicNote(midi(chord[i]), t, padDur, song.pad, 'sine', 900);
           musicNote(midi(chord[0] - 24), t, padDur * 0.9, song.bass, 'triangle', 400);
         }
-        musicNote(midi(chord[song.arp[inCycle] % chord.length] + 12), t, stepLen * 0.9, song.pluck, 'triangle', 2400);
+        musicNote(midi(chord[song.arp[inCycle] % chord.length] + (song.up || 12)), t, stepLen * 0.9, song.pluck, song.wave || 'triangle', song.lp || 2400);
         music.step++;
         music.next += stepLen;
       }
@@ -712,6 +727,39 @@
       tone({ type: 'sine', f0: 920 * b, f1: 640 * b, dur: 0.045, vol: 0.09, attack: 0.002, pan: pan });
       tone({ type: 'sine', f0: 610 * b, f1: 420 * b, dur: 0.06, vol: 0.1, delay: 0.085, attack: 0.002, pan: pan });
     },
+    // ---- Challenge stages
+    poisonWarn: function () { // two fat bubbles
+      [0, 0.12].forEach(function (dl, i) { tone({ type: 'sine', f0: 130 + i * 50, f1: 330 + i * 80, dur: 0.12, vol: 0.13, delay: dl, glideT: 0.1, attack: 0.01 }); });
+    },
+    poisonBurn: function () { // sizzle
+      noise({ ftype: 'highpass', f0: 4200, f1: 1800, dur: 0.5, vol: 0.1 });
+      tone({ type: 'triangle', f0: 392, f1: 784, dur: 0.3, vol: 0.07, delay: 0.08, glideT: 0.24 });
+    },
+    coldSnap: function (d) { // a gust with icy bells, or just the bells when it ends
+      if (d.on) noise({ ftype: 'bandpass', f0: 500, f1: 1500, dur: 1.2, vol: 0.2, q: 2.2, attack: 0.35 });
+      (d.on ? [2093, 1760, 1480] : [1480, 1760, 2093]).forEach(function (f, i) { tone({ type: 'sine', f0: f, dur: 0.5, vol: 0.05, delay: 0.1 + i * 0.09 }); });
+    },
+    freeze: function (d) {
+      var pan = panFromX(d.def && d.def.x);
+      noise({ ftype: 'highpass', f0: 5200, dur: 0.09, vol: 0.12, attack: 0.002, pan: pan });
+      tone({ type: 'triangle', f0: 1900, f1: 900, dur: 0.14, vol: 0.08, delay: 0.03, attack: 0.002, pan: pan });
+    },
+    thaw: function (d) { tone({ type: 'sine', f0: 420, f1: 700, dur: 0.16, vol: 0.09, glideT: 0.12, pan: panFromX(d.def && d.def.x) }); },
+    moonbeam: function () { [784, 988, 1319].forEach(function (f, i) { tone({ type: 'sine', f0: f, dur: 0.9, vol: 0.05, delay: i * 0.12, attack: 0.06, vib: { rate: 5, depth: 8 } }); }); },
+    surpriseWarn: function () { // rustle, rustle
+      [0, 0.17, 0.34].forEach(function (dl) { noise({ ftype: 'bandpass', f0: 1700, f1: 900, dur: 0.12, vol: 0.12, q: 1.2, delay: dl, attack: 0.02 }); });
+      tone({ type: 'triangle', f0: 174, f1: 146, dur: 0.6, vol: 0.09, delay: 0.1, attack: 0.05 });
+    },
+    surprise: function (d) { var pan = panFromX(d.enemy && d.enemy.x); tone({ type: 'sawtooth', f0: 110, f1: 330, dur: 0.22, vol: 0.09, lp: 1200, glideT: 0.18, pan: pan }); noise({ ftype: 'lowpass', f0: 900, dur: 0.2, vol: 0.12, pan: pan }); },
+    dawn: function () { [262, 392, 523, 659, 784, 1047].forEach(function (f, i) { tone({ type: 'triangle', f0: f, dur: 1.4 - i * 0.1, vol: 0.08, delay: i * 0.11, attack: 0.05 }); }); },
+    laneShift: function (d) { var pan = panFromX(d.enemy && d.enemy.x); [0, 0.13, 0.26].forEach(function (dl) { tone({ type: 'sine', f0: 230 * rnd(0.92, 1.08), f1: 150, dur: 0.06, vol: 0.09, delay: dl, attack: 0.002, pan: pan }); }); },
+    fall: function (d) { tone({ type: 'sine', f0: 1100, f1: 180, dur: 0.6, vol: 0.09, glideT: 0.58, pan: panFromX(d.x) }); },
+    platformWarn: function () { [0, 0.22].forEach(function (dl) { tone({ type: 'sawtooth', f0: 95, f1: 130, dur: 0.18, vol: 0.05, lp: 700, delay: dl, glideT: 0.16 }); }); },
+    platformMove: function () { noise({ ftype: 'bandpass', f0: 300, f1: 900, dur: 0.8, vol: 0.14, q: 1.6, attack: 0.2 }); tone({ type: 'sine', f0: 196, f1: 294, dur: 0.8, vol: 0.06, glideT: 0.7, attack: 0.1 }); },
+    bossSpit: function (d) { var pan = panFromX(d.enemy && d.enemy.x); noise({ ftype: 'lowpass', f0: 1400, f1: 300, dur: 0.25, vol: 0.2, pan: pan }); tone({ type: 'sine', f0: 300, f1: 90, dur: 0.3, vol: 0.16, glideT: 0.28, pan: pan }); },
+    bossBreathWarn: function () { noise({ ftype: 'bandpass', f0: 400, f1: 2200, dur: 1.2, vol: 0.12, q: 3, attack: 0.9 }); },
+    bossBreath: function () { noise({ ftype: 'highpass', f0: 1600, f1: 3200, dur: 0.7, vol: 0.22, attack: 0.03 }); tone({ type: 'triangle', f0: 1760, f1: 440, dur: 0.6, vol: 0.06, glideT: 0.5 }); },
+    rushRest: function () { [659, 880].forEach(function (f, i) { tone({ type: 'triangle', f0: f, dur: 0.8, vol: 0.1, delay: i * 0.22, attack: 0.003 }); tone({ type: 'sine', f0: f * 2.76, dur: 0.4, vol: 0.03, delay: i * 0.22 }); }); },
     contractComplete: function () {
       // bright celebratory brass/bell triad fanfare (G5 -> B5 -> D6 -> G6 with crisp harmonic sparkle)
       var notes = [784, 988, 1175, 1568];
@@ -728,6 +776,36 @@
       tone({ type: 'sine', f0: 3136, dur: 0.45, vol: 0.032, delay: 0.25, attack: 0.004 });
       tone({ type: 'sine', f0: 2349, dur: 0.38, vol: 0.024, delay: 0.28, attack: 0.005 });
     },
+    // ---- Crystal Canopy
+    prismFork: function (d) { tone({ type: 'sine', f0: 1760, f1: 2637, dur: 0.12, vol: 0.05, glideT: 0.08, attack: 0.003, pan: panFromX(d && d.x) }); },
+    reflect: function () { tone({ type: 'triangle', f0: 2093, f1: 1568, dur: 0.16, vol: 0.09, glideT: 0.12, attack: 0.002 }); tone({ type: 'sine', f0: 3136, dur: 0.2, vol: 0.04, delay: 0.02, attack: 0.002 }); },
+    bounce: function () { tone({ type: 'triangle', f0: 1568, f1: 2349, dur: 0.18, vol: 0.1, glideT: 0.12, attack: 0.002 }); },
+    heal: function () { [659, 880].forEach(function (f, i) { tone({ type: 'sine', f0: f, dur: 0.16, vol: 0.045, delay: i * 0.06, attack: 0.012 }); }); },
+    vineGrow: function () { [523, 659, 784].forEach(function (f, i) { tone({ type: 'triangle', f0: f, dur: 0.16, vol: 0.075, delay: i * 0.06, attack: 0.008 }); }); },
+    spike: function () { noise({ ftype: 'highpass', f0: 3000, dur: 0.07, vol: 0.07 }); tone({ type: 'triangle', f0: 700, f1: 1500, dur: 0.08, vol: 0.06, glideT: 0.05, attack: 0.002 }); },
+    surface: function (d) { noise({ ftype: 'lowpass', f0: 500, f1: 180, dur: 0.32, vol: 0.2, pan: panFromX(d && d.x) }); tone({ type: 'sine', f0: 90, f1: 190, dur: 0.24, vol: 0.14, glideT: 0.18 }); },
+    leech: function () { tone({ type: 'sine', f0: 300, f1: 560, dur: 0.11, vol: 0.08, glideT: 0.09, attack: 0.008 }); },
+    shardWarn: function () { [0, 0.09, 0.18].forEach(function (dl, i) { tone({ type: 'sine', f0: 2349 - i * 260, dur: 0.14, vol: 0.05, delay: dl, attack: 0.003 }); }); },
+    shardLand: function () { noise({ ftype: 'highpass', f0: 2600, f1: 1400, dur: 0.2, vol: 0.12 }); tone({ type: 'triangle', f0: 1318, f1: 660, dur: 0.18, vol: 0.09, glideT: 0.14, attack: 0.002 }); },
+    bossShardWarn: function () { [0, 0.13, 0.26].forEach(function (dl) { tone({ type: 'triangle', f0: 1175, f1: 880, dur: 0.12, vol: 0.09, delay: dl, glideT: 0.1 }); }); },
+    bossShards: function () { noise({ ftype: 'bandpass', f0: 2400, f1: 700, dur: 0.4, vol: 0.2, q: 0.8 }); tone({ type: 'sine', f0: 150, f1: 50, dur: 0.36, vol: 0.24, glideT: 0.28 }); },
+    bossRegrow: function () { [440, 587, 880].forEach(function (f, i) { tone({ type: 'sine', f0: f, dur: 0.3, vol: 0.07, delay: i * 0.08, attack: 0.02 }); }); },
+    crystalLit: function () { [784, 988, 1175, 1568].forEach(function (f, i) { tone({ type: 'sine', f0: f, dur: 0.4, vol: 0.075, delay: i * 0.07, attack: 0.006 }); }); },
+    crystalDim: function () { [988, 740, 554].forEach(function (f, i) { tone({ type: 'sine', f0: f, dur: 0.28, vol: 0.07, delay: i * 0.09, attack: 0.01 }); }); },
+    crystalAwake: function () { [523, 659, 784, 1047, 1319].forEach(function (f, i) { tone({ type: 'triangle', f0: f, dur: 0.7, vol: 0.07, delay: i * 0.08, attack: 0.02 }); }); noise({ ftype: 'highpass', f0: 5000, dur: 0.8, vol: 0.05, attack: 0.2 }); },
+    guardianBurst: function () { noise({ ftype: 'bandpass', f0: 900, f1: 2800, dur: 0.5, vol: 0.15, q: 0.9 }); [392, 523, 659, 784].forEach(function (f, i) { tone({ type: 'triangle', f0: f, dur: 0.42, vol: 0.085, delay: i * 0.06, attack: 0.012 }); }); },
+    guardianHurt: function () { [0, 0.2].forEach(function (dl) { tone({ type: 'triangle', f0: 494, f1: 330, dur: 0.18, vol: 0.12, delay: dl, glideT: 0.15 }); }); },
+    riftOpen: function () { tone({ type: 'sawtooth', f0: 70, f1: 260, dur: 0.6, vol: 0.1, glideT: 0.5, attack: 0.06, lp: 900 }); noise({ ftype: 'bandpass', f0: 300, f1: 1800, dur: 0.6, vol: 0.13, q: 3, attack: 0.15 }); },
+    riftGreat: function () { tone({ type: 'sawtooth', f0: 48, f1: 150, dur: 1.4, vol: 0.16, glideT: 1.2, attack: 0.1, lp: 700 }); noise({ ftype: 'bandpass', f0: 200, f1: 2400, dur: 1.4, vol: 0.18, q: 2, attack: 0.4 }); },
+    riftClose: function () { tone({ type: 'sine', f0: 620, f1: 90, dur: 0.34, vol: 0.17, glideT: 0.3, attack: 0.005 }); tone({ type: 'triangle', f0: 1047, dur: 0.22, vol: 0.07, delay: 0.3 }); },
+    riftSpawn: function () { tone({ type: 'sine', f0: 170, f1: 340, dur: 0.18, vol: 0.08, glideT: 0.14 }); },
+    riftStrain: function () { [0, 0.25, 0.5].forEach(function (dl) { tone({ type: 'square', f0: 233, f1: 185, dur: 0.2, vol: 0.07, delay: dl, glideT: 0.15, lp: 1200 }); }); },
+    warp: function () { tone({ type: 'sine', f0: 900, f1: 240, dur: 0.12, vol: 0.07, glideT: 0.1 }); tone({ type: 'sine', f0: 240, f1: 900, dur: 0.14, vol: 0.07, delay: 0.12, glideT: 0.12 }); },
+    cropRipe: function (d) { tone({ type: 'sine', f0: d.golden ? 1319 : 988, dur: 0.18, vol: 0.05, attack: 0.006 }); if (d.golden) tone({ type: 'sine', f0: 1760, dur: 0.22, vol: 0.05, delay: 0.09 }); },
+    cropPick: function (d) { tone({ type: 'triangle', f0: 330, f1: 660, dur: 0.1, vol: 0.13, glideT: 0.08, attack: 0.003 }); if (d.count > 1) tone({ type: 'triangle', f0: 880, dur: 0.18, vol: 0.08, delay: 0.08 }); },
+    cropEaten: function () { [0, 0.09].forEach(function (dl) { noise({ ftype: 'lowpass', f0: 900, f1: 400, dur: 0.07, vol: 0.16, delay: dl }); }); tone({ type: 'triangle', f0: 300, f1: 180, dur: 0.24, vol: 0.1, delay: 0.16, glideT: 0.2 }); },
+    timeRewind: function () { tone({ type: 'sawtooth', f0: 1200, f1: 110, dur: 0.9, vol: 0.08, glideT: 0.85, lp: 2200 }); for (var i = 0; i < 9; i++) noise({ ftype: 'highpass', f0: 3800, dur: 0.025, vol: 0.12, delay: 0.09 * i + 0.01 * i * i }); tone({ type: 'sine', f0: 523, dur: 0.9, vol: 0.1, delay: 0.95, attack: 0.004 }); },
+    timeWarn: function () { for (var i = 0; i < 6; i++) noise({ ftype: 'highpass', f0: i % 2 ? 2600 : 3600, dur: 0.03, vol: 0.13, delay: i }); },
     laneDanger: function () {
       // subtle low double-pulse warning heartbeat (110 Hz soft triangle thump x 2)
       tone({ type: 'triangle', f0: 110, f1: 78, dur: 0.15, vol: 0.16, attack: 0.012, lp: 320 });
@@ -760,7 +838,12 @@
     'bite', 'defenderDie', 'explode', 'leap', 'sweeper', 'flagWarn', 'waveStart', 'finalWave', 'win', 'lose',
     'pause', 'resume', 'start', 'superReady', 'superBloom', 'weatherWarn', 'thunder',
     'bossPhase', 'bossSummon', 'bossSlamWarn', 'bossSlam', 'bossKnockback', 'bossDefeated',
-    'blessingOffer', 'blessingPick', 'splash', 'clop'];
+    'blessingOffer', 'blessingPick', 'splash', 'clop',
+    'poisonWarn', 'poisonBurn', 'coldSnap', 'freeze', 'thaw', 'moonbeam', 'surpriseWarn', 'surprise', 'dawn', 'laneShift', 'fall',
+    'platformWarn', 'platformMove', 'bossSpit', 'bossBreathWarn', 'bossBreath', 'rushRest',
+    'prismFork', 'reflect', 'bounce', 'heal', 'vineGrow', 'spike', 'surface', 'leech', 'shardWarn', 'shardLand', 'bossShardWarn', 'bossShards', 'bossRegrow',
+    'crystalLit', 'crystalDim', 'crystalAwake', 'guardianBurst', 'guardianHurt', 'riftOpen', 'riftGreat', 'riftClose', 'riftSpawn', 'riftStrain', 'warp',
+    'cropRipe', 'cropPick', 'cropEaten', 'timeRewind', 'timeWarn'];
 
   function detach() {
     if (!attachedGame || !handlers) return;
@@ -793,8 +876,8 @@
       });
       // Background loop follows the match: calm in the menu, upbeat in a match, tense once a boss wave starts.
       var musicFor = {
-        start: function () { setMusicMode('match'); },
-        waveStart: function (d) { if (d && d.boss) setMusicMode('boss'); },
+        start: function (d) { var th = d && d.rules && d.rules.theme; setMusicMode(SONGS[th] ? th : 'match'); },
+        waveStart: function (d) { if (d && d.boss && music.mode !== 'rush') setMusicMode('boss'); }, // Boss Rush keeps its own loop throughout
         win: function () { setMusicMode('menu'); },
         lose: function () { setMusicMode('menu'); },
         menu: function () { setMusicMode('menu'); },

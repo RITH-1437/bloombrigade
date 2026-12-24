@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="150" height="170" viewBox="0 0 150 170">
+  <!-- Guardian Bloom, a sleepy giant bud: original. Bloom Brigade, CC0. -->
+  <defs><radialGradient id="gb0" cx="50%" cy="45%" r="60%"><stop offset="0" stop-color="#fff6d0"/><stop offset="1" stop-color="#ffcf5a"/></radialGradient></defs>
+  <g stroke="#1e2a1d" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round">
+    <path d="M75 166 C70 146 80 130 75 112" fill="none" stroke-width="20"/><path d="M75 166 C70 146 80 130 75 112" fill="none" stroke="#3f9a3c" stroke-width="12"/>
+    <path d="M72 164 C48 170 16 160 6 138 C34 130 60 142 74 158 Z" fill="#5cbd52"/><path d="M78 164 C102 170 134 160 144 138 C116 130 90 142 76 158 Z" fill="#4aa847"/><path d="M20 142 C38 144 54 150 66 158 M130 142 C112 144 96 150 84 158" fill="none" stroke="#9be08a" stroke-width="2.8"/>
+    <path d="M75 14 C104 26 116 62 104 96 C96 112 54 112 46 96 C34 62 46 26 75 14 Z" fill="#ff8fc0"/><path d="M75 14 C64 40 60 72 66 108 M75 14 C86 40 90 72 84 108" fill="none" stroke="#d9558f" stroke-width="3"/><path d="M42 100 C36 84 40 72 48 62 C54 74 56 92 62 108 Z M108 100 C114 84 110 72 102 62 C96 74 94 92 88 108 Z" fill="#6cc24a"/>
+    <circle cx="75" cy="78" r="21" fill="url(#gb0)"/>
+    <path d="M61 77 C64 81 69 81 72 77 M79 77 C82 81 87 81 90 77" fill="none"/><path d="M71 87 C74 89 77 89 80 87" fill="none" stroke-width="3"/>
+    <ellipse cx="62" cy="85" rx="5" ry="3" fill="#ff8a5a" stroke="none" opacity="0.6"/><ellipse cx="89" cy="85" rx="5" ry="3" fill="#ff8a5a" stroke="none" opacity="0.6"/>
+  </g>
+</svg>

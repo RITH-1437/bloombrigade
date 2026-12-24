@@ -17,6 +17,9 @@
  * and skyDew.total (sky drops per match, 0 = no limit). Campaign stages have modifierIds instead of rules: always read rulesOf(def).
  * BB.Stages.categoryOf(def) -> PROG.STAGE_CATEGORIES id; milestoneOf(n) -> stage 1 and every 5th; waveTiers(def) -> ['easy'|'mid'|'final'].
  * Stage data may also set rules.ban [sprout ids], rules.cooldownMult and rules.foeMods {hp, armor, speed, scale} (bosses exempt).
+ * Challenge stages (js/challenges.js) add: poison, cold, moon, rush, gaps, links, platform (null when unused), theme ('' or the type id),
+ * give [extra cards], summons {boss: enemy type}. buildRules(id, save, {difficulty}) applies stage.tuning; rules.difficulty names the one used.
+ * BB.Stages.formRank(form, save) -> 0 locked | 1 unlocked | 2 perfected; ratingOf(def) -> 1..5; starTotal(save).
  * Endless wave entries carry: endless:true, number (1-based), boss (elite wave), mult {hp, armor, speed} (applied to normal
  * enemies at spawn by game.js) and bossMult {hp, armor, speed} (applied to the Elite Monarch).
  */
@@ -134,6 +137,57 @@
     return s;
   }
 
+  function starTotal(save) {
+    var n = 0, st = (save && save.stars) || {};
+    for (var k in st) n += st[k] | 0;
+    return n;
+  }
+
+  /** 0 = locked, 1 = unlocked, 2 = perfected. Worked out from clears, stars and tiers, so there is nothing extra to save. */
+  function formRank(form, save) {
+    if (!form || !save) return 0;
+    var u = form.unlock || {};
+    if (u.stage) return !(save.specialClears && save.specialClears[u.stage] > 0) ? 0 : (save.stars && save.stars[u.stage] >= 3) ? 2 : 1;
+    if (!u.stars || starTotal(save) < u.stars || (save.unlockedSprouts || []).indexOf(form.sprout) < 0) return 0;
+    return save.upgrades && save.upgrades[form.sprout] >= 3 ? 2 : 1;
+  }
+
+  /** Lays the chosen evolved forms (save.forms) over the upgraded stats. */
+  function applyForms(defs, save) {
+    var worn = (save && save.forms) || {};
+    (P().FORMS || []).forEach(function (f) {
+      var rank = worn[f.sprout] === f.id ? formRank(f, save) : 0, s = defs[f.sprout];
+      if (!rank || !s) return;
+      var over = f.ranks[rank - 1];
+      for (var k in over) s[k] = clone(over[k]);
+      s.form = f.id; s.formRank = rank; s.art = f.art;
+    });
+  }
+
+  /** Menu difficulty, 1 to 5. */
+  function ratingOf(def) {
+    if (!def) return 1;
+    var bosses = bossList(def).length;
+    return def.rating || Math.max(1, Math.min(5, Math.round(((def.level | 0) + (bosses > 1 ? bosses : 0)) / 2.5)));
+  }
+
+  function difficultyOf(def, id) {
+    if (!def || !def.tuning) return null;
+    var list = P().DIFFICULTIES || [], std = null;
+    for (var i = 0; i < list.length; i++) { if (list[i].id === id) return list[i]; if (list[i].id === 'standard') std = list[i]; }
+    return std;
+  }
+
+  /** Tuning over rules: objects merge field by field, everything else is replaced. */
+  function mergeInto(base, over) {
+    for (var k in over) {
+      var v = over[k], b = base[k];
+      if (v && b && typeof v === 'object' && typeof b === 'object' && !Array.isArray(v)) mergeInto(b, v);
+      else base[k] = clone(v);
+    }
+    return base;
+  }
+
   function buildDefenders(upgrades) {
     var CF = C(), UP = P().UPGRADES || {}, out = {}, tiers = {};
     Object.keys(CF.DEFENDERS).forEach(function (id) {
@@ -167,6 +221,13 @@
     var CF = C(), have = {};
     (list || []).forEach(function (id) { have[id] = true; });
     return CF.CARD_ORDER.filter(function (id) { return have[id] && CF.DEFENDERS[id]; });
+  }
+
+  /** The sprouts taken into special stages, Endless and the like: the player's pick (save.loadout), or the first LOADOUT_MAX unlocked ones. */
+  function loadout(save) {
+    var max = C().LOADOUT_MAX, have = orderedSprouts((save && save.unlockedSprouts) || ['dewbloom', 'pipPod']);
+    var pick = ((save && save.loadout) || []).filter(function (id, i, a) { return have.indexOf(id) >= 0 && a.indexOf(id) === i; }).slice(0, max);
+    return pick.length ? orderedSprouts(pick) : have.slice(0, max);
   }
 
   function lanesFrom(r) {
@@ -369,7 +430,7 @@
     return {
       mode: 'classic', kind: 'classic', stageId: 'classic', stageName: 'Classic Lawn', level: 1, number: 0,
       badge: '', desc: '',
-      cardOrder: CF.CARD_ORDER.slice(),
+      cardOrder: CF.CARD_ORDER.slice(0, CF.LOADOUT_MAX),
       defenders: d.defenders,
       enemies: buildEnemies(1),
       waves: waves,
@@ -403,17 +464,21 @@
 
     var CF = C();
     var upgrades = save && save.upgrades ? save.upgrades : null;
-    var unlocked = save && Array.isArray(save.unlockedSprouts) ? save.unlockedSprouts : ['dewbloom', 'pipPod'];
     var d = buildDefenders(upgrades);
     var level = Math.max(1, def.level | 0);
     var r = rulesOf(def);
+    var diff = difficultyOf(def, opts && opts.difficulty);
+    var tune = (diff && def.tuning[diff.id]) || {};
+    mergeInto(r, tune.rules);
+    if (tune.foe) r.foeMods = mergeInto({ hp: tune.foe }, r.foeMods);
+    applyForms(d.defenders, save);
     var water = waterFrom(r);
     var roof = !!r.roof;
     var current = (r && typeof r.current === 'number') ? r.current : 1;
 
     var cardOrder;
     if (kind === 'campaign') cardOrder = (def.sprouts || []).filter(function (id) { return !!CF.DEFENDERS[id]; });
-    else cardOrder = orderedSprouts(unlocked);
+    else cardOrder = loadout(save);
     var conveyor = conveyorFrom(r);
     if (conveyor) cardOrder = CF.CARD_ORDER.filter(function (id) { return !!conveyor.mix[id]; }); // the belt brings its own sprouts
     if (Array.isArray(r.ban)) cardOrder = cardOrder.filter(function (id) { return r.ban.indexOf(id) < 0; });
@@ -432,20 +497,29 @@
     if (roof && CF.DEFENDERS.planterPot && cardOrder.indexOf('planterPot') < 0) {
       cardOrder.push('planterPot');
     }
+    (r.give || []).forEach(function (id) { if (CF.DEFENDERS[id] && cardOrder.indexOf(id) < 0) cardOrder.push(id); });
 
     var displayTiers = {};
     cardOrder.forEach(function (id) { displayTiers[id] = d.tiers[id] || 0; });
 
     var waves = kind === 'endless' ? null : clone(def.waves || []);
+    if (tune.boss) waves.forEach(function (w) {
+      if (!w.boss) return;
+      var m = w.bossMult || {};
+      w.bossMult = { hp: (m.hp || 1) * tune.boss, armor: (m.armor || 1) * tune.boss };
+    });
+    var enemies = applyFoeMods(buildEnemies(level), r.foeMods);
+    for (var bossId in r.summons) if (enemies[bossId]) enemies[bossId].summonType = r.summons[bossId];
+    var category = categoryOf(def);
     var number = kind === 'campaign' ? campaign().indexOf(def) + 1 : 0;
 
     var E = P().ENDLESS || {};
     return {
-      mode: kind, kind: kind, category: categoryOf(def), type: def.type || '', stageId: def.id, stageName: def.name, level: level, number: number,
+      mode: kind, kind: kind, category: category, type: def.type || '', theme: category === 'challenge' || category === 'expedition' ? def.type : (r.theme || ''), difficulty: diff ? diff.id : '', stageId: def.id, stageName: def.name, level: level, number: number,
       badge: def.badge || (def.boss ? 'Boss' : ''), desc: def.desc || '',
       cardOrder: cardOrder,
       defenders: d.defenders,
-      enemies: applyFoeMods(buildEnemies(level), r.foeMods),
+      enemies: enemies,
       waves: waves,
       conveyor: conveyor,
       columnPlant: !!(conveyor && r.columnPlant),
@@ -456,6 +530,16 @@
       oddSizes: r.oddSizes ? { min: r.oddSizes.min, max: r.oddSizes.max } : null,
       ambush: r.ambush ? { fromWave: r.ambush.fromWave | 0 } : null,
       chimneysBlock: !!r.chimneysBlock,
+      poison: r.poison || null,
+      cold: r.cold || null,
+      moon: r.moon || null,
+      rush: r.rush || null,
+      wells: r.wells || null,
+      shardfall: r.shardfall || null,
+      gaps: r.gaps || null,
+      links: r.links || null,
+      platform: r.platform || null,
+      objective: r.objective || null,
       lanesOpen: lanesFrom(r),
       blocked: blockedFrom(r),
       water: water,
@@ -542,6 +626,11 @@
 
   BB.Stages = {
     bossList: bossList,
+    formRank: formRank,
+    starTotal: starTotal,
+    ratingOf: ratingOf,
+    loadout: loadout,
+    difficultyOf: difficultyOf,
     get: get,
     kindOf: kindOf,
     rulesOf: rulesOf,

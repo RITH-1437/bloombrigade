@@ -44,7 +44,7 @@ jobs:
           npm install --no-audit --no-fund
           npx playwright install --with-deps chromium
 
-      - name: Browser smoke (3 viewports, Stage 1 bot, dialogs, Misty Marsh, Daily)
+      - name: Browser smoke (4 viewports, Stage 1 bot, menu pages, Daily, Endless, Expeditions, offline)
         run: npm run test:browser
 
       - name: Upload screenshots

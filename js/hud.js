@@ -64,6 +64,18 @@
     grump: 'Reads in peace. Break the paper and it charges.',
     brute: 'Smashes sprouts and throws a Dropling when hurt.',
     trotter: 'Gallops in bursts until its hobby-horse breaks.',
+    toxling: 'Leaves a puddle of sludge where it pops. A blast leaves none.',
+    frostling: 'Its bites chill your sprouts. Frost seeds do not slow it.',
+    iceclad: 'A Frost Gloomling under a block of ice. Very tough.',
+    shade: 'Takes half damage in the dark. Shine some light on it.',
+    kiter: 'Sails over gaps and sprouts until its kite breaks.',
+    crystalling: 'Seeds glance off its crystal at half damage. Thorns and blasts do not.',
+    burrower: 'Tunnels under your sprouts and comes up behind them. Thorns dig it up.',
+    mirrorling: 'Throws every third seed back as a shard. A Mirror Fern returns it.',
+    leechling: 'Every bite heals it and makes it grow. Do not let it eat.',
+    crystalMonarch: 'BOSS. Drops crystal shards on your sprouts and grows its crown back.',
+    swampQueen: 'BOSS. Puts sludge under your sprouts and calls Toxic Gloomlings.',
+    rimeKing: 'BOSS. Breathes frost down whole lanes. Lanterns keep it off.',
     monarch: 'BOSS. Crowned, summons help, slams sprouts and enrages when hurt.',
     eliteMonarch: 'Mini-boss of the special stages. Crowned and calls in Gloomlings.'
   };
@@ -81,6 +93,18 @@
     grump: { body: 'en-grump', armor: 'armor-paper', held: true },
     brute: { body: 'en-brute' },
     trotter: { body: 'en-trotter', armor: 'armor-hobby', held: true },
+    toxling: { body: 'en-toxling' },
+    frostling: { body: 'en-frostling' },
+    iceclad: { body: 'en-frostling', armor: 'armor-ice' },
+    shade: { body: 'en-shade' },
+    kiter: { body: 'en-kiter', armor: 'armor-kite' },
+    crystalling: { body: 'en-crystalling', armor: 'armor-crystal' },
+    burrower: { body: 'en-burrower' },
+    mirrorling: { body: 'en-mirrorling', armor: 'armor-mirror', held: true },
+    leechling: { body: 'en-leechling' },
+    crystalMonarch: { body: 'en-crystalMonarch', armor: 'armor-crystalcrown' },
+    swampQueen: { body: 'en-swampQueen', armor: 'armor-bloom' },
+    rimeKing: { body: 'en-rimeKing', armor: 'armor-icecrown' },
     hopper: { body: 'en-hopper' },
     banner: { body: 'en-banner' },
     monarch: { body: 'en-monarch', armor: 'armor-crown' },
@@ -91,6 +115,9 @@
     closed: 'This lane is closed off',
     occupied: 'Something already grows there',
     enemy: 'A Gloomling is standing there',
+    gap: 'Nothing grows on open sky',
+    taken: 'That tile is part of the goal',
+    guardian: 'The Guardian Bloom stays where it is',
     water: 'Place a Lily Raft first to grow on water',
     land: 'Lily Rafts only float on water',
     nomount: 'Bramble Mat only grows on dry ground',
@@ -111,7 +138,13 @@
     brambleMat: ['#9bbf6a', '#4a6e2a'],
     lilyRaft: ['#8ce0b0', '#2b8a64'],
     reedLancer: ['#8ce6f0', '#2b7d9a'],
-    planterPot: ['#e09464', '#9c4c28']
+    planterPot: ['#e09464', '#9c4c28'],
+    hearthLamp: ['#ffb65a', '#c4502a'],
+    prismLily: ['#ffc4e8', '#c45fa8'],
+    healingMoss: ['#a8e08c', '#3f8f48'],
+    solarVine: ['#ffe08a', '#d9861c'],
+    mirrorFern: ['#c4ecf5', '#4a93a8'],
+    crystalThorn: ['#d6c6ff', '#6f58c4']
   };
 
   function cfg() { return BB.CFG || {}; }
@@ -127,6 +160,15 @@
     var r = rulesOf(g);
     return (r && r.defenders && r.defenders[id]) || (cfg().DEFENDERS || {})[id] || null;
   }
+  /** Sprite of a sprout in this match: its evolved form's, when it wears one. */
+  /** The sprite on a seed card: the form the sprout wears, in its Garden Mastery colours. */
+  function cardImg(g, id) {
+    var key = artKey(g, id), img = getImg(key), skin;
+    if (!img) { key = 'def-' + id; img = getImg(key); }
+    skin = img && BB.Looks && BB.Meta && BB.Meta.lookOf ? BB.Meta.lookOf(id, 'skin') : '';
+    return skin ? BB.Looks.dress(img, key, skin) : img;
+  }
+  function artKey(g, id) { return (defStats(g, id) || {}).art || 'def-' + id; }
   function tierOf(g, id) {
     var r = rulesOf(g);
     return r && r.upgrades ? Math.max(0, Math.min(3, num(r.upgrades[id], 0))) : 0;
@@ -435,17 +477,19 @@
       var idx = d && typeof d.index === 'number' ? d.index : -1;
       var r = rulesOf(self.game);
       var waves = (r && Array.isArray(r.waves) ? r.waves : null) || cfg().WAVES || [];
+      if (self.game.ex) { self.warnFinal = !!(d && d.final); return; } // Expeditions: the waves go on
       self.warnFinal = !!((d && d.final) || (!isEndless(self.game) && idx >= 0 && waves[idx] && waves[idx].final));
     });
     on('flagWarn', function (d) { // the banner names a boss that comes with the next wave
-      var ws = (rulesOf(self.game) || {}).waves;
-      self.warnBoss = !!(d && ws && ws[d.index] && ws[d.index].boss);
+      var ws = (rulesOf(self.game) || {}).waves, w = d && (self.game.ex ? self.game._waveAt(d.index) : ws && ws[d.index]);
+      self.warnBoss = !!(w && w.boss);
     });
     on('finalWave', function () { self.warnFinal = true; });
     on('start', function () {
       self._onStart(); self._sync(true);
       var r = rulesOf(self.game), P = BB.PROG || {};
       if (!r || !r.category || r.category === 'normal') return;
+      if (r.category === 'challenge' || r.category === 'expedition') { self._toast(r.stageName + ' \u00b7 ' + (BB.Stages.difficultyOf(BB.Stages.get(r.stageId), r.difficulty) || {}).name, 'good'); return; }
       var pick = function (list, id) { return (list || []).filter(function (o) { return o.id === id; })[0]; };
       var cat = pick(P.STAGE_CATEGORIES, r.category), type = pick(P.STAGE_TYPES, r.type);
       if (cat) self._toast(cat.name + ': ' + (r.daily ? 'Daily Challenge' : type ? type.name : r.stageName), r.category === 'boss' ? 'boss' : 'good');
@@ -458,14 +502,52 @@
     on('lose', function () { self._sync(true); });
     on('menu', function () { self._sync(true); self._refreshMenu(); });
     on('bossSpawn', function (d) {
-      if (!(d.total > 1)) return;
-      self._toast(d.final ? 'Final boss! The strongest one is here!' : 'Boss ' + d.number + ' of ' + d.total + ': ' + enemyName(d.enemy.type), 'boss');
+      var now = num(self.game && self.game.time, 0), c = self.bossCard;
+      if (!c || now - c.at > 1.2) c = self.bossCard = { at: now, types: [] }; // bosses of one wave share a card
+      c.types.push(d.enemy.type);
+      c.line = c.types.length > 1 ? 'They came together' : !(d.total > 1) ? '' : d.final ? 'Final boss, the strongest one' : 'Boss ' + d.number + ' of ' + d.total;
+      self._announce(enemyName(d.enemy.type) + ' arrives. ' + c.line);
     });
     on('bossPhase', function (d) {
       var p = d && d.phase;
-      if (p === 3) self._toast('The Monarch is enraged!', 'boss');
-      else if (p === 2) self._toast('The Monarch starts to slam!', 'boss');
+      var kind = d.enemy && d.enemy.stats && d.enemy.stats.special ? d.enemy.stats.special.kind : 'slam';
+      if (p === 3) self._toast(kind === 'slam' ? 'The Monarch is enraged!' : 'The ' + enemyName(d.enemy.type) + ' is enraged!', 'boss');
+      else if (p === 2 && kind === 'shards') self._toast('Its crown grew back, and more shards fall!', 'boss');
+      else if (p === 2 && kind !== 'spit') self._toast(kind === 'breath' ? 'The Rime King now freezes two lanes!' : 'The Monarch starts to slam!', 'boss');
     });
+    // Challenge stages: say each new danger once per match; warnings that need a reaction repeat
+    var once = function (key, text, kind) { if (self._told[key]) return; self._told[key] = true; self._toast(text, kind); };
+    on('poisonWarn', function () { once('poison', 'Sludge is spreading! It eats sprouts. An Ember Gourd burns it off', 'boss'); });
+    on('poisonBurn', function (d) { self._toast(d.count + (d.count === 1 ? ' sludge tile' : ' sludge tiles') + ' burned away', 'good'); });
+    on('coldSnap', function (d) { if (d.on) self._toast('Cold snap! Sprouts freeze four times faster', 'boss'); });
+    on('freeze', function () { once('freeze', 'A sprout froze solid! A Hearth Lantern next to it thaws it', 'boss'); });
+    on('moonbeam', function () { once('beam', 'The moonbeam moved. Sprouts inside it work 50% faster', 'good'); });
+    on('surpriseWarn', function () { self._toast('Something is stirring under the lawn!', 'boss'); });
+    on('dawn', function () { self._toast('Dawn! The Gloomlings melt away', 'good'); });
+    on('laneShift', function (d) { if (d.lured) once('lure', 'The scent lures them to the Guardian Bloom!', 'boss'); else once('bridge', 'They cross the bridges into other lanes!', 'boss'); });
+    on('platformWarn', function () { self._toast('The platform is about to move, with everything on it', 'good'); });
+    on('bossSpit', function () { once('spit', 'The Swamp Queen poisons the ground under your sprouts!', 'boss'); });
+    on('bossBreathWarn', function () { once('breath', 'Frost breath! Lantern light keeps it off', 'boss'); });
+    on('rushRest', function (d) { self._toast((d.dew ? '+' + d.dew + ' dew. ' : '') + (d.next ? 'Next: ' + enemyName(d.next) : 'Next boss soon'), 'good'); });
+    on('surface', function () { once('burrow', 'A Burrower came up behind your sprouts! Crystal Thorn and Bramble Mat dig them up early', 'boss'); });
+    on('reflect', function () { once('mirror', 'Its mirror throws every third seed back! Break the mirror first', 'boss'); });
+    on('leech', function () { once('leech', 'A Leech heals with every bite. Pop it before it feeds', 'boss'); });
+    on('shardWarn', function () { once('shards', 'Crystal shards are falling! They hit sprouts and Gloomlings alike', 'boss'); });
+    on('bossShardWarn', function () { once('bossShards', 'Marked tiles are about to be hit. Dig up what you want to save', 'boss'); });
+    on('crystalLit', function (d) { self._toast('Crystal lit! It splits seeds into the lanes beside it', 'good'); });
+    on('crystalDim', function (d) { self._toast('The crystal in lane ' + (d.row + 1) + ' went dark! Clear the Gloomlings off it', 'boss'); });
+    on('crystalAwake', function () { self._toast('All crystals shine! Keep them lit while the swarm comes', 'boss'); });
+    on('guardianBurst', function (d) { self._toast(d.stage === 3 ? 'Almost in full bloom!' : 'A burst of petals! The Guardian Bloom is healed', 'good'); });
+    on('guardianHurt', function () { self._toast('The Guardian Bloom is badly hurt!', 'boss'); });
+    on('riftOpen', function () { once('rift', 'A rift! Gloomlings climb out until you shoot it shut', 'boss'); });
+    on('warp', function () { once('warp', 'They step into one rift and out of another!', 'boss'); });
+    on('riftStrain', function () { self._toast('Too many rifts! Close one before the garden tears apart', 'boss'); });
+    on('riftGreat', function () { self._toast('The Great Rift! Seal it and it is over', 'boss'); });
+    on('cropRipe', function (d) { if (d.golden) once('gold', 'Golden! It counts double', 'good'); else once('ripe', 'Ripe! Tap it now, or wait for gold and count it double', 'good'); });
+    on('cropEaten', function () { once('eaten', 'They eat your crops! Stop them before they reach the beds', 'boss'); });
+    on('timeWarn', function () { self._toast('Time is about to rewind...', 'boss'); });
+    on('timeRewind', function (d) { self._toast('Loop ' + (d.loop + 1) + '! ' + (d.echoes ? 'Your sprouts return as echoes' : 'Nothing was planted, so no echoes'), 'good'); });
+    on('fall', function () { once('fall', 'It fell right through the clouds!', 'good'); });
     on('weatherWarn', function (d) {
       var w = cfg().WEATHER.TYPES[d.id];
       self._toast(w.name + ' is coming! ' + w.desc, w.bad ? 'boss' : 'good');
@@ -493,9 +575,11 @@
     this.winRecorded = false;
     this.wonWasNew = false;
     this.toast = null;
+    this._told = {};
     this.denyTile = null;
     this.bossSeen = null;
     this._bossIntro = {};
+    this.bossCard = null;
   };
 
   Hud.prototype._toast = function (text, kind) {
@@ -516,7 +600,7 @@
       if (id) this.denyCard[id] = t;
     } else if (reason === 'blocked' || reason === 'closed' || reason === 'enemy' ||
       reason === 'water' || reason === 'land' || reason === 'nomount' ||
-      reason === 'roof' || reason === 'notroof') {
+      reason === 'roof' || reason === 'notroof' || reason === 'gap' || reason === 'taken' || reason === 'guardian') {
       if (id) this.denyCard[id] = t;
       this._toast(DENY_TEXT[reason], 'deny');
       if (typeof d.row === 'number' && typeof d.col === 'number') this.denyTile = { row: d.row, col: d.col, t: t, reason: reason };
@@ -631,10 +715,12 @@
       this._drawWavePreview(ctx, game);
       this._drawGuardMargin(ctx, game, t);
       this._drawWeather(ctx, game, t);
+      this._drawStatus(ctx, game, t);
+      this._drawGoalCard(ctx, game, t);
       this._drawMutatorBadge(ctx, game);
       this._drawDenyTile(ctx, game, t);
       this._drawBoss(ctx, game, t);
-      this._drawBanner(ctx, game, t);
+      if (!this._drawBossCard(ctx, game, t)) this._drawBanner(ctx, game, t);
       this._drawToast(ctx, game, t);
       this._drawTooltip(ctx, game, t);
       ctx.restore();
@@ -817,7 +903,7 @@
     var dew = num(game.dew, 0);
     var sel = game.selected;
     var hov = this.pointer ? this.hitTest(this.pointer.x, this.pointer.y) : null;
-    var slots = Math.max(order.length, (C.CARD_ORDER || []).length);
+    var slots = Math.max(order.length, C.LOADOUT_MAX || 8);
     for (var s = order.length; s < Math.min(slots, 6); s++) this._drawEmptySlot(ctx, this._cardRect(s));
     for (var i = 0; i < order.length && i < 10; i++) {
       var id = order[i];
@@ -875,7 +961,7 @@
       ctx.beginPath();
       ctx.ellipse(ax + aw / 2, ay + ah + 2, aw * 0.5, 9, 0, Math.PI, 0);
       ctx.fill();
-      var img = getImg('def-' + id);
+      var img = cardImg(game, id);
       if (img) drawFit(ctx, img, ax + 2, ay + 3, aw - 4, ah - 4);
       else drawDefFallback(ctx, id, ax + 6, ay + 4, aw - 12, ah - 4);
       ctx.restore();
@@ -1145,7 +1231,7 @@
       ctx.beginPath();
       ctx.ellipse(ax + aw / 2, ay + ah + 2, aw * 0.5, 9, 0, Math.PI, 0);
       ctx.fill();
-      var img = getImg('def-' + id);
+      var img = cardImg(game, id);
       if (img) drawFit(ctx, img, ax + 2, ay + 2, aw - 4, ah - 3);
       else drawDefFallback(ctx, id, ax + 5, ay + 3, aw - 10, ah - 3);
       ctx.restore();
@@ -1513,6 +1599,7 @@
     var wave = game.wave || {};
     var r = rulesOf(game);
     if (isEndless(game)) { this._drawWaveEndless(ctx, game, t); return; }
+    if (game.ex) { this._drawWaveGoal(ctx, game, t); return; }
     var rw = r && Array.isArray(r.waves) ? r.waves.length : 0;
     var total = Math.max(1, num(wave.total, rw || (cfg().WAVES || []).length || 1));
     var index = num(wave.index, 0); // waves started so far
@@ -1769,6 +1856,33 @@
     ctx.restore();
   };
 
+  /** Challenge stages: a tag in the weather's place with the running mechanic (weather is off in these stages). */
+  var STATUS_LOOK = { moon: ['#34397e', '#ffe9a0'], cold: ['#2f6d9f', '#d6f3ff'], poison: ['#566b14', '#d8f56a'], rush: ['#8a2f20', '#ffd36a'], sky: ['#3a7fb0', '#ffffff'] };
+  Hud.prototype._drawStatus = function (ctx, game, t) {
+    var s = BB.Challenges && game.hz && game.state !== 'WON' && game.state !== 'LOST' && game.state !== 'MENU' ? BB.Challenges.status(game) : null;
+    if (!s) return;
+    var r = rulesOf(game), look = STATUS_LOOK[s.kind], bw = 200, bh = 32, i;
+    var x = L.wave.x + (r && r.mutators && r.mutators.length ? 4 : 94), y = L.wave.y + L.wave.h - 3;
+    ctx.save();
+    ctx.fillStyle = 'rgba(0,0,0,0.3)'; rr(ctx, x + 1, y + 3, bw, bh, 11); ctx.fill();
+    ctx.fillStyle = look[0]; rr(ctx, x, y, bw, bh, 11); ctx.fill();
+    ctx.lineWidth = 3; ctx.strokeStyle = s.alert ? (Math.sin(t * 8) > 0 ? '#ffd85a' : '#ff8a4a') : '#4a2810'; ctx.stroke();
+    ctx.save(); ctx.translate(x + 20, y + 16); ctx.fillStyle = ctx.strokeStyle = look[1]; ctx.lineWidth = 2.4; ctx.lineCap = 'round';
+    ctx.beginPath();
+    if (s.kind === 'moon') { ctx.arc(0, 0, 9, 0.6, 5.2); ctx.quadraticCurveTo(-3, 0, 7.4, 5); ctx.fill(); }
+    else if (s.kind === 'cold') { for (i = 0; i < 3; i++) { var a = i * Math.PI / 3; ctx.moveTo(-Math.cos(a) * 9, -Math.sin(a) * 9); ctx.lineTo(Math.cos(a) * 9, Math.sin(a) * 9); } ctx.stroke(); }
+    else if (s.kind === 'poison') { ctx.moveTo(0, -10); ctx.quadraticCurveTo(9, 1, 6, 6); ctx.arc(0, 4, 6.5, 0.3, Math.PI - 0.3); ctx.quadraticCurveTo(-9, 1, 0, -10); ctx.fill(); }
+    else if (s.kind === 'rush') { ctx.moveTo(-9, 6); ctx.lineTo(-10, -6); ctx.lineTo(-4, 0); ctx.lineTo(0, -8); ctx.lineTo(4, 0); ctx.lineTo(10, -6); ctx.lineTo(9, 6); ctx.closePath(); ctx.fill(); }
+    else { ctx.ellipse(0, 3, 10, 5, 0, 0, Math.PI * 2); ctx.ellipse(1, -2, 6, 6, 0, 0, Math.PI * 2); ctx.fill(); }
+    ctx.restore();
+    var text = s.label + (s.value ? ' ' + s.value : '');
+    ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; fitText(ctx, text, bw - 48, 14, '900');
+    strokeText(ctx, text, x + 38, y + 13, '#ffffff', '#24140a', 3);
+    ctx.fillStyle = 'rgba(0,0,0,0.35)'; rr(ctx, x + 38, y + 23, bw - 50, 4, 2); ctx.fill();
+    ctx.fillStyle = look[1]; rr(ctx, x + 38, y + 23, Math.max(2, (bw - 50) * clamp(s.frac, 0, 1)), 4, 2); ctx.fill();
+    ctx.restore();
+  };
+
   /** Compact gold/amber mutator pill hanging under the right side of the HUD wave panel. */
   Hud.prototype._drawMutatorBadge = function (ctx, game) {
     if (game.state === 'WON' || game.state === 'LOST') return;
@@ -1835,6 +1949,48 @@
   }
 
   // Endless: "Wave N" and the elapsed survival time instead of a progress bar.
+  /** Expeditions: the wave panel shows how far the goal is, not the waves. */
+  var GOAL_LOOK = { crystal: ['#b8f4ff', '#3fb8dc', '#1f6f96', 'xp-crystal'], guardian: ['#ffd3e6', '#ff7fb4', '#b43a72', 'xp-guardian-open'], rift: ['#e2c4ff', '#9a5cf0', '#5526a0', 'relic-rift'],
+    harvest: ['#ffe9a0', '#ffb52e', '#b86a10', 'xp-crop-ripe'], time: ['#ccf6f0', '#4cc0b8', '#1d7a78', 'relic-time'] };
+  Hud.prototype._drawWaveGoal = function (ctx, game, t) {
+    var W = L.wave, B = L.bar, s = BB.Expeditions.status(game), look = GOAL_LOOK[s.kind], frac = clamp(num(s.frac, 0), 0, 1), won = game.state === 'WON';
+    this._drawPlank(ctx, W.x, W.y, W.w, W.h, 16);
+    ctx.save();
+    var cw = this._drawChip(ctx, this._chipText(game), W.x + 16, W.y + 15, 190, 'special');
+    var text = won ? 'Goal reached!' : s.label + (s.value ? ' \u00b7 ' + s.value : '');
+    ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
+    fitText(ctx, text, W.w - 50 - cw, 18, '900');
+    strokeText(ctx, text, W.x + W.w - 20, W.y + 27, s.alert && !won && Math.sin(t * 8) > 0 ? '#ffb08a' : '#fff4d6', '#4a2810', 4);
+    ctx.fillStyle = '#3a200c'; rr(ctx, B.x - 3, B.y - 3, B.w + 6, B.h + 6, (B.h + 6) / 2); ctx.fill();
+    ctx.fillStyle = '#5a3a1e'; rr(ctx, B.x, B.y, B.w, B.h, B.h / 2); ctx.fill();
+    if (won) frac = 1;
+    var fw = Math.max(B.h, B.w * frac), g = ctx.createLinearGradient(0, B.y, 0, B.y + B.h);
+    g.addColorStop(0, look[0]); g.addColorStop(0.5, look[1]); g.addColorStop(1, look[2]);
+    ctx.fillStyle = g; rr(ctx, B.x, B.y, fw, B.h, B.h / 2); ctx.fill();
+    ctx.fillStyle = 'rgba(255,255,255,0.35)'; rr(ctx, B.x + 5, B.y + 3, Math.max(0, fw - 10), 4, 2); ctx.fill();
+    var img = BB.Assets && BB.Assets.get ? BB.Assets.get(look[3]) : null;
+    if (img && (img.naturalWidth || img.width)) { var ih = 36, iw = ih * img.width / img.height; ctx.drawImage(img, clamp(B.x + B.w * frac, B.x + 14, B.x + B.w - 14) - iw / 2, B.y + B.h / 2 - ih / 2 - 3, iw, ih); }
+    ctx.restore();
+  };
+
+  /** The goal in words over the lawn for the first seconds of a stage that has one. Taps go through it. */
+  var GOAL_TIME = 7;
+  Hud.prototype._drawGoalCard = function (ctx, game, t) {
+    var r = rulesOf(game), time = num(game.time, 0);
+    if (!r || time >= GOAL_TIME || (game.state !== 'PLAYING' && game.state !== 'PAUSED')) return;
+    var st = r.stageId && BB.Stages && BB.Stages.get(r.stageId);
+    if (!st || !st.win) return;
+    var a = Math.min(1, time * 4, (GOAL_TIME - time) * 1.6), w = 620, h = st.lose ? 148 : 112, x = 670 - w / 2, y = 530 + (1 - Math.min(1, time * 4)) * 18;
+    ctx.save(); ctx.globalAlpha = a;
+    ctx.fillStyle = 'rgba(0,0,0,0.35)'; rr(ctx, x + 2, y + 6, w, h, 20); ctx.fill();
+    ctx.fillStyle = '#fff6dc'; rr(ctx, x, y, w, h, 20); ctx.fill(); ctx.lineWidth = 5; ctx.strokeStyle = '#6e3f19'; ctx.stroke();
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    fitText(ctx, r.stageName, w - 60, 26, '900'); strokeText(ctx, r.stageName, x + w / 2, y + 30, '#ffd85a', '#4a2810', 5);
+    ctx.fillStyle = '#2a6a1d'; fitText(ctx, 'Goal: ' + st.win, w - 48, 19, '900'); ctx.fillText('Goal: ' + st.win, x + w / 2, y + 72);
+    if (st.lose) { ctx.fillStyle = '#a8321f'; fitText(ctx, 'You lose if: ' + st.lose, w - 48, 16, '800'); ctx.fillText('You lose if: ' + st.lose, x + w / 2, y + 108); }
+    ctx.restore();
+  };
+
   Hud.prototype._drawWaveEndless = function (ctx, game, t) {
     var W = L.wave, B = L.bar;
     var wave = game.wave || {};
@@ -1907,6 +2063,40 @@
     }
   };
 
+  /** A boss is introduced on a dark ribbon across the lawn: portrait, name and title. The match goes on behind it. Returns whether it shows. */
+  var BOSS_CARD_TIME = 3;
+  Hud.prototype._drawBossCard = function (ctx, game, t) {
+    var c = this.bossCard, at = c ? num(game.time, 0) - c.at : -1;
+    if (!c || at < 0 || at > BOSS_CARD_TIME || (game.state !== 'PLAYING' && game.state !== 'PAUSED')) return false;
+    var calm = !!mcall('setting', 'reducedMotion'), inn = clamp(at / 0.35, 0, 1), out = clamp((BOSS_CARD_TIME - at) / 0.4, 0, 1), a = Math.min(inn, out);
+    var slide = calm ? 0 : (1 - inn) * (1 - inn) * 260 - (1 - out) * (1 - out) * 200;
+    var y = 318, h = 156, x0 = 220, w = 900, cx = x0 + w / 2, page = null, two = c.types.length > 1 && c.types[1] !== c.types[0];
+    ((BB.PROG || {}).BOSS_CODEX || []).forEach(function (p) { if (p.type === c.types[0]) page = p; });
+    ctx.save();
+    ctx.globalAlpha = a;
+    var g = ctx.createLinearGradient(x0, 0, x0 + w, 0);
+    g.addColorStop(0, 'rgba(30,12,40,0)'); g.addColorStop(0.14, 'rgba(40,14,48,0.9)'); g.addColorStop(0.86, 'rgba(40,14,48,0.9)'); g.addColorStop(1, 'rgba(30,12,40,0)');
+    ctx.fillStyle = g; ctx.fillRect(x0, y, w, h);
+    var e = ctx.createLinearGradient(x0, 0, x0 + w, 0);
+    e.addColorStop(0, 'rgba(255,200,70,0)'); e.addColorStop(0.5, '#ffd257'); e.addColorStop(1, 'rgba(255,200,70,0)');
+    ctx.fillStyle = e; ctx.fillRect(x0, y, w, 4); ctx.fillRect(x0, y + h - 4, w, 4);
+    var px = cx - 245 - slide, faces = two ? c.types.slice(0, 2) : [c.types[0]];
+    ctx.fillStyle = 'rgba(255,196,80,0.28)'; ctx.beginPath(); ctx.arc(px, y + h / 2, 82, 0, Math.PI * 2); ctx.fill();
+    faces.forEach(function (type, i) {
+      var art = ENEMY_ART[type] || {}, img = getImg(art.body), crown = art.armor ? getImg(art.armor) : null, dx = faces.length > 1 ? (i ? 46 : -46) : 0;
+      if (img) drawFit(ctx, img, px - 80 + dx, y - 14, 160, 168);
+      if (crown && !art.held) drawFit(ctx, crown, px - 46 + dx, y - 34, 92, 62);
+    });
+    var name = two ? enemyName(c.types[0]) + ' and ' + enemyName(c.types[1]) : enemyName(c.types[0]) + (c.types.length > 1 ? ' \u00d7' + c.types.length : '');
+    var tx = cx + 75 + slide, line = [page && !two ? page.title : '', c.line].filter(Boolean).join(' \u00b7 ');
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.font = '900 17px ' + FONT; ctx.fillStyle = '#ffb9a4'; ctx.fillText('A boss arrives', tx, y + 34);
+    fitText(ctx, name, 470, 46, '900'); strokeText(ctx, name, tx, y + 76, '#ffe27a', '#2a0c1c', 7);
+    if (line) { fitText(ctx, line, 470, 19, '800'); strokeText(ctx, line, tx, y + 118, '#fff1d0', '#2a0c1c', 4); }
+    ctx.restore();
+    return true;
+  };
+
   Hud.prototype._drawBossBar = function (ctx, game, t, e, introT, yOff) {
     var r = rulesOf(game);
     var st = (e.stats) || (r && r.enemies && r.enemies[e.type]) || (cfg().ENEMIES || {})[e.type] || {};
@@ -1949,8 +2139,12 @@
     ctx.lineWidth = 2;
     ctx.strokeStyle = '#ffd85a';
     ctx.stroke();
-    var crownImg = getImg('icon-boss') || getImg('armor-crown');
-    if (crownImg) drawFit(ctx, crownImg, ex - 13, ey - 12, 26, 24);
+    var crownImg = getImg('icon-boss') || getImg('armor-crown'), face = getImg((ENEMY_ART[e.type] || {}).body);
+    if (face) { // the boss itself, head and shoulders
+      ctx.save(); ctx.beginPath(); ctx.arc(ex, ey, 16, 0, Math.PI * 2); ctx.clip();
+      drawFit(ctx, face, ex - 22, ey - 18, 44, 50);
+      ctx.restore();
+    } else if (crownImg) drawFit(ctx, crownImg, ex - 13, ey - 12, 26, 24);
     else {
       ctx.fillStyle = '#ffd85a';
       ctx.beginPath();

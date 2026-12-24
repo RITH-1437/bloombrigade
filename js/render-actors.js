@@ -171,27 +171,32 @@
   };
 
   Renderer.prototype._defender = function (ctx, d, game, time, fromMounts) {
+    if (d && d.guardian) { this._guardian(ctx, d, game, time); return; }
     if (!fromMounts && d && isMountType(d.type) && this._drawnMounts && this._drawnMounts.indexOf(d) !== -1) return;
     var c = C();
     var type = d.type || 'pipPod';
     var row = num(d.row, 0);
     var col = num(d.col, 0);
     var x = num(d.x, colX(col)), y = num(d.y, rowY(row));
-    var animT = num(d.animT, time), phase = hash(num(d.id, 0)) * 6.28;
-    var calm = setting('reducedMotion', false);
+    if (d.slideT > 0) y += (num(d.slideFrom, row) - row) * c.TILE_H * d.slideT; // riding the floating platform
+    var animT = d.frozen ? 0 : num(d.animT, time), phase = hash(num(d.id, 0)) * 6.28;
+    var calm = d.frozen || setting('reducedMotion', false);
     var reedOnWater = type === 'reedLancer' && isWaterTile(game, row, col);
     var onPlanter = !!(d.mountedOn && d.mountedOn.type === 'planterPot');
     var onRaft = !!(d.mountedOn && !onPlanter);
     var onWater = type === 'lilyRaft' || onRaft || reedOnWater;
     var waterBob = (onWater && !calm) ? Math.sin(time * 2.6 + col * 1.1) * 2.5 : 0;
     y += waterBob + (onPlanter ? -12 : (onRaft ? -4 : 0));
-    var key = 'def-' + type;
+    var art = (d.stats && d.stats.art) || 'def-' + type, key = art; // an evolved form brings its own art
     if (type === 'stonecap') {
       var st = num(d.stage, 0);
-      if (st >= 2) key = 'def-stonecap-2'; else if (st >= 1) key = 'def-stonecap-1';
+      if (st >= 2) key = art + '-2'; else if (st >= 1) key = art + '-1';
     }
     var img = asset(key);
     if (!imgOk(img) && key !== 'def-' + type) { key = 'def-' + type; img = asset(key); }
+    var Look = BB.Looks && BB.Meta && BB.Meta.lookOf ? BB.Looks : null; // Garden Mastery: pictures only
+    var skin = Look ? BB.Meta.lookOf(type, 'skin') : '', aura = Look ? BB.Meta.lookOf(type, 'fx') : '';
+    if (skin && imgOk(img)) img = Look.dress(img, key, skin);
     var dying = d.state === 'DYING';
     var alpha = 1, sinkY = 0;
     if (dying) {
@@ -207,7 +212,7 @@
     var sy = 1 + w * 0.04, sx = 1 / sy, ox = 0, rot = Math.sin(animT * 1.3 + phase) * 0.025;
     var overlays = [];
     // Living idle: stems bend in a shared breeze that rolls across the lawn (roots stay put), plus a small happy hop now and then.
-    var rooted = type === 'stonecap' || type === 'brambleMat' || type === 'emberGourd' || type === 'lilyRaft' || type === 'planterPot';
+    var rooted = type === 'stonecap' || type === 'brambleMat' || type === 'emberGourd' || type === 'lilyRaft' || type === 'planterPot' || type === 'healingMoss' || type === 'crystalThorn';
     var bend = 0, hop = 0;
     if (!rooted) {
       rot *= 0.4;
@@ -228,6 +233,8 @@
     if (type === 'brambleMat') { sy = 1 + w * 0.02; sx = 1 / sy; rot = 0; }
     if (type === 'lilyRaft') { sy = 1 + w * 0.015; sx = 1 / sy; rot = 0; }
     if (type === 'planterPot') { sy = 1 + w * 0.012; sx = 1 / sy; rot = 0; }
+    if (type === 'healingMoss' || type === 'crystalThorn') { sy = 1 + w * 0.028; sx = 1 / sy; rot = 0; }
+    if (type === 'solarVine') s *= [0.62, 0.82, 1][num(d.stage, 0)] || 1; // grows up
     if (type === 'lumenBulb') {
       var lg = ctx.createRadialGradient(x, y - 54, 6, x, y - 54, 58);
       var la = 0.22 + 0.08 * Math.sin(time * 2.4 + phase);
@@ -235,7 +242,7 @@
       lg.addColorStop(1, 'rgba(255,236,150,0)');
       ctx.fillStyle = lg; ctx.beginPath(); ctx.arc(x, y - 54, 58, 0, Math.PI * 2); ctx.fill();
     }
-    if (d.boosted && (type === 'pipPod' || type === 'twinPod' || type === 'frostThistle' || type === 'reedLancer')) {
+    if (d.boosted && d.stats && d.stats.fireInterval) {
       ctx.fillStyle = 'rgba(255,240,170,' + (0.55 + 0.35 * Math.sin(time * 5 + phase)).toFixed(3) + ')';
       star4(ctx, x + 22, y - 86, 4.5);
     }
@@ -258,7 +265,7 @@
 
     // Dewbloom generation bounce (1.0 -> 1.18 -> 0.94 -> 1.0)
     var gb = num(d.genBounceT, 0);
-    if (type === 'dewbloom' && gb > 0) {
+    if ((type === 'dewbloom' || type === 'solarVine') && gb > 0) {
       var gp = clamp(1 - gb / 0.26, 0, 1);
       var bScale = gp < 0.45 ? (1 + (gp / 0.45) * 0.18) : (gp < 0.75 ? (1.18 - ((gp - 0.45) / 0.30) * 0.24) : (0.94 + ((gp - 0.75) / 0.25) * 0.06));
       sy *= bScale; sx *= (1 / bScale);
@@ -366,9 +373,10 @@
       shadow(ctx, x, y + 1, shW * (1 + swell * 0.2) * (1 - hop * 0.008), 8, alpha * (1 - hop * 0.01));
     }
 
+    if (skin === 'gilded') Look.ring(ctx, x, y + 1, time + phase, alpha);
     // dewbloom glow
     var pulse = clamp(num(d.pulse, 0), 0, 1);
-    if (type === 'dewbloom' && pulse > 0.01) {
+    if ((type === 'dewbloom' || type === 'solarVine') && pulse > 0.01) {
       var gy = y - 62, gr = 34 + pulse * 18 + Math.sin(time * 8) * 3 * pulse;
       var gg = ctx.createRadialGradient(x, gy, 4, x, gy, gr);
       gg.addColorStop(0, 'rgba(255,255,220,' + (0.75 * pulse * alpha).toFixed(3) + ')');
@@ -379,7 +387,8 @@
       overlays.push({ color: '#fffbe0', a: pulse * 0.28 });
     }
 
-    if (flash > 0) overlays.push({ color: '#ffffff', a: flash * 0.7 });
+    if (flash > 0) overlays.push(game.time - d.poisoned < 0.3 ? { color: '#a8e02c', a: flash * 0.6 } : { color: '#ffffff', a: flash * 0.7 });
+    if (d.cold > 0.25) overlays.push({ color: '#cfeeff', a: (d.cold - 0.25) * 0.6 });
     var st0 = shovelTarget(game);
     if (st0 && st0.def === d) overlays.push({ color: '#ff3b30', a: 0.3 + 0.12 * Math.sin(time * 8) });
 
@@ -393,6 +402,7 @@
     else this._fallbackDefender(ctx, type);
     ctx.restore();
 
+    if (aura) Look.fx(ctx, aura, x + ox, y - hop, time, phase / 6.28, alpha);
     // dewbloom sparkles when about to produce
     if (type === 'dewbloom' && pulse > 0.55) {
       ctx.fillStyle = 'rgba(255,255,255,' + (0.9 * alpha).toFixed(3) + ')';
@@ -411,10 +421,11 @@
       ctx.fillStyle = fg; ctx.beginPath(); ctx.arc(fx0, fy0, fr * 2, 0, Math.PI * 2); ctx.fill();
     }
     // muzzle puff
-    if (sa > 0.3 && (type === 'pipPod' || type === 'twinPod' || type === 'frostThistle' || type === 'reedLancer')) {
-      ctx.fillStyle = type === 'frostThistle' ? 'rgba(220,245,255,' + (sa * 0.8).toFixed(3) + ')' : (type === 'reedLancer' ? 'rgba(180,255,240,' + (sa * 0.8).toFixed(3) + ')' : 'rgba(235,255,210,' + (sa * 0.7).toFixed(3) + ')');
+    if (sa > 0.3 && (d.stats && d.stats.fireInterval || type === 'mirrorFern')) {
+      ctx.fillStyle = type === 'frostThistle' ? 'rgba(220,245,255,' + (sa * 0.8).toFixed(3) + ')' : (type === 'reedLancer' ? 'rgba(180,255,240,' + (sa * 0.8).toFixed(3) + ')' : type === 'prismLily' || type === 'mirrorFern' ? 'rgba(255,226,255,' + (sa * 0.8).toFixed(3) + ')' : 'rgba(235,255,210,' + (sa * 0.7).toFixed(3) + ')');
       ctx.beginPath(); ctx.arc(x + 36, y - 58, 4 + (1 - sa) * 8, 0, Math.PI * 2); ctx.fill();
     }
+    if ((d.frozen || d.cold > 0.25) && this._coldOn) this._coldOn(ctx, d, x, y, time);
     // hp bar
     var hp = num(d.hp, 0), maxHp = num(d.maxHp, 0);
     if (!dying && type !== 'emberGourd' && maxHp > 0 && hp < maxHp) {
@@ -430,11 +441,36 @@
     return num(st && st.scale, 1.5);
   }
 
+  /** A Burrower under the lawn: a moving mound with a trail of loose soil and two claw tips. */
+  Renderer.prototype._tunnel = function (ctx, e, time) {
+    var x = num(e.x, 0), y = num(e.y, rowY(num(e.row, 0))), still = setting('reducedMotion', false), i;
+    var wob = still ? 0 : Math.sin(time * 14 + num(e.id, 0)) * 2;
+    for (i = 6; i > 0; i--) {
+      ctx.fillStyle = 'rgba(94,60,34,' + (0.5 - i * 0.065).toFixed(3) + ')';
+      ctx.beginPath(); ctx.ellipse(x + 14 + i * 17, y - 2 + (i % 2) * 3, 15 - i, 6 - i * 0.4, 0, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.lineWidth = 3; ctx.strokeStyle = '#2c1a10'; ctx.lineJoin = 'round';
+    ctx.fillStyle = '#7a4e2c';
+    ctx.beginPath(); ctx.moveTo(x - 38, y + 5); ctx.quadraticCurveTo(x - 30, y - 22 + wob, x - 4, y - 28 + wob); ctx.quadraticCurveTo(x + 28, y - 24, x + 38, y + 5);
+    ctx.quadraticCurveTo(x, y + 13, x - 38, y + 5); ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#a06d42'; ctx.beginPath(); ctx.ellipse(x - 8, y - 14 + wob, 13, 6, -0.3, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#f2dcb8'; ctx.lineWidth = 2.4;
+    ctx.beginPath(); ctx.moveTo(x - 38, y - 2); ctx.lineTo(x - 48, y - 15 + wob); ctx.lineTo(x - 30, y - 12 + wob); ctx.lineTo(x - 33, y - 25 + wob); ctx.lineTo(x - 18, y - 16); ctx.closePath(); ctx.fill(); ctx.stroke();
+    for (i = 0; !still && i < 4; i++) {
+      var u = (time * 1.8 + hash(i + num(e.id, 0))) % 1;
+      ctx.fillStyle = 'rgba(110,72,42,' + (1 - u).toFixed(3) + ')';
+      ctx.beginPath(); ctx.arc(x - 24 + hash(i * 7) * 44 - u * 10, y - 18 - Math.sin(u * Math.PI) * 26, 3.4, 0, Math.PI * 2); ctx.fill();
+    }
+    var hp = num(e.hp, 0), maxHp = num(e.maxHp, 0);
+    if (maxHp > 0 && hp < maxHp) hpBar(ctx, x, y - 44, 40, hp / maxHp, '#c46bff');
+  };
+
   function armorOn(e) { return !!(e.armor && e.armor.kind); }
 
   Renderer.prototype._enemy = function (ctx, e, game, time) {
     var c = C();
     var type = e.type || 'gloomling';
+    if (e.burrowed && e.state !== 'DYING') { this._tunnel(ctx, e, time); return; }
     var isBoss = !!(BOSS_TYPES[type] || e.boss);
     var elite = isBoss && !!(e.elite || type === 'eliteMonarch');
     var key = ENEMY_KEY[type] || (isBoss ? 'en-monarch' : 'en-gloomling');
@@ -475,7 +511,8 @@
       if (!isBoss && type !== 'hopper' && !e.flying && !e.inWater && !calmE && up < 0.35) soft(ctx, '205,190,140', x + 12, y - 2, 15 + (0.35 - up) * 22, 6, 0.45 * (1 - up / 0.35) * spd);
       if (type === 'hopper') { lift = -Math.abs(Math.sin(t * 7 + phase)) * 10; sy = 1 + Math.sin(t * 14 + phase) * 0.06; sx = 1 / sy; rot = -0.08; }
       if (e.flying) { // drifting under its puffball
-        lift = -16 + (calmE ? 0 : Math.sin(t * 2.2 + phase) * 4); // low, so the top lane stays clear of the HUD sx = sy = 1; lean = 0;
+        lift = -16 + (calmE ? 0 : Math.sin(t * 2.2 + phase) * 4); // low, so the top lane stays clear of the HUD
+        sx = sy = 1; lean = 0;
         rot = calmE ? 0 : Math.sin(t * 1.6 + phase) * 0.07;
       }
       if (type === 'trotter' && armorOn(e)) { // rocking canter, low trot between bursts
@@ -768,6 +805,7 @@
         ctx.beginPath(); ctx.arc(x - 20 * ek + hb * 40 * ek, y + lift - 30 * ek - k * 50, 1.8, 0, Math.PI * 2); ctx.fill();
       }
     }
+    if ((e.holdT > 0 || e.poisonT > 0) && state !== 'DYING' && this._ailments) this._ailments(ctx, e, x, y + lift, 100 * s, time);
     // hp bar (only after damage)
     var hp = num(e.hp, 0), maxHp = num(e.maxHp, 0);
     var armorDamaged = armor && armor.maxHp && armor.hp < armor.maxHp;
@@ -781,19 +819,26 @@
   // ---------------------------------------------------------------- projectiles
   Renderer.prototype._projectile = function (ctx, p, alpha, time) {
     if (p.dead) return;
-    var type = p.type === 'frost' ? 'frost' : 'seed';
+    var type = p.type === 'frost' || p.type === 'prism' || p.type === 'shard' ? p.type : 'seed';
     var step = num(C().SIM_STEP, 1 / 60);
     var x = num(p.x, 0) + num(p.vx, 0) * step * clamp(alpha, 0, 1), y = num(p.y, 0);
     var gy = rowY(num(p.row, 0));
     shadow(ctx, x, gy, 9, 3, 0.8);
     var key = 'proj-' + type, img = asset(key);
-    soft(ctx, type === 'frost' ? '150,225,255' : '205,255,120', x, y, 24, 20, 0.6);
+    soft(ctx, p.poison ? '186,110,255' : p.pierce ? '150,226,255' : type === 'frost' ? '150,225,255' : type === 'prism' ? '244,190,255' : type === 'shard' ? '210,240,255' : '205,255,120', x, y, p.hold ? 38 : 24, p.hold ? 32 : 20, p.poison || p.hold ? 0.85 : 0.6);
     if (type === 'frost') {
       // icy trail
       for (var i = 1; i <= 4; i++) {
         ctx.fillStyle = 'rgba(200,240,255,' + (0.5 - i * 0.1).toFixed(3) + ')';
         ctx.beginPath(); ctx.arc(x - i * 8, y + Math.sin(time * 20 + i) * 1.5, 5 - i * 0.8, 0, Math.PI * 2); ctx.fill();
       }
+    } else if (type === 'prism' || type === 'shard') {
+      // light trail in three bands
+      var dir = num(p.vx, 1) < 0 ? 1 : -1;
+      ['255,150,214', '255,246,168', '143,224,255'].forEach(function (rgb, k) {
+        ctx.strokeStyle = 'rgba(' + rgb + ',0.65)'; ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.moveTo(x + dir * 8, y + (k - 1) * 3); ctx.lineTo(x + dir * 38, y + (k - 1) * 5); ctx.stroke();
+      });
     } else {
       // tapered streak
       ctx.fillStyle = 'rgba(225,255,170,0.5)';
@@ -1020,7 +1065,7 @@
       case 'armorPop': {
         var akey = ARMOR_KEY[f.kind] || 'armor-cap';
         var img = asset(akey);
-        var asc = SPRITE_SCALE.enemy * (f.kind === 'crown' ? 1.35 : 1);
+        var asc = SPRITE_SCALE.enemy * (f.kind === 'crown' || f.kind === 'bloom' || f.kind === 'icecrown' ? 1.35 : 1);
         var tt2 = t * life;
         var ax = x + 70 * tt2, ay = y - 260 * tt2 + 700 * tt2 * tt2;
         ctx.globalAlpha = t > 0.7 ? (1 - t) / 0.3 : 1;
@@ -1231,6 +1276,10 @@
         }
         break;
       }
+      case 'breathWarn':
+      case 'breath':
+        if (this._breathFx) this._breathFx(ctx, f, t, time);
+        break;
       case 'splash': {
         // someone goes in or comes out of the water: rings and droplets
         ctx.strokeStyle = 'rgba(225,248,255,' + (0.9 * (1 - t)).toFixed(3) + ')'; ctx.lineWidth = 3 * (1 - t) + 1;
@@ -1342,10 +1391,71 @@
         }
         break;
       }
+      case 'glint': { // light on glass
+        ctx.fillStyle = 'rgba(255,255,255,' + (1 - t).toFixed(3) + ')';
+        star4(ctx, x, y, 8 + 18 * t);
+        ctx.strokeStyle = 'rgba(190,236,255,' + (0.9 * (1 - t)).toFixed(3) + ')'; ctx.lineWidth = 3 * (1 - t) + 1;
+        ctx.beginPath(); ctx.arc(x, y, 6 + 26 * t, 0, Math.PI * 2); ctx.stroke();
+        break;
+      }
+      case 'heal': { // plus signs (gold stars for a growing vine) drift up
+        for (i = 0; i < 4; i++) {
+          var hx = x + (hash(seed + i) - 0.5) * 54, hy = y + 16 - t * (34 + hash(seed + i + 9) * 24) - i * 5, hs = 4 + hash(seed + i + 4) * 3;
+          ctx.globalAlpha = Math.min(1, 2.4 * (1 - t));
+          if (f.gold) { ctx.fillStyle = '#ffe27a'; star4(ctx, hx, hy, hs + 3); continue; }
+          ctx.fillStyle = '#ffffff'; ctx.fillRect(hx - hs - 1.5, hy - hs / 2 - 1.5, hs * 2 + 3, hs + 3); ctx.fillRect(hx - hs / 2 - 1.5, hy - hs - 1.5, hs + 3, hs * 2 + 3);
+          ctx.fillStyle = '#3fae4e'; ctx.fillRect(hx - hs, hy - hs / 2, hs * 2, hs); ctx.fillRect(hx - hs / 2, hy - hs, hs, hs * 2);
+        }
+        break;
+      }
+      case 'spike': { // crystal thorns shoot up and sink back
+        var sh = Math.sin(Math.min(1, t * 1.15) * Math.PI);
+        ctx.strokeStyle = '#3d2a6a'; ctx.lineWidth = 2.4; ctx.lineJoin = 'round';
+        for (i = 0; i < 4; i++) {
+          var kx = x - 27 + i * 18, kh = (34 + hash(seed + i) * 26) * sh;
+          ctx.fillStyle = i % 2 ? '#a58bf0' : '#d9c8ff';
+          ctx.beginPath(); ctx.moveTo(kx - 8, y + 4); ctx.lineTo(kx + (i - 1.5) * 3, y - kh); ctx.lineTo(kx + 8, y + 4); ctx.closePath(); ctx.fill(); ctx.stroke();
+        }
+        break;
+      }
+      case 'shardWarn': { // a shard is about to land on this tile
+        var wt = fxTile(f), wp = setting('reducedMotion', false) ? 0.7 : 0.5 + 0.5 * Math.sin(time * 12);
+        ctx.fillStyle = 'rgba(' + pal().warn + ',' + (0.10 + 0.14 * wp).toFixed(3) + ')'; ctx.fillRect(wt.x0 + 4, wt.y0 + 4, C().TILE_W - 8, C().TILE_H - 8);
+        ctx.strokeStyle = 'rgba(' + pal().warnLine + ',' + (0.55 + 0.45 * wp).toFixed(3) + ')'; ctx.lineWidth = 3; ctx.setLineDash([9, 7]);
+        roundRect(ctx, wt.x0 + 6, wt.y0 + 6, C().TILE_W - 12, C().TILE_H - 12, 12); ctx.stroke(); ctx.setLineDash([]);
+        ctx.fillStyle = 'rgba(20,20,60,' + (0.2 + 0.35 * t).toFixed(3) + ')'; ctx.beginPath(); ctx.ellipse(wt.cx, wt.cy, 12 + 22 * t, 5 + 7 * t, 0, 0, Math.PI * 2); ctx.fill();
+        crystal(ctx, wt.cx, wt.cy - 34 - (1 - t) * 26, 10, 26, 0.55 + 0.45 * t);
+        break;
+      }
+      case 'shardFall': {
+        var ft = fxTile(f), k0 = clamp(t / 0.22, 0, 1);
+        if (k0 < 1) { crystal(ctx, ft.cx, ft.cy - 260 * (1 - k0) - 30, 20, 58, 1); break; }
+        var k1 = (t - 0.22) / 0.78;
+        ctx.strokeStyle = 'rgba(214,246,255,' + (1 - k1).toFixed(3) + ')'; ctx.lineWidth = 7 * (1 - k1) + 1;
+        ctx.beginPath(); ctx.ellipse(ft.cx, ft.cy, 14 + 46 * k1, 6 + 18 * k1, 0, 0, Math.PI * 2); ctx.stroke();
+        for (i = 0; i < 9; i++) {
+          a = Math.PI + hash(seed + i) * Math.PI;
+          n = (30 + hash(seed + i + 5) * 52) * k1;
+          crystal(ctx, ft.cx + Math.cos(a) * n, ft.cy - 12 + Math.sin(a) * n + 60 * k1 * k1, 5, 11, 1 - k1);
+        }
+        break;
+      }
       default:
         break; // unknown fx types draw nothing
     }
   };
+
+  /** One cut crystal, w and h are half sizes. */
+  function crystal(ctx, x, y, w, h, a) {
+    ctx.save();
+    ctx.globalAlpha *= clamp(a, 0, 1); ctx.lineJoin = 'round';
+    ctx.beginPath(); ctx.moveTo(x, y + h); ctx.lineTo(x - w, y - h * 0.3); ctx.lineTo(x - w * 0.4, y - h); ctx.lineTo(x + w * 0.5, y - h * 0.9); ctx.lineTo(x + w, y - h * 0.25); ctx.closePath();
+    ctx.fillStyle = '#c9f6ff'; ctx.fill();
+    ctx.lineWidth = 2.6; ctx.strokeStyle = '#2c2f6a'; ctx.stroke();
+    ctx.fillStyle = 'rgba(108,150,230,0.75)'; ctx.beginPath(); ctx.moveTo(x, y + h * 0.9); ctx.lineTo(x + w * 0.1, y - h * 0.4); ctx.lineTo(x + w * 0.85, y - h * 0.22); ctx.closePath(); ctx.fill();
+    ctx.restore();
+  }
+  K.crystal = crystal;
 
   /** Tile geometry for an fx: from fx.row/fx.col when given, else centred on fx.x / fx.y (y = ground line). */
   function fxTile(f) {

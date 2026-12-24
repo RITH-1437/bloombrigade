@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="100" height="110" viewBox="0 0 100 110">
+  <!-- Dewbloom, Moon form: original silver-lavender flower cradling a crescent moon. Bloom Brigade, CC0. -->
+  <g stroke="#1e2a1d" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round">
+    <path d="M50 102 C46 92 54 84 50 74" fill="none" stroke-width="10"/>
+    <path d="M50 102 C46 92 54 84 50 74" fill="none" stroke="#6f9f94" stroke-width="4.5"/>
+    <path d="M50 106 C32 108 12 100 6 84 C24 78 42 88 50 104 Z" fill="#8dbcae"/>
+    <path d="M50 106 C68 108 88 100 94 84 C76 78 58 88 50 104 Z" fill="#6f9f94"/>
+    <path d="M13 87 C26 88 38 94 45 102" fill="none" stroke="#4d7a72" stroke-width="2"/>
+    <path d="M87 87 C74 88 62 94 55 102" fill="none" stroke="#456f68" stroke-width="2"/>
+    <path d="M20 40 L11 24 L30 34 Z M80 40 L89 24 L70 34 Z" fill="#b9b0e6"/>
+    <path d="M56 5 C42 3 30 13 30 27 C30 41 42 49 55 46 C47 43 42 36 42 27 C42 17 47 9 56 5 Z" fill="#fff2b0"/>
+    <path d="M30 27 C30 41 42 49 55 46 C44 45 36 38 35 24 C35 17 38 12 41 9 C34 13 30 19 30 27 Z" fill="#e8cf74" stroke="none"/>
+    <path d="M59 19 C55 25 53 28 53 32 C53 36 56 38 59 38 C62 38 65 36 65 32 C65 28 63 25 59 19 Z" fill="#c4f0ff" stroke-width="3"/>
+    <path d="M73 6 L75 11 L80 13 L75 15 L73 20 L71 15 L66 13 L71 11 Z" fill="#ffffff" stroke-width="2.2"/>
+    <path d="M20 38 C18 63 31 78 50 78 C69 78 82 63 80 38 L70 46 L60 35 L50 45 L40 35 L30 46 Z" fill="#d6d0f2"/>
+    <path d="M50 78 C69 78 82 63 80 38 L71 45 C72 62 63 73 50 75 Z" fill="#a196d6" stroke="none"/>
+    <path d="M28 50 C28 60 32 67 39 71" fill="none" stroke="#ffffff" stroke-opacity="0.65" stroke-width="3"/>
+    <path d="M20 38 C18 63 31 78 50 78 C69 78 82 63 80 38 L70 46 L60 35 L50 45 L40 35 L30 46 Z" fill="none"/>
+    <ellipse cx="41" cy="56" rx="4" ry="5.5" fill="#1e2a1d" stroke="none"/>
+    <ellipse cx="59" cy="56" rx="4" ry="5.5" fill="#1e2a1d" stroke="none"/>
+    <circle cx="42.3" cy="54" r="1.6" fill="#fff" stroke="none"/>
+    <circle cx="60.3" cy="54" r="1.6" fill="#fff" stroke="none"/>
+    <ellipse cx="33" cy="64" rx="4.5" ry="2.6" fill="#ff9ec4" stroke="none" opacity="0.8"/>
+    <ellipse cx="67" cy="64" rx="4.5" ry="2.6" fill="#ff9ec4" stroke="none" opacity="0.8"/>
+    <path d="M44 65 Q50 71 56 65" fill="none" stroke-width="3"/>
+  </g>
+</svg>

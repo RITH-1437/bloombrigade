@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="100" height="110" viewBox="0 0 100 110">
+  <!-- Toxling: original dripping swamp slime with bubbles and a dead reed, faces left. Bloom Brigade, CC0. -->
+  <g stroke="#24132f" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round">
+    <path d="M60 24 C61 16 63 11 67 6" fill="none" stroke-width="6"/><path d="M60 24 C61 16 63 11 67 6" fill="none" stroke="#a88a4e" stroke-width="2.4"/>
+    <path d="M65 5 C70 1 78 2 81 7 C84 12 84 17 81 20 C77 19 76 14 73 12 C69 11 65 9 65 5 Z" fill="#7a5530" stroke-width="3"/>
+    <path d="M57 25 C52 18 50 12 44 8 C43 15 47 22 54 26 Z" fill="#a88a4e" stroke-width="2.8"/>
+    <path d="M38 60 C28 56 17 57 9 61 C6 66 9 70 13 69 L13 76 C13 80 18 80 18 76 L19 69 C26 67 33 68 40 69 Z" fill="#7d8c24"/>
+    <path d="M24 107 C12 108 5 104 9 98 C17 94 19 84 20 72 C19 62 20 54 21 48 C23 30 35 18 51 18 C69 18 81 32 81 50 C82 68 80 84 84 94 C94 98 96 105 86 107 C70 110 40 110 24 107 Z" fill="#b4c83a"/>
+    <path d="M81 50 C82 68 80 84 84 94 C94 98 96 105 86 107 C76 109 66 109 58 109 C70 100 73 82 71 64 C70 50 72 38 75 30 C79 36 81 43 81 50 Z" fill="#85962a" stroke="none"/>
+    <path d="M24 107 C12 108 5 104 9 98 C17 94 19 84 20 72 C19 62 20 54 21 48 C23 30 35 18 51 18 C69 18 81 32 81 50 C82 68 80 84 84 94 C94 98 96 105 86 107 C70 110 40 110 24 107 Z" fill="none"/>
+    <path d="M21 46 C23 29 35 18 51 18 C69 18 81 31 81 48 C82 58 77 62 75 55 L74 49 C72 44 69 46 69 51 L69 60 C68 66 63 66 63 60 L62 48 C61 42 57 42 56 46 C53 48 49 43 45 41 C40 40 37 42 33 42 C29 42 28 46 27 51 C25 55 21 52 21 46 Z" fill="#5f7226"/>
+    <path d="M31 30 C36 24 43 21 50 21" fill="none" stroke="#b7cc62"/>
+    <path d="M24 78 C24 86 22 93 18 98" fill="none" stroke="#e3f07c" stroke-width="3"/>
+    <circle cx="64" cy="82" r="7.5" fill="#d9ec6a" stroke-width="2.6"/><path d="M60 81 C60.5 78.5 62 77 64 77" fill="none" stroke="#ffffff" stroke-width="2.2"/>
+    <circle cx="50" cy="94" r="4.6" fill="#d9ec6a" stroke-width="2.4"/><circle cx="48.8" cy="92.6" r="1.2" fill="#ffffff" stroke="none"/>
+    <ellipse cx="32" cy="55" rx="6" ry="7" fill="#efff7a"/><ellipse cx="49" cy="54" rx="5.5" ry="6.5" fill="#efff7a"/>
+    <path d="M25 52 C28 47 35 47 39 53 Z M43 52 C45 46 52 46 55 51 Z" fill="#85962a" stroke-width="2.4"/>
+    <circle cx="30.5" cy="57" r="2.5" fill="#24132f" stroke="none"/><circle cx="47.5" cy="56" r="2.3" fill="#24132f" stroke="none"/>
+    <path d="M25 70 C30 67 34 71 38 68 C42 66 45 68 47 70 C44 78 30 80 25 70 Z" fill="#2b1236"/>
+    <path d="M37 76 C37 80 42 81 42 76 L42 74 L37 75 Z" fill="#9ed34a" stroke-width="2"/>
+    <path d="M46 78 C36 75 22 76 13 79 C8 84 11 89 16 88 L17 95 C17 99 22 99 22 95 L23 88 C31 86 39 87 47 88 Z" fill="#b4c83a"/>
+  </g>
+</svg>

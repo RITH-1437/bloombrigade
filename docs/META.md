@@ -5,8 +5,8 @@ boss stats in `js/config.js` (`CFG.ENEMIES.monarch`, `CFG.ENEMIES.eliteMonarch`)
 Every name and every piece of art must be original.
 
 ## Script order (index.html)
-`config.js, progression.js, util.js, save.js, stages.js, meta.js, assets.js, audio.js, entities/projectiles.js,
-entities/defenders.js, entities/enemies.js, game.js, render.js, render-lawn.js, render-actors.js, hud.js, hud-menu.js, main.js`
+`config.js, progression.js, util.js, save.js, stages.js, challenges.js, expeditions.js, meta.js, cloud.js, assets.js, audio.js, entities/projectiles.js,
+entities/defenders.js, entities/enemies.js, game.js, render.js, render-lawn.js, render-actors.js, render-challenge.js, render-expedition.js, looks.js, hud.js, hud-menu.js, main.js`
 `save.js`, `stages.js` and `meta.js` must load in Node with `global.window = global` and no other setup. `localStorage` may be missing
 there; if so, `BB.Save` keeps its data in memory only.
 
@@ -52,6 +52,8 @@ Schema, version 1:
   stars: { [stageId]: 1..3 },                        // best stars per campaign / special stage
   replays: { day: 'YYYY-MM-DD', paid: int },          // paid campaign replays today (cap: REWARDS.replayDailyCap)
   achievements: { [id]: 'YYYY-MM-DD' },               // when each was earned
+  forms: { [sproutId]: formId },                       // evolved form worn; whether it is unlocked or perfected is worked out, never saved
+  bestDifficulty: { [stageId]: 1..3 },                // hardest clear of a Challenge: 1 Gentle, 2 Standard, 3 Fierce
   daily: { day, won: bool, bestTime },                // today's Daily Challenge
   settings: { muted, musicVol 0..1, sfxVol 0..1, shake, reducedMotion, colorblind } }
 ```
@@ -224,7 +226,7 @@ Applying a report (once per runId; a runId already in `rewardedRuns` is ignored)
   - **Settings dialog:** music / effects volume, screen shake, reduced motion, colorblind palette, save code copy / load, reset with confirm.
   - **Almanac dialog:** every sprout and Gloomling with base stats; locked ones show "???" until unlocked or met.
   - **Main CTA:** ▶ Play, labelled "Continue: Stage N · Name" (calls `game.start(BB.Meta.startOptions(BB.Meta.nextStageId()))`).
-  - **Tabs:** Stages · Upgrades · Tasks · Coin Garden. The Endless Survival button sits in the Stages tab, with the best run shown beside it.
+  - **Tabs:** Stages · Upgrades · Tasks · Coin Garden · Collection. The Endless Survival button sits in the Stages tab, with the best run shown beside it.
   - **Stages tab:**
     - campaign stage cards: number, name, cleared check, lock with "Clear Stage N first", sprouts icons, a "New:" enemy icon, and a boss badge on the final stage;
     - special stage cards with badges (Low dew / Split lanes / Boss rush);
@@ -256,7 +258,7 @@ Applying a report (once per runId; a runId already in `rewardedRuns` is ignored)
 
 ## Stage categories, modifiers and the validator
 
-- **Categories** (`PROG.STAGE_CATEGORIES`, `BB.Stages.categoryOf(def)`): `normal` (campaign), `special`, `boss`, `sandbox` (Daily Challenge, Endless).
+- **Categories** (`PROG.STAGE_CATEGORIES`, `BB.Stages.categoryOf(def)`): `normal` (campaign), `special`, `boss`, `challenge`, `sandbox` (Daily Challenge, Endless).
   A special stage gets its category from its type (`STAGE_TYPES[].category`, default `special`). Each category is a page in the Stages tab;
   after a match the menu reopens on the page of the stage just played. Only `normal` counts for campaign progress.
 - **Campaign modifiers:** campaign stages hold no `rules`. They name entries of `PROG.MODIFIERS` in `modifierIds`; `BB.Stages.rulesOf(def)` merges them.
@@ -267,3 +269,23 @@ Applying a report (once per runId; a runId already in `rewardedRuns` is ignored)
   with a chimney ahead; Puffballs and bosses do not), `skyDewTotal` (sky drops per match).
 - **Validator:** `npm run validate` (`scripts/validate-stages.cjs`, also run by `npm test`) fails on duplicate or lost stage ids, gaps in campaign numbering,
   missing wave tiers, waves that do not get harder, and special rules in campaign stages. Add new stage ids to its `SHIPPED` list.
+
+## Expeditions, Garden Mastery, Museum and Boss Codex
+
+Rules, data, save fields and how the cloud merges them are in `docs/EXPANSION.md`. `BB.Meta` adds `mastery()`, `setLook(sprout, kind, id)`,
+`lookOf(sprout, kind)`, `museum()` and `bossCodex()`; `lastResult` adds `mastery`, `relic` and `bossesBeaten`. The match report adds `popped`,
+`bossMet` and `bossTimes`, all by type.
+
+## Challenge stages, difficulty and evolved forms
+
+- **Config** is in `PROG.SPECIALS` (category `challenge`), `PROG.DIFFICULTIES`, `PROG.FORMS` and `CFG.HAZARDS`; **logic** is in `js/challenges.js`;
+  **drawing** in `js/render-challenge.js`. A Challenge's type id is also `rules.theme`: it picks the background and the music loop (`SONGS` in `js/audio.js`).
+- **Rules:** `poison {tiles, every, warn, dps, max}`, `cold {rise, freezeTime, snap}`, `moon {dawn, sight, beam, surprise}`, `gaps`, `links`, `platform`,
+  `rush {rest, dew}`, `give` (lends a sprout for the match) and `summons` (what a boss calls). `BB.Challenges.status(game)` feeds the HUD tag.
+- **State** lives in `game.hz` and is rebuilt for every match with its own seeded random stream, so other stages play exactly as before.
+- **Unlocks:** `requires` (a campaign stage) and optional `needs: {challenges: n}` (n other Challenges cleared).
+- **Difficulty:** `stage.tuning.gentle` / `.fierce` hold `foe` and `boss` multipliers and rule overrides merged field by field. Gentle pays 0.6x and caps stars at 2;
+  Fierce pays 1.6x and opens after a Standard clear.
+- **Forms:** `BB.Stages.formRank(form, save)` gives 0 locked, 1 grown, 2 perfected. `BB.Meta.forms()`, `wearForm(sprout, formId | null)` and `collection()` drive the
+  Collection tab. A form lays its `ranks[n]` stats over the upgraded sprout; its cost and cooldown never change.
+- **Tests:** `tests/challenges.test.js`.

@@ -9,7 +9,7 @@ const { load, validate } = require('../scripts/validate-stages.cjs');
 
 const ctx = vm.createContext({ console, Math, performance });
 ctx.window = ctx;
-for (const f of ['util', 'config', 'progression', 'stages', 'entities/defenders', 'entities/enemies', 'entities/projectiles', 'game']) {
+for (const f of ['util', 'config', 'progression', 'stages', 'challenges', 'entities/defenders', 'entities/enemies', 'entities/projectiles', 'game']) {
   vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'js', f + '.js'), 'utf8'), ctx, { filename: f + '.js' });
 }
 const BB = ctx.BB, C = BB.CFG, P = BB.PROG, STEP = 1 / 60;
@@ -39,12 +39,12 @@ test('Validator: catches duplicate ids, missing wave tiers, special rules in the
 test('Categories: every stage is on exactly one page, and the Daily and Endless are sandbox', () => {
   const cat = (id) => BB.Stages.categoryOf(BB.Stages.get(id));
   for (const s of P.CAMPAIGN) assert.equal(cat(s.id), 'normal');
-  for (const s of P.SPECIALS) assert.ok(['special', 'boss'].includes(cat(s.id)), s.id);
+  for (const s of P.SPECIALS) assert.ok(['special', 'boss', 'challenge', 'expedition'].includes(cat(s.id)), s.id);
   for (const id of ['s-ambush', 's-eave', 's-eclipse', 's-twin', 's-critical']) assert.equal(cat(id), 'special', id);
   assert.equal(cat('s-gauntlet'), 'boss');
   assert.equal(cat('endless'), 'sandbox');
   assert.equal(BB.Stages.applyDaily(BB.Stages.buildRules('c3', null), 'fast').category, 'sandbox');
-  assert.deepEqual([...P.CAMPAIGN.map((s, i) => i + 1).filter(BB.Stages.milestoneOf)], [1, 5, 10]);
+  assert.deepEqual([...P.CAMPAIGN.map((s, i) => i + 1).filter(BB.Stages.milestoneOf)], [1, 5, 10, 15]);
 });
 
 test('Campaign modifiers: merged in order into a copy, so the marsh stages play as before', () => {

@@ -391,7 +391,7 @@ test('start() fully resets after a loss', () => {
   assert.equal(g.selected, null);
   assert.equal(g.stats.kills, 0);
   assert.equal(g.stats.planted, 0);
-  for (const id of C.CARD_ORDER) assert.equal(g.cards[id].cooldownLeft, C.DEFENDERS[id].initialCooldown || 0);
+  for (const id of C.CARD_ORDER.slice(0, C.LOADOUT_MAX)) assert.equal(g.cards[id].cooldownLeft, C.DEFENDERS[id].initialCooldown || 0);
   // Same deterministic spawns as a fresh game.
   const fresh = spawnLog(120).log;
   const log = [];

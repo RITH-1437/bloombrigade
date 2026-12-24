@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="100" height="110" viewBox="0 0 100 110">
+  <!-- Frost Thistle, Rime form: original white-cyan thistle ringed with large ice crystals. Bloom Brigade, CC0. -->
+  <g stroke="#1b2a3a" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round">
+    <path d="M44 104 C44 98 45 94 44 84" fill="none" stroke-width="10"/>
+    <path d="M44 104 C44 98 45 94 44 84" fill="none" stroke="#4fa6b8" stroke-width="4.5"/>
+    <path d="M44 106 C30 108 14 102 8 90 L18 92 L14 84 C26 84 38 92 44 104 Z" fill="#a5e6ee"/>
+    <path d="M44 106 C58 108 74 102 80 92 L70 92 L74 86 C62 86 50 94 44 104 Z" fill="#74c8d8"/>
+    <path d="M62 44 L84 42 L84 62 L62 60 Z" fill="#c4f6ff"/>
+    <path d="M62 55 L84 56 L84 62 L62 60 Z" fill="#6fd0e8" stroke="none"/>
+    <ellipse cx="86" cy="52" rx="6.5" ry="12.5" fill="#eefbff"/>
+    <ellipse cx="87.5" cy="52" rx="3.2" ry="7" fill="#1b2a3a" stroke="none"/>
+    <path d="M33.7 43.2 L30.9 36.8 L30.2 22.9 L40 32.8 L42.9 39.2 Z" fill="#e4fbff"/><path d="M38.3 41.2 L30.2 22.9 L40 32.8 L42.9 39.2 Z" fill="#7fdcf0" stroke="none"/><path d="M44.1 39.1 L46.5 32.6 L55.6 22.1 L55.9 36 L53.5 42.6 Z" fill="#e4fbff"/><path d="M48.8 40.8 L55.6 22.1 L55.9 36 L53.5 42.6 Z" fill="#7fdcf0" stroke="none"/><path d="M29.1 53.4 L22.7 50.8 L12.5 41.3 L26.4 41.5 L32.9 44.1 Z" fill="#e4fbff"/><path d="M31 48.8 L12.5 41.3 L26.4 41.5 L32.9 44.1 Z" fill="#7fdcf0" stroke="none"/><path d="M32.9 63.9 L26.4 66.5 L12.5 66.7 L22.7 57.2 L29.1 54.6 Z" fill="#e4fbff"/><path d="M31 59.2 L12.5 66.7 L22.7 57.2 L29.1 54.6 Z" fill="#7fdcf0" stroke="none"/><path d="M51.5 68.3 L51.1 79.3 L42.7 92 L35.1 78.7 L35.5 67.7 Z" fill="#e4fbff"/><path d="M43.5 68 L42.7 92 L35.1 78.7 L35.5 67.7 Z" fill="#7fdcf0" stroke="none"/><path d="M30 62 L15 62 L2 54 L15 46 L30 46 Z" fill="#e4fbff"/><path d="M30 54 L2 54 L15 46 L30 46 Z" fill="#7fdcf0" stroke="none"/><path d="M39.5 69.5 L27.3 81.3 L12.3 84.6 L16.1 69.8 L28.4 58 Z" fill="#e4fbff"/><path d="M33.9 63.7 L12.3 84.6 L16.1 69.8 L28.4 58 Z" fill="#7fdcf0" stroke="none"/><path d="M59.3 59.1 L70.7 71.7 L73.4 86.7 L58.8 82.4 L47.4 69.8 Z" fill="#e4fbff"/><path d="M53.4 64.4 L73.4 86.7 L58.8 82.4 L47.4 69.8 Z" fill="#7fdcf0" stroke="none"/><path d="M47.4 38.2 L60.1 24.1 L74.8 19.8 L72 34.8 L59.3 48.9 Z" fill="#e4fbff"/><path d="M53.4 43.6 L74.8 19.8 L72 34.8 L59.3 48.9 Z" fill="#7fdcf0" stroke="none"/><path d="M28.4 50 L14 36.1 L10.2 21.4 L25.1 24.6 L39.5 38.5 Z" fill="#e4fbff"/><path d="M33.9 44.3 L10.2 21.4 L25.1 24.6 L39.5 38.5 Z" fill="#7fdcf0" stroke="none"/><path d="M35.5 40.3 L34.7 17.3 L42.3 4 L50.7 16.7 L51.5 39.7 Z" fill="#e4fbff"/><path d="M43.5 40 L42.3 4 L50.7 16.7 L51.5 39.7 Z" fill="#7fdcf0" stroke="none"/>
+    <circle cx="44" cy="54" r="21" fill="#ffffff"/>
+    <path d="M65 54 A21 21 0 0 1 30 70 C44 74 60 66 62 46 C64 48 65 51 65 54 Z" fill="#bdeef8" stroke="none"/>
+    <circle cx="44" cy="54" r="21" fill="none"/>
+    <path d="M30 42 C33 38 37 36 41 35" fill="none" stroke="#ffffff" stroke-width="3.5"/>
+    <ellipse cx="42" cy="51" rx="4.5" ry="6" fill="#1b2a3a" stroke="none"/>
+    <ellipse cx="55" cy="50" rx="4" ry="5.5" fill="#1b2a3a" stroke="none"/>
+    <circle cx="43.5" cy="49" r="1.6" fill="#fff" stroke="none"/><circle cx="56.3" cy="48" r="1.5" fill="#fff" stroke="none"/>
+    <ellipse cx="33" cy="61" rx="4" ry="2.4" fill="#9ab8ff" stroke="none" opacity="0.9"/>
+    <path d="M45 63 Q50 66 54 62" fill="none" stroke-width="2.8"/>
+  </g>
+</svg>

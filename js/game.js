@@ -72,7 +72,7 @@
     for (var r = 0; r < C.ROWS; r++) rows.push(true);
     return {
       mode: 'classic', kind: 'classic', stageId: 'classic', stageName: 'Classic Lawn', level: 1, number: 0, badge: '', desc: '',
-      cardOrder: C.CARD_ORDER.slice(), defenders: defs, enemies: clone(C.ENEMIES), waves: clone(C.WAVES || []),
+      cardOrder: C.CARD_ORDER.slice(0, C.LOADOUT_MAX), defenders: defs, enemies: clone(C.ENEMIES), waves: clone(C.WAVES || []),
       lanesOpen: rows, blocked: [], water: [], roof: false, current: 1,
       skyDew: {
         first: C.SKY_DEW_FIRST != null ? C.SKY_DEW_FIRST : 3.5,
@@ -86,10 +86,10 @@
     };
   }
 
-  function buildRules(stageId) {
+  function buildRules(stageId, difficulty) {
     if (BB.Stages && typeof BB.Stages.buildRules === 'function') {
       try {
-        var r = BB.Stages.buildRules(stageId || null, BB.Save ? BB.Save.data : null);
+        var r = BB.Stages.buildRules(stageId || null, BB.Save ? BB.Save.data : null, { difficulty: difficulty });
         if (r) return r;
       } catch (err) {
         if (typeof console !== 'undefined') console.error('[BB.Game] buildRules failed, using classic rules:', err);
@@ -188,8 +188,18 @@
 
     /** May this enemy type walk this lane from x to the house? */
     canEnterLane(type, row, x) {
-      return this.laneOpen(row) && (this.canCrossWater(type) || !this.waterAhead(row, x)) && !this._chimneyAhead(type, row, x);
+      return this.laneOpen(row) && (this.canCrossWater(type) || !this.waterAhead(row, x)) && !this._chimneyAhead(type, row, x) &&
+        !this._gapAhead(type, row, x);
     }
+
+    /** Sky stages: open sky ahead stops everyone but fliers, unless a bridge comes first. */
+    _gapAhead(type, row, x) {
+      var st = this._stats(type);
+      return !!(this.hz && this.hz.gaps && !(st && st.flyWhileArmored) && BB.Challenges.gapAhead(this, row, x));
+    }
+
+    /** Open sky (sky stages): nothing grows here. False under the floating platform. */
+    isGap(row, col) { return !!(this.hz && this.hz.gaps && BB.Challenges.isGap(this, row, col)); }
 
     /** Stages with rules.chimneysBlock: chimneys wall a lane off for everyone but fliers and bosses. */
     _chimneyAhead(type, row, x) {
@@ -336,11 +346,16 @@
       this.stats = {
         kills: 0, planted: 0, dewCollected: 0, shoveled: 0, time: 0,
         dewFromDewbloom: 0, sweepersUsed: 0, bossKills: { monarch: 0, eliteMonarch: 0 }, wavesSurvived: 0,
-        sproutsLost: 0, plantedTypes: {}, seeds: {}
+        sproutsLost: 0, plantedTypes: {}, seeds: {},
+        popped: {}, bossMet: {}, bossTimes: {} // by type: Gloomlings popped, bosses seen, fastest boss fight in seconds
       };
       this._planSeedDrops(seed);
       this._resetWeather(seed);
       this._resetBelt(seed);
+      this.hz = null;
+      if (BB.Challenges) BB.Challenges.reset(this, seed); // this.hz: live state of the Challenge-stage mechanics
+      this.ex = null;
+      if (BB.Expeditions) BB.Expeditions.reset(this, seed); // this.ex: live state of an Expedition's goal, null in other stages
       this._sizeRng = U.makeRng((seed ^ 0x1f83d9ab) >>> 0);
       this._bossNo = 0; // bosses sent so far, of _bossTotal in this stage
       this._bossTotal = BB.Stages && this.rules ? BB.Stages.bossList(this.rules).length : 0;
@@ -353,6 +368,7 @@
       this._nextBlessingWave = bEvery;
       this._blessingRng = U.makeRng((seed ^ 0x3c6ef372) >>> 0);
       this.lostRow = -1;
+      this.loseReason = '';
 
       this._lanes = [];
       for (r = 0; r < C.ROWS; r++) this._lanes.push([]);
@@ -368,6 +384,7 @@
 
     /** Wave entry i (0-based) of this match, or null past the end. */
     _waveAt(i) {
+      if (this.ex) return BB.Expeditions.waveAt(this, i);
       if (this._isEndless()) {
         var cache = this._endlessCache || (this._endlessCache = {});
         if (!cache[i]) {
@@ -397,7 +414,7 @@
           if (W[i].flag) { flagsAt.push(i); flagsFrac.push((i + 1) / W.length); }
         }
         this.wave = {
-          index: 0, total: W.length, progress: 0, flagWarnT: 0, isFinal: false, endless: false,
+          index: 0, total: this.ex ? BB.Expeditions.waveTotal(this) : W.length, progress: 0, flagWarnT: 0, isFinal: false, endless: false,
           flagsAt: flagsAt, flagsFrac: flagsFrac, spawnedAll: W.length === 0
         };
       }
@@ -425,7 +442,8 @@
       }
       this._startOpts = stageId ? { stageId: stageId } : (fixedSeed != null ? {} : null);
       if (fixedSeed != null && this._startOpts) this._startOpts.seed = fixedSeed;
-      this.rules = buildRules(stageId);
+      this.rules = buildRules(stageId, opts && opts.difficulty);
+      if (this.rules.difficulty && this._startOpts) this._startOpts.difficulty = this.rules.difficulty;
       if (fixedSeed != null && this.rules) this.rules.seed = fixedSeed;
       if (opts && opts.daily && BB.Stages && typeof BB.Stages.applyDaily === 'function') {
         BB.Stages.applyDaily(this.rules, opts.daily.modifier, opts.daily.day);
@@ -472,7 +490,8 @@
 
     /** The match report handed to BB.Meta (docs/META.md). */
     buildReport(won) {
-      var s = this.stats, bk = s.bossKills || {};
+      var s = this.stats, bk = s.bossKills || {}, bosses = { monarch: 0, eliteMonarch: 0 };
+      for (var bt in bk) bosses[bt] = bk[bt] | 0;
       return {
         runId: this.runId, mode: this.rules.mode, stageId: this.rules.stageId, level: this.rules.level, won: !!won,
         seed: this.seed >>> 0, daily: this.rules.daily ? this.rules.daily.day : null,
@@ -485,7 +504,8 @@
         seeds: Object.assign({}, s.seeds || {}),
         time: this.time, wavesSurvived: s.wavesSurvived | 0, kills: s.kills | 0, planted: s.planted | 0,
         shoveled: s.shoveled | 0, dewFromDewbloom: s.dewFromDewbloom | 0, sweepersUsed: s.sweepersUsed | 0,
-        bossKills: { monarch: bk.monarch | 0, eliteMonarch: bk.eliteMonarch | 0 }
+        popped: Object.assign({}, s.popped || {}), bossMet: Object.assign({}, s.bossMet || {}), bossTimes: Object.assign({}, s.bossTimes || {}),
+        bossKills: bosses, difficulty: this.rules.difficulty || '', reason: this.loseReason
       };
     }
 
@@ -577,6 +597,8 @@
     _tileCheck(row, col, defId, def) {
       if (!this.laneOpen(row)) return { ok: false, reason: 'closed' };
       if (this.isBlocked(row, col)) return { ok: false, reason: 'blocked' };
+      if (this.isGap(row, col)) return { ok: false, reason: 'gap' };
+      if (this.ex && BB.Expeditions.taken(this, row, col)) return { ok: false, reason: 'taken' };
       var onWater = this.isWater(row, col);
       var onRoof = this.isRoof();
       var existing = this.grid[row][col];
@@ -619,7 +641,7 @@
       var C = BB.CFG, x0 = C.LAWN_X + col * C.TILE_W, x1 = x0 + C.TILE_W;
       for (var i = 0; i < this.enemies.length; i++) {
         var e = this.enemies[i];
-        if (!e || e.dead || e.state === 'DYING' || e.row !== row || e.flying) continue;
+        if (!e || e.dead || e.state === 'DYING' || e.row !== row || e.flying || e.burrowed) continue;
         if (e.x >= x0 && e.x < x1) return e;
       }
       return null;
@@ -668,6 +690,7 @@
         }
       }
       this.defenders.push(d);
+      if (this.ex) BB.Expeditions.planted(this, d);
       this.stats.planted++;
       this.stats.plantedTypes[defId] = (this.stats.plantedTypes[defId] || 0) + 1;
       if (onWater) this.emit('splash', { row: row, col: col, x: d.x, y: d.y, def: d });
@@ -740,6 +763,7 @@
       if (!this._inBounds(row, col)) { this.emit('denied', { reason: 'bounds' }); return false; }
       var d = this.grid[row][col] || (this.mounts ? this.mounts[row][col] : null);
       if (!d) { this.emit('denied', { reason: 'empty', row: row, col: col }); return false; }
+      if (d.guardian) { this.emit('denied', { reason: 'guardian', row: row, col: col }); return false; }
       var C = BB.CFG, def = this._defStats(d.type);
       var cost = def ? def.cost : 0;
       var refund = this.isConveyor() ? 0 : Math.floor(cost * C.SHOVEL_REFUND / 5) * 5; // belt packets were free
@@ -931,7 +955,8 @@
       return p;
     }
 
-    tryCollectAt(x, y) {
+    /** hover: true when the pointer only passes by (dew is picked up that way, crops need a tap). */
+    tryCollectAt(x, y, hover) {
       if (this.state !== STATES.PLAYING) return false;
       var C = BB.CFG, best = null, bestD = C.PICKUP_RADIUS;
       for (var i = 0; i < this.pickups.length; i++) {
@@ -940,7 +965,7 @@
         var dd = BB.util.dist(x, y, p.x, p.y);
         if (dd <= bestD) { bestD = dd; best = p; }
       }
-      if (!best) return false;
+      if (!best) return !!this.ex && !hover && BB.Expeditions.collect(this, x, y);
       this._collect(best);
       return true;
     }
@@ -1121,6 +1146,8 @@
       if (e.y == null) e.y = U.rowY(row);
       if (opts && opts.mult) this._applyMult(e, opts.mult);
       if (this.rules && this.rules.oddSizes && !this._isBoss(e)) this._oddSize(e, this.rules.oddSizes);
+      e.metAt = this.time;
+      if (this._isBoss(e) && this.stats) this.stats.bossMet[e.type] = 1;
       this.enemies.push(e);
       return e;
     }
@@ -1184,7 +1211,7 @@
       if (!lane) return null;
       for (var i = 0; i < lane.length; i++) {
         var e = lane[i];
-        if (!alive(e)) continue; // may have died earlier this tick
+        if (!alive(e) || e.burrowed) continue; // may have died earlier this tick; nobody can aim at a tunnel
         if (e.x > maxX) return null;
         if (e.x >= x - 10) return e;
       }
@@ -1426,6 +1453,8 @@
         if (!due && w.hpTrigger > 0 && wd.since >= (w.minGap || 0) && wd.lastHp > 0) {
           due = this._aliveEffHp() < w.hpTrigger * wd.lastHp;
         }
+        if (this.rules.rush && wave.index > 0 && BB.Challenges) due = BB.Challenges.rushDue(this, dt); // boss rush: when the last boss is down
+        if (this.ex) due = BB.Expeditions.waveDue(this, w, due);
         if (due) {
           if (w.flag) {
             wave.flagWarnT = C.FLAG_WARN;
@@ -1607,6 +1636,8 @@
       }
 
       this._updateWeather(dt);
+      if (BB.Challenges) BB.Challenges.update(this, dt);
+      if (this.ex) BB.Expeditions.update(this, dt);
 
       // 8. sweepers, 9. pickups, 10. fx
       this._updateSweepers(dt);
@@ -1654,24 +1685,33 @@
         var s = this.sweepers[e.row];
         // A lane whose guard is already spent has nothing left to stop a second breach there.
         if (!s || (s.state !== 'READY' && s.state !== 'ACTIVE')) {
-          this.state = STATES.LOST;
-          this.lostRow = e.row;
-          this.selected = null;
-          this.hover = null;
           this._breachHouse(e.row, e);
-          this._emitMatchEnd(false);
-          this.emit('lose', { row: e.row, stats: this.stats, mode: this.rules.mode });
+          this._lose('breach', e.row);
           return;
         }
       }
-      if (this.wave.spawnedAll && this.enemies.length === 0) {
+      var goal = this.ex ? BB.Expeditions.result(this) : null;
+      if (goal && goal !== 'won') { this._lose(goal, -1); return; }
+      if (goal === 'won') for (i = 0; i < this.enemies.length; i++) this._killEnemy(this.enemies[i], 'dawn'); // the garden drives the rest off
+      if (goal === 'won' || (this.wave.spawnedAll && this.enemies.length === 0)) {
         this.state = STATES.WON;
         this.selected = null;
         this.hover = null;
-        if (this.wave.total !== Infinity) this.stats.wavesSurvived = this.wave.total;
+        if (!this.ex && this.wave.total !== Infinity) this.stats.wavesSurvived = this.wave.total;
         this._emitMatchEnd(true);
         this.emit('win', { stats: this.stats, mode: this.rules.mode });
       }
+    }
+
+    /** reason: 'breach' (a Gloomling got into the house) or the Expedition goal that was missed. */
+    _lose(reason, row) {
+      this.state = STATES.LOST;
+      this.lostRow = row;
+      this.loseReason = reason;
+      this.selected = null;
+      this.hover = null;
+      this._emitMatchEnd(false);
+      this.emit('lose', { row: row, reason: reason, stats: this.stats, mode: this.rules.mode });
     }
   }
 

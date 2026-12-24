@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="76" height="84" viewBox="0 0 76 84">
+  <!-- Patched diamond kite with two hand strings: original. Bloom Brigade, CC0. -->
+  <g stroke="#24132f" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round">
+    <path d="M20 40 L30 82 M56 40 L46 82" fill="none" stroke-width="4.6"/><path d="M20 40 L30 82 M56 40 L46 82" fill="none" stroke="#fff3d6" stroke-width="1.8"/>
+    <path d="M38 52 C41 58 35 62 38 70" fill="none" stroke-width="3"/>
+    <path d="M38 60 L31 56 L31 64 Z M38 60 L45 56 L45 64 Z" fill="#ffb03b" stroke-width="2.4"/>
+    <path d="M38 3 L73 27 L38 54 L3 27 Z" fill="#ff6f5e"/>
+    <path d="M38 3 L73 27 L38 27 Z M38 27 L38 54 L3 27 Z" fill="#fff3d6" stroke="none"/>
+    <path d="M38 27 L73 27 L38 54 Z" fill="#d9504a" stroke="none"/>
+    <path d="M38 3 L38 54 M3 27 L73 27" fill="none" stroke-width="2.6"/>
+    <path d="M50 14 L60 17 L58 25 L48 23 Z" fill="#4fa7bd" stroke-width="2.2"/><path d="M52 18 L56 21 M56 17.5 L52.5 21.5" fill="none" stroke="#e0fbff" stroke-width="1.6"/>
+    <path d="M22 31 L31 32 L30 40 L23 38 Z" fill="#8ccc4e" stroke-width="2.2"/>
+    <path d="M14 23 L31 11" fill="none" stroke="#ffc2b5" stroke-width="3"/>
+    <path d="M38 3 L73 27 L38 54 L3 27 Z" fill="none"/>
+  </g>
+</svg>

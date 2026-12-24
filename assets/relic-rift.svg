@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="80" height="80" viewBox="0 0 80 80">
+  <!-- Museum relic, a sealed rift in a jar: original. Bloom Brigade, CC0. -->
+  <defs><radialGradient id="rlrift" cx="50%" cy="40%" r="60%"><stop offset="0" stop-color="#fffbe6"/><stop offset="1" stop-color="#ffffff" stop-opacity="0"/></radialGradient></defs>
+  <g stroke="#24132f" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round">
+    <circle cx="40" cy="38" r="36" fill="url(#rlrift)" stroke="none"/><path d="M24 20 L24 58 C24 66 30 70 40 70 C50 70 56 66 56 58 L56 20 Z" fill="#cfe0ff" fill-opacity="0.75"/><path d="M40 28 C52 32 52 54 38 56 C28 54 28 40 40 40 C46 42 44 49 40 48" fill="none" stroke="#7a3fe0" stroke-width="5"/><path d="M20 10 L60 10 L58 20 L22 20 Z" fill="#c98d4e"/><path d="M14 70 L66 70 L62 78 L18 78 Z" fill="#8a5a30" stroke-width="3"/>
+  </g>
+</svg>

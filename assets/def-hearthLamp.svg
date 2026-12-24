@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="100" height="110" viewBox="0 0 100 110">
+  <!-- Hearth Lamp: original lantern-flower with a living flame in a glassy bud on a stone base. Bloom Brigade, CC0. -->
+  <defs><radialGradient id="hlGlow" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#ffc85a" stop-opacity="0.75"/><stop offset="1" stop-color="#ff9a2b" stop-opacity="0"/></radialGradient></defs>
+  <circle cx="50" cy="45" r="49" fill="url(#hlGlow)"/>
+  <g stroke="#2a2a14" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round">
+    <path d="M30 96 C18 98 8 92 5 82 C17 79 28 85 35 94 Z" fill="#5cbd52"/><path d="M70 96 C82 98 92 92 95 82 C83 79 72 85 65 94 Z" fill="#4aa847"/>
+    <path d="M22 106 C18 100 21 93 28 92 C32 87 40 87 43 91 C48 87 56 87 59 91 C64 87 71 88 73 92 C80 94 82 101 78 106 Z" fill="#a39c94"/>
+    <path d="M43 91 C40 96 41 101 44 106 M59 91 C62 96 61 101 58 106 M24 99 L41 99" fill="none" stroke="#6f6862" stroke-width="2.6"/><path d="M28 95 L34 93 M48 93 L54 92.5" fill="none" stroke="#d8d2ca" stroke-width="2.6"/>
+    <path d="M22 106 C18 100 21 93 28 92 C32 87 40 87 43 91 C48 87 56 87 59 91 C64 87 71 88 73 92 C80 94 82 101 78 106 Z" fill="none"/>
+    <path d="M50 11 C66 18 78 32 78 50 C78 68 66 80 50 80 C34 80 22 68 22 50 C22 32 34 18 50 11 Z" fill="#fff3cf"/>
+    <path d="M78 50 C78 68 66 80 50 80 C62 72 70 60 69 44 C69 35 66 27 62 19 C72 26 78 37 78 50 Z" fill="#ffdf9a" stroke="none"/>
+    <path d="M52 20 C54 30 68 38 68 54 C68 67 60 75 50 75 C40 75 32 67 32 55 C32 46 37 42 39 34 C43 37 45 40 45 43 C49 37 52 30 52 20 Z" fill="#ff8a2b" stroke="#c9501a" stroke-width="2.6"/>
+    <path d="M52 38 C54 45 62 49 62 58 C62 67 57 72 50 72 C43 72 38 67 38 60 C38 55 41 53 42 49 C45 51 46 52 47 53 C50 49 52 44 52 38 Z" fill="#ffd84a" stroke="none"/>
+    <ellipse cx="46" cy="58" rx="3.6" ry="5" fill="#2a2a14" stroke="none"/><ellipse cx="58" cy="58" rx="3.4" ry="4.8" fill="#2a2a14" stroke="none"/><circle cx="47.2" cy="56.2" r="1.4" fill="#fff" stroke="none"/><circle cx="59" cy="56.2" r="1.3" fill="#fff" stroke="none"/>
+    <path d="M48 66 C50.5 68.5 54 68.5 56 66" fill="none" stroke-width="2.6"/>
+    <path d="M31 34 C28 39 27 44 27 50" fill="none" stroke="#ffffff"/>
+    <path d="M50 11 C66 18 78 32 78 50 C78 68 66 80 50 80 C34 80 22 68 22 50 C22 32 34 18 50 11 Z" fill="none"/>
+    <path d="M50 93 C30 94 15 82 13 58 C22 61 28 66 32 73 C38 72 45 76 50 83 C55 76 62 72 68 73 C72 66 78 61 87 58 C85 82 70 94 50 93 Z" fill="#f07a28"/>
+    <path d="M87 58 C85 82 70 94 50 93 C62 88 72 80 76 66 C79 63 83 60 87 58 Z" fill="#c4551a" stroke="none"/>
+    <path d="M19 66 C22 74 26 80 32 84" fill="none" stroke="#ffc08a" stroke-width="3"/>
+    <path d="M50 93 C30 94 15 82 13 58 C22 61 28 66 32 73 C38 72 45 76 50 83 C55 76 62 72 68 73 C72 66 78 61 87 58 C85 82 70 94 50 93 Z" fill="none"/>
+    <path d="M34 23 C38 14 44 9 50 4 C56 9 62 14 66 23 C60 19 56 20 50 24 C44 20 40 19 34 23 Z" fill="#f07a28"/>
+  </g>
+</svg>

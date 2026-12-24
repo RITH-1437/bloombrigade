@@ -61,6 +61,7 @@
     sun: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="5" fill="currentColor"/><g stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/></g></svg>',
     share: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="18" cy="5.5" r="3" fill="currentColor"/><circle cx="6" cy="12" r="3" fill="currentColor"/><circle cx="18" cy="18.5" r="3" fill="currentColor"/><path d="M8.6 10.7l6.8-3.9M8.6 13.3l6.8 3.9" stroke="currentColor" stroke-width="2.2"/></svg>',
     expand: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+    warn: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5L23 21H1z" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M12 9v5.5M12 17.6v.6" stroke="#fff6dc" stroke-width="2.6" stroke-linecap="round"/></svg>',
     trophy: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4h12v4a6 6 0 0 1-12 0V4z" fill="currentColor"/><path d="M6 6H3.5a2 2 0 0 0 0 4H6M18 6h2.5a2 2 0 0 1 0 4H18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><path d="M12 14v4M8 20h8" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg>'
   };
   function ico(name, cls) { return '<span class="i' + (cls ? ' ' + cls : '') + '">' + (SVG[name] || '') + '</span>'; }
@@ -81,8 +82,26 @@
     this.style.display = 'none';
     if (fb !== 'hide' && p && p.classList) p.classList.add('missing');
   }
+  /** A sprout in mastery looks, painted by paintLooks once it is in the page. */
+  function lookIco(id, skin, fx, cls, title) {
+    return '<canvas class="look-cv' + (cls ? ' ' + cls : '') + '" width="260" height="280" data-look="' + esc(id) + '" data-skin="' + esc(skin || '') + '" data-fx="' + esc(fx || '') + '"' +
+      (title ? ' role="img" aria-label="' + esc(title) + '"' : ' aria-hidden="true"') + '></canvas>';
+  }
+  function paintLooks(root) {
+    var L = BB.Looks, list = root.querySelectorAll('canvas[data-look]');
+    for (var i = 0; i < list.length; i++) {
+      var cv = list[i], key = 'def-' + cv.getAttribute('data-look'), skin = cv.getAttribute('data-skin'), img = K.getImg(key), g = cv.getContext && cv.getContext('2d');
+      if (!img || !g || !L) continue;
+      var pic = L.dress(img, key, skin), w = img.naturalWidth, h = img.naturalHeight, k = Math.min(92 / w, 104 / h, 1);
+      g.setTransform(2, 0, 0, 2, 0, 0); g.clearRect(0, 0, 130, 140);
+      if (skin === 'gilded') L.ring(g, 65, 124, 0.4, 1);
+      g.drawImage(pic, 65 - w * k / 2, 126 - h * k, w * k, h * k);
+      L.fx(g, cv.getAttribute('data-fx'), 65, 122, 2.35, 0.2, 1);
+    }
+  }
   function wireImgs(root) {
     if (!root || !root.querySelectorAll) return;
+    paintLooks(root);
     var imgs = root.querySelectorAll('img');
     for (var i = 0; i < imgs.length; i++) {
       if (imgs[i]._bbw) continue;
@@ -120,6 +139,13 @@
       case 'slowMult': return 'Foes slowed to ' + Math.round(a * 100) + '% \u2192 ' + Math.round(b * 100) + '%';
       case 'slowDuration': return 'Chill lasts ' + s(a) + ' \u2192 ' + s(b);
       case 'burstCount': return 'Seeds per volley ' + a + ' \u2192 ' + b;
+      case 'forkDamage': return 'Forks hit for ' + a + ' \u2192 ' + b;
+      case 'healAmount': return 'Heals ' + a + ' \u2192 ' + b + ' HP';
+      case 'healEvery': return 'Heals every ' + s(a) + ' \u2192 ' + s(b);
+      case 'copyDamage': return 'Copies hit for ' + Math.round(a * 100) + '% \u2192 ' + Math.round(b * 100) + '%';
+      case 'strikeDamage': return 'Spikes hit for ' + a + ' \u2192 ' + b;
+      case 'strikeEvery': return 'Spikes every ' + s(a) + ' \u2192 ' + s(b);
+      case 'growValues': return 'Dew per drop up to ' + a[a.length - 1] + ' \u2192 ' + b[b.length - 1];
       default: return null;
     }
   }
@@ -143,9 +169,17 @@
       add('Chilled Gloomlings move at', s.slowMult, Math.round(s.slowMult * 100) + '% speed', true);
       add('Chill lasts', s.slowDuration, r1(s.slowDuration) + 's');
     }
+    if (s.forkDamage) add('Damage per fork', s.forkDamage, String(s.forkDamage));
+    if (s.healAmount) add('Healing per second', s.healAmount / s.healEvery, r1(s.healAmount / s.healEvery) + ' HP');
+    if (s.copyDamage) add('Copied seeds hit for', s.copyDamage, Math.round(s.copyDamage * 100) + '%');
+    if (s.strikeDamage) {
+      add('Spike damage per second', s.strikeDamage / s.strikeEvery, r1(s.strikeDamage / s.strikeEvery));
+      add('Reach', s.strikeReach, s.strikeReach + ' tiles');
+    }
     if (s.produceInterval) {
-      add('Dew per minute', s.produceValue * 60 / s.produceInterval, fmtInt(Math.round(s.produceValue * 60 / s.produceInterval)));
-      add('Dew per drop', s.produceValue, String(s.produceValue));
+      var drop = s.growValues ? s.growValues[s.growValues.length - 1] : s.produceValue, grown = s.growValues ? ' (grown)' : '';
+      add('Dew per minute' + grown, drop * 60 / s.produceInterval, fmtInt(Math.round(drop * 60 / s.produceInterval)));
+      add('Dew per drop' + grown, drop, String(drop));
       add('Drops every', s.produceInterval, r1(s.produceInterval) + 's', true);
     }
     if (s.fuse) {
@@ -246,7 +280,7 @@
     var heroFoes = ['en-gloomling', 'en-banner'].map(function (k) {
       return '<img class="foe" alt="" src="' + esc(assetSrc(k)) + '">';
     }).join('');
-    var tabs = [['stages', 'flag', 'Stages'], ['upgrades', 'upgrade', 'Upgrades'], ['tasks', 'task', 'Tasks'], ['garden', 'sprout', 'Coin Garden']];
+    var tabs = [['stages', 'flag', 'Stages'], ['upgrades', 'upgrade', 'Upgrades'], ['tasks', 'task', 'Tasks'], ['garden', 'sprout', 'Coin Garden'], ['collection', 'book', 'Collection']];
     var tabHtml = tabs.map(function (t) {
       return '<button class="tab" role="tab" data-act="tab" data-id="' + t[0] + '" aria-selected="false">' + ico(t[1], 'tab-i i-' + t[0]) +
         '<span class="tab-l">' + t[2] + '</span><span class="tab-badge" data-badge="' + t[0] + '" hidden></span></button>';
@@ -569,7 +603,8 @@
       var extra = {};
       if (muts.length) extra.mutators = muts.slice();
       if (seed) extra.seed = seed;
-      var opts = (muts.length || seed) ? mcall('startOptions', id, extra) : mcall('startOptions', id);
+      if (this.levelPick && this.levelPick[id]) extra.difficulty = this.levelPick[id]; // Challenge stages
+      var opts = Object.keys(extra).length ? mcall('startOptions', id, extra) : mcall('startOptions', id);
       if (!opts) { sfx('denied'); return false; }
       g.start(opts);
       this.stageCat = BB.Stages.categoryOf(BB.Stages.get(id)); // the menu reopens on this page
@@ -634,6 +669,31 @@
       else if (act === 'back') { this._setHowto(false, true); }
       else if (act === 'cat') { this.stageCat = id; this._renderTab(true); sfx('select'); }
       else if (act === 'tab') { this._setTab(id, false); sfx('select'); }
+      else if (act === 'level') { // data-id: "<stage>:<difficulty>"
+        var lv = id.split(':');
+        this.levelPick = this.levelPick || {};
+        this.levelPick[lv[0]] = lv[1];
+        this._renderTab(); sfx('select');
+      }
+      else if (act === 'world') { this.worldPick = parseInt(id, 10); this._renderTab(); this._focus('[data-act="world"][data-id="' + id + '"]'); sfx('select'); }
+      else if (act === 'coll') { this.collView = id; this._renderTab(true); this._focus('[data-act="coll"][data-id="' + id + '"]'); sfx('select'); }
+      else if (act === 'mastery') { this.mastId = id; this._renderTab(); sfx('select'); }
+      else if (act === 'look') { // data-id: "<sprout>:<skin|fx>:<look>", look empty for none
+        var lk = id.split(':'), lr0 = mcall('setLook', lk[0], lk[1], lk[2]) || { ok: false };
+        sfx(lr0.ok ? 'purchase' : 'denied');
+        this._renderTab();
+      }
+      else if (act === 'wear') { // data-id: "<sprout>:<form>", form empty for the base sprout
+        var wf = id.split(':'), wr = mcall('wearForm', wf[0], wf[1] || null) || { ok: false };
+        sfx(wr.ok ? 'purchase' : 'denied');
+        this._renderTab();
+      }
+      else if (act === 'loadout') {
+        var lt = mcall('toggleLoadout', id) || { ok: false };
+        sfx(lt.ok ? 'select' : 'denied');
+        if (lt.ok) { this._renderTab(); this._focus('[data-act="loadout"][data-id="' + id + '"]'); }
+        else this._float(this._rectOf(el), lt.reason === 'full' ? 'Seed bar full. Take one out first' : 'Bring at least one sprout', 'bad');
+      }
       else if (act === 'buy') this._buy(id, el);
       else if (act === 'upgInfo') { this.upgId = id; this._openModal('upgrade'); sfx('select'); }
       else if (act === 'refund') { this.refundConfirm = true; this._renderTab(); this._focus('[data-act="refundNo"]'); }
@@ -848,7 +908,7 @@
   };
 
   Hud.prototype._setTab = function (id, focus) {
-    if (['stages', 'upgrades', 'tasks', 'garden'].indexOf(id) < 0) return;
+    if (['stages', 'upgrades', 'tasks', 'garden', 'collection'].indexOf(id) < 0) return;
     if (this.tab !== id) this.refundConfirm = false;
     this.tab = id;
     this._refreshMenu();
@@ -1178,6 +1238,7 @@
     if (this.tab === 'upgrades') html = this._htmlUpgrades();
     else if (this.tab === 'tasks') html = this._htmlTasks();
     else if (this.tab === 'garden') html = this._htmlGarden();
+    else if (this.tab === 'collection') html = this._htmlCollection();
     else html = this._htmlStages();
     // keep scroll position and keyboard focus across re-renders of the same tab
     var same = !toTop && body.getAttribute('data-tab') === this.tab;
@@ -1215,6 +1276,78 @@
     if (b.indexOf('silly') >= 0) return 'b-silly';
     return 'b-plain';
   }
+  /** Small map of a stage's lawn, drawn from its rules, so what you see is what you will play on. */
+  var mapCache = {};
+  var MAP_LOOK = { swamp: ['#6f8a34', '#617a2c'], frost: ['#d7ebf8', '#c3dff2'], moon: ['#46568f', '#3d4b80'], sky: ['#7cc653', '#6cb846'], rush: ['#d9ae70', '#cd9f5f'], canopy: ['#7cc4b0', '#6db5a4'],
+    crystal: ['#8f96d8', '#8088cc'], guardian: ['#a8d98a', '#9bce7c'], rift: ['#7a62bc', '#6d55b0'], harvest: ['#d9cc6e', '#cdbf60'], time: ['#a8c49a', '#9ab88e'],
+    roof: ['#c9683f', '#b85a34'], dusk: ['#5a7a86', '#4f6d79'], lawn: ['#8fd05c', '#7fc24e'] };
+  function stageMap(id) {
+    if (mapCache[id]) return mapCache[id];
+    var r = null;
+    try { r = BB.Stages.buildRules(id, null); } catch (e) { return ''; }
+    var look = MAP_LOOK[r.theme] || (r.roof ? MAP_LOOK.roof : r.dusk ? MAP_LOOK.dusk : MAP_LOOK.lawn), out = '', row, col;
+    function rect(x, y, w, h, f, extra) { out += '<rect x="' + x + '" y="' + y + '" width="' + w + '" height="' + h + '" fill="' + f + '"' + (extra || '') + '/>'; }
+    function each(list, fn) { (list || []).forEach(function (t) { if (Array.isArray(t)) fn(t[0], t[1]); else fn(t.row, t.col); }); }
+    for (row = 0; row < 5; row++) for (col = 0; col < 9; col++) {
+      rect(col * 10, row * 10, 10, 10, r.lanesOpen && r.lanesOpen[row] === false ? '#8a6238' : look[(row + col) % 2]);
+    }
+    each(r.water, function (a, b) { rect(b * 10, a * 10, 10, 10, '#3fb4d8'); out += '<path d="M' + (b * 10 + 2) + ' ' + (a * 10 + 5) + 'q1.5-1.6 3 0t3 0" stroke="#c4f0fb" stroke-width="1" fill="none"/>'; });
+    each(r.gaps, function (a, b) { rect(b * 10, a * 10, 10, 10, '#a9dcf5'); out += '<ellipse cx="' + (b * 10 + 5) + '" cy="' + (a * 10 + 6) + '" rx="3.6" ry="1.6" fill="#fff"/>'; });
+    if (r.platform) out += '<rect x="' + (r.platform.cols[0] * 10 + 1) + '" y="' + (r.platform.rows[0] * 10 + 1.5) + '" width="' + (r.platform.cols.length * 10 - 2) + '" height="7" rx="3.4" fill="#5fae3c" stroke="#7a4d2a" stroke-width="1.2"/>';
+    (r.links || []).forEach(function (L) { L.to.forEach(function (to) { if (to !== L.row) out += '<path d="M' + (L.col * 10 + 5) + ' ' + (L.row * 10 + 5) + 'V' + (to * 10 + 5) + '" stroke="#7a4d2a" stroke-width="3.4" stroke-dasharray="1.4 0.8"/>'; }); });
+    each(r.blocked, function (a, b) { out += '<circle cx="' + (b * 10 + 5) + '" cy="' + (a * 10 + 5) + '" r="3.6" fill="#8d8f98" stroke="#5b5d66" stroke-width="1"/>'; });
+    each(r.poison && r.poison.tiles, function (a, b) { out += '<ellipse cx="' + (b * 10 + 5) + '" cy="' + (a * 10 + 5) + '" rx="5" ry="4.2" fill="#c3e63c" stroke="#4b5f14" stroke-width="1"/>'; });
+    if (r.cold) [[1, 2], [3, 6], [0, 7], [4, 3], [2, 4]].forEach(function (t) { var x = t[1] * 10 + 5, y = t[0] * 10 + 5; out += '<path d="M' + (x - 3) + ' ' + y + 'h6M' + (x - 1.5) + ' ' + (y - 2.6) + 'l3 5.2M' + (x + 1.5) + ' ' + (y - 2.6) + 'l-3 5.2" stroke="#4b93c9" stroke-width="1"/>'; });
+    each(r.wells, function (a, b) { out += '<ellipse cx="' + (b * 10 + 5) + '" cy="' + (a * 10 + 5) + '" rx="4.4" ry="3.4" fill="#e2fbff" stroke="#4a7fc0" stroke-width="1"/>'; });
+    if (r.shardfall) [[1, 3], [3, 5], [0, 6], [4, 2], [2, 7]].forEach(function (t) { out += '<path d="M' + (t[1] * 10 + 5) + ' ' + (t[0] * 10 + 9) + 'l-2.6-5 1.6-3h2l1.6 3z" fill="#d6f6ff" stroke="#5a4fb0" stroke-width="0.8"/>'; });
+    var goal = r.objective;
+    if (goal) {
+      each(goal.beds, function (a, b) { out += '<circle cx="' + (b * 10 + 5) + '" cy="' + (a * 10 + 5.4) + '" r="3.8" fill="#ffb52e" stroke="#8a4a0c" stroke-width="1"/><path d="M' + (b * 10 + 5) + ' ' + (a * 10 + 1.8) + 'v7" stroke="#c97a14" stroke-width="0.8"/>'; });
+      each(goal.tiles, function (a, b) { out += '<path d="M' + (b * 10 + 5) + ' ' + (a * 10 + 0.4) + 'l3.2 3.4-1.2 5.8h-4l-1.2-5.8z" fill="#a8f0ff" stroke="#2c4a8c" stroke-width="1"/>'; });
+      if (goal.tile) for (var p = 0; p < 6; p++) out += '<ellipse transform="translate(' + (goal.tile[1] * 10 + 5) + ' ' + (goal.tile[0] * 10 + 5) + ') rotate(' + p * 60 + ')" cx="6" cy="0" rx="4.6" ry="3" fill="#ff8fbf" stroke="#a83268" stroke-width="0.8"/>' + (p === 5 ? '<circle cx="' + (goal.tile[1] * 10 + 5) + '" cy="' + (goal.tile[0] * 10 + 5) + '" r="3.4" fill="#ffd85a" stroke="#a83268" stroke-width="0.8"/>' : '');
+      if (goal.kind === 'rift') [[0, 6], [1, 8], [2, 5], [3, 7], [4, 6]].forEach(function (t) { out += '<ellipse cx="' + (t[1] * 10 + 5) + '" cy="' + (t[0] * 10 + 5) + '" rx="3.4" ry="4.4" fill="#1c0a3e" stroke="#d9b0ff" stroke-width="1.2"/>'; });
+      if (goal.kind === 'time') out += '<circle cx="45" cy="25" r="19" fill="#fff6d8" fill-opacity="0.55" stroke="#7a5420" stroke-width="2"/><path d="M45 11V25L54 31" stroke="#7a5420" stroke-width="2.6" fill="none" stroke-linecap="round"/>';
+    }
+    if (r.moon) { rect(0, 0, 90, 50, '#0c0d2c', ' opacity="0.55"'); rect(30, 0, 30, 50, '#dbe6ff', ' opacity="0.5"'); }
+    if (r.rush) for (col = 0; col < 5; col++) out += '<path transform="translate(' + (9 + col * 13.5) + ' 27) scale(' + (col === 4 ? 1.15 : 0.95) + ')" d="M-5 5L-6-3-2 0 0-5 2 0 6-3 5 5z" fill="' + (col === 4 ? '#ffd23a' : '#a8321f') + '" stroke="#5a2412" stroke-width="0.8"/>';
+    if (r.fog) rect(r.fog.fromCol * 10, 0, 90 - r.fog.fromCol * 10, 50, '#f3f0ff', ' opacity="0.62"');
+    if (r.conveyor) { rect(0, 0, 90, 6, '#6b4a2c'); for (col = 0; col < 6; col++) rect(3 + col * 15, 1, 8, 4, '#f2d489', ' rx="1"'); }
+    if (r.laneSpeed) r.laneSpeed.forEach(function (v, i) { if (v > 1) out += '<path d="M70 ' + (i * 10 + 2) + 'l-4 3 4 3M64 ' + (i * 10 + 2) + 'l-4 3 4 3" stroke="#fff" stroke-width="1.6" fill="none"/>'; });
+    return (mapCache[id] = '<span class="mp"><svg viewBox="0 0 90 50" preserveAspectRatio="none" aria-hidden="true">' + out + '</svg></span>');
+  }
+  function ratingHtml(n) {
+    var out = '<span class="dif d' + n + '" role="img" title="Difficulty ' + n + ' of 5" aria-label="Difficulty ' + n + ' of 5">';
+    for (var i = 1; i <= 5; i++) out += '<i' + (i <= n ? ' class="on"' : '') + '></i>';
+    return out + '</span>';
+  }
+  function firstCoins(n) { return n > 0 ? '<span class="rw rw-coin" title="First clear reward">' + coinIco('sm') + '+' + fmtInt(n) + '</span>' : ''; }
+
+  /** Original little landscapes for the world cards, drawn in code like the lawn maps. */
+  var WORLD_ART = {
+    1: '<rect width="300" height="120" fill="#9fdcf5"/><circle cx="244" cy="30" r="17" fill="#ffd94f"/><circle cx="244" cy="30" r="25" fill="#ffd94f" opacity=".3"/><g fill="#fff"><ellipse cx="66" cy="26" rx="22" ry="7"/><ellipse cx="80" cy="21" rx="13" ry="8"/><ellipse cx="170" cy="38" rx="17" ry="5"/></g>' +
+      '<path d="M0 74Q60 40 130 70T300 58V120H0z" fill="#8fd06a"/><path d="M0 92Q80 66 160 88T300 80V120H0z" fill="#6bb646"/><path d="M0 108Q90 90 180 104T300 98V120H0z" fill="#4f9a34"/><g stroke="#fff6df" stroke-width="4" stroke-linecap="round"><path d="M12 86v20M26 83v20M40 81v20M54 80v20"/><path d="M8 92l50-7" stroke-width="3"/></g>' +
+      '<g fill="#ff8fb4"><circle cx="196" cy="98" r="4"/><circle cx="222" cy="104" r="3.4"/><circle cx="112" cy="100" r="3.6"/></g><g fill="#ffe27a"><circle cx="208" cy="106" r="3.4"/><circle cx="96" cy="106" r="3.4"/><circle cx="262" cy="102" r="4"/></g>',
+    2: '<rect width="300" height="120" fill="#5e8492"/><circle cx="60" cy="28" r="13" fill="#e6f2ea" opacity=".85"/><path d="M0 62Q70 44 150 60T300 52V120H0z" fill="#3f6470"/><g stroke="#223c40" stroke-width="7" stroke-linecap="round" fill="none"><path d="M236 104V38M236 60l-20-16M236 52l20-18M236 74l24-10"/><path d="M36 100V56M36 72l-14-10M36 66l12-10" stroke-width="5"/></g>' +
+      '<path d="M0 86Q80 76 160 86T300 82V120H0z" fill="#2f7a86"/><g fill="#5fae5c" stroke="#2c5c34" stroke-width="1.5"><ellipse cx="110" cy="100" rx="17" ry="5"/><ellipse cx="164" cy="108" rx="21" ry="6"/><ellipse cx="78" cy="111" rx="12" ry="4"/></g><g fill="#fff" opacity=".34"><ellipse cx="80" cy="76" rx="90" ry="9"/><ellipse cx="220" cy="90" rx="100" ry="8"/><ellipse cx="150" cy="62" rx="70" ry="6"/></g>' +
+      '<g fill="#ffe98a"><circle cx="130" cy="50" r="2.6"/><circle cx="188" cy="66" r="2.2"/><circle cx="94" cy="60" r="2"/></g>',
+    3: '<rect width="300" height="120" fill="#4a4a96"/><rect width="300" height="60" fill="#6a62b8" opacity=".5"/><g fill="#fff"><circle cx="30" cy="18" r="1.6"/><circle cx="88" cy="30" r="1.3"/><circle cx="152" cy="14" r="1.7"/><circle cx="214" cy="28" r="1.3"/><circle cx="270" cy="16" r="1.6"/></g>' +
+      '<path d="M0 78Q70 60 150 74T300 66V120H0z" fill="#3d6f86"/><g stroke="#2a2f66" stroke-width="2" stroke-linejoin="round"><path d="M58 100L44 58l14-26 14 26-4 42z" fill="#b9a4ff"/><path d="M58 32l3 68h7l4-42z" fill="#8f78e6"/><path d="M88 104L78 74l10-18 11 18-3 30z" fill="#a8f0ff"/><path d="M226 102L210 52l16-34 17 34-5 50z" fill="#a8f0ff"/><path d="M226 18l4 84h8l5-50z" fill="#6cc6ea"/><path d="M196 104l-9-26 9-16 10 16-3 26z" fill="#ffb8ec"/></g>' +
+      '<path d="M0 100Q90 88 180 98T300 92V120H0z" fill="#3f9a86"/><g fill="#d6fff4" opacity=".85"><circle cx="130" cy="84" r="3"/><circle cx="150" cy="58" r="2.2"/><circle cx="116" cy="50" r="2"/><circle cx="172" cy="80" r="2.4"/></g>'
+  };
+  /** The three campaign worlds as big cards; the picked one shows its stages below. */
+  function worldCards(camp, AREAS, pick) {
+    return '<div class="wd-row" role="group" aria-label="Worlds">' + AREAS.map(function (A) {
+      var mine = camp.filter(function (s) { return (s.area || 1) === A.id; }), first = mine[0], last = mine[mine.length - 1];
+      if (!first) return '';
+      var open = first.unlocked, won = mine.filter(function (s) { return s.cleared; }).length, stars = mine.reduce(function (n, s) { return n + num(s.stars, 0); }, 0);
+      return '<button type="button" class="wd w' + A.id + (A.id === pick ? ' is-on' : '') + (open ? '' : ' is-locked') + '" data-act="world" data-id="' + A.id + '" aria-pressed="' + (A.id === pick) + '">' +
+        '<svg viewBox="0 0 300 120" preserveAspectRatio="xMidYMid slice" aria-hidden="true">' + (WORLD_ART[A.id] || WORLD_ART[1]) + '</svg>' + (last.boss ? '<span class="wd-boss">' + foeIco(last.boss) + '</span>' : '') +
+        '<span class="wd-t"><b>' + esc(A.name) + '</b><span class="wd-m">' + (open ? 'Stages ' + first.number + ' to ' + last.number : ico('lock') + 'Clear Stage ' + (first.number - 1) + ' to open') + '</span>' +
+        '<span class="wd-p"><span class="wd-dots">' + mine.map(function (s) { return '<i class="' + (s.cleared ? 'on' : s.unlocked ? 'now' : '') + '"></i>'; }).join('') + '</span>' +
+        '<span class="wd-s">' + ico(won === mine.length ? 'check' : 'star') + stars + ' / ' + mine.length * 3 + '</span></span></span></button>';
+    }).join('') + '</div>';
+  }
+
   function stageRef(num0, name) { return (num0 ? 'Stage ' + num0 + ' \u00b7 ' : '') + (name || ''); }
 
   Hud.prototype._htmlMutatorBar = function () {
@@ -1268,6 +1401,20 @@
       '<div class="mut-pills">' + pills + seedCtl + '</div></div>';
   };
 
+  /** The picker for the sprouts taken into special stages; only there once a player owns more than fit in the seed bar. */
+  Hud.prototype._htmlLoadout = function () {
+    var L = mcall('loadout');
+    if (!L || !L.choice) return '';
+    var full = L.ids.length >= L.max;
+    return '<div class="lo-bar"><div class="lo-head"><b>Your sprouts</b><span class="lo-n' + (full ? ' is-full' : '') + '">' + L.ids.length + ' / ' + L.max + '</span><span>' +
+      (full ? 'Tap one to leave it at home' : 'Tap a sprout to bring it along') + '</span></div><div class="lo-list" role="group" aria-label="Sprouts for these stages">' +
+      ((BB.Save && BB.Save.data.unlockedSprouts) || []).map(function (id) {
+        var on = L.ids.indexOf(id) >= 0;
+        return '<button class="lo-it' + (on ? ' is-on' : full ? ' is-out' : '') + '" type="button" data-act="loadout" data-id="' + id + '" aria-pressed="' + on + '" title="' + esc(defName(id)) + '">' +
+          defIco(id) + '<span>' + esc(defName(id)) + '</span>' + (on ? ico('check') : '') + '</button>';
+      }).join('') + '</div></div>';
+  };
+
   Hud.prototype._htmlStages = function () {
     var list = mcall('stageList') || [];
     var nid = mcall('nextStageId');
@@ -1279,21 +1426,27 @@
       else if (s.kind === 'endless') endless = s;
     }
     var CAT = null;
-    var html = this._htmlMutatorBar() + '<div class="cat-tabs" role="tablist" aria-label="Stage categories">' + (prog().STAGE_CATEGORIES || []).map(function (k) {
+    var html = '<div class="cat-tabs" role="tablist" aria-label="Stage categories">' + (prog().STAGE_CATEGORIES || []).map(function (k) {
       if (k.id === cat) CAT = k;
       var mine = list.filter(function (x) { return x.category === k.id && x.kind !== 'endless'; });
       var won = mine.filter(function (x) { return x.cleared; }).length;
       return '<button class="cat-tab c-' + k.id + (k.id === cat ? ' is-on' : '') + '" type="button" role="tab" data-act="cat" data-id="' + k.id + '" aria-selected="' + (k.id === cat) + '">' +
         esc(k.name) + (mine.length ? '<span class="cat-n">' + (won === mine.length ? ico('check') : '') + won + ' / ' + mine.length + '</span>' : '') + '</button>';
     }).join('') + '</div>';
+    if (cat !== 'normal') html += this._htmlMutatorBar() + this._htmlLoadout();
+    if (cat === 'challenge' || cat === 'expedition') return html + this._htmlChallenges(spec, CAT);
     if (cat !== 'normal') camp = [];
-    var prevSprouts = [], curArea = null, AREAS = prog().AREAS || [];
+    var prevSprouts = [], curArea = null, AREAS = prog().AREAS || [], world = this.worldPick;
+    if (camp.length && !world) camp.forEach(function (s) { if (s.id === nid) world = s.area || 1; }); // opens on the world you are in
+    if (!world) world = 1;
+    if (camp.length) html += worldCards(camp, AREAS, world) + this._htmlMutatorBar();
     var rl = mcall('replaysLeft');
     var replayNote = rl && isFinite(rl.cap) ? ico('replay') + 'Paid replays today: ' + rl.left + ' / ' + rl.cap : '';
     for (var c = 0; c < camp.length; c++) {
       var st = camp[c];
       var n = st.number || c + 1;
       var area = st.area || 1;
+      if (area !== world) { prevSprouts = st.sprouts || []; continue; }
       if (area !== curArea) {
         if (curArea !== null) html += '</div>';
         var A = null;
@@ -1308,7 +1461,7 @@
       var isNext = st.id === nid && !st.cleared;
       var cls = 'stage-card' + (st.cleared ? ' is-cleared' : '') + (locked ? ' is-locked' : '') + (isNext ? ' is-next' : '') + (st.boss ? ' is-boss' : '') + (st.milestone ? ' is-milestone' : '');
       var sprouts = (st.sprouts || []).map(function (id) {
-        var fresh = c > 0 && prevSprouts.indexOf(id) < 0;
+        var fresh = prevSprouts.length > 0 && prevSprouts.indexOf(id) < 0;
         return defIco(id, fresh ? 'is-new' : '', defName(id) + (fresh ? ' (new in this stage)' : ''));
       }).join('');
       prevSprouts = st.sprouts || [];
@@ -1328,7 +1481,7 @@
         ' title="' + esc('Stage ' + n + ': ' + st.name + (st.milestone ? ' (milestone)' : '') + (st.desc ? ' \u2014 ' + st.desc : '')) + '">' +
         '<span class="sc-top"><span class="sc-num">' + (st.cleared ? ico('check') : n) + '</span><span class="sc-name">' + esc(st.name) + '</span>' +
         (st.mutatorBest > 0 ? '<span class="mut-best sc-mut" title="Cleared with ' + st.mutatorBest + (st.mutatorBest === 1 ? ' mutator' : ' mutators') + '">&#9889;' + st.mutatorBest + '</span>' : '') + '</span>' +
-        (st.cleared ? starsHtml(st.stars, 'sc-stars') : '') +
+        '<span class="sc-map">' + stageMap(st.id) + ratingHtml(st.rating) + (st.cleared ? starsHtml(st.stars, 'sc-stars') : firstCoins(st.coins)) + '</span>' +
         '<span class="sc-sprouts">' + sprouts + '</span>' + newRow + reward + foot + '</button>';
     }
     if (cat === 'normal') return html + '</div>';
@@ -1357,7 +1510,8 @@
         (sp.mutatorBest > 0 ? '<span class="mut-best sc-mut" title="Cleared with ' + sp.mutatorBest + (sp.mutatorBest === 1 ? ' mutator' : ' mutators') + '">&#9889;' + sp.mutatorBest + '</span>' : '') +
         (sp.cleared ? '<span class="sc-state s-done">' + ico('check') + '</span>' : lk ? '<span class="sc-state s-lock">' + ico('lock') + '</span>' : '') + '</span>' +
         '<span class="sp-name">' + esc(sp.name) + (sp.cleared ? starsHtml(sp.stars, 'sp-stars') : '') + '</span>' +
-        '<span class="sp-desc">' + esc(sp.desc || '') + '</span>' +
+        '<span class="sp-mid"><span class="sp-desc">' + esc(sp.desc || '') + '</span><span class="sp-map">' + stageMap(sp.id) + '</span></span>' +
+        '<span class="sp-meta">' + ratingHtml(sp.rating) + firstCoins(sp.coins) + '</span>' +
         (sp.boss ? '<span class="sp-boss">' + foeIco(sp.boss, 'sm') + '<span>' + (sp.bosses > 1 ? sp.bosses + ' bosses, last: ' : 'Wave 5 boss: ') + '<b>' + esc(enemyName(sp.boss)) + '</b></span></span>' : '') +
         spFoot + '</button>';
     }
@@ -1382,6 +1536,130 @@
       '</div>';
     html += '</div>';
     return html;
+  };
+
+  /** Challenges page: one large card per world, with its map, rules, difficulty choice and reward. */
+  // Expeditions: how a goal was missed (game.loseReason)
+  var LOST_WHY = {
+    nightfall: ['Night has fallen!', 'The crystals did not shine in time', 'More shooters in a crystal\u2019s lane wake it sooner. Keep Gloomlings off its tile.'],
+    guardian: ['The Guardian Bloom is gone!', 'The Gloomlings ate it', 'Its scent lures them in from the lanes beside it. Guard those lanes too.'],
+    rifts: ['The garden tore apart!', 'Five rifts stayed open too long', 'An Ember Gourd next to a rift closes it at once.'],
+    sunset: ['The sun has set!', 'The cart was not full', 'Golden crops count double. Pop Gloomlings before they reach the beds.']
+  };
+
+  Hud.prototype._htmlChallenges = function (list, CAT) {
+    var self = this, forms = {}, won = list.filter(function (s) { return s.cleared; }).length;
+    (mcall('forms') || []).forEach(function (f) { forms[f.id] = f; });
+    return secHead(esc(CAT.name), esc(CAT.desc), won + ' / ' + list.length + ' cleared') + '<div class="ch-grid">' + list.map(function (s) {
+      var f = forms[s.form], open = s.unlocked, levels = mcall('difficulties', s.id) || [];
+      var pick = (self.levelPick || {})[s.id] || 'standard', cur = levels.filter(function (l) { return l.id === pick; })[0] || {};
+      var state = !open ? '<span class="ch-state st-lock">' + ico('lock') + 'Locked</span>'
+        : s.stars >= 3 ? '<span class="ch-state st-perfect">' + ico('star') + 'Perfect</span>'
+        : s.cleared ? '<span class="ch-state st-done">' + ico('check') + 'Cleared</span>' : '<span class="ch-state st-new">New</span>';
+      var conds = open ? '' : '<ul class="ch-need">' +
+        '<li class="' + (s.requiresDone ? 'ok' : '') + '">' + ico(s.requiresDone ? 'check' : 'lock') + 'Clear ' + esc(stageRef(s.requiresNumber, s.requiresName)) + '</li>' +
+        (s.need ? '<li class="' + (s.need.have >= s.need.goal ? 'ok' : '') + '">' + ico(s.need.have >= s.need.goal ? 'check' : 'lock') + esc(s.need.text) + ' (' + s.need.have + ' / ' + s.need.goal + ')</li>' : '') + '</ul>';
+      var chips = open ? '<div class="ch-levels" role="group" aria-label="Difficulty">' + levels.map(function (l) {
+        return '<button type="button" class="ch-lv l-' + l.id + (l.id === pick ? ' is-on' : '') + '" data-act="level" data-id="' + s.id + ':' + l.id + '" aria-pressed="' + (l.id === pick) + '"' +
+          (l.open ? '' : ' disabled') + ' title="' + esc(l.open ? l.desc : 'Clear this stage on Standard first') + '">' + (l.done ? ico('check') : l.open ? '' : ico('lock')) + esc(l.name) + '</button>';
+      }).join('') + '</div><div class="ch-hint">' + esc(cur.desc || '') + '</div>' : '';
+      var reward = f ? '<div class="ch-reward' + (f.rank ? ' is-got' : '') + '"><span class="def-ico">' + imgTag(f.art, '', 'def', f.name) + '</span><span class="ch-rt"><b>' + esc(f.name) + '</b><span>' +
+        esc(f.rank === 0 ? 'Clear to grow this form of ' + defName(f.sprout) : f.rank === 1 ? 'Grown. 3 stars perfect it' : 'Perfected') + '</span></span>' + firstCoins(Math.round(s.coins * (cur.coins || 1) / 5) * 5) + '</div>' : '';
+      return '<article class="ch-card t-' + esc(s.type) + (open ? '' : ' is-locked') + (s.cleared ? ' is-cleared' : '') + '">' +
+        '<div class="ch-banner">' + stageMap(s.id) + '<span class="sp-badge">' + esc(s.badge) + '</span>' + state + '<span class="ch-foes">' + (s.boss ? foeIco(s.boss) : '') + '</span></div>' +
+        '<div class="ch-body"><div class="ch-title"><b>' + esc(s.name) + '</b>' + starsHtml(s.stars, 'sp-stars') + '</div>' +
+        '<div class="ch-line">' + ratingHtml(s.rating) + '<span>' + ico('flag') + esc(s.win) + '</span></div>' +
+        (s.lose ? '<div class="ch-line ch-lose"><span>' + ico('warn') + esc(s.lose) + '</span></div>' : '') +
+        '<p>' + esc(s.desc) + '</p>' + (s.lends ? '<div class="ch-lend">' + defIco(s.lends, 'sm') + '<span>Lends you ' + esc(defName(s.lends)) + ' for this stage</span></div>' : '') + conds + reward + chips +
+        '<button type="button" class="btn btn-small ch-play' + (s.cleared ? ' btn-dew' : '') + '" data-act="stage" data-id="' + esc(s.id) + '"' + (open ? '' : ' disabled') + '>' +
+        ico(!open ? 'lock' : s.cleared ? 'replay' : 'play', 'ico') + (!open ? 'Locked' : s.cleared ? 'Replay' : 'Play') +
+        (s.cleared && s.best && s.best.time != null ? '<span class="best-t">Best ' + esc(fmtTime(s.best.time)) + '</span>' : '') + '</button></div></article>';
+    }).join('') + '</div>';
+  };
+
+  /** Garden Collection: totals, every evolved form with what it takes, and the Gloomlings met so far. */
+  Hud.prototype._htmlCollection = function () {
+    var view = this.collView || 'album', totals = mcall('collection') || [], forms = mcall('forms') || [], d = BB.Save.data;
+    var tabs = '<div class="cat-tabs coll-tabs" role="tablist" aria-label="Collection pages">' + [['album', 'Album'], ['mastery', 'Mastery'], ['museum', 'Museum'], ['codex', 'Boss Codex'], ['feats', 'Achievements']].map(function (k) {
+      return '<button class="cat-tab c-' + k[0] + (k[0] === view ? ' is-on' : '') + '" type="button" role="tab" data-act="coll" data-id="' + k[0] + '" aria-selected="' + (k[0] === view) + '">' + k[1] + '</button>';
+    }).join('') + '</div>';
+    if (view === 'mastery') return tabs + this._htmlMastery();
+    if (view === 'museum') return tabs + this._htmlMuseum();
+    if (view === 'codex') return tabs + this._htmlCodex();
+    if (view === 'feats') return tabs + this._htmlAchievements();
+    var html = tabs + secHead('Garden Collection', 'Everything your garden has grown and met.') + '<div class="gc-totals">' + totals.map(function (t) {
+      var full = t.have >= t.goal;
+      return '<div class="gc-total' + (full ? ' is-full' : '') + '"><b>' + fmtInt(t.have) + '<small> / ' + fmtInt(t.goal) + '</small></b><span>' + esc(t.name) + '</span><i class="gc-bar"><i style="width:' + pct(t.have, t.goal) + '%"></i></i></div>';
+    }).join('') + '</div>';
+    html += secHead('Evolved forms', 'A form changes how a sprout fights. Wear it, or keep the original.') + '<div class="gc-forms">' + forms.map(function (f) {
+      var have = d.unlockedSprouts.indexOf(f.sprout) >= 0;
+      return '<div class="gc-form r' + f.rank + (f.worn ? ' is-worn' : '') + '"><div class="gc-evo"><span class="def-ico">' + imgTag('def-' + f.sprout, '', 'def', defName(f.sprout)) + '</span><span class="gc-arrow" aria-hidden="true">&#9654;</span>' +
+        '<span class="def-ico gc-art">' + imgTag(f.art, '', 'def', f.name) + '</span></div>' +
+        '<div class="gc-t"><b>' + esc(f.name) + (f.rank > 1 ? '<em>' + ico('star') + 'Perfected</em>' : '') + '</b><span class="gc-from">Form of ' + esc(defName(f.sprout)) + '</span>' +
+        '<span class="gc-eff">' + esc(f.label) + '</span>' +
+        (f.nextLabel ? '<span class="gc-next">Perfected: ' + esc(f.nextLabel) + '</span>' : '') +
+        (f.need ? '<span class="gc-need">' + ico(f.rank ? 'star' : 'lock') + esc(f.need) + '</span>' : '') +
+        (f.rank ? '<button type="button" class="btn btn-small ' + (f.worn ? 'btn-wood' : 'btn-dew') + '" data-act="wear" data-id="' + f.sprout + ':' + (f.worn ? '' : f.id) + '"' + (have ? '' : ' disabled') + '>' +
+          (!have ? 'Grow ' + esc(defName(f.sprout)) + ' first' : f.worn ? 'Wear the original' : 'Wear this form') + '</button>' : '') + '</div></div>';
+    }).join('') + '</div>';
+    return html;
+  };
+
+  /** Garden Mastery: every sprout with its level, and the looks of the one picked. */
+  Hud.prototype._htmlMastery = function () {
+    var list = mcall('mastery') || [];
+    if (!list.length) return '';
+    var self = this, cur = list.filter(function (s) { return s.id === self.mastId; })[0] ||
+      list.slice().sort(function (a, b) { return b.xp - a.xp; })[0]; // opens on the sprout played most
+    function wornOf(s, kind) { var x = s.levels.filter(function (l) { return l.worn && l.kind === kind; })[0]; return x ? x.id : ''; }
+    function dots(n) { var o = ''; for (var i = 0; i < 5; i++) o += '<i' + (i < n ? ' class="on"' : '') + '></i>'; return '<span class="ms-dots" aria-hidden="true">' + o + '</span>'; }
+    var html = secHead('Garden Mastery', 'Sprouts learn in every match you plant them in. Mastery changes how they look, never how they fight.');
+    html += '<div class="ms-wrap"><div class="ms-grid">' + list.map(function (s) {
+      return '<button type="button" class="ms-tile lv' + s.level + (s.id === cur.id ? ' is-on' : '') + (s.open ? '' : ' is-locked') + '" data-act="mastery" data-id="' + s.id + '" aria-pressed="' + (s.id === cur.id) + '">' +
+        lookIco(s.id, wornOf(s, 'skin'), wornOf(s, 'fx')) + '<b>' + esc(s.name) + '</b>' + dots(s.level) + '<span class="ms-lv">' + (s.open ? 'Level ' + s.level : 'Not grown yet') + '</span></button>';
+    }).join('') + '</div>';
+    var M = prog().MASTERY || {}, skin = wornOf(cur, 'skin'), fx = wornOf(cur, 'fx');
+    html += '<div class="ms-detail"><div class="ms-hero">' + lookIco(cur.id, skin, fx, 'xl', cur.name) + '<div><h4>' + esc(cur.name) + '</h4>' + dots(cur.level) +
+      '<div class="ms-xp"><i style="width:' + (cur.goal ? pct(cur.xp - cur.from, cur.goal - cur.from) : 100) + '%"></i></div>' +
+      '<span class="ms-xpt">' + (cur.goal ? fmtInt(cur.xp) + ' / ' + fmtInt(cur.goal) + ' experience to level ' + (cur.level + 1) : 'Fully mastered') + '</span>' +
+      '<span class="ms-how">Each planting teaches ' + num(M.perPlant, 0) + ' (up to ' + num(M.plantCap, 0) + ' plantings a match). A win adds ' + num(M.win, 0) + '.</span></div></div>';
+    html += '<div class="ms-levels">' + cur.levels.map(function (l) {
+      return '<div class="ms-row' + (l.have ? ' is-got' : '') + (l.worn ? ' is-worn' : '') + '">' + lookIco(cur.id, l.kind === 'skin' ? l.id : '', l.kind === 'fx' ? l.id : '') +
+        '<div class="ms-rt"><b>' + l.level + '. ' + esc(l.name) + '</b><span>' + esc(l.desc) + '</span></div>' +
+        (l.have ? '<button type="button" class="btn btn-small ' + (l.worn ? 'btn-wood' : 'btn-dew') + '" data-act="look" data-id="' + cur.id + ':' + l.kind + ':' + (l.worn ? '' : l.id) + '">' + (l.worn ? 'Take off' : 'Wear') + '</button>'
+          : '<span class="ms-need">' + ico('lock') + fmtInt(l.xp) + ' exp<em>' + coinIco('sm') + '+' + fmtInt(l.coins) + '</em></span>') + '</div>';
+    }).join('') + '</div></div></div>';
+    return html;
+  };
+
+  /** Garden Museum: relics from Expeditions and an exhibit for every Gloomling. */
+  Hud.prototype._htmlMuseum = function () {
+    var mu = mcall('museum') || { relics: [], foes: [] }, got = mu.relics.filter(function (r) { return r.have; }).length;
+    var html = secHead('Relics', 'Clear an Expedition for the first time to bring its relic home.', got + ' / ' + mu.relics.length) + '<div class="mu-relics">' + mu.relics.map(function (r) {
+      return '<div class="mu-relic' + (r.have ? '' : ' is-locked') + '"><span class="mu-case">' + imgTag(r.id, '', 'hide', r.have ? r.name : '') + '</span><b>' + (r.have ? esc(r.name) : '???') + '</b>' +
+        '<span>' + (r.have ? esc(r.lore) : 'Clear ' + esc(r.stageName)) + '</span></div>';
+    }).join('') + '</div>';
+    var total = mu.foes.reduce(function (n, f) { return n + f.popped; }, 0), T = (prog().MUSEUM || {}).tiers || [];
+    html += secHead('Exhibits', 'Pop more of a Gloomling to improve its portrait: ' + T.map(function (t) { return t.name + ' at ' + t.pops; }).join(', ') + '.', fmtInt(total) + ' popped');
+    return html + '<div class="gc-foes mu-foes">' + mu.foes.map(function (f) {
+      return '<div class="gc-foe t' + f.tier + (f.met ? '' : ' is-new') + (f.boss ? ' is-boss' : '') + '"' + (f.met ? ' title="' + esc(ENEMY_BLURBS[f.id] || '') + '"' : '') + '>' +
+        '<span class="mu-frame">' + (f.met ? foeIco(f.id) : '<span class="gc-q" aria-hidden="true">?</span>') + '</span><span class="mu-n">' + (f.met ? esc(f.name) : 'Not met') + '</span>' +
+        (f.met ? '<span class="mu-c">' + (f.next ? fmtInt(f.popped) + ' / ' + fmtInt(f.next) : fmtInt(f.popped) + ' popped') + '</span>' + (f.tier ? '<em>' + esc(f.tierName) + '</em>' : '') : '') + '</div>';
+    }).join('') + '</div>';
+  };
+
+  /** Boss Codex: story, abilities, advice and your record against every boss. */
+  Hud.prototype._htmlCodex = function () {
+    var list = mcall('bossCodex') || [], E = cfg().ENEMIES || {}, beat = list.filter(function (b) { return b.beaten; }).length;
+    return secHead('Boss Codex', 'A page fills in when you first meet the boss.', beat + ' / ' + list.length + ' beaten') + '<div class="bc-list">' + list.map(function (b) {
+      var e = E[b.type] || {}, where = b.stages.slice(0, 3).join(', ') + (b.stages.length > 3 ? ' and ' + (b.stages.length - 3) + ' more' : '');
+      return '<article class="bc' + (b.beaten ? ' is-beaten' : '') + (b.met ? '' : ' is-locked') + '"><div class="bc-art">' + foeIco(b.type) + (b.beaten ? '<span class="bc-stamp">Beaten</span>' : '') + '</div><div class="bc-t">' +
+        '<h4>' + (b.met ? esc(b.name) + '<small>' + esc(b.title) + '</small>' : 'Unknown boss') + '</h4>' +
+        (b.met ? '<p class="bc-lore">' + esc(b.lore) + '</p><ul>' + b.abilities.map(function (a) { return '<li>' + esc(a) + '</li>'; }).join('') + '</ul><p class="bc-tip">' + ico('sprout') + '<span>' + esc(b.tip) + '</span></p>' : '') +
+        '<div class="bc-facts">' + (b.met ? '<span>Health ' + fmtInt(e.hp) + '</span>' + (e.armor ? '<span>Crown ' + fmtInt(e.armor.hp) + '</span>' : '') +
+          (b.times ? '<span>Beaten ' + fmtInt(b.times) + '\u00d7</span>' : '') + (b.best ? '<span>Fastest fight ' + esc(fmtTime(b.best)) + '</span>' : '') : '') +
+          '<span>Found in ' + esc(where) + '</span></div></div></article>';
+    }).join('') + '</div>';
   };
 
   Hud.prototype._htmlUpgrades = function () {
@@ -1666,12 +1944,12 @@
       if (oldStars) oldStars.parentNode.removeChild(oldStars);
       if (lr.stars && !lr.daily) {
         titleEl.insertAdjacentHTML('afterend', '<div class="result-stars">' + starsHtml(lr.stars, 'lg') +
-          '<span class="rs-hint">' + (lr.stars >= 3 ? 'Perfect garden!' : lr.stars === 2 ? 'Lose no sprout for the third star' : 'Keep every house guard for a second star') +
+          '<span class="rs-hint">' + (lr.stars >= 3 ? 'Perfect garden!' : lr.stars === 2 && lr.difficulty === 'gentle' ? 'Play on Standard for the third star' : lr.stars === 2 ? 'Lose no sprout for the third star' : 'Keep every house guard for a second star') +
           '</span></div>');
       }
     }
     if (subEl) subEl.textContent = boss ? 'The ' + enemyName(boss) + ' has been defeated!' :
-      (lr.mode === 'special' ? 'A special stage conquered.' : (lr.stageName || label) + ' is safe. Every Gloomling was sent packing.');
+      (lr.mode === 'special' ? (r && r.difficulty ? (r.category === 'expedition' ? 'Goal reached on ' : 'A Challenge conquered on ') + (BB.Stages.difficultyOf(BB.Stages.get(lr.stageId), lr.difficulty) || {}).name + '.' : 'A special stage conquered.') : (lr.stageName || label) + ' is safe. Every Gloomling was sent packing.');
     var right = '';
     if (lr.newSprout) {
       var d = (cfg().DEFENDERS || {})[lr.newSprout] || {};
@@ -1682,20 +1960,35 @@
         '<div class="ns-blurb">' + esc(d.blurb || '') + '</div>' +
         '<div class="ns-hint">Joins your seed bar from the next stage. Upgrade it in the menu.</div></div></div>';
     }
+    (lr.newForms || []).forEach(function (nf) {
+      var f = (mcall('forms') || []).filter(function (x) { return x.id === nf.id; })[0];
+      if (!f) return;
+      right += '<div class="new-sprout new-form"><div class="ns-burst"><span class="def-ico xxl">' + imgTag(f.art, '', 'def', f.name) + '</span></div>' +
+        '<div class="ns-text"><div class="ns-k">' + ico('star') + (f.rank > 1 ? 'Form perfected!' : 'New form grown!') + '</div><div class="ns-name">' + esc(f.name) + '</div>' +
+        '<div class="ns-blurb">' + esc(f.label) + '</div><div class="ns-hint">' + (f.worn ? defName(f.sprout) + ' wears it now. Change it in Collection.' : 'Wear it in Collection.') + '</div></div></div>';
+    });
     var nu = Array.isArray(lr.newlyUnlockedStages) ? lr.newlyUnlockedStages : [];
     if (nu.length) {
-      right += '<div class="new-stages"><span class="k">' + ico('flag') + 'Now open</span>' + nu.map(function (id) {
+      right += '<div class="new-stages"><span class="k">' + ico('flag') + 'Now open</span>' + nu.slice(0, 5).map(function (id) {
         return '<span class="ns-chip">' + esc(this._stageLabel(id)) + '</span>';
-      }, this).join('') + '</div>';
+      }, this).join('') + (nu.length > 5 ? '<span class="ns-chip">+' + (nu.length - 5) + ' more</span>' : '') + '</div>';
     }
+    if (lr.relic) right += '<div class="new-sprout new-relic"><div class="ns-burst">' + imgTag(lr.relic.id, 'ns-relic', 'hide', lr.relic.name) + '</div><div class="ns-text"><div class="ns-k">' + ico('star') + 'Relic found!</div>' +
+      '<div class="ns-name">' + esc(lr.relic.name) + '</div><div class="ns-blurb">' + esc(lr.relic.lore) + '</div></div></div>';
+    (lr.bossesBeaten || []).forEach(function (id) {
+      right += '<div class="boss-first">' + foeIco(id) + '<span><b>' + esc(enemyName(id)) + ' beaten for the first time</b>New page in the Boss Codex</span></div>';
+    });
     right += contractsWonBox(lr);
+    var boxes = (lr.newSprout ? 1 : 0) + (lr.newForms || []).length + (nu.length ? 1 : 0) + (lr.relic ? 1 : 0) + (lr.bossesBeaten || []).length, left = '';
+    if (boxes > 1) left = masteryBox(lr, 3); // a big night: keep both columns about as tall
+    else right += masteryBox(lr, boxes ? 3 : 5);
     if (!right) {
       right = '<div class="tip-card">' + ico('upgrade') + '<div><b>Spend your coins</b><span>Visit Upgrades in the menu to make your sprouts stronger for the next stage.</span></div></div>';
     }
     if (body) {
       body.innerHTML = '<div class="result-grid">' +
         '<div class="rg-col"><div class="stats stats-3">' + statHtml('Time', fmtTime(num(lr.time, time))) + statHtml('Popped', num(s.kills, 0)) +
-          statHtml('Planted', num(s.planted, 0)) + '</div>' + coinsBox(lr) + mutatorTagsBox(lr) + seedsBox(lr) + '</div>' +
+          statHtml('Planted', num(s.planted, 0)) + '</div>' + coinsBox(lr) + mutatorTagsBox(lr) + seedsBox(lr) + left + '</div>' +
         '<div class="rg-col">' + right + '</div></div>';
       wireImgs(body);
     }
@@ -1706,11 +1999,34 @@
     btns.push('<button class="btn btn-wood" data-act="replay"' + (nextOk ? '' : ' data-primary="1"') + '>' + ico('replay', 'ico') + 'Replay</button>');
     if (hasMenu) btns.push('<button class="btn btn-wood" data-act="menu">' + ico('home', 'ico') + 'Menu</button>');
     this._fillButtons(scr, btns);
-    if (lr.newSprout || nu.length) {
+    if (lr.newSprout || nu.length || (lr.newForms || []).length) {
       var self = this, runId = lr.runId;
       setTimeout(function () { var cur = self._result(); if (self.shownScreen === 'WON' && cur && cur.runId === runId) sfx('unlock'); }, 1100);
     }
   };
+
+  /** What each sprout learned in this match, the biggest news first ('' when nothing). */
+  function masteryBox(lr, most) {
+    var list = (lr && lr.mastery) || [], all = mcall('mastery') || [];
+    if (!list.length) return '';
+    return '<div class="mb"><span class="k">' + ico('sprout') + 'Garden Mastery</span>' + list.slice(0, most).map(function (x) {
+      var s = all.filter(function (y) { return y.id === x.id; })[0];
+      if (!s) return '';
+      var up = x.level > x.was, span = Math.max(1, (s.goal || x.xp) - s.from), full = !s.goal;
+      var old = full ? 100 : up ? 0 : pct(x.from - s.from, span), now = full ? 100 : pct(x.xp - s.from, span);
+      return '<div class="mb-row' + (up ? ' is-up' : '') + '">' + defIco(x.id) + '<div class="mb-t"><b>' + esc(s.name) + '<small>Level ' + x.level + '</small></b>' +
+        (up ? '<span class="mb-new">Unlocked: ' + esc(x.names.join(', ')) + '</span>' : '<span class="mb-bar"><i class="new" style="width:' + now + '%"></i><i style="width:' + old + '%"></i></span>') +
+        '</div><span class="mb-x">+' + fmtInt(x.gain) + '</span></div>';
+    }).join('') + (list.length > most ? '<span class="mb-more">and ' + (list.length - most) + ' more</span>' : '') + '</div>';
+  }
+  /** The same in one line, for lost and Endless runs. */
+  function masteryLine(lr) {
+    var list = (lr && lr.mastery) || [];
+    if (!list.length) return '';
+    return '<div class="mb mb-line"><span class="k">' + ico('sprout') + 'Your sprouts still learned</span>' + list.slice(0, 6).map(function (x) {
+      return '<span class="mb-c' + (x.level > x.was ? ' is-up' : '') + '" title="' + esc(defName(x.id)) + '">' + defIco(x.id) + (x.level > x.was ? 'Level ' + x.level : '+' + fmtInt(x.gain)) + '</span>';
+    }).join('') + '</div>';
+  }
 
   /** Newly completed Challenge Contracts callout on the Victory screen ('' when none). */
   function contractsWonBox(lr) {
@@ -1778,7 +2094,7 @@
             '<div class="eh-stat"><span class="k">' + ico('clock') + 'Survived</span><b>' + esc(fmtTime(time)) + '</b></div>' +
             '<div class="eh-stat"><span class="k">' + ico('flag') + 'Waves</span><b>' + fmtInt(waves) + '</b></div>' +
             (lr && lr.newBest ? '<span class="badge eh-best">New best!</span>' : '') +
-          '</div>' + (lr ? coinsBox(lr) + mutatorTagsBox(lr) + seedsBox(lr) : '') + '</div>' +
+          '</div>' + (lr ? coinsBox(lr) + mutatorTagsBox(lr) + seedsBox(lr) + masteryLine(lr) : '') + '</div>' +
           '<div class="rg-col"><div class="best-table"><div class="k">' + ico('star') + 'Top runs</div>' +
             (rows ? '<ol>' + rows + '</ol>' : '<div class="cb-none">No runs recorded yet.</div>') + '</div></div></div>';
         wireImgs(body);
@@ -1789,7 +2105,8 @@
       return;
     }
     if (card) card.className = 'panel result' + (lr ? ' result-lost' : '');
-    if (titleEl) titleEl.textContent = 'The Gloomlings got in!';
+    var why = LOST_WHY[g.loseReason];
+    if (titleEl) titleEl.textContent = why ? why[0] : 'The Gloomlings got in!';
     var row = typeof g.lostRow === 'number' ? g.lostRow : -1;
     var rows5 = '', n = num(cfg().ROWS, 5);
     var r = rulesOf(g);
@@ -1797,12 +2114,13 @@
       var closed = r && Array.isArray(r.lanesOpen) && r.lanesOpen[k] === false;
       rows5 += '<div class="lane' + (k === row ? ' fell' : '') + (closed ? ' closed' : '') + '"><b>' + (k + 1) + '</b><span></span></div>';
     }
-    var laneTxt = row >= 0 ? 'Lane ' + (row + 1) + ' was breached a second time \u2014 its guard was already spent' : 'A lane was breached twice';
+    var laneTxt = why ? why[1] : row >= 0 ? 'Lane ' + (row + 1) + ' was breached twice' : 'A lane was breached twice';
     var stageTxt = lr ? this._stageLabel(lr.stageId) : (this._chipText(g) || '');
     var inner = '<div class="lost-head"><div class="lost-lane">' + esc(laneTxt) + '</div>' + (stageTxt ? '<div class="lost-stage">' + esc(stageTxt) + '</div>' : '') + '</div>' +
-      '<div class="panel-inner lost-grid"><div class="lanes" aria-label="Lanes">' + rows5 + '</div><div class="stats">' + this._statsBlock() + '</div></div>';
+      '<div class="panel-inner lost-grid' + (why ? ' no-lanes' : '') + '">' + (why ? '' : '<div class="lanes" aria-label="Lanes">' + rows5 + '</div>') + '<div class="stats">' + this._statsBlock() + '</div></div>';
+    inner += masteryLine(lr);
     if (lr && num(lr.coinsEarned, 0) > 0) inner += coinsBox(lr, 'Coins kept');
-    else if (lr) inner += '<div class="lost-tip">' + ico('upgrade') + '<span>Tip: upgrades and a different sprout mix can turn this stage around.</span></div>';
+    else if (lr) inner += '<div class="lost-tip">' + ico('upgrade') + '<span>Tip: ' + esc(why ? why[2] : 'upgrades and a different sprout mix can turn this stage around.') + '</span></div>';
     inner += mutatorTagsBox(lr) + seedsBox(lr);
     if (body) { body.innerHTML = inner; wireImgs(body); }
     this._fillButtons(scr, ['<button class="btn btn-big" data-act="replay" data-primary="1">&#8635;&nbsp; Try again</button>'].concat(
@@ -2010,13 +2328,7 @@
     var d = BB.Save && BB.Save.data;
     var have = {};
     ((d && d.unlockedSprouts) || ['dewbloom', 'pipPod']).forEach(function (id) { have[id] = true; });
-    // a Gloomling is "seen" once a stage that sends it is open
-    var seen = {};
-    (P.CAMPAIGN || []).concat(P.SPECIALS || []).forEach(function (st) {
-      if (mcall('isStageUnlocked', st.id) === false) return;
-      (st.enemies || []).forEach(function (t) { seen[t] = true; });
-      (st.waves || []).forEach(function (w) { (w.enemies || []).forEach(function (t) { seen[t] = true; }); });
-    });
+    var seen = mcall('seenEnemies') || {};
     var sprouts = (C.CARD_ORDER || Object.keys(defs)).map(function (id) {
       var s = defs[id] || {}, open = !!have[id], u = unlockStageFor(id);
       var info = mcall('upgradeInfo', id);

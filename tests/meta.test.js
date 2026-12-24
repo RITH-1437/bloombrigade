@@ -18,6 +18,7 @@ function loadAll() {
     'js/util.js',
     'js/save.js',
     'js/stages.js',
+    'js/challenges.js', 'js/expeditions.js',
     'js/meta.js',
     'js/assets.js',
     'js/entities/projectiles.js',
@@ -578,11 +579,11 @@ test('first-clear unlock chain c1..c6: sprouts in order, next stage + specials o
     order.push(lr.newSprout);
     assert.equal(BB.Meta.progress().cleared, i + 1);
   }
-  assert.deepEqual(order, ['stonecap', 'frostThistle', 'emberGourd', 'twinPod', null, 'lumenBulb', 'brambleMat', null, null, null, null, null]);
+  assert.deepEqual(order, ['stonecap', 'frostThistle', 'emberGourd', 'twinPod', null, 'lumenBulb', 'brambleMat', null, null, null, null, 'prismLily', 'healingMoss', 'solarVine', 'mirrorFern', 'crystalThorn', null, null]);
   assert.deepEqual(BB.Save.data.unlockedSprouts.slice().sort(), C.CARD_ORDER.slice().sort());
   assert.equal(BB.Meta.coins(), expectCoins);
   assert.equal(BB.Meta.nextStageId(), P.CAMPAIGN[P.CAMPAIGN.length - 1].id, 'all cleared -> last stage');
-  for (const sp of P.SPECIALS) assert.equal(BB.Meta.isStageUnlocked(sp.id), true, sp.id);
+  for (const sp of P.SPECIALS) assert.equal(BB.Meta.isStageUnlocked(sp.id), !sp.needs, sp.id); // Boss Rush also needs Challenge clears
   // specials open exactly at their requirement
   freshMeta();
   const opened = {};
@@ -594,9 +595,9 @@ test('first-clear unlock chain c1..c6: sprouts in order, next stage + specials o
   assert.deepEqual(opened.c2.sort(), ['c3', 's-dusk']);
   assert.deepEqual(opened.c3.sort(), ['c4', 's-pool', 's-tiny']);
   assert.deepEqual(opened.c4.sort(), ['c5', 's-belt', 's-choke', 's-city', 's-roof', 's-silly']);
-  assert.deepEqual(opened.c5.sort(), ['c6', 's-ambush', 's-clop', 's-eave', 's-eclipse', 's-stand']);
-  assert.deepEqual(opened.c6.sort(), ['c7', 's-chimney', 's-column', 's-conservatory', 's-flood', 's-gauntlet', 's-monsoon', 's-twin']);
-  assert.deepEqual(opened.c10.sort(), ['c11', 's-critical']);
+  assert.deepEqual(opened.c5.sort(), ['c6', 's-ambush', 's-clop', 's-eave', 's-eclipse', 's-stand', 's-swamp']);
+  assert.deepEqual(opened.c6.sort(), ['c7', 's-chimney', 's-column', 's-conservatory', 's-flood', 's-frozen', 's-gauntlet', 's-monsoon', 's-twin']);
+  assert.deepEqual(opened.c10.sort(), ['c11', 's-critical', 's-rift']);
   // a lost campaign report clears nothing
   freshMeta();
   BB.Meta.applyReport(report({ stageId: 'c1', won: false }));
@@ -871,7 +872,7 @@ test('corrupt / hostile saves recover without throwing and repair invariants', (
   }) });
   const d = BB.Save.load();
   assert.equal(d.coins, 0);
-  assert.deepEqual(d.upgrades, { dewbloom: 0, pipPod: 3, stonecap: 0, emberGourd: 0, frostThistle: 0, twinPod: 0, lumenBulb: 0, brambleMat: 0 });
+  assert.deepEqual(d.upgrades, Object.assign(Object.fromEntries(C.CARD_ORDER.map((id) => [id, 0])), { pipPod: 3 }));
   assert.deepEqual(Object.keys(d.stageProgress.cleared).sort(), ['c1', 'c2', 'c3']);
   assert.deepEqual(d.stageProgress.best, { c2: { time: 33 } });
   // repair: c1..c3 cleared grants stonecap, frostThistle, emberGourd; bogus ids dropped; CARD_ORDER order

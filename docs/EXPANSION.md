@@ -1,0 +1,84 @@
+# Next Generation Expansion: plan and architecture
+
+The expansion adds to the game; it does not replace anything. Stage ids, save keys, the script order and the `window.BB` contracts stay as they
+were, and campaign stages 1-12 play exactly as before (checked by hashing seeded matches against the previous version).
+
+## Audit in short
+
+- `js/config.js` holds unit numbers, `js/progression.js` all stages, rewards and unlocks as data, `js/stages.js` turns a stage into match rules.
+- `js/game.js` and `js/entities/*` are the simulation. They never touch the DOM, so tests run them in Node.
+- `js/challenges.js` holds stage mechanics that keep state during a match (`game.hz`). Every random system has its own seeded stream.
+- `js/save.js` repairs any save on load (`sanitize`) and joins device and cloud saves (`merge`). Both must know every field.
+- `js/render*.js` and `js/hud*.js` only read the simulation.
+
+## Plan
+
+1. **Units**: five sprouts and five Gloomlings, each with one new behaviour rather than new numbers.
+2. **World 3, Crystal Canopy**: stages 13-18, light wells and crystal shardfall. Players now own more sprouts than the seed bar holds, so
+   special stages get a loadout (8 of 13).
+3. **Expeditions**: five stages with their own win and loss conditions, in a new module.
+4. **Garden Mastery, Museum and Boss Codex**: long-term goals that never change match numbers.
+5. **Interface, documents, full test pass.**
+
+Each step is committed with its own tests.
+
+## World 3 rules
+
+| Thing | Rule |
+| :--- | :--- |
+| Prism Lily | The bolt forks into both neighbouring lanes where it hits |
+| Healing Moss | Heals the 8 tiles around it, never itself or other moss |
+| Solar Vine | Dew per drop grows with age (15, 30, 50); every bite sets it back |
+| Mirror Fern | Repeats the seeds of the shooter behind it at 60%; bounces mirror shards |
+| Crystal Thorn | Hits everything up to 2 tiles ahead through armor; digs up Burrowers |
+| Crystal Gloomling | Seeds do half damage until its crystal breaks |
+| Burrower | Tunnels under sprouts and surfaces in column 4 |
+| Mirror Gloomling | Throws every third seed back until its mirror breaks |
+| Leech Gloomling | Every bite heals it, up to 1.7 times its own health |
+| Crystal Monarch | Marks planted tiles, then drops shards on them; its crown grows back at every new phase |
+| Light well (`rules.wells`) | The sprout on it works 35% faster |
+| Shardfall (`rules.shardfall`) | Marked tiles are hit after a warning, sprouts and Gloomlings alike |
+
+## Interface
+
+- The Campaign page opens on the world you are in: three world cards, the picked world's stages below.
+- Expedition cards say how you win and how you lose; the match opens with the same two lines, then the wave panel shows the goal.
+- A boss arrives on a ribbon with its portrait, name and Codex title; bosses of one wave share it. The match goes on behind it.
+- The victory screen shows what each sprout learned, new looks, relics and first boss wins. Lost runs show what the sprouts still learned.
+
+## Expeditions
+
+`js/expeditions.js` (`BB.Expeditions`) owns the goal of a stage. A stage opts in with `rules.objective = {kind, ...}`; the live state is `game.ex`,
+which is `null` everywhere else. `BB.Expeditions.result(game)` decides the win and the goal's own loss, and a lane breached twice still loses.
+After wave 5 the waves from `repeat.from` come again, `repeat.hp` tougher each time.
+
+| Stage | Opens with | Won by | Lost by | Lends / grows |
+| :--- | :--- | :--- | :--- | :--- |
+| Harvest Defense | Stage 7 | Picking 55 crops; golden ones count double but must be left standing longer | Sunset (4:00) | Solar Vine / Harvest Vine |
+| Crystal Garden | Stage 8 | Lighting three crystals with seeds and keeping them lit for 25 s through a last swarm | Nightfall (5:30) | Prism Lily / Aurora Lily |
+| Guardian Bloom | Stage 9 | Growing one giant flower with pops; its scent lures Gloomlings over | The flower being eaten | Healing Moss / Heart Moss |
+| Rift Dimension | Stage 10 | Closing six rifts, then the Great Rift and its boss | Five rifts open for 12 s | Mirror Fern / Rift Fern |
+| Time Garden | Stage 11 | Surviving three loops; plantings return as echoes at half strength | Only breaches; guards return with every loop | Crystal Thorn / Clock Thorn |
+
+Adding one: a new kind in `K` (js/expeditions.js), a stage and a type in `js/progression.js`, a theme and a row painter in
+`js/render-expedition.js`, a song in `js/audio.js`, a colour in `GOAL_LOOK` (js/hud.js) and `MAP_LOOK` (js/hud-menu.js). The validator checks the data.
+
+## Garden Mastery, Garden Museum, Boss Codex
+
+All three read the match report (`game.buildReport`) and live in the save. None of them reaches the simulation: a test plays the same seeded match
+at mastery 0 and 5 and compares every step.
+
+- **Mastery** (`PROG.MASTERY`): a sprout learns 2 for each planting (10 plantings count per match) and 12 for a win; Endless gives 1 per wave.
+  Matches under 45 s teach nothing. Five levels at 60, 180, 400, 750 and 1200: glimmer, dawn colours, petals, midnight colours, gilded.
+  A level pays its coins once (320 for a whole sprout). `js/looks.js` paints the looks from the sprites that already exist.
+- **Museum** (`PROG.MUSEUM`): an exhibit for every Gloomling with three portrait tiers by number popped, and one relic for each Expedition.
+- **Codex** (`PROG.BOSS_CODEX`): story, abilities, advice, times beaten and fastest fight for all five bosses.
+
+| Save field | Shape | On merge with the cloud |
+| :--- | :--- | :--- |
+| `mastery` | sprout id -> experience, capped at the last level | the higher one |
+| `looks` | sprout id -> `{skin, fx}`; `''` = taken off on purpose | this device wins, the other fills gaps |
+| `museum.popped` | Gloomling id -> count | the higher one |
+| `museum.bosses` | boss id -> `{met, beaten, best}` | higher counts, shorter time |
+
+The save version stays 1: a save without these fields gets empty ones, and an old `monarchKills` counter fills in the Monarch's codex page.

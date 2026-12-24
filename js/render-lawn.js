@@ -80,6 +80,7 @@
     var g = cv.getContext('2d');
     g.scale(k, k);
     try { this._paintBackground(g, rules); } catch (err) { this.lastError = err; }
+    if (rules && rules.theme && this._paintTheme) this._paintTheme(g, rules); // js/render-challenge.js
     this.bg = cv; this.bgK = k; this.bgSig = sig;
     return cv;
   };
@@ -1124,13 +1125,13 @@
         ctx.lineWidth = 3; ctx.stroke();
       }
       if (mountOk) {
-        var img = asset('def-' + sel.id);
+        var gkey = ((game._defStats && game._defStats(sel.id)) || {}).art || 'def-' + sel.id, img = asset(gkey);
         ctx.save();
         ctx.globalAlpha = needsMount ? 0.36 : 0.5;
         ctx.translate(colX(col), rowY(row));
         var s = SPRITE_SCALE.defender;
         ctx.scale(s, s);
-        if (imgOk(img)) this._sprite(ctx, img, 'def-' + sel.id, valid ? null : [{ color: needsMount ? '#ffb84d' : pal().badHex, a: 0.42 }]);
+        if (imgOk(img)) this._sprite(ctx, img, gkey, valid ? null : [{ color: needsMount ? '#ffb84d' : pal().badHex, a: 0.42 }]);
         else this._fallbackDefender(ctx, sel.id);
         ctx.restore();
       }

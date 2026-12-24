@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="80" height="58" viewBox="0 0 80 58">
+  <!-- Crown of long crystal shards: original. Bloom Brigade, CC0. -->
+  <g stroke="#24132f" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round">
+    <path d="M8 48 L2 14 L16 30 L20 4 L32 26 L40 0 L48 26 L60 4 L64 30 L78 14 L72 48 Z" fill="#c9f6ff"/><path d="M20 4 L24 44 L32 26 Z M40 0 L42 42 L48 26 Z M60 4 L58 44 L64 30 Z M78 14 L66 46 L72 48 Z M2 14 L14 44 L16 30 Z" fill="#6cc4e6" stroke="none"/>
+    <path d="M8 48 L2 14 L16 30 L20 4 L32 26 L40 0 L48 26 L60 4 L64 30 L78 14 L72 48 Z" fill="none"/><path d="M18 14 L19 28 M38 12 L37 26 M58 14 L56 28" fill="none" stroke="#fff" stroke-width="2.6"/>
+    <path d="M6 42 C26 38 54 38 74 42 L74 53 C54 57 26 57 6 53 Z" fill="#ffd36a"/><path d="M74 47 C54 51 26 51 6 47 L6 53 C26 57 54 57 74 53 Z" fill="#d79a2f" stroke="none"/><path d="M6 42 C26 38 54 38 74 42 L74 53 C54 57 26 57 6 53 Z" fill="none"/>
+    <path d="M40 37 L50 47 L40 58 L30 47 Z" fill="#b06cff"/><path d="M36 46 L40 41" fill="none" stroke="#fff" stroke-width="2.4"/>
+  </g>
+</svg>

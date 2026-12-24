@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="80" height="80" viewBox="0 0 80 80">
+  <!-- Museum relic, an hourglass that still remembers: original. Bloom Brigade, CC0. -->
+  <defs><radialGradient id="rltime" cx="50%" cy="40%" r="60%"><stop offset="0" stop-color="#fffbe6"/><stop offset="1" stop-color="#ffffff" stop-opacity="0"/></radialGradient></defs>
+  <g stroke="#24132f" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round">
+    <circle cx="40" cy="38" r="36" fill="url(#rltime)" stroke="none"/><path d="M20 8 L60 8 L60 16 L20 16 Z M20 62 L60 62 L60 70 L20 70 Z" fill="#c98d4e"/><path d="M25 16 L55 16 C55 30 44 34 44 39 C44 44 55 48 55 62 L25 62 C25 48 36 44 36 39 C36 34 25 30 25 16 Z" fill="#dff4ff"/><path d="M30 24 L50 24 C49 31 42 33 40 38 C38 33 31 31 30 24 Z M29 61 C30 53 38 51 40 48 C42 51 50 53 51 61 Z" fill="#ffc93c" stroke="none"/><path d="M14 70 L66 70 L62 78 L18 78 Z" fill="#8a5a30" stroke-width="3"/>
+  </g>
+</svg>

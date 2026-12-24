@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="80" height="80" viewBox="0 0 80 80">
+  <!-- Museum relic, a pressed petal of the Guardian Bloom: original. Bloom Brigade, CC0. -->
+  <defs><radialGradient id="rlguardian" cx="50%" cy="40%" r="60%"><stop offset="0" stop-color="#fffbe6"/><stop offset="1" stop-color="#ffffff" stop-opacity="0"/></radialGradient></defs>
+  <g stroke="#24132f" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round">
+    <circle cx="40" cy="38" r="36" fill="url(#rlguardian)" stroke="none"/><path d="M40 68 C18 60 12 36 24 12 C38 16 46 28 40 46 C48 30 58 26 68 30 C68 50 58 64 40 68 Z" fill="#ff8fc0"/><path d="M40 68 C34 50 30 32 25 14 M40 68 C48 54 58 42 67 32" fill="none" stroke="#ffd0e6" stroke-width="3"/><path d="M14 70 L66 70 L62 78 L18 78 Z" fill="#8a5a30" stroke-width="3"/>
+  </g>
+</svg>

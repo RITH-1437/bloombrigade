@@ -24,8 +24,9 @@
   var MAX_RUNS = 50;
   var MAX_COINS = 1e9;
   var DAY_RE = /^\d{4}-\d{2}-\d{2}$/;
-  var SPROUTS = ['dewbloom', 'pipPod', 'stonecap', 'emberGourd', 'frostThistle', 'twinPod', 'lumenBulb', 'brambleMat'];
-  var COUNTERS = ['monarchKills', 'gardenHarvests', 'endlessWavesBest', 'campaignCleared', 'specialsCleared', 'maxTier', 'dailyWins', 'mutatorWins'];
+  var SPROUTS = ['dewbloom', 'pipPod', 'stonecap', 'emberGourd', 'frostThistle', 'twinPod', 'lumenBulb', 'brambleMat',
+    'prismLily', 'healingMoss', 'solarVine', 'mirrorFern', 'crystalThorn'];
+  var COUNTERS = ['monarchKills', 'gardenHarvests', 'endlessWavesBest', 'campaignCleared', 'specialsCleared', 'challengesCleared', 'expeditionsCleared', 'maxTier', 'dailyWins', 'mutatorWins'];
   // Player settings (Settings panel). Volumes are 0..1.
   var SETTINGS_DEFAULTS = { muted: false, musicVol: 0.5, sfxVol: 0.8, shake: true, reducedMotion: false, colorblind: false, autoCollectDew: false };
 
@@ -105,7 +106,13 @@
       achievements: {},                       // id -> 'YYYY-MM-DD' unlocked
       daily: { day: '', won: false, bestTime: 0 }, // today's Daily Challenge
       mutatorClears: {},                      // stageId -> max mutator count cleared
-      contracts: {}                           // contractId -> { done: bool, claimed: bool }
+      contracts: {},                          // contractId -> { done: bool, claimed: bool }
+      forms: {},                              // sprout id -> evolved form it wears (PROG.FORMS); whether it is unlocked is worked out, not saved
+      bestDifficulty: {},                     // Challenge stage id -> hardest difficulty cleared: 1 gentle, 2 standard, 3 fierce
+      mastery: {},                            // sprout id -> experience (PROG.MASTERY); the level is worked out, not saved
+      looks: {},                              // sprout id -> { skin, fx } picked by the player; '' = none on purpose, missing = never chosen
+      museum: { popped: {}, bosses: {} },     // popped: Gloomling id -> count; bosses: id -> { met, beaten, best (seconds) }
+      loadout: []                             // sprouts picked for special stages, at most CFG.LOADOUT_MAX; [] = the first ones unlocked
     };
   }
 
@@ -292,12 +299,60 @@
       });
     }
 
+    if (isObj(src.forms)) {
+      (PR.FORMS || []).forEach(function (f) { if (src.forms[f.sprout] === f.id) d.forms[f.sprout] = f.id; });
+    }
+    if (isObj(src.bestDifficulty)) {
+      specials.forEach(function (st) {
+        var n = st.tuning ? int(src.bestDifficulty[st.id], 0, (PR.DIFFICULTIES || []).length, 0) : 0;
+        if (n > 0) d.bestDifficulty[st.id] = n;
+      });
+    }
+
+    var MS = (PR.MASTERY && PR.MASTERY.levels) || [], topXp = MS.length ? MS[MS.length - 1].xp : 0;
+    if (isObj(src.mastery)) {
+      sproutIds().forEach(function (id) { var n = int(src.mastery[id], 0, topXp, 0); if (n > 0) d.mastery[id] = n; });
+    }
+    if (isObj(src.looks)) {
+      sproutIds().forEach(function (id) {
+        var l = src.looks[id], out = {};
+        if (!isObj(l)) return;
+        ['skin', 'fx'].forEach(function (kind) {
+          if (l[kind] === '' || MS.some(function (x) { return x.kind === kind && x.id === l[kind]; })) out[kind] = l[kind];
+        });
+        if ('skin' in out || 'fx' in out) d.looks[id] = out;
+      });
+    }
+    var foes = (BB.CFG && BB.CFG.ENEMIES) || {};
+    if (isObj(src.museum)) {
+      Object.keys(foes).forEach(function (id) {
+        var n = isObj(src.museum.popped) ? int(src.museum.popped[id], 0, 1e9, 0) : 0, b = isObj(src.museum.bosses) ? src.museum.bosses[id] : null;
+        if (n > 0) d.museum.popped[id] = n;
+        if (!foes[id].boss || !isObj(b)) return;
+        var beaten = int(b.beaten, 0, 1e9, 0), met = Math.max(beaten, int(b.met, 0, 1e9, 0));
+        if (met > 0) d.museum.bosses[id] = { met: met, beaten: beaten, best: beaten ? num(b.best, 0, 0) : 0 };
+      });
+    } else if (d.counters.monarchKills > 0) { // a save from before the Museum: the Monarch was already counted
+      d.museum.bosses.monarch = { met: d.counters.monarchKills, beaten: d.counters.monarchKills, best: 0 };
+    }
+
+    if (Array.isArray(src.loadout)) {
+      var most8 = (typeof BB !== 'undefined' && BB.CFG && BB.CFG.LOADOUT_MAX) || 8;
+      d.loadout = d.unlockedSprouts.filter(function (id) { return src.loadout.indexOf(id) >= 0; }).slice(0, most8);
+    }
+
     if (isObj(src.stats) && isObj(src.stats.legacyBest)) d.stats.legacyBest = legacyBestOf(src.stats.legacyBest);
 
     // Lifetime counters can never be below what the progress already proves.
     var clearedCount = campaign.filter(function (st) { return d.stageProgress.cleared[st.id]; }).length;
     d.counters.campaignCleared = Math.max(d.counters.campaignCleared, clearedCount);
-    d.counters.specialsCleared = Math.max(d.counters.specialsCleared, Object.keys(d.specialClears).length);
+    var catOf = {};
+    (PR.STAGE_TYPES || []).forEach(function (t) { catOf[t.id] = t.category; });
+    var clearedIn = function (cat) { return Object.keys(d.specialClears).filter(function (k) { return specIds[k] && catOf[specIds[k].type] === cat; }).length; };
+    var challenges = clearedIn('challenge'), expeditions = clearedIn('expedition');
+    d.counters.specialsCleared = Math.max(d.counters.specialsCleared, Object.keys(d.specialClears).length - challenges - expeditions);
+    d.counters.expeditionsCleared = Math.max(d.counters.expeditionsCleared, expeditions);
+    d.counters.challengesCleared = Math.max(d.counters.challengesCleared, challenges);
     var maxT = 0;
     Object.keys(d.upgrades).forEach(function (k) { if (d.upgrades[k] > maxT) maxT = d.upgrades[k]; });
     d.counters.maxTier = Math.max(d.counters.maxTier, maxT);
@@ -391,6 +446,21 @@
     mergeMaxMap(m.specialClears, a.specialClears, b.specialClears);
     mergeMaxMap(m.stars, a.stars, b.stars);
     mergeMaxMap(m.mutatorClears, a.mutatorClears, b.mutatorClears);
+    mergeMaxMap(m.bestDifficulty, a.bestDifficulty, b.bestDifficulty);
+    [b.forms, a.forms].forEach(function (f) { for (var s in f) m.forms[s] = f[s]; }); // this device's choice wins
+    mergeMaxMap(m.mastery, a.mastery, b.mastery);
+    [b.looks, a.looks].forEach(function (l) {
+      for (var s in l) { m.looks[s] = m.looks[s] || {}; for (var kind in l[s]) m.looks[s][kind] = l[s][kind]; }
+    });
+    mergeMaxMap(m.museum.popped, a.museum.popped, b.museum.popped);
+    [a.museum.bosses, b.museum.bosses].forEach(function (list) {
+      Object.keys(list).forEach(function (id) {
+        var x = list[id], y = m.museum.bosses[id];
+        m.museum.bosses[id] = !y ? { met: x.met, beaten: x.beaten, best: x.best } :
+          { met: Math.max(x.met, y.met), beaten: Math.max(x.beaten, y.beaten), best: x.best && y.best ? Math.min(x.best, y.best) : x.best || y.best };
+      });
+    });
+    m.loadout = (a.loadout.length ? a.loadout : b.loadout).slice();
 
     // Union of unlocked sprouts ordered by CFG.CARD_ORDER
     var haveSprout = {};

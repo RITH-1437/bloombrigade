@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="100" height="110" viewBox="0 0 100 110">
+  <!-- Ember Gourd, Harvest form: original golden gourd with dew drops and wheat ears. Bloom Brigade, CC0. -->
+  <g stroke="#2a1712" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round">
+    <path d="M44 42 L33 32 L25 25 L17 18" fill="none" stroke-width="6"/><path d="M44 42 L33 32 L25 25 L17 18" fill="none" stroke="#9aa83a" stroke-width="2.4"/><path d="M33 32 C30.7 37.4 24.7 37.7 21.1 33.7 C23.5 28.8 29.3 27.5 33 32 Z M33 32 C27.9 29.2 28.2 23.2 32.6 20 C37.2 22.8 37.9 28.8 33 32 Z" fill="#ffe07a" stroke-width="2.4"/><path d="M25 25 C22.5 30.3 16.5 30.4 13.1 26.3 C15.6 21.5 21.5 20.3 25 25 Z M25 25 C20 22 20.5 16 25 13 C29.5 16 30 22 25 25 Z" fill="#ffe07a" stroke-width="2.4"/><path d="M17 18 C14.4 23.2 8.3 23.1 5 18.8 C7.7 14.1 13.7 13.2 17 18 Z M17 18 C12.1 14.8 12.8 8.8 17.4 6 C21.8 9.2 22.1 15.2 17 18 Z M17 18 C11.4 19.5 7.4 15 8.4 9.7 C13.7 8.5 18.3 12.3 17 18 Z" fill="#ffe07a" stroke-width="2.4"/><path d="M58 42 L72 35 L81 31" fill="none" stroke-width="6"/><path d="M58 42 L72 35 L81 31" fill="none" stroke="#9aa83a" stroke-width="2.4"/><path d="M72 35 C67.9 30.9 69.8 25.2 74.9 23.4 C78.5 27.4 77.6 33.3 72 35 Z M72 35 C76.5 31.3 82 33.8 83.3 39.1 C78.9 42.3 73.1 40.7 72 35 Z" fill="#ffe07a" stroke-width="2.4"/><path d="M81 31 C77 26.7 79.2 21.1 84.3 19.5 C87.8 23.6 86.6 29.5 81 31 Z M81 31 C85.7 27.5 91 30.2 92.1 35.5 C87.7 38.5 81.9 36.8 81 31 Z M81 31 C81.5 25.2 87.1 23 91.8 25.7 C91.1 31.1 85.9 34.2 81 31 Z" fill="#ffe07a" stroke-width="2.4"/>
+    <path d="M52 36 C56 24 66 22 70 12" fill="none" stroke-width="7"/>
+    <path d="M52 36 C56 24 66 22 70 12" fill="none" stroke="#c9a46a" stroke-width="3"/>
+    <polygon points="71.0,1.0 73.1,7.2 79.6,7.2 74.3,11.1 76.3,17.3 71.0,13.5 65.7,17.3 67.7,11.1 62.4,7.2 68.9,7.2" fill="#ffd93a" stroke="#e8932a" stroke-width="2.5"/>
+    <circle cx="71" cy="10" r="2.5" fill="#fffbe0" stroke="none"/>
+    <path d="M50 38 C30 38 14 52 14 72 C14 92 30 106 50 106 C70 106 86 92 86 72 C86 52 70 38 50 38 Z" fill="#f7bd33"/>
+    <path d="M86 72 C86 92 70 106 50 106 C38 106 28 101 21 93 C34 101 56 102 70 90 C80 82 82 66 78 52 C83 58 86 65 86 72 Z" fill="#d08c1e" stroke="none"/>
+    <path d="M50 38 C40 52 38 92 50 106 M50 38 C60 52 62 92 50 106 M30 44 C22 58 22 90 34 101 M70 44 C78 58 78 90 66 101" fill="none" stroke="#b97a1c" stroke-width="2.5"/>
+    <path d="M50 38 C30 38 14 52 14 72 C14 92 30 106 50 106 C70 106 86 92 86 72 C86 52 70 38 50 38 Z" fill="none"/>
+    <path d="M26 56 C24 62 23 68 24 74" fill="none" stroke="#fff3c0" stroke-opacity="0.85" stroke-width="4"/>
+    <path d="M44 40 L44 30 C44 27 54 27 54 30 L54 40 Z" fill="#7a5a32"/>
+    <path d="M44 34 C34 26 24 30 20 36 C30 40 38 40 44 36 Z" fill="#5cbd52"/>
+    <path d="M74 58 C70 64 69 67 69 70 C69 73.5 71.5 75 74 75 C76.5 75 79 73.5 79 70 C79 67 78 64 74 58 Z M24 78 C21 83 20 85 20 87.5 C20 90.5 22 92 24 92 C26 92 28 90.5 28 87.5 C28 85 27 83 24 78 Z M64 88 C61.5 92 61 94 61 95.5 C61 98 62.5 99 64 99 C65.5 99 67 98 67 95.5 C67 94 66.5 92 64 88 Z" fill="#a9e8ff" stroke-width="2.4"/><path d="M72.5 68 L72.5 70" fill="none" stroke="#ffffff" stroke-width="2"/>
+    <path d="M33 62 L45 66" fill="none" stroke-width="4"/><path d="M67 62 L55 66" fill="none" stroke-width="4"/>
+    <ellipse cx="40" cy="72" rx="4.5" ry="5" fill="#2a1712" stroke="none"/><ellipse cx="60" cy="72" rx="4.5" ry="5" fill="#2a1712" stroke="none"/>
+    <circle cx="41.5" cy="70.5" r="1.6" fill="#fff" stroke="none"/><circle cx="61.5" cy="70.5" r="1.6" fill="#fff" stroke="none"/>
+    <path d="M38 84 Q50 96 62 84 Z" fill="#5a1d0e"/>
+    <path d="M44 85 L46 89 L48 85.6 M52 85.6 L54 89 L56 85" fill="#fff" stroke-width="1.5"/>
+  </g>
+</svg>

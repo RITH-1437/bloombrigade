@@ -6,13 +6,15 @@
  *
  * Loads index.html from disk at desktop, laptop and phone sizes and fails on any page error or console error.
  * At each size it plays Stage 1 with a simple bot until it wins, opens Settings and the Almanac, and checks that
- * the 8-card seed bar, fog, the speed toggle and the Daily Challenge start. Screenshots go to tests/browser/out/.
+ * the 8-card seed bar, fog, the speed toggle, the Daily Challenge, Endless and every Expedition start, and opens each menu page.
+ * One more page is served over HTTP, cut off from the network and reloaded, to check that the service worker plays offline. Screenshots go to tests/browser/out/.
  * Not part of `node --test tests/` (that suite stays dependency-free); CI runs it as its own job.
  */
 import { chromium } from 'playwright';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import path from 'node:path';
 import fs from 'node:fs';
+import http from 'node:http';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(here, '..', '..');
@@ -20,13 +22,13 @@ const out = path.join(here, 'out');
 fs.mkdirSync(out, { recursive: true });
 const url = pathToFileURL(path.join(root, 'index.html')).href;
 
-const VIEWPORTS = [[1920, 1080], [1366, 768], [390, 844]];
+const VIEWPORTS = [[1920, 1080], [1366, 768], [844, 390], [390, 844]];
 const failures = [];
 const check = (ok, msg) => { if (!ok) failures.push(msg); };
 
 const browser = await chromium.launch(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {});
 try {
-  for (const [w, h] of VIEWPORTS) {
+  await Promise.all(VIEWPORTS.map(async ([w, h]) => { // each page has its own storage, so the sizes run side by side
     const tag = `${w}x${h}`;
     const page = await browser.newPage({ viewport: { width: w, height: h } });
     const errors = [];
@@ -70,6 +72,20 @@ try {
       await page.click('[data-part="hub"] [data-act="almanac"]');
       check((await page.locator('.al-item').count()) >= 10, `${tag}: almanac lists sprouts and Gloomlings`);
       await page.keyboard.press('Escape');
+
+      // Every page of the Stages and Collection tabs opens, has content and fits the width.
+      const fits = (what) => page.evaluate(() => { const b = document.querySelector('[data-part="tabBody"]'); return b.textContent.length > 40 && b.scrollWidth <= b.clientWidth; }).then((ok) => check(ok, `${tag}: ${what} is empty or too wide`));
+      for (const c of ['special', 'boss', 'challenge', 'expedition', 'sandbox', 'normal']) { await page.click(`[data-act="cat"][data-id="${c}"]`); await fits('stage page ' + c); }
+      check((await page.locator('[data-act="world"]').count()) === 3, `${tag}: three world cards`);
+      await page.click('[data-act="world"][data-id="3"]');
+      check((await page.locator('[data-act="stage"][data-id="c13"]').count()) === 1, `${tag}: a world card shows its stages`);
+      await page.click('[data-act="tab"][data-id="collection"]');
+      for (const c of ['mastery', 'museum', 'codex', 'feats', 'album']) { await page.click(`[data-act="coll"][data-id="${c}"]`); await fits('collection page ' + c); }
+      // The same with a wide font: devices without the game's first font fall back to one.
+      await page.evaluate(() => { BB.Save.data.coins = 45; });
+      const wide = await page.addStyleTag({ content: '* { font-family: Verdana, "DejaVu Sans", sans-serif !important; }' });
+      for (const t of ['upgrades', 'tasks', 'garden', 'collection', 'stages']) { await page.click(`[data-act="tab"][data-id="${t}"]`); await fits(`tab ${t} in a wide font`); }
+      await wide.evaluate((el) => el.remove());
 
       // Mutator bar in Stages tab: toggle adds .is-on, updates playSub, clearMut resets.
       check(await page.locator('.mut-bar').isVisible(), `${tag}: mutator bar visible in Stages tab`);
@@ -116,9 +132,57 @@ try {
     });
     check(daily && daily.state === 'PLAYING' && daily.daily, `${tag}: Daily Challenge starts`);
 
+    const endless = await page.evaluate(() => {
+      const g = BB.app.game; g.toMenu(); g.start({ stageId: 'endless', seed: 5 }); BB.app.step(60 * 40);
+      return { state: g.state, wave: g.wave && g.wave.index, renderErr: String(BB.app.renderer.lastError || '') };
+    });
+    check(endless.state === 'PLAYING' && endless.wave >= 1 && !endless.renderErr, `${tag}: Endless ${JSON.stringify(endless)}`);
+
+    // Every Expedition runs for a minute and draws without errors.
+    const goals = await page.evaluate(() => BB.PROG.SPECIALS.filter((s) => BB.Stages.categoryOf(s) === 'expedition').map((s) => {
+      const g = BB.app.game; g.toMenu(); g.start({ stageId: s.id, seed: 3 });
+      let label = '';
+      for (let i = 0; i < 12 && g.state === 'PLAYING'; i++) { BB.app.step(60 * 5); label = BB.Expeditions.status(g).label; }
+      return { id: s.id, kind: g.ex && g.ex.kind, label, renderErr: String(BB.app.renderer.lastError || '') };
+    }));
+    check(goals.length === 5, `${tag}: five Expeditions`);
+    for (const o of goals) check(o.kind && o.label && !o.renderErr, `${tag}: ${o.id} ${JSON.stringify(o)}`);
+
     check(errors.length === 0, `${tag}: ${errors.length} page/console errors:\n  ` + errors.join('\n  '));
     console.log(`${tag}: bot ${bot.state} in ${bot.time}s, marsh cards ${marsh.cards}, errors ${errors.length}`);
     await page.close();
+  }).concat(offline()));
+
+  /** Served over HTTP: install the service worker, cut the network, reload and play. */
+  async function offline() {
+    const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.webmanifest': 'application/manifest+json' };
+    const server = http.createServer((req, res) => {
+      const rel = decodeURIComponent(req.url.split('?')[0]).replace(/^\/+/, '') || 'index.html', file = path.join(root, rel);
+      if (!file.startsWith(root) || !fs.existsSync(file) || !fs.statSync(file).isFile()) { res.writeHead(404); res.end(); return; }
+      res.writeHead(200, { 'Content-Type': TYPES[path.extname(file)] || 'application/octet-stream' });
+      fs.createReadStream(file).pipe(res);
+    });
+    await new Promise((done) => server.listen(0, '127.0.0.1', done));
+    const context = await browser.newContext({ viewport: { width: 1280, height: 720 } }), page = await context.newPage(), errors = [];
+    try {
+      await page.goto(`http://127.0.0.1:${server.address().port}/`);
+      await page.evaluate(() => navigator.serviceWorker.ready);
+      await page.waitForFunction(() => navigator.serviceWorker.controller, null, { timeout: 15000 });
+      await context.setOffline(true);
+      server.closeAllConnections(); await new Promise((done) => server.close(done));
+      page.on('pageerror', (e) => errors.push(e.message));
+      await page.reload();
+      await page.waitForFunction(() => window.BB && BB.app && BB.app.hud && BB.Meta, null, { timeout: 10000 });
+      const got = await page.evaluate(() => {
+        const g = BB.app.game; g.start({ stageId: 's-crystal', seed: 2 }); BB.app.step(60 * 10);
+        const missing = BB.Assets.KEYS.filter((k) => { const i = BB.Assets.get(k); return !(i && i.naturalWidth); });
+        return { state: g.state, missing, renderErr: String(BB.app.renderer.lastError || '') };
+      });
+      check(got.state === 'PLAYING' && !got.missing.length && !got.renderErr && !errors.length, `offline: ${JSON.stringify(got)} ${errors.join('; ')}`);
+      console.log(`offline: ${got.state} after a reload without network, missing art ${got.missing.length}`);
+    } catch (e) { failures.push('offline: ' + e.message.split('\n')[0]); }
+    server.close(() => {});
+    await context.close();
   }
 } finally {
   await browser.close();
