@@ -502,8 +502,11 @@
     on('lose', function () { self._sync(true); });
     on('menu', function () { self._sync(true); self._refreshMenu(); });
     on('bossSpawn', function (d) {
-      if (!(d.total > 1)) return;
-      self._toast(d.final ? 'Final boss! The strongest one is here!' : 'Boss ' + d.number + ' of ' + d.total + ': ' + enemyName(d.enemy.type), 'boss');
+      var now = num(self.game && self.game.time, 0), c = self.bossCard;
+      if (!c || now - c.at > 1.2) c = self.bossCard = { at: now, types: [] }; // bosses of one wave share a card
+      c.types.push(d.enemy.type);
+      c.line = c.types.length > 1 ? 'They came together' : !(d.total > 1) ? '' : d.final ? 'Final boss, the strongest one' : 'Boss ' + d.number + ' of ' + d.total;
+      self._announce(enemyName(d.enemy.type) + ' arrives. ' + c.line);
     });
     on('bossPhase', function (d) {
       var p = d && d.phase;
@@ -576,6 +579,7 @@
     this.denyTile = null;
     this.bossSeen = null;
     this._bossIntro = {};
+    this.bossCard = null;
   };
 
   Hud.prototype._toast = function (text, kind) {
@@ -716,7 +720,7 @@
       this._drawMutatorBadge(ctx, game);
       this._drawDenyTile(ctx, game, t);
       this._drawBoss(ctx, game, t);
-      this._drawBanner(ctx, game, t);
+      if (!this._drawBossCard(ctx, game, t)) this._drawBanner(ctx, game, t);
       this._drawToast(ctx, game, t);
       this._drawTooltip(ctx, game, t);
       ctx.restore();
@@ -2057,6 +2061,40 @@
       if (intro[id] == null) intro[id] = t;
       this._drawBossBar(ctx, game, t, list[k], intro[id], k * BOSS_BAR_STEP);
     }
+  };
+
+  /** A boss is introduced on a dark ribbon across the lawn: portrait, name and title. The match goes on behind it. Returns whether it shows. */
+  var BOSS_CARD_TIME = 3;
+  Hud.prototype._drawBossCard = function (ctx, game, t) {
+    var c = this.bossCard, at = c ? num(game.time, 0) - c.at : -1;
+    if (!c || at < 0 || at > BOSS_CARD_TIME || (game.state !== 'PLAYING' && game.state !== 'PAUSED')) return false;
+    var calm = !!mcall('setting', 'reducedMotion'), inn = clamp(at / 0.35, 0, 1), out = clamp((BOSS_CARD_TIME - at) / 0.4, 0, 1), a = Math.min(inn, out);
+    var slide = calm ? 0 : (1 - inn) * (1 - inn) * 260 - (1 - out) * (1 - out) * 200;
+    var y = 318, h = 156, x0 = 220, w = 900, cx = x0 + w / 2, page = null, two = c.types.length > 1 && c.types[1] !== c.types[0];
+    ((BB.PROG || {}).BOSS_CODEX || []).forEach(function (p) { if (p.type === c.types[0]) page = p; });
+    ctx.save();
+    ctx.globalAlpha = a;
+    var g = ctx.createLinearGradient(x0, 0, x0 + w, 0);
+    g.addColorStop(0, 'rgba(30,12,40,0)'); g.addColorStop(0.14, 'rgba(40,14,48,0.9)'); g.addColorStop(0.86, 'rgba(40,14,48,0.9)'); g.addColorStop(1, 'rgba(30,12,40,0)');
+    ctx.fillStyle = g; ctx.fillRect(x0, y, w, h);
+    var e = ctx.createLinearGradient(x0, 0, x0 + w, 0);
+    e.addColorStop(0, 'rgba(255,200,70,0)'); e.addColorStop(0.5, '#ffd257'); e.addColorStop(1, 'rgba(255,200,70,0)');
+    ctx.fillStyle = e; ctx.fillRect(x0, y, w, 4); ctx.fillRect(x0, y + h - 4, w, 4);
+    var px = cx - 245 - slide, faces = two ? c.types.slice(0, 2) : [c.types[0]];
+    ctx.fillStyle = 'rgba(255,196,80,0.28)'; ctx.beginPath(); ctx.arc(px, y + h / 2, 82, 0, Math.PI * 2); ctx.fill();
+    faces.forEach(function (type, i) {
+      var art = ENEMY_ART[type] || {}, img = getImg(art.body), crown = art.armor ? getImg(art.armor) : null, dx = faces.length > 1 ? (i ? 46 : -46) : 0;
+      if (img) drawFit(ctx, img, px - 80 + dx, y - 14, 160, 168);
+      if (crown && !art.held) drawFit(ctx, crown, px - 46 + dx, y - 34, 92, 62);
+    });
+    var name = two ? enemyName(c.types[0]) + ' and ' + enemyName(c.types[1]) : enemyName(c.types[0]) + (c.types.length > 1 ? ' \u00d7' + c.types.length : '');
+    var tx = cx + 75 + slide, line = [page && !two ? page.title : '', c.line].filter(Boolean).join(' \u00b7 ');
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.font = '900 17px ' + FONT; ctx.fillStyle = '#ffb9a4'; ctx.fillText('A boss arrives', tx, y + 34);
+    fitText(ctx, name, 470, 46, '900'); strokeText(ctx, name, tx, y + 76, '#ffe27a', '#2a0c1c', 7);
+    if (line) { fitText(ctx, line, 470, 19, '800'); strokeText(ctx, line, tx, y + 118, '#fff1d0', '#2a0c1c', 4); }
+    ctx.restore();
+    return true;
   };
 
   Hud.prototype._drawBossBar = function (ctx, game, t, e, introT, yOff) {

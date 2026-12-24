@@ -20,8 +20,8 @@ Write ES2017 or older: `const`/`let`, arrow functions and classes are OK. No `im
 | E: QA | `tests/**` (Node suite + `tests/browser/smoke.mjs`), `.github/workflows/ci.yml` (and small, clearly-reported fixes anywhere after integration) |
 
 Script load order in `index.html` (fixed):
-`config.js, progression.js, util.js, save.js, stages.js, meta.js, assets.js, audio.js, entities/projectiles.js,
-entities/defenders.js, entities/enemies.js, game.js, render.js, render-lawn.js, render-actors.js, hud.js, hud-menu.js, main.js`
+`config.js, progression.js, util.js, save.js, stages.js, challenges.js, expeditions.js, meta.js, cloud.js, assets.js, audio.js, entities/projectiles.js,
+entities/defenders.js, entities/enemies.js, game.js, render.js, render-lawn.js, render-actors.js, render-challenge.js, render-expedition.js, looks.js, hud.js, hud-menu.js, main.js`
 (`docs/META.md` adds the progression modules; `tests/features.test.js` checks this order and that `sw.js` precaches every script.)
 
 **`util.js`, `game.js` and `entities/*.js` must not touch the DOM, `window.document` or canvas.** They must run headless in Node

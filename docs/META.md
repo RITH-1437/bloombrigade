@@ -5,8 +5,8 @@ boss stats in `js/config.js` (`CFG.ENEMIES.monarch`, `CFG.ENEMIES.eliteMonarch`)
 Every name and every piece of art must be original.
 
 ## Script order (index.html)
-`config.js, progression.js, util.js, save.js, stages.js, meta.js, assets.js, audio.js, entities/projectiles.js,
-entities/defenders.js, entities/enemies.js, game.js, render.js, render-lawn.js, render-actors.js, hud.js, hud-menu.js, main.js`
+`config.js, progression.js, util.js, save.js, stages.js, challenges.js, expeditions.js, meta.js, cloud.js, assets.js, audio.js, entities/projectiles.js,
+entities/defenders.js, entities/enemies.js, game.js, render.js, render-lawn.js, render-actors.js, render-challenge.js, render-expedition.js, looks.js, hud.js, hud-menu.js, main.js`
 `save.js`, `stages.js` and `meta.js` must load in Node with `global.window = global` and no other setup. `localStorage` may be missing
 there; if so, `BB.Save` keeps its data in memory only.
 
@@ -269,6 +269,12 @@ Applying a report (once per runId; a runId already in `rewardedRuns` is ignored)
   with a chimney ahead; Puffballs and bosses do not), `skyDewTotal` (sky drops per match).
 - **Validator:** `npm run validate` (`scripts/validate-stages.cjs`, also run by `npm test`) fails on duplicate or lost stage ids, gaps in campaign numbering,
   missing wave tiers, waves that do not get harder, and special rules in campaign stages. Add new stage ids to its `SHIPPED` list.
+
+## Expeditions, Garden Mastery, Museum and Boss Codex
+
+Rules, data, save fields and how the cloud merges them are in `docs/EXPANSION.md`. `BB.Meta` adds `mastery()`, `setLook(sprout, kind, id)`,
+`lookOf(sprout, kind)`, `museum()` and `bossCodex()`; `lastResult` adds `mastery`, `relic` and `bossesBeaten`. The match report adds `popped`,
+`bossMet` and `bossTimes`, all by type.
 
 ## Challenge stages, difficulty and evolved forms
 

@@ -675,6 +675,7 @@
         this.levelPick[lv[0]] = lv[1];
         this._renderTab(); sfx('select');
       }
+      else if (act === 'world') { this.worldPick = parseInt(id, 10); this._renderTab(); this._focus('[data-act="world"][data-id="' + id + '"]'); sfx('select'); }
       else if (act === 'coll') { this.collView = id; this._renderTab(true); this._focus('[data-act="coll"][data-id="' + id + '"]'); sfx('select'); }
       else if (act === 'mastery') { this.mastId = id; this._renderTab(); sfx('select'); }
       else if (act === 'look') { // data-id: "<sprout>:<skin|fx>:<look>", look empty for none
@@ -1321,6 +1322,32 @@
   }
   function firstCoins(n) { return n > 0 ? '<span class="rw rw-coin" title="First clear reward">' + coinIco('sm') + '+' + fmtInt(n) + '</span>' : ''; }
 
+  /** Original little landscapes for the world cards, drawn in code like the lawn maps. */
+  var WORLD_ART = {
+    1: '<rect width="300" height="120" fill="#9fdcf5"/><circle cx="244" cy="30" r="17" fill="#ffd94f"/><circle cx="244" cy="30" r="25" fill="#ffd94f" opacity=".3"/><g fill="#fff"><ellipse cx="66" cy="26" rx="22" ry="7"/><ellipse cx="80" cy="21" rx="13" ry="8"/><ellipse cx="170" cy="38" rx="17" ry="5"/></g>' +
+      '<path d="M0 74Q60 40 130 70T300 58V120H0z" fill="#8fd06a"/><path d="M0 92Q80 66 160 88T300 80V120H0z" fill="#6bb646"/><path d="M0 108Q90 90 180 104T300 98V120H0z" fill="#4f9a34"/><g stroke="#fff6df" stroke-width="4" stroke-linecap="round"><path d="M12 86v20M26 83v20M40 81v20M54 80v20"/><path d="M8 92l50-7" stroke-width="3"/></g>' +
+      '<g fill="#ff8fb4"><circle cx="196" cy="98" r="4"/><circle cx="222" cy="104" r="3.4"/><circle cx="112" cy="100" r="3.6"/></g><g fill="#ffe27a"><circle cx="208" cy="106" r="3.4"/><circle cx="96" cy="106" r="3.4"/><circle cx="262" cy="102" r="4"/></g>',
+    2: '<rect width="300" height="120" fill="#5e8492"/><circle cx="60" cy="28" r="13" fill="#e6f2ea" opacity=".85"/><path d="M0 62Q70 44 150 60T300 52V120H0z" fill="#3f6470"/><g stroke="#223c40" stroke-width="7" stroke-linecap="round" fill="none"><path d="M236 104V38M236 60l-20-16M236 52l20-18M236 74l24-10"/><path d="M36 100V56M36 72l-14-10M36 66l12-10" stroke-width="5"/></g>' +
+      '<path d="M0 86Q80 76 160 86T300 82V120H0z" fill="#2f7a86"/><g fill="#5fae5c" stroke="#2c5c34" stroke-width="1.5"><ellipse cx="110" cy="100" rx="17" ry="5"/><ellipse cx="164" cy="108" rx="21" ry="6"/><ellipse cx="78" cy="111" rx="12" ry="4"/></g><g fill="#fff" opacity=".34"><ellipse cx="80" cy="76" rx="90" ry="9"/><ellipse cx="220" cy="90" rx="100" ry="8"/><ellipse cx="150" cy="62" rx="70" ry="6"/></g>' +
+      '<g fill="#ffe98a"><circle cx="130" cy="50" r="2.6"/><circle cx="188" cy="66" r="2.2"/><circle cx="94" cy="60" r="2"/></g>',
+    3: '<rect width="300" height="120" fill="#4a4a96"/><rect width="300" height="60" fill="#6a62b8" opacity=".5"/><g fill="#fff"><circle cx="30" cy="18" r="1.6"/><circle cx="88" cy="30" r="1.3"/><circle cx="152" cy="14" r="1.7"/><circle cx="214" cy="28" r="1.3"/><circle cx="270" cy="16" r="1.6"/></g>' +
+      '<path d="M0 78Q70 60 150 74T300 66V120H0z" fill="#3d6f86"/><g stroke="#2a2f66" stroke-width="2" stroke-linejoin="round"><path d="M58 100L44 58l14-26 14 26-4 42z" fill="#b9a4ff"/><path d="M58 32l3 68h7l4-42z" fill="#8f78e6"/><path d="M88 104L78 74l10-18 11 18-3 30z" fill="#a8f0ff"/><path d="M226 102L210 52l16-34 17 34-5 50z" fill="#a8f0ff"/><path d="M226 18l4 84h8l5-50z" fill="#6cc6ea"/><path d="M196 104l-9-26 9-16 10 16-3 26z" fill="#ffb8ec"/></g>' +
+      '<path d="M0 100Q90 88 180 98T300 92V120H0z" fill="#3f9a86"/><g fill="#d6fff4" opacity=".85"><circle cx="130" cy="84" r="3"/><circle cx="150" cy="58" r="2.2"/><circle cx="116" cy="50" r="2"/><circle cx="172" cy="80" r="2.4"/></g>'
+  };
+  /** The three campaign worlds as big cards; the picked one shows its stages below. */
+  function worldCards(camp, AREAS, pick) {
+    return '<div class="wd-row" role="group" aria-label="Worlds">' + AREAS.map(function (A) {
+      var mine = camp.filter(function (s) { return (s.area || 1) === A.id; }), first = mine[0], last = mine[mine.length - 1];
+      if (!first) return '';
+      var open = first.unlocked, won = mine.filter(function (s) { return s.cleared; }).length, stars = mine.reduce(function (n, s) { return n + num(s.stars, 0); }, 0);
+      return '<button type="button" class="wd w' + A.id + (A.id === pick ? ' is-on' : '') + (open ? '' : ' is-locked') + '" data-act="world" data-id="' + A.id + '" aria-pressed="' + (A.id === pick) + '">' +
+        '<svg viewBox="0 0 300 120" preserveAspectRatio="xMidYMid slice" aria-hidden="true">' + (WORLD_ART[A.id] || WORLD_ART[1]) + '</svg>' + (last.boss ? '<span class="wd-boss">' + foeIco(last.boss) + '</span>' : '') +
+        '<span class="wd-t"><b>' + esc(A.name) + '</b><span class="wd-m">' + (open ? 'Stages ' + first.number + ' to ' + last.number : ico('lock') + 'Clear Stage ' + (first.number - 1) + ' to open') + '</span>' +
+        '<span class="wd-p"><span class="wd-dots">' + mine.map(function (s) { return '<i class="' + (s.cleared ? 'on' : s.unlocked ? 'now' : '') + '"></i>'; }).join('') + '</span>' +
+        '<span class="wd-s">' + ico(won === mine.length ? 'check' : 'star') + stars + ' / ' + mine.length * 3 + '</span></span></span></button>';
+    }).join('') + '</div>';
+  }
+
   function stageRef(num0, name) { return (num0 ? 'Stage ' + num0 + ' \u00b7 ' : '') + (name || ''); }
 
   Hud.prototype._htmlMutatorBar = function () {
@@ -1399,23 +1426,27 @@
       else if (s.kind === 'endless') endless = s;
     }
     var CAT = null;
-    var html = this._htmlMutatorBar() + '<div class="cat-tabs" role="tablist" aria-label="Stage categories">' + (prog().STAGE_CATEGORIES || []).map(function (k) {
+    var html = '<div class="cat-tabs" role="tablist" aria-label="Stage categories">' + (prog().STAGE_CATEGORIES || []).map(function (k) {
       if (k.id === cat) CAT = k;
       var mine = list.filter(function (x) { return x.category === k.id && x.kind !== 'endless'; });
       var won = mine.filter(function (x) { return x.cleared; }).length;
       return '<button class="cat-tab c-' + k.id + (k.id === cat ? ' is-on' : '') + '" type="button" role="tab" data-act="cat" data-id="' + k.id + '" aria-selected="' + (k.id === cat) + '">' +
         esc(k.name) + (mine.length ? '<span class="cat-n">' + (won === mine.length ? ico('check') : '') + won + ' / ' + mine.length + '</span>' : '') + '</button>';
     }).join('') + '</div>';
-    if (cat !== 'normal') html += this._htmlLoadout();
+    if (cat !== 'normal') html += this._htmlMutatorBar() + this._htmlLoadout();
     if (cat === 'challenge' || cat === 'expedition') return html + this._htmlChallenges(spec, CAT);
     if (cat !== 'normal') camp = [];
-    var prevSprouts = [], curArea = null, AREAS = prog().AREAS || [];
+    var prevSprouts = [], curArea = null, AREAS = prog().AREAS || [], world = this.worldPick;
+    if (camp.length && !world) camp.forEach(function (s) { if (s.id === nid) world = s.area || 1; }); // opens on the world you are in
+    if (!world) world = 1;
+    if (camp.length) html += worldCards(camp, AREAS, world) + this._htmlMutatorBar();
     var rl = mcall('replaysLeft');
     var replayNote = rl && isFinite(rl.cap) ? ico('replay') + 'Paid replays today: ' + rl.left + ' / ' + rl.cap : '';
     for (var c = 0; c < camp.length; c++) {
       var st = camp[c];
       var n = st.number || c + 1;
       var area = st.area || 1;
+      if (area !== world) { prevSprouts = st.sprouts || []; continue; }
       if (area !== curArea) {
         if (curArea !== null) html += '</div>';
         var A = null;
@@ -1430,7 +1461,7 @@
       var isNext = st.id === nid && !st.cleared;
       var cls = 'stage-card' + (st.cleared ? ' is-cleared' : '') + (locked ? ' is-locked' : '') + (isNext ? ' is-next' : '') + (st.boss ? ' is-boss' : '') + (st.milestone ? ' is-milestone' : '');
       var sprouts = (st.sprouts || []).map(function (id) {
-        var fresh = c > 0 && prevSprouts.indexOf(id) < 0;
+        var fresh = prevSprouts.length > 0 && prevSprouts.indexOf(id) < 0;
         return defIco(id, fresh ? 'is-new' : '', defName(id) + (fresh ? ' (new in this stage)' : ''));
       }).join('');
       prevSprouts = st.sprouts || [];
@@ -1938,18 +1969,26 @@
     });
     var nu = Array.isArray(lr.newlyUnlockedStages) ? lr.newlyUnlockedStages : [];
     if (nu.length) {
-      right += '<div class="new-stages"><span class="k">' + ico('flag') + 'Now open</span>' + nu.map(function (id) {
+      right += '<div class="new-stages"><span class="k">' + ico('flag') + 'Now open</span>' + nu.slice(0, 5).map(function (id) {
         return '<span class="ns-chip">' + esc(this._stageLabel(id)) + '</span>';
-      }, this).join('') + '</div>';
+      }, this).join('') + (nu.length > 5 ? '<span class="ns-chip">+' + (nu.length - 5) + ' more</span>' : '') + '</div>';
     }
+    if (lr.relic) right += '<div class="new-sprout new-relic"><div class="ns-burst">' + imgTag(lr.relic.id, 'ns-relic', 'hide', lr.relic.name) + '</div><div class="ns-text"><div class="ns-k">' + ico('star') + 'Relic found!</div>' +
+      '<div class="ns-name">' + esc(lr.relic.name) + '</div><div class="ns-blurb">' + esc(lr.relic.lore) + '</div></div></div>';
+    (lr.bossesBeaten || []).forEach(function (id) {
+      right += '<div class="boss-first">' + foeIco(id) + '<span><b>' + esc(enemyName(id)) + ' beaten for the first time</b>New page in the Boss Codex</span></div>';
+    });
     right += contractsWonBox(lr);
+    var boxes = (lr.newSprout ? 1 : 0) + (lr.newForms || []).length + (nu.length ? 1 : 0) + (lr.relic ? 1 : 0) + (lr.bossesBeaten || []).length, left = '';
+    if (boxes > 1) left = masteryBox(lr, 3); // a big night: keep both columns about as tall
+    else right += masteryBox(lr, boxes ? 3 : 5);
     if (!right) {
       right = '<div class="tip-card">' + ico('upgrade') + '<div><b>Spend your coins</b><span>Visit Upgrades in the menu to make your sprouts stronger for the next stage.</span></div></div>';
     }
     if (body) {
       body.innerHTML = '<div class="result-grid">' +
         '<div class="rg-col"><div class="stats stats-3">' + statHtml('Time', fmtTime(num(lr.time, time))) + statHtml('Popped', num(s.kills, 0)) +
-          statHtml('Planted', num(s.planted, 0)) + '</div>' + coinsBox(lr) + mutatorTagsBox(lr) + seedsBox(lr) + '</div>' +
+          statHtml('Planted', num(s.planted, 0)) + '</div>' + coinsBox(lr) + mutatorTagsBox(lr) + seedsBox(lr) + left + '</div>' +
         '<div class="rg-col">' + right + '</div></div>';
       wireImgs(body);
     }
@@ -1965,6 +2004,29 @@
       setTimeout(function () { var cur = self._result(); if (self.shownScreen === 'WON' && cur && cur.runId === runId) sfx('unlock'); }, 1100);
     }
   };
+
+  /** What each sprout learned in this match, the biggest news first ('' when nothing). */
+  function masteryBox(lr, most) {
+    var list = (lr && lr.mastery) || [], all = mcall('mastery') || [];
+    if (!list.length) return '';
+    return '<div class="mb"><span class="k">' + ico('sprout') + 'Garden Mastery</span>' + list.slice(0, most).map(function (x) {
+      var s = all.filter(function (y) { return y.id === x.id; })[0];
+      if (!s) return '';
+      var up = x.level > x.was, span = Math.max(1, (s.goal || x.xp) - s.from), full = !s.goal;
+      var old = full ? 100 : up ? 0 : pct(x.from - s.from, span), now = full ? 100 : pct(x.xp - s.from, span);
+      return '<div class="mb-row' + (up ? ' is-up' : '') + '">' + defIco(x.id) + '<div class="mb-t"><b>' + esc(s.name) + '<small>Level ' + x.level + '</small></b>' +
+        (up ? '<span class="mb-new">Unlocked: ' + esc(x.names.join(', ')) + '</span>' : '<span class="mb-bar"><i class="new" style="width:' + now + '%"></i><i style="width:' + old + '%"></i></span>') +
+        '</div><span class="mb-x">+' + fmtInt(x.gain) + '</span></div>';
+    }).join('') + (list.length > most ? '<span class="mb-more">and ' + (list.length - most) + ' more</span>' : '') + '</div>';
+  }
+  /** The same in one line, for lost and Endless runs. */
+  function masteryLine(lr) {
+    var list = (lr && lr.mastery) || [];
+    if (!list.length) return '';
+    return '<div class="mb mb-line"><span class="k">' + ico('sprout') + 'Your sprouts still learned</span>' + list.slice(0, 6).map(function (x) {
+      return '<span class="mb-c' + (x.level > x.was ? ' is-up' : '') + '" title="' + esc(defName(x.id)) + '">' + defIco(x.id) + (x.level > x.was ? 'Level ' + x.level : '+' + fmtInt(x.gain)) + '</span>';
+    }).join('') + '</div>';
+  }
 
   /** Newly completed Challenge Contracts callout on the Victory screen ('' when none). */
   function contractsWonBox(lr) {
@@ -2032,7 +2094,7 @@
             '<div class="eh-stat"><span class="k">' + ico('clock') + 'Survived</span><b>' + esc(fmtTime(time)) + '</b></div>' +
             '<div class="eh-stat"><span class="k">' + ico('flag') + 'Waves</span><b>' + fmtInt(waves) + '</b></div>' +
             (lr && lr.newBest ? '<span class="badge eh-best">New best!</span>' : '') +
-          '</div>' + (lr ? coinsBox(lr) + mutatorTagsBox(lr) + seedsBox(lr) : '') + '</div>' +
+          '</div>' + (lr ? coinsBox(lr) + mutatorTagsBox(lr) + seedsBox(lr) + masteryLine(lr) : '') + '</div>' +
           '<div class="rg-col"><div class="best-table"><div class="k">' + ico('star') + 'Top runs</div>' +
             (rows ? '<ol>' + rows + '</ol>' : '<div class="cb-none">No runs recorded yet.</div>') + '</div></div></div>';
         wireImgs(body);
@@ -2052,10 +2114,11 @@
       var closed = r && Array.isArray(r.lanesOpen) && r.lanesOpen[k] === false;
       rows5 += '<div class="lane' + (k === row ? ' fell' : '') + (closed ? ' closed' : '') + '"><b>' + (k + 1) + '</b><span></span></div>';
     }
-    var laneTxt = why ? why[1] : row >= 0 ? 'Lane ' + (row + 1) + ' was breached a second time \u2014 its guard was already spent' : 'A lane was breached twice';
+    var laneTxt = why ? why[1] : row >= 0 ? 'Lane ' + (row + 1) + ' was breached twice' : 'A lane was breached twice';
     var stageTxt = lr ? this._stageLabel(lr.stageId) : (this._chipText(g) || '');
     var inner = '<div class="lost-head"><div class="lost-lane">' + esc(laneTxt) + '</div>' + (stageTxt ? '<div class="lost-stage">' + esc(stageTxt) + '</div>' : '') + '</div>' +
       '<div class="panel-inner lost-grid' + (why ? ' no-lanes' : '') + '">' + (why ? '' : '<div class="lanes" aria-label="Lanes">' + rows5 + '</div>') + '<div class="stats">' + this._statsBlock() + '</div></div>';
+    inner += masteryLine(lr);
     if (lr && num(lr.coinsEarned, 0) > 0) inner += coinsBox(lr, 'Coins kept');
     else if (lr) inner += '<div class="lost-tip">' + ico('upgrade') + '<span>Tip: ' + esc(why ? why[2] : 'upgrades and a different sprout mix can turn this stage around.') + '</span></div>';
     inner += mutatorTagsBox(lr) + seedsBox(lr);

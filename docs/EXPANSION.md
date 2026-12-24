@@ -39,6 +39,13 @@ Each step is committed with its own tests.
 | Light well (`rules.wells`) | The sprout on it works 35% faster |
 | Shardfall (`rules.shardfall`) | Marked tiles are hit after a warning, sprouts and Gloomlings alike |
 
+## Interface
+
+- The Campaign page opens on the world you are in: three world cards, the picked world's stages below.
+- Expedition cards say how you win and how you lose; the match opens with the same two lines, then the wave panel shows the goal.
+- A boss arrives on a ribbon with its portrait, name and Codex title; bosses of one wave share it. The match goes on behind it.
+- The victory screen shows what each sprout learned, new looks, relics and first boss wins. Lost runs show what the sprouts still learned.
+
 ## Expeditions
 
 `js/expeditions.js` (`BB.Expeditions`) owns the goal of a stage. A stage opts in with `rules.objective = {kind, ...}`; the live state is `game.ex`,
