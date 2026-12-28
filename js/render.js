@@ -189,6 +189,8 @@
       if (game.sp && this._orbitOver) this._safe(ctx, function () { self._orbitOver(ctx, game, time); });
       if (goal) this._safe(ctx, function () { self._expeditionOver(ctx, game, time); });
       if (rules && rules.dusk) this._safe(ctx, function () { self._duskTop(ctx, game, time); });
+      // Winter Festival snow; the volcano stays warm
+      if (BB.Winter && !(rules && rules.vents)) this._safe(ctx, function () { BB.Winter.snow(ctx, time, setting('reducedMotion', false)); });
     } catch (err) {
       this.lastError = err;
     } finally {

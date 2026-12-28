@@ -313,7 +313,7 @@
       return '<div class="r-item">' + icon('def-' + id) + '<div class="r-text"><div class="r-name">' + esc(d.name || id) +
         '<span class="r-cost">' + esc(d.cost) + ' dew</span>' + tag + '</div><div class="r-blurb">' + esc(d.blurb || '') + '</div></div></div>';
     }).join('');
-    var foeHtml = Object.keys(enemies).map(function (id) {
+    var foeHtml = Object.keys(enemies).filter(function (id) { return !BB.Stages || BB.Stages.enemyOn(id); }).map(function (id) {
       var e = enemies[id] || {};
       var art = ENEMY_ART[id] || { body: 'en-gloomling' };
       return '<div class="r-item' + (e.boss ? ' is-boss' : '') + (art.elite ? ' is-elite' : '') + '">' + icon(art.body, art.armor, art.held) + '<div class="r-text"><div class="r-name">' + esc(e.name || id) +
@@ -460,6 +460,7 @@
         '<div class="modal-backdrop" data-act="closeModal"></div><div class="panel modal-card" data-part="modalCard"></div></div>' +
       '</div>';
     ov.innerHTML = html;
+    ov.classList.toggle('is-winter', !!(BB.Stages && BB.Stages.winterOn()));
 
     var screens = ov.querySelectorAll('.ov-screen');
     for (var i = 0; i < screens.length; i++) this.screens[screens[i].getAttribute('data-screen')] = screens[i];
@@ -1356,6 +1357,10 @@
     var m = this.screens.MENU;
     if (!m) return;
     this._showMenuParts();
+    if (this.overlay) { // snowy accents (css)
+      this.overlay.classList.toggle('is-winter', !!(BB.Stages && BB.Stages.winterOn()));
+      this.overlay.classList.toggle('is-still', !!mcall('setting', 'reducedMotion'));
+    }
     if (!meta()) return;
     try {
       this._setCoins(mcall('coins'));
@@ -1635,7 +1640,40 @@
       }).join('') + '</div></div>';
   };
 
+  /** Winter Festival banner: the one way to its stages from the menu. `open`: shown above the event's own page. */
+  function winterBanner(open) {
+    var W = prog().WINTER_EVENT;
+    return '<div class="winter-banner' + (open ? ' is-open' : '') + '">' +
+      '<span class="wb-mark" aria-hidden="true">&#10052;&#65039;</span>' +
+      '<span class="wb-text"><span class="wb-title"><b>' + esc(W.name) + '</b><span class="wb-when">' + esc(W.dates) + '</span></span>' +
+      '<span class="wb-news">' + W.news.map(function (n) { return '<span>' + esc(n) + '</span>'; }).join('') + '</span></span>' +
+      '<button type="button" class="btn btn-small ' + (open ? 'btn-wood' : 'btn-dew') + ' wb-go" data-act="cat" data-id="' + (open ? 'normal' : 'winter') + '">' +
+      (open ? '&#8592;&nbsp; All stages' : ico('play', 'ico') + 'Play winter stages') + '</button></div>';
+  }
+
+  /** The event's page: banner, one card per winter stage, then the sprout picker. */
+  Hud.prototype._htmlWinter = function () {
+    var list = mcall('eventStages') || [];
+    var muts = this._activeMutators().length || this._ascensionTier() > 0 ? this._htmlMutatorBar() : ''; // never apply one unseen
+    return winterBanner(true) + muts + '<div class="winter-row">' + list.map(function (s) {
+      var lk = !s.unlocked;
+      return '<button type="button" class="sp-card winter-card' + (lk ? ' is-locked' : '') + (s.cleared ? ' is-cleared' : '') + '" data-act="stage" data-id="' + esc(s.id) + '"' +
+        (lk ? ' disabled aria-disabled="true"' : '') + '>' +
+        '<span class="sp-top"><span class="sp-badge b-winter">' + esc(s.badge) + '</span><span class="sp-lv">Level ' + fmtInt(s.level) + '</span></span>' +
+        '<span class="sp-name">' + esc(s.name) + (s.cleared ? starsHtml(s.stars, 'sp-stars') : '') + '</span>' +
+        '<span class="sp-mid"><span class="sp-desc">' + esc(s.desc) + '</span><span class="sp-map">' + stageMap(s.id) + '</span></span>' +
+        '<span class="sp-meta">' + ratingHtml(s.rating) + firstCoins(s.coins) + '</span>' +
+        (lk ? '<span class="sc-foot f-lock">' + ico('lock') + 'Clear Stage ' + s.requiresNumber + ' first</span>'
+          : '<span class="sc-foot ' + (s.cleared ? 'f-done">' + ico('check') + 'Replay' : 'f-play">' + ico('play') + 'Play') + '</span>') + '</button>';
+    }).join('') + '</div>' + this._htmlLoadout();
+  };
+
   Hud.prototype._htmlStages = function () {
+    var winter = !!(BB.Stages && BB.Stages.winterOn());
+    if (this.stageCat === 'winter') {
+      if (winter) return this._htmlWinter();
+      this.stageCat = 'normal';
+    }
     var list = mcall('stageList') || [];
     var nid = mcall('nextStageId');
     var camp = [], spec = [], endless = null, cat = this.stageCat || 'normal';
@@ -1646,7 +1684,7 @@
       else if (s.kind === 'endless') endless = s;
     }
     var CAT = null;
-    var html = '<div class="cat-tabs" role="tablist" aria-label="Stage categories">' + (prog().STAGE_CATEGORIES || []).map(function (k) {
+    var html = (winter ? winterBanner(false) : '') + '<div class="cat-tabs" role="tablist" aria-label="Stage categories">' + (prog().STAGE_CATEGORIES || []).map(function (k) {
       if (k.id === cat) CAT = k;
       var mine = list.filter(function (x) { return x.category === k.id && x.kind !== 'endless'; });
       var won = mine.filter(function (x) { return x.cleared; }).length;
@@ -2659,7 +2697,7 @@
           (open ? '<div class="al-facts">' + facts.map(function (f) { return '<span>' + esc(f) + '</span>'; }).join('') + '</div>' : '') +
         '</div></div>';
     }).join('');
-    var gloom = Object.keys(foes).map(function (id) {
+    var gloom = Object.keys(foes).filter(function (id) { return !BB.Stages || BB.Stages.enemyOn(id); }).map(function (id) {
       var e = foes[id] || {}, open = !!seen[id];
       var facts = ['HP ' + fmtInt(e.hp)];
       if (e.armor) facts.push((e.armor.kind === 'shield' ? 'Shield ' : e.armor.kind === 'crown' ? 'Crown ' : 'Armor ') + fmtInt(e.armor.hp));

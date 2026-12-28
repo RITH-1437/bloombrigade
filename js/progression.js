@@ -15,7 +15,8 @@
       CIN = 'cinderling', MAG = 'magmaling', KIN = 'kindler', BEL = 'bellows',
       KNI = 'knight', HEX = 'hexer', PHA = 'phantom', GRA = 'gravecaller', EMP = 'gloomEmperor',
       AST = 'astro', BLI = 'blinker', SAU = 'saucer', MGP = 'magpie', DEV = 'starDevourer',
-      MON = 'monarch', CMON = 'crystalMonarch', KILN = 'kilnKing', ELITE = 'eliteMonarch', QUEEN = 'swampQueen', RIME = 'rimeKing';
+      MON = 'monarch', CMON = 'crystalMonarch', KILN = 'kilnKing', ELITE = 'eliteMonarch', QUEEN = 'swampQueen', RIME = 'rimeKing',
+      TREE = 'treeling', GIFT = 'giftling'; // Winter Festival
   var AREA1 = ['dewbloom', 'pipPod', 'stonecap', 'frostThistle', 'emberGourd', 'twinPod'];
   // World 3 brings more sprouts than the seed bar holds (CFG.LOADOUT_MAX), so each stage names its own eight.
   var CORE3 = ['dewbloom', 'stonecap', 'emberGourd', 'frostThistle', 'twinPod'];
@@ -541,6 +542,40 @@
       { id: 'worms-edge',    campaign: true, rules: { startDew: 450, wormholes: wormsAt([[[0, 5], [4, 6]], [[1, 6], [3, 5]]], 45) } },
       { id: 'eclipse-dock',  campaign: true, rules: { startDew: 400, eclipse: eclipseOf(60, 40, 14) } }
     ],
+
+    // Winter Festival. active: false removes its visuals, outfits, stages, Gloomlings and gift coins.
+    // Its stages stay out of SPECIALS: they are listed only on the event card and count towards no task or star total.
+    // Never rename a stage id: saves keep clears and stars under it, also while the event is off.
+    WINTER_EVENT: {
+      active: true,
+      name: 'Winter Festival',
+      dates: 'Live now \u00b7 winter season',
+      news: ['2 snowy stages', 'Tree and Gift Gloomlings', 'Winter outfits for 3 sprouts'],
+      wear: { dewbloom: 'hat', frostThistle: 'hat', stonecap: 'scarf' }, // cosmetic only
+      giftCoinCap: 60,                                                   // most gift coins one match can pay
+      STAGES: [
+        { id: 's-snowbound', event: 'winter', type: 'winter', name: 'Snowbound Lawn', badge: 'Winter', requires: 'c1', level: 2, boss: ELITE,
+          desc: 'Gloomlings haul Christmas trees across the snow. They are slow but sturdy. Some carry presents worth coins.',
+          rules: { startDew: 150, noWeather: true },
+          waves: [
+            W(22, 0, 0, 2.0, [G, G]),
+            W(24, 12, 0.4, 2.0, [TREE, G]),
+            W(24, 12, 0.4, 1.8, [G, GIFT, CAP]),
+            W(24, 12, 0.4, 1.6, [TREE, CAP, G, GIFT]),
+            W(28, 14, 0.3, 1.4, [BAN, TREE, GIFT, G, ELITE], { flag: true, final: true, boss: true, bossMult: { hp: 0.6, armor: 0.6 } })
+          ] },
+        { id: 's-giftrun', event: 'winter', type: 'winter', name: 'Frosted Gift Run', badge: 'Gifts', requires: 'c3', level: 4, boss: ELITE,
+          desc: 'A parade of presents. Every Gift Gloomling you pop drops 5 bonus coins.',
+          rules: { startDew: 200, noWeather: true },
+          waves: [
+            W(22, 0, 0, 2.0, [G, GIFT]),
+            W(22, 10, 0.4, 1.8, [GIFT, CAP]),
+            W(22, 10, 0.4, 1.6, [TREE, GIFT, G]),
+            W(24, 12, 0.35, 1.4, [GIFT, HOP, TREE, GIFT]),
+            W(28, 14, 0.3, 1.2, [BAN, GIFT, TREE, CAP, GIFT, ELITE], { flag: true, final: true, boss: true, bossMult: { hp: 0.6, armor: 0.6 } })
+          ] }
+      ]
+    },
 
     // Stage categories: one page each in the Stages tab. Campaign stages are 'normal', Endless and the Daily 'sandbox';
     // special stages get theirs from their type below. Only 'normal' counts for campaign progress.

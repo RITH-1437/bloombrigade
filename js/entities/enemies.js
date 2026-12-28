@@ -640,6 +640,8 @@
       if (game && game.ex) BB.Expeditions.onPop(game, e);
       if (game && typeof game.weatherPop === 'function') game.weatherPop(e);
       if (source === 'dawn') return; // driven off by the sunrise: nothing bursts, no boss was beaten
+      var gift = (statsFor(e.type, game) || {}).coinReward; // the coins themselves are paid with the match report (js/meta.js)
+      if (gift && BB.Stages && BB.Stages.winterOn()) fx(game, { type: 'float', x: e.x, y: e.y - 80, life: 1.1, text: '+' + gift + ' coins', color: '#ffd85a' });
       split(e, game, source);
       if ((statsFor(e.type, game) || {}).leavesPoison) leavePoison(e, game, source);
       var burst = (statsFor(e.type, game) || {}).cinders;

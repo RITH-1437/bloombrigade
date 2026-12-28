@@ -60,6 +60,12 @@
 
   function campaign() { return P().CAMPAIGN || []; }
   function specials() { return P().SPECIALS || []; }
+  function winterOn() { var W = P().WINTER_EVENT; return !!(W && W.active === true); }
+  /** Event stages, listed apart from the specials; none while the event is off. */
+  function events() { return winterOn() ? P().WINTER_EVENT.STAGES || [] : []; }
+  function isEventStage(id) { var W = P().WINTER_EVENT; return ((W && W.STAGES) || []).some(function (s) { return s.id === id; }); }
+  /** False for a Gloomling of an event that is off (hidden from the almanac and collection). */
+  function enemyOn(id) { var e = C().ENEMIES[id]; return !!e && (e.event !== 'winter' || winterOn()); }
   function endlessId() { var E = P().ENDLESS; return (E && E.id) || 'endless'; }
   function sandboxId() { var S = P().SANDBOX; return (S && S.id) || 'sandbox'; }
 
@@ -92,7 +98,7 @@
     if (!stageId) return null;
     var i, list = campaign();
     for (i = 0; i < list.length; i++) if (list[i].id === stageId) return list[i];
-    list = specials();
+    list = specials().concat(events());
     for (i = 0; i < list.length; i++) if (list[i].id === stageId) return list[i];
     if (stageId === endlessId()) return endlessDef();
     if (stageId === sandboxId()) return sandboxDef();
@@ -103,7 +109,8 @@
   function kindOf(stageId) {
     var i;
     for (i = 0; i < campaign().length; i++) if (campaign()[i].id === stageId) return 'campaign';
-    for (i = 0; i < specials().length; i++) if (specials()[i].id === stageId) return 'special';
+    var sp = specials().concat(events());
+    for (i = 0; i < sp.length; i++) if (sp[i].id === stageId) return 'special';
     if (stageId === endlessId()) return 'endless';
     if (stageId === sandboxId()) return 'sandbox';
     return 'classic';
@@ -125,6 +132,7 @@
     var kind = kindOf(def.id);
     if (kind === 'campaign') return 'normal';
     if (kind !== 'special') return 'sandbox';
+    if (def.event) return def.event;
     var t = (P().STAGE_TYPES || []).filter(function (x) { return x.id === def.type; })[0];
     return (t && t.category) || 'special';
   }
@@ -157,7 +165,7 @@
 
   function starTotal(save) {
     var n = 0, st = (save && save.stars) || {};
-    for (var k in st) n += st[k] | 0;
+    for (var k in st) if (!isEventStage(k)) n += st[k] | 0; // event stars unlock nothing and count towards no total
     return n;
   }
 
@@ -720,6 +728,10 @@
     waveTiers: waveTiers,
     get campaign() { return campaign(); },
     get specials() { return specials(); },
+    get events() { return events(); },
+    winterOn: winterOn,
+    isEventStage: isEventStage,
+    enemyOn: enemyOn,
     buildRules: buildRules,
     applyDaily: applyDaily,
     applyMutators: applyMutators,

@@ -363,6 +363,11 @@
                    armor: { kind: 'dome', hp: 620, metallic: true }, abduct: { first: 1.5, every: 5, reach: 2.2, time: 4 } }, // pulls a sprout up until chilled, grounded or popped
       magpie:    { name: 'Magpie Gloomling', hp: 260, speed: 32, biteDamage: 40, biteInterval: 0.5, armor: null, waterForm: 'skimmer',
                    steal: { reach: 2.5 } },                                            // runs off with fallen stars; popping it gets them back
+      // Winter Festival Gloomlings (event stages only; switch: PROG.WINTER_EVENT.active). `carries` is drawn by js/winter.js.
+      treeling:  { name: 'Tree-Carrier Gloomling', hp: 420, speed: 17, biteDamage: 50, biteInterval: 0.5, armor: null, waterForm: 'paddler',
+                   event: 'winter', carries: 'tree' },
+      giftling:  { name: 'Gift Gloomling', hp: 240, speed: 19, biteDamage: 50, biteInterval: 0.5, armor: null, waterForm: 'paddler',
+                   event: 'winter', carries: 'gift', coinReward: 5 },                  // coins paid with the match report
       // Bosses (see docs/META.md "Boss"). Bosses are NOT scaled by stage level (they are tuned directly).
       monarch:   { name: 'Mire Monarch', boss: true, waterWalk: true, hp: 5000, speed: 11, biteDamage: 200, biteInterval: 1.0,
                    armor: { kind: 'crown', hp: 2000, metallic: true }, slowImmuneWhileArmored: true,

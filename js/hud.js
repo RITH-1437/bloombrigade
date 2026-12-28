@@ -78,6 +78,8 @@
     burrower: 'Tunnels under your sprouts and comes up behind them. Thorns dig it up.',
     mirrorling: 'Throws every third seed back as a shard. A Mirror Fern returns it.',
     leechling: 'Every bite heals it and makes it grow. Do not let it eat.',
+    treeling: 'Winter Festival. Hauls a Christmas tree: slow but sturdy.',
+    giftling: 'Winter Festival. Carries a present: pop it for bonus coins.',
     cinderling: 'Bursts into flame when popped and scorches the sprouts beside it. Chill it first.',
     magmaling: 'Its lava shell grows back when nothing hits it. Chill keeps it brittle.',
     kindler: 'Its torch hurries every Gloomling around it. Chill puts it out.',
@@ -809,6 +811,7 @@
       ctx.textBaseline = 'alphabetic';
       ctx.textAlign = 'left';
       this._drawTray(ctx);
+      if (BB.Winter) BB.Winter.hudTrim(ctx, L.tray.x, L.tray.y, L.tray.w);
       if (isConveyor(game)) {
         this._drawBelt(ctx, game, t);
       } else {
