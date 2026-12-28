@@ -59,8 +59,8 @@ test('normalization drops unknown, locked and repeated sprouts, extra ones and o
   for (const bad of [undefined, null, 5, 'x', [], { c25: 'x' }]) assert.deepEqual(Object.keys(BB.Save.sanitize({ version: 1, stageSprouts: bad }).stageSprouts), []);
 });
 
-test('stages 25-30: foes that are not bosses have 0.8x hp and armor; bosses and waves are untouched', () => {
-  for (const s of picked) {
+test('stages 25-27: foes that are not bosses have 0.8x hp and armor; bosses and waves are untouched', () => { // 28-30: citadel-ease.test.js
+  for (const s of picked.slice(0, 3)) {
     const eased = BB.Stages.buildRules(s.id, null), ids = s.modifierIds;
     s.modifierIds = ids.filter((id) => id !== 'citadel-ease');
     const before = BB.Stages.buildRules(s.id, null);

@@ -77,6 +77,9 @@ Light against gloom. Clearing stage 24 now grows the Sun Lance (older saves get 
 | Gravecaller | Gloomlings popped near it get up again as plain ones, once each. Chill stops it |
 | Gloom Emperor | Uses crystal, fire, hex and frost in turn, by the same code as the kings they come from; every new phase grows a smaller crown and opens all gates |
 
+Easing: in stages 25-27 the foes that are not bosses have 0.8x health and armor, in stages 28-30 they have 0.45x. Stage 30 also has one shadow gate
+instead of two, longer waits between waves and an Emperor with half health and armor.
+
 All of it lives in `js/challenges.js` (`game.hz.dark`, `gates`, `d.hexT`). Special stages in the same world are the four Nightmares: Endless Night, Five
 Gates, Cataclysm and War of the Kings. `firstCoins` and `replayCoins` on a special stage replace the usual reward.
 
