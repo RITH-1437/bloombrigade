@@ -16,7 +16,7 @@ for (const f of ['config', 'progression', 'util', 'save', 'stages', 'challenges'
   vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'js', f + '.js'), 'utf8'), ctx, { filename: f + '.js' });
 }
 const BB = ctx.BB, C = BB.CFG, P = BB.PROG;
-const picked = P.CAMPAIGN.slice(24), rest = P.CAMPAIGN.slice(0, 24);
+const picked = P.CAMPAIGN.slice(24, 30), rest = P.CAMPAIGN.slice(0, 24);
 const all = () => Object.assign(BB.Save.defaults(), { unlockedSprouts: [...C.CARD_ORDER] });
 const BASE = { c1: 200, c12: 464, c24: 752 }; // gloomling hp on origin/main b7917ba
 const team = ['pipPod', 'twinPod', 'mirrorFern', 'solarVine', 'crystalThorn', 'gustDandelion', 'phoenixBloom', 'healingMoss'];
