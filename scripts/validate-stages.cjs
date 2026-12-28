@@ -15,7 +15,8 @@ const SHIPPED = ['c1', 'c2', 'c3', 'c4', 'c5', 'c6', 'c7', 'c8', 'c9', 'c10', 'c
   's-caldera', 's-potato', 's-forge',
   's-nightfall', 's-gates', 's-cataclysm', 's-kings',
   's-starfall', 's-worms', 's-saucers', 's-shuttle', 's-horizon',
-  's-snowbound', 's-giftrun'];
+  's-snowbound', 's-giftrun',
+  's-vault', 's-bazaar', 's-gallery'];
 
 function load() {
   const ctx = vm.createContext({ console, Math });
@@ -42,8 +43,10 @@ function validate(BB) {
     need(types.has(s.type), s.id + ': unknown type ' + s.type);
     need(campaign.has(s.requires), s.id + ': requires unknown campaign stage ' + s.requires);
     need(!s.modifierIds, s.id + ': special stages use rules, not modifierIds');
+    need(s.price === undefined || (Number.isInteger(s.price) && s.price > 0 && !s.tuning), s.id + ': price is a positive whole number of coins, on Special and Boss stages only');
   }
 
+  for (const s of P.CAMPAIGN.concat(events)) need(s.price === undefined, s.id + ': only special stages have a price');
   for (const s of events) {
     need(campaign.has(s.requires), s.id + ': requires unknown campaign stage ' + s.requires);
     need(s.event && !s.modifierIds && !s.tuning, s.id + ': event stages need an event, and use rules only');

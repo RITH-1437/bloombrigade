@@ -97,6 +97,7 @@
       upgrades: up,
       stageProgress: { cleared: {}, best: {} },
       specialClears: {},
+      boughtStages: {},                       // priced special stage id -> true once paid for with coins
       unlockedSprouts: startSprouts(),
       tasks: { day: '', daily: [], milestones: {} },
       counters: counters,
@@ -172,6 +173,12 @@
       Object.keys(src.specialClears).forEach(function (k) {
         var n = int(src.specialClears[k], 0, null, 0);
         if (n > 0 && (specIds[k] || !specials.length)) d.specialClears[k] = n;
+      });
+    }
+
+    if (isObj(src.boughtStages)) {
+      Object.keys(src.boughtStages).forEach(function (k) {
+        if (src.boughtStages[k] === true && ((specIds[k] && specIds[k].price) || !specials.length)) d.boughtStages[k] = true;
       });
     }
 
@@ -474,9 +481,10 @@
     return score + (maxAt > 0 ? Math.min(99, maxAt / 1e12) : 0);
   }
 
-  /** Lasting things coins paid for: upgrade tiers and garden pots (seeds are used up, so not counted). */
+  /** Lasting things coins paid for: bought stages, upgrade tiers and garden pots (seeds are used up, so not counted). */
   function purchaseCount(d) {
-    return Object.keys(d.upgrades).reduce(function (n, k) { return n + d.upgrades[k]; }, d.coinGarden.plots.length);
+    return Object.keys(d.upgrades).reduce(function (n, k) { return n + d.upgrades[k]; },
+      Object.keys(d.boughtStages).length + d.coinGarden.plots.length);
   }
 
   function plantedCount(d, crop) {
@@ -509,6 +517,9 @@
     // Union of cleared campaign stages
     Object.keys(a.stageProgress.cleared).forEach(function (id) { if (a.stageProgress.cleared[id]) m.stageProgress.cleared[id] = true; });
     Object.keys(b.stageProgress.cleared).forEach(function (id) { if (b.stageProgress.cleared[id]) m.stageProgress.cleared[id] = true; });
+
+    // A stage bought on either device stays bought (its price is settled by the coin rule above)
+    [a.boughtStages, b.boughtStages].forEach(function (list) { for (var s in list) m.boughtStages[s] = true; });
 
     // Min positive clear time per stage
     var bestKeys = {};

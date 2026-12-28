@@ -31,3 +31,4 @@ require('./winter-event.test.js');
 require('./citadel-picker.test.js');
 require('./citadel-ease.test.js');
 require('./sync-fixes.test.js');
+require('./coin-stages.test.js');

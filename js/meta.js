@@ -121,6 +121,7 @@
     var sp = find(playable(), id);
     if (sp) {
       var need = needOf(sp);
+      if (sp.price && !d.boughtStages[sp.id]) return false;
       return (!sp.requires || !!d.stageProgress.cleared[sp.requires]) && (!need || need.have >= need.goal || d.specialClears[sp.id] > 0);
     }
     return id === endlessId();
@@ -186,6 +187,7 @@
       rating: BB.Stages.ratingOf(st), coins: d.specialClears[st.id] ? 0 : st.firstCoins || (P().REWARDS || {}).specialFirst || 0, need: needOf(st), win: st.win || '', lose: st.lose || '', lends: st.lose ? (BB.Stages.rulesOf(st).give || [])[0] || null : null,
       form: form ? form.id : null, bestDifficulty: d.bestDifficulty[st.id] | 0, tuned: !!st.tuning,
       requiresDone: !st.requires || !!d.stageProgress.cleared[st.requires],
+      price: st.price || 0, bought: !!d.boughtStages[st.id],
       id: st.id, name: st.name, kind: 'special', category: BB.Stages.categoryOf(st), type: st.type || '', number: null, level: st.level,
       unlocked: isStageUnlocked(st.id), cleared: (d.specialClears[st.id] | 0) > 0, clears: d.specialClears[st.id] | 0,
       badge: st.badge || '', desc: st.desc || '',
@@ -195,6 +197,19 @@
       mutatorBest: (d.mutatorClears && d.mutatorClears[st.id]) | 0,
       ascensionBest: (d.ascensionClears && d.ascensionClears[st.id]) | 0
     };
+  }
+
+  /** Buys a priced special stage for good. reasons: 'unknown' | 'bought' | 'locked' (requires not cleared) | 'coins' */
+  function buyStage(id) {
+    var d = S(), st = find(specials(), id);
+    if (!st || !st.price) return refuse('unknown');
+    if (d.boughtStages[id]) return refuse('bought');
+    if (st.requires && !d.stageProgress.cleared[st.requires]) return refuse('locked');
+    if (!(d.coins >= st.price)) return refuse('coins');
+    d.coins -= st.price;
+    d.boughtStages[id] = true;
+    commit('stages');
+    return { ok: true, coins: -st.price, reason: '' };
   }
 
   function endlessEntry() {
@@ -1407,6 +1422,7 @@
     garden: garden,
     plantGarden: plantGarden,
     buyPlot: buyPlot,
+    buyStage: buyStage,
     buyAndPlant: buyAndPlant,
     waterGarden: waterGarden,
     harvestGarden: harvestGarden,
