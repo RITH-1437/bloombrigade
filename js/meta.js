@@ -73,6 +73,10 @@
 
   function campaign() { return P().CAMPAIGN || []; }
   function specials() { return P().SPECIALS || []; }
+  /** Specials plus the running event's stages: whatever can be opened, played and paid. */
+  function playable() { return specials().concat(BB.Stages.events); }
+  function foeIds() { return Object.keys(CFG().ENEMIES || {}).filter(BB.Stages.enemyOn); }
+  function eventStages() { return BB.Stages.events.map(specialEntry); }
   function mutators() { return (P().MUTATORS || []).slice(); }
   function endlessId() { return (P().ENDLESS && P().ENDLESS.id) || 'endless'; }
   function sandboxId() { return (P().SANDBOX && P().SANDBOX.id) || 'sandbox'; }
@@ -114,7 +118,7 @@
     for (var i = 0; i < camp.length; i++) {
       if (camp[i].id === id) return i === 0 || !!d.stageProgress.cleared[camp[i - 1].id];
     }
-    var sp = find(specials(), id);
+    var sp = find(playable(), id);
     if (sp) {
       var need = needOf(sp);
       return (!sp.requires || !!d.stageProgress.cleared[sp.requires]) && (!need || need.have >= need.goal || d.specialClears[sp.id] > 0);
@@ -124,7 +128,7 @@
 
   function unlockedSet() {
     var out = {};
-    campaign().concat(specials()).forEach(function (s) { if (isStageUnlocked(s.id)) out[s.id] = true; });
+    campaign().concat(specials()).forEach(function (s) { if (isStageUnlocked(s.id)) out[s.id] = true; }); // event stages are not announced
     return out;
   }
 
@@ -212,7 +216,7 @@
   }
 
   function stageName(id) {
-    var s = find(campaign(), id) || find(specials(), id);
+    var s = find(campaign(), id) || find(playable(), id);
     if (s) return s.name;
     if (id === endlessId()) return (P().ENDLESS && P().ENDLESS.name) || 'Endless Survival';
     return 'Classic Lawn';
@@ -344,7 +348,7 @@
 
   /** Garden Collection totals: [{id, name, have, goal}] */
   function collection() {
-    var d = S(), F = forms(), all = campaign().concat(specials()), seen = seenEnemies(), foes = Object.keys(CFG().ENEMIES || {});
+    var d = S(), F = forms(), all = campaign().concat(specials()), seen = seenEnemies(), foes = foeIds();
     var grown = (CFG().CARD_ORDER || []);
     return [
       { id: 'sprouts', name: 'Sprouts', have: d.unlockedSprouts.length, goal: grown.length },
@@ -451,7 +455,7 @@
   /** {foes: [{id, name, boss, met, popped, tier, tierName, next}], relics: [...]} */
   function museum() {
     var d = S(), E = CFG().ENEMIES || {}, seen = seenEnemies(), T = (P().MUSEUM || {}).tiers || [];
-    return { relics: relics(), foes: Object.keys(E).map(function (id) {
+    return { relics: relics(), foes: foeIds().map(function (id) {
       var n = d.museum.popped[id] | 0, t = 0;
       while (t < T.length && n >= T[t].pops) t++;
       return { id: id, name: E[id].name, boss: !!E[id].boss, met: n > 0 || !!seen[id], popped: n, tier: t, tierName: t ? T[t - 1].name : '', next: t < T.length ? T[t].pops : 0 };
@@ -475,7 +479,7 @@
   function seenEnemies() {
     var seen = {}, E = CFG().ENEMIES || {};
     function add(t) { if (!t || seen[t] || !E[t]) return; seen[t] = true; add(E[t].splitInto); add(E[t].throwType); add(E[t].summonType); }
-    campaign().concat(specials()).forEach(function (st) {
+    campaign().concat(playable()).forEach(function (st) {
       if (!isStageUnlocked(st.id)) return;
       (st.enemies || []).forEach(add);
       (st.waves || []).forEach(function (w) { (w.enemies || []).forEach(add); });
@@ -846,7 +850,7 @@
         breakdown.push(replayLine(Math.floor(first * (R.replayFraction || 0) / 5) * 5, now));
       }
       starLine(st.id, r, breakdown);
-    } else if (mode === 'special' && r.won && (st = find(specials(), r.stageId))) {
+    } else if (mode === 'special' && r.won && (st = find(playable(), r.stageId))) {
       var n = d.specialClears[st.id] | 0;
       var DL = P().DIFFICULTIES || [], diff = st.tuning ? find(DL, r.difficulty) : null, pays = function (c) { return Math.round(c * (diff ? diff.coins : 1) / 5) * 5; };
       breakdown.push(n === 0 ? { label: 'First clear', coins: pays(st.firstCoins || R.specialFirst || 0) } : replayLine(pays(st.replayCoins || R.specialReplay || 0), now));
@@ -926,6 +930,21 @@
       });
     }
     d.counters.monarchKills += Math.max(0, bk.monarch | 0);
+
+    // Winter Festival presents: paid like boss kills, win or lose, up to a cap per match.
+    if (mode !== 'classic' && BB.Stages.winterOn()) {
+      var gifts = 0, giftCoins = 0, popped = r.popped || {};
+      Object.keys(popped).forEach(function (type) {
+        var each = (CFG().ENEMIES[type] || {}).coinReward, k = Math.max(0, popped[type] | 0);
+        if (each) { gifts += k; giftCoins += each * k; }
+      });
+      if (giftCoins > 0) {
+        // Presents share the daily paid-replay cap (one slot per match, none extra if the replay clear already paid): no farming.
+        var pay1 = Math.min(P().WINTER_EVENT.giftCoinCap, giftCoins);
+        if (!breakdown.some(function (x) { return x.label === 'Replay clear'; })) pay1 = replayLine(pay1, now).coins;
+        breakdown.push({ label: 'Presents' + (gifts > 1 ? ' x' + gifts : '') + (pay1 ? '' : ' (daily limit reached)'), coins: pay1 });
+      }
+    }
 
     // Seed packets dropped by Gloomlings: kept win or lose.
     var gotSeeds = {};
@@ -1298,6 +1317,7 @@
     },
     nextStageId: nextStageId,
     stageList: stageList,
+    eventStages: eventStages,
     stage: function (id) {
       var l = stageList();
       for (var i = 0; i < l.length; i++) if (l[i].id === id) return l[i];

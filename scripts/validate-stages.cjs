@@ -14,7 +14,8 @@ const SHIPPED = ['c1', 'c2', 'c3', 'c4', 'c5', 'c6', 'c7', 'c8', 'c9', 'c10', 'c
   's-harvest', 's-crystal', 's-guardian', 's-rift', 's-time',
   's-caldera', 's-potato', 's-forge',
   's-nightfall', 's-gates', 's-cataclysm', 's-kings',
-  's-starfall', 's-worms', 's-saucers', 's-shuttle', 's-horizon'];
+  's-starfall', 's-worms', 's-saucers', 's-shuttle', 's-horizon',
+  's-snowbound', 's-giftrun'];
 
 function load() {
   const ctx = vm.createContext({ console, Math });
@@ -28,7 +29,8 @@ function validate(BB) {
   const P = BB.PROG, E = BB.CFG.ENEMIES, errors = [];
   const need = (ok, msg) => { if (!ok) errors.push(msg); };
   const ids = (list) => new Set(list.map((o) => o.id));
-  const all = P.CAMPAIGN.concat(P.SPECIALS);
+  const events = (P.WINTER_EVENT && P.WINTER_EVENT.STAGES) || []; // checked even while the event is off
+  const all = P.CAMPAIGN.concat(P.SPECIALS, events);
 
   const seen = new Set();
   for (const id of all.map((s) => s.id).concat(P.ENDLESS.id, 'classic')) { need(!seen.has(id), id + ': duplicate stage id'); seen.add(id); }
@@ -40,6 +42,11 @@ function validate(BB) {
     need(types.has(s.type), s.id + ': unknown type ' + s.type);
     need(campaign.has(s.requires), s.id + ': requires unknown campaign stage ' + s.requires);
     need(!s.modifierIds, s.id + ': special stages use rules, not modifierIds');
+  }
+
+  for (const s of events) {
+    need(campaign.has(s.requires), s.id + ': requires unknown campaign stage ' + s.requires);
+    need(s.event && !s.modifierIds && !s.tuning, s.id + ': event stages need an event, and use rules only');
   }
 
   const mods = new Map(P.MODIFIERS.map((m) => [m.id, m]));

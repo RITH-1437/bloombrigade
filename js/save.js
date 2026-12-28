@@ -151,7 +151,8 @@
       });
     }
 
-    var campaign = PR.CAMPAIGN || [], specials = PR.SPECIALS || [];
+    var eventStages = (PR.WINTER_EVENT && PR.WINTER_EVENT.STAGES) || []; // kept even while the event is off
+    var campaign = PR.CAMPAIGN || [], specials = (PR.SPECIALS || []).concat(eventStages);
     var campIds = idsOf(campaign), specIds = idsOf(specials);
     var sp = isObj(src.stageProgress) ? src.stageProgress : {};
     if (isObj(sp.cleared)) {
@@ -410,7 +411,8 @@
     (PR.STAGE_TYPES || []).forEach(function (t) { catOf[t.id] = t.category; });
     var clearedIn = function (cat) { return Object.keys(d.specialClears).filter(function (k) { return specIds[k] && catOf[specIds[k].type] === cat; }).length; };
     var challenges = clearedIn('challenge'), expeditions = clearedIn('expedition');
-    d.counters.specialsCleared = Math.max(d.counters.specialsCleared, Object.keys(d.specialClears).length - challenges - expeditions);
+    var eventClears = eventStages.filter(function (st) { return d.specialClears[st.id]; }).length; // no task counts them
+    d.counters.specialsCleared = Math.max(d.counters.specialsCleared, Object.keys(d.specialClears).length - challenges - expeditions - eventClears);
     d.counters.expeditionsCleared = Math.max(d.counters.expeditionsCleared, expeditions);
     d.counters.challengesCleared = Math.max(d.counters.challengesCleared, challenges);
     var maxT = 0;

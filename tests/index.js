@@ -27,3 +27,4 @@ require('./ember.test.js');
 require('./citadel.test.js');
 require('./orbit.test.js');
 require('./endless-balance.test.js');
+require('./winter-event.test.js');

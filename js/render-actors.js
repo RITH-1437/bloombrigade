@@ -421,6 +421,7 @@
     ctx.scale(s * sx, s * sy * (dying ? 1 - (1 - alpha) * 0.3 : 1));
     if (imgOk(img)) this._sprite(ctx, img, key, overlays);
     else this._fallbackDefender(ctx, type);
+    if (BB.Winter) BB.Winter.dress(ctx, type);
     ctx.restore();
 
     if (aura) Look.fx(ctx, aura, x + ox, y - hop, time, phase / 6.28, alpha);
@@ -854,6 +855,7 @@
       roundRect(ctx, -30, -96, 60, 94, 26); ctx.fill(); ctx.stroke();
       ctx.fillStyle = '#efff7a'; ctx.beginPath(); ctx.arc(-16, -62, 6, 0, Math.PI * 2); ctx.arc(2, -64, 6, 0, Math.PI * 2); ctx.fill();
     }
+    if (BB.Winter) BB.Winter.carry(ctx, ((C().ENEMIES || {})[type] || {}).carries); // Christmas tree or present
     // armor
     var armor = e.armor;
     var head = HEAD[key] || HEAD['en-gloomling'];
