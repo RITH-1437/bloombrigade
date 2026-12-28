@@ -659,7 +659,11 @@
       return pool[pool.length - 1].id;
     }
 
-    var count = Math.max(1, Math.floor((E.enemiesBase != null ? E.enemiesBase : 2) + (E.enemiesPerWave != null ? E.enemiesPerWave : 0.8) * n));
+    // The ramp has two slopes: the usual one up to wave lateFrom, then a gentler one.
+    var early = E.lateFrom ? Math.min(n, E.lateFrom) : n, late = n - early;
+    var perWave = E.enemiesPerWave != null ? E.enemiesPerWave : 0.8;
+    var count = Math.max(1, Math.floor((E.enemiesBase != null ? E.enemiesBase : 2) + perWave * early +
+      (E.lateEnemiesPerWave != null ? E.lateEnemiesPerWave : perWave) * late));
     var flag = !!(E.flagEvery && n % E.flagEvery === 0);
     var elite = !!(E.eliteEvery && n % E.eliteEvery === 0 && known.eliteMonarch);
     var enemies = [];
@@ -667,15 +671,17 @@
     for (var k = 0; k < count; k++) enemies.push(pick());
     if (elite) enemies.unshift('eliteMonarch');
 
-    var hpM = 1 + (E.hpPerWave || 0) * (n - 1);
-    var arM = 1 + (E.armorPerWave || 0) * (n - 1);
-    var spM = Math.min(E.speedMaxMult || 1.35, 1 + (E.speedPerWave || 0) * (n - 1));
+    function ramp(per, latePer) { return 1 + (per || 0) * (early - 1) + (latePer != null ? latePer : per || 0) * late; }
+    var hpM = ramp(E.hpPerWave, E.lateHpPerWave);
+    var arM = ramp(E.armorPerWave, E.lateArmorPerWave);
+    var spM = Math.min(E.speedMaxMult || 1.35, ramp(E.speedPerWave, E.lateSpeedPerWave));
+    var pace = early + (E.lateStaggerRate != null ? E.lateStaggerRate : 1) * late; // wave number as far as spawn gaps go
     var first = n === 1;
     return {
       delay: first ? (E.firstDelay != null ? E.firstDelay : 18) : (E.waveDelay != null ? E.waveDelay : 20),
       minGap: first ? 0 : (E.minGap != null ? E.minGap : 8),
       hpTrigger: first ? 0 : (E.hpTrigger != null ? E.hpTrigger : 0.4),
-      stagger: flag ? Math.max(0.5, 1.1 - 0.015 * n) : Math.max(0.6, 2.2 - 0.05 * n),
+      stagger: flag ? Math.max(0.5, 1.1 - 0.015 * pace) : Math.max(0.6, 2.2 - 0.05 * pace),
       flag: flag,
       final: false,
       boss: elite,

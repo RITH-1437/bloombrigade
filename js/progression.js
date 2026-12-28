@@ -1145,6 +1145,9 @@
       firstDelay: 18, waveDelay: 20, minGap: 8, hpTrigger: 0.4,
       enemiesBase: 2, enemiesPerWave: 0.8,       // count = floor(base + perWave * waveNumber)
       hpPerWave: 0.08, armorPerWave: 0.06, speedPerWave: 0.01, speedMaxMult: 1.35,
+      // Past wave lateFrom the ramp eases off: count x hp grew quadratically and waves 25-30 outran any 8-sprout garden.
+      lateFrom: 20, lateHpPerWave: 0.03, lateArmorPerWave: 0.02, lateSpeedPerWave: 0.004, lateEnemiesPerWave: 0.4,
+      lateStaggerRate: 0.3,                      // share of the usual spawn speed-up per wave that still applies after lateFrom
       flagEvery: 5,                              // every 5th wave is a flag swarm (banner leads it)
       eliteEvery: 10,                            // every 10th wave also brings an Elite Monarch
       blessingEvery: 5,                          // every 5 survived waves triggers a 1-of-3 Garden Blessing draft

@@ -26,3 +26,4 @@ require('./challenges.test.js');
 require('./ember.test.js');
 require('./citadel.test.js');
 require('./orbit.test.js');
+require('./endless-balance.test.js');
