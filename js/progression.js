@@ -1130,6 +1130,37 @@
           W(22, 10, 0.4, 1.5, [CAP, POT, BUR, G, CAP]),
           W(24, 12, 0.35, 1.4, [POT, BUR, CAP, HOP, G, POT]),
           W(28, 14, 0.3, 1.3, [BAN, POT, CAP, BUR, HOP, CAP, POT, ELITE], { flag: true, final: true, boss: true, bossMult: { hp: 1.2, armor: 1.2 } })
+        ] },
+      // Bought with coins (`price`) on the Specials list, once its `requires` stage is cleared.
+      { id: 's-vault', type: 'volcano', name: 'Ember Vault', badge: 'Vents', requires: 'c20', level: 9, boss: ELITE, price: 400,
+        desc: 'A sealed vault under the rim. Three vents guard the door, and the hot tiles burn both sides.',
+        rules: { theme: 'ember', noWeather: true, startDew: 225, vents: ventsAt([[0, 4], [2, 6], [4, 4]]) },
+        waves: [
+          W(20, 0, 0, 1.8, [G, CIN, G]),
+          W(22, 10, 0.4, 1.6, [CIN, CAP, G]),
+          W(22, 10, 0.4, 1.4, [MAG, CIN, CAP, G]),
+          W(24, 12, 0.35, 1.3, [KIN, CIN, MAG, CAP, G]),
+          W(28, 14, 0.3, 1.1, [BAN, KIN, CIN, MAG, CAP, ELITE], { flag: true, final: true, boss: true })
+        ] },
+      { id: 's-bazaar', type: 'night', name: 'Moonlit Bazaar', badge: 'Low dew', requires: 'c5', level: 6, boss: ELITE, price: 600,
+        desc: 'The night market opens. Stalls block the middle and sky dew is dear.',
+        rules: { dusk: true, startDew: 150, skyDewMin: 6, skyDewMax: 8, skyDewFirst: 5, skyDewValue: 25, blocked: [[1, 5], [3, 5]] },
+        waves: [
+          W(22, 0, 0, 2.0, [G, CAP]),
+          W(24, 12, 0.4, 1.8, [CAP, G, HOP]),
+          W(24, 12, 0.4, 1.6, [CAP, GRU, G]),
+          W(24, 12, 0.4, 1.4, [CAP, HOP, GRU, G, G]),
+          W(28, 14, 0.3, 1.2, [BAN, CAP, GRU, HOP, G, ELITE], { flag: true, final: true, boss: true })
+        ] },
+      { id: 's-gallery', type: 'gauntlet', name: 'Crown Gallery', badge: 'Boss rush', requires: 'c10', level: 9, boss: MON, price: 800,
+        desc: 'The crowns are on display. An Elite Monarch guards the hall, and the Mire Monarch waits at the end.',
+        rules: { startDew: 200 },
+        waves: [
+          W(20, 0, 0, 1.6, [CAP, G, HOP]),
+          W(22, 10, 0.4, 1.4, [POT, CAP, G, G]),
+          W(24, 12, 0.35, 1.2, [BAN, CAP, POT, HOP, ELITE], { flag: true, boss: true, bossMult: { hp: 0.7, armor: 0.7 } }),
+          W(24, 12, 0.35, 1.2, [POT, HOP, CAP, POT, G]),
+          W(30, 14, 0.3, 1.1, [BAN, POT, HOP, CAP, MON], { flag: true, final: true, boss: true })
         ] }
     ],
 
@@ -1313,7 +1344,7 @@
       { id: 'm-first',    title: 'First bloom',     desc: 'Clear Stage 1', stat: 'campaignCleared', goal: 1, reward: 50, max: true },
       { id: 'm-tier2',    title: 'Green thumb',     desc: 'Upgrade any sprout to Tier 2', stat: 'maxTier', goal: 2, reward: 100, max: true },
       { id: 'm-monarch',  title: 'Dethroned',       desc: 'Defeat the Mire Monarch', stat: 'monarchKills', goal: 1, reward: 300 },
-      { id: 'm-specials', title: 'Special forces',  desc: 'Clear every Special and Boss Gauntlet stage', stat: 'specialsCleared', goal: 33, reward: 400, max: true },
+      { id: 'm-specials', title: 'Special forces',  desc: 'Clear every Special and Boss Gauntlet stage', stat: 'specialsCleared', goal: 36, reward: 400, max: true },
       { id: 'm-challenges', title: 'World gardener', desc: 'Clear all five Challenge stages', stat: 'challengesCleared', goal: 5, reward: 500, max: true },
       { id: 'm-expeditions', title: 'Pathfinder',   desc: 'Clear all five Expeditions', stat: 'expeditionsCleared', goal: 5, reward: 500, max: true },
       { id: 'm-marsh',    title: 'Mist walker',     desc: 'Clear every Misty Marsh stage', stat: 'campaignCleared', goal: 12, reward: 500, max: true },

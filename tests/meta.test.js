@@ -584,7 +584,7 @@ test('first-clear unlock chain c1..c6: sprouts in order, next stage + specials o
   assert.deepEqual(BB.Save.data.unlockedSprouts.slice().sort(), C.CARD_ORDER.slice().sort());
   assert.equal(BB.Meta.coins(), expectCoins);
   assert.equal(BB.Meta.nextStageId(), P.CAMPAIGN[P.CAMPAIGN.length - 1].id, 'all cleared -> last stage');
-  for (const sp of P.SPECIALS) assert.equal(BB.Meta.isStageUnlocked(sp.id), !sp.needs, sp.id); // Boss Rush also needs Challenge clears
+  for (const sp of P.SPECIALS) assert.equal(BB.Meta.isStageUnlocked(sp.id), !sp.needs && !sp.price, sp.id); // Boss Rush also needs Challenge clears, priced stages a purchase
   // specials open exactly at their requirement
   freshMeta();
   const opened = {};

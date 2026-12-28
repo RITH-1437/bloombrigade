@@ -97,6 +97,7 @@
       upgrades: up,
       stageProgress: { cleared: {}, best: {} },
       specialClears: {},
+      boughtStages: {},                       // priced special stage id -> true once paid for with coins
       unlockedSprouts: startSprouts(),
       tasks: { day: '', daily: [], milestones: {} },
       counters: counters,
@@ -172,6 +173,12 @@
       Object.keys(src.specialClears).forEach(function (k) {
         var n = int(src.specialClears[k], 0, null, 0);
         if (n > 0 && (specIds[k] || !specials.length)) d.specialClears[k] = n;
+      });
+    }
+
+    if (isObj(src.boughtStages)) {
+      Object.keys(src.boughtStages).forEach(function (k) {
+        if (src.boughtStages[k] === true && ((specIds[k] && specIds[k].price) || !specials.length)) d.boughtStages[k] = true;
       });
     }
 
@@ -509,6 +516,9 @@
     // Union of cleared campaign stages
     Object.keys(a.stageProgress.cleared).forEach(function (id) { if (a.stageProgress.cleared[id]) m.stageProgress.cleared[id] = true; });
     Object.keys(b.stageProgress.cleared).forEach(function (id) { if (b.stageProgress.cleared[id]) m.stageProgress.cleared[id] = true; });
+
+    // A stage bought on either device stays bought (coins: the max above, never charged again)
+    [a.boughtStages, b.boughtStages].forEach(function (list) { for (var s in list) m.boughtStages[s] = true; });
 
     // Min positive clear time per stage
     var bestKeys = {};

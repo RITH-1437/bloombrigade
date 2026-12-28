@@ -793,6 +793,7 @@
       }
       else if (act === 'teamReset') { mcall('resetStageSprouts', id); this._renderTab(); this._focus('[data-act="teamStage"][data-id="' + id + '"]'); sfx('select'); }
       else if (act === 'buy') this._buy(id, el);
+      else if (act === 'buyStage') this._buyStage(id, el);
       else if (act === 'upgInfo') { this.upgId = id; this._openModal('upgrade'); sfx('select'); }
       else if (act === 'refund') { this.refundConfirm = true; this._renderTab(); this._focus('[data-act="refundNo"]'); }
       else if (act === 'refundNo') { this.refundConfirm = false; this._renderTab(); this._focus('[data-act="refund"]'); }
@@ -1018,6 +1019,16 @@
       this._pulse('plot:' + i, 'shake');
     }
     this._refreshMenu();
+  };
+
+  Hud.prototype._buyStage = function (id, el) {
+    var rect = this._rectOf(el), res = mcall('buyStage', id) || { ok: false };
+    if (res.ok) {
+      sfx('purchase');
+      this._float(rect, coinIco('sm') + ' \u2212' + fmtInt(-res.coins), 'coin');
+    } else sfx('denied');
+    this._refreshMenu();
+    if (res.ok) this._focus('[data-act="stage"][data-id="' + id + '"]');
   };
 
   Hud.prototype._buyPlot = function (el) {
@@ -1793,12 +1804,19 @@
         html += (p ? '</div>' : '') + '<div class="type-group n' + span + '"><div class="type-head" title="' + esc(T.desc) + '"><b>' + esc(T.name) + '</b><span>' + esc(T.desc) + '</span></div>';
       }
       var lk = !sp.unlocked;
-      var spCls = 'sp-card' + (lk ? ' is-locked' : '') + (sp.cleared ? ' is-cleared' : '') + ' ' + badgeClass(sp.badge);
-      var spFoot = lk ? '<span class="sc-foot f-lock" title="Clear ' + esc(stageRef(sp.requiresNumber, sp.requiresName || 'the campaign')) + ' first">' + ico('lock') +
-          (sp.requiresNumber ? 'Clear Stage ' + sp.requiresNumber + ' first' : 'Locked') + '</span>'
+      var forSale = sp.price > 0 && !sp.bought;
+      var short = forSale ? sp.price - num(mcall('coins'), 0) : 0;
+      var spCls = 'sp-card' + (forSale ? ' is-priced' : '') + (lk ? ' is-locked' : '') + (sp.cleared ? ' is-cleared' : '') + ' ' + badgeClass(sp.badge);
+      var spFoot = forSale && sp.requiresDone ? '<span class="sp-buy"><button class="btn btn-small btn-dew" type="button" data-act="buyStage" data-id="' + esc(sp.id) + '"' +
+          (short > 0 ? ' disabled title="' + esc('You need ' + fmtInt(short) + ' more coins') + '"' : '') + '>Buy ' + coinIco('sm') + fmtInt(sp.price) + '</button>' +
+          (short > 0 ? '<span class="sp-short">Need ' + fmtInt(short) + ' more coins</span>' : '') + '</span>'
+        : lk ? '<span class="sc-foot f-lock" title="Clear ' + esc(stageRef(sp.requiresNumber, sp.requiresName || 'the campaign')) + ' first">' + ico('lock') +
+          (sp.requiresNumber ? 'Clear Stage ' + sp.requiresNumber + ' first' : 'Locked') +
+          (forSale ? ', then buy for ' + coinIco('sm') + fmtInt(sp.price) : '') + '</span>'
         : sp.cleared ? '<span class="sc-foot f-done">' + ico('check') + 'Replay<span class="best-t">Cleared \u00d7' + fmtInt(sp.clears || 1) + '</span></span>'
         : '<span class="sc-foot f-play">' + ico('play') + 'Play</span>';
-      html += '<button class="' + spCls + '" data-act="stage" data-id="' + esc(sp.id) + '"' + (lk ? ' disabled aria-disabled="true"' : '') + '>' +
+      // A stage for sale is a plain box: its Buy button cannot sit inside another button.
+      html += (forSale ? '<div class="' + spCls + '">' : '<button class="' + spCls + '" data-act="stage" data-id="' + esc(sp.id) + '"' + (lk ? ' disabled aria-disabled="true"' : '') + '>') +
         '<span class="sp-top"><span class="sp-badge ' + badgeClass(sp.badge) + '">' + esc(sp.badge || 'Special') + '</span>' +
         '<span class="sp-lv">Level ' + fmtInt(sp.level) + '</span>' +
         (sp.ascensionBest > 0 ? '<span class="asc-best" title="Highest Ascension cleared">NG+' + (sp.ascensionBest | 0) + '</span>' : '') +
@@ -1808,7 +1826,8 @@
         '<span class="sp-mid"><span class="sp-desc">' + esc(sp.desc || '') + '</span><span class="sp-map">' + stageMap(sp.id) + '</span></span>' +
         '<span class="sp-meta">' + ratingHtml(sp.rating) + firstCoins(sp.coins) + '</span>' +
         (sp.boss ? '<span class="sp-boss">' + foeIco(sp.boss, 'sm') + '<span>' + (sp.bosses > 1 ? sp.bosses + ' bosses, last: ' : 'Wave 5 boss: ') + '<b>' + esc(enemyName(sp.boss)) + '</b></span></span>' : '') +
-        spFoot + '</button>';
+        (sp.price > 0 && sp.bought ? '<span class="sp-bought">' + ico('check') + 'Bought</span>' : '') +
+        spFoot + (forSale ? '</div>' : '</button>');
     }
     if (cat !== 'sandbox') return html + (spec.length ? '</div>' : '') + '</div>';
     html += this._htmlDaily();

@@ -993,6 +993,11 @@ button:disabled { cursor: default; }
   padding: 8px 11px 8px;
   overflow: hidden;
 }
+.sp-card.is-priced { height: auto; min-height: 160px; }
+.sp-buy { display: flex; align-items: center; gap: 8px; margin-top: auto; }
+.sp-short, .sp-bought { font-size: 12.5px; font-weight: 800; color: #a8321f; }
+.sp-bought { display: flex; align-items: center; gap: 4px; color: #3c7a24; }
+.sp-bought .i { width: 14px; height: 14px; }
 .sp-top { display: flex; align-items: center; gap: 7px; min-width: 0; }
 .sp-badge {
   display: inline-flex;
