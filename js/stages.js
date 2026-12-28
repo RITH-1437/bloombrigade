@@ -256,6 +256,16 @@
     return pick.length ? orderedSprouts(pick) : have.slice(0, max);
   }
 
+  /** A campaign stage's sprouts: its own list, or on a `picker` stage the player's saved team (save.stageSprouts[id]). */
+  function stageSprouts(def, save) {
+    var CF = C(), own = ((def && def.sprouts) || []).filter(function (id) { return !!CF.DEFENDERS[id]; });
+    var saved = def && def.picker && save && save.stageSprouts && save.stageSprouts[def.id];
+    if (!Array.isArray(saved)) return own;
+    var have = save.unlockedSprouts || [];
+    var pick = orderedSprouts(saved.filter(function (id) { return have.indexOf(id) >= 0; })).slice(0, CF.LOADOUT_MAX);
+    return pick.length ? pick : own;
+  }
+
   function lanesFrom(r) {
     var rows = C().ROWS, out = [], i;
     for (i = 0; i < rows; i++) out.push(true);
@@ -540,7 +550,7 @@
     var current = (r && typeof r.current === 'number') ? r.current : 1;
 
     var cardOrder;
-    if (kind === 'campaign') cardOrder = (def.sprouts || []).filter(function (id) { return !!CF.DEFENDERS[id]; });
+    if (kind === 'campaign') cardOrder = stageSprouts(def, save);
     else if (kind === 'sandbox') cardOrder = orderedSprouts((save && save.unlockedSprouts) || ['dewbloom', 'pipPod']);
     else cardOrder = loadout(save);
     var conveyor = conveyorFrom(r);
@@ -719,6 +729,7 @@
     starTotal: starTotal,
     ratingOf: ratingOf,
     loadout: loadout,
+    stageSprouts: stageSprouts,
     difficultyOf: difficultyOf,
     get: get,
     kindOf: kindOf,

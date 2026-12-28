@@ -264,6 +264,9 @@ Applying a report (once per runId; a runId already in `rewardedRuns` is ignored)
   after a match the menu reopens on the page of the stage just played. Only `normal` counts for campaign progress.
 - **Campaign modifiers:** campaign stages hold no `rules`. They name entries of `PROG.MODIFIERS` in `modifierIds`; `BB.Stages.rulesOf(def)` merges them.
   Only modifiers with `campaign: true` are allowed. Stage ids did not change, so saves need no migration.
+- **Stages 25-30:** `picker: true` lets the player swap the stage's eight for any unlocked sprouts (`save.stageSprouts[id]`, a list of
+  at most `CFG.LOADOUT_MAX`; missing = the stage's own). `BB.Meta` has `stageTeam(id)`, `toggleStageSprout(id, sprout)`, `resetStageSprouts(id)`.
+  The `citadel-ease` modifier gives their non-boss foes 0.8x hp and armor.
 - **Milestones:** `BB.Stages.milestoneOf(n)` is true for stage 1 and every 5th stage (gold ring in the menu). Bosses stay where they were: stages 6, 10 and 12.
 - **Wave tiers:** `BB.Stages.waveTiers(def)` gives `easy`, `mid` or `final` per wave; average wave strength must rise in that order.
 - **Extra special rules:** `ambush: {fromWave}` (water walkers surface at the far edge of the pool), `chimneysBlock` (ground types avoid lanes

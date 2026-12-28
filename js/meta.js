@@ -166,7 +166,7 @@
       id: st.id, name: st.name, kind: 'campaign', number: i + 1, level: st.level,
       unlocked: isStageUnlocked(st.id), cleared: !!d.stageProgress.cleared[st.id],
       badge: st.boss ? 'Boss' : (st.badge || ''), desc: desc,
-      sprouts: (st.sprouts || []).slice(), newEnemies: newEnemies, boss: st.boss || null, bosses: BB.Stages.bossList(st).length,
+      sprouts: (st.sprouts || []).slice(), picker: !!st.picker, team: BB.Stages.stageSprouts(st, d), newEnemies: newEnemies, boss: st.boss || null, bosses: BB.Stages.bossList(st).length,
       requiresName: prev ? prev.name : null, requiresNumber: prev ? i : null,
       unlocks: st.unlocks || null, best: d.stageProgress.best[st.id] || null,
       stars: d.stars[st.id] | 0, area: st.area || 1, fog: !!rules.fog, category: 'normal', milestone: BB.Stages.milestoneOf(i + 1),
@@ -291,6 +291,42 @@
     addCoins(total);
     commit('refund');
     return { ok: true, refunded: total, reason: '' };
+  }
+
+  /* ------------------------------------------------------------------ stage team (campaign picker stages) */
+
+  function pickerStage(id) { var st = find(campaign(), id); return st && st.picker ? st : null; }
+  /** The team for a picker stage: {ids, max, custom, options}; null for any other stage. */
+  function stageTeam(stageId) {
+    var st = pickerStage(stageId), d = S();
+    if (!st) return null;
+    var ids = BB.Stages.stageSprouts(st, d);
+    return {
+      ids: ids, max: CFG().LOADOUT_MAX || 8, custom: !!d.stageSprouts[stageId],
+      options: (CFG().CARD_ORDER || []).filter(function (x) { return d.unlockedSprouts.indexOf(x) >= 0 || ids.indexOf(x) >= 0; })
+    };
+  }
+  /** Put a sprout in a picker stage's team or take it out. reasons: 'stage' | 'locked' | 'full' | 'last' */
+  function toggleStageSprout(stageId, id) {
+    var d = S(), T = stageTeam(stageId);
+    if (!T) return { ok: false, reason: 'stage' };
+    var ids = T.ids.slice(), at = ids.indexOf(id);
+    if (at < 0 && d.unlockedSprouts.indexOf(id) < 0) return { ok: false, reason: 'locked' };
+    if (at < 0 && ids.length >= T.max) return { ok: false, reason: 'full' };
+    if (at >= 0 && ids.length < 2) return { ok: false, reason: 'last' };
+    if (at < 0) ids.push(id); else ids.splice(at, 1);
+    var team = d.unlockedSprouts.filter(function (x) { return ids.indexOf(x) >= 0; });
+    var own = pickerStage(stageId).sprouts;
+    if (team.length === own.length && own.every(function (x) { return team.indexOf(x) >= 0; })) delete d.stageSprouts[stageId];
+    else d.stageSprouts[stageId] = team;
+    commit('loadout');
+    return { ok: true, reason: '' };
+  }
+  function resetStageSprouts(stageId) {
+    if (!pickerStage(stageId)) return { ok: false, reason: 'stage' };
+    delete S().stageSprouts[stageId];
+    commit('loadout');
+    return { ok: true, reason: '' };
   }
 
   /* ------------------------------------------------------------------ loadout */
@@ -1347,6 +1383,9 @@
     forms: forms,
     loadout: loadout,
     toggleLoadout: toggleLoadout,
+    stageTeam: stageTeam,
+    toggleStageSprout: toggleStageSprout,
+    resetStageSprouts: resetStageSprouts,
     wearForm: wearForm,
     collection: collection,
     seenEnemies: seenEnemies,
