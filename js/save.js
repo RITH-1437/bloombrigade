@@ -481,9 +481,10 @@
     return score + (maxAt > 0 ? Math.min(99, maxAt / 1e12) : 0);
   }
 
-  /** Lasting things coins paid for: upgrade tiers and garden pots (seeds are used up, so not counted). */
+  /** Lasting things coins paid for: bought stages, upgrade tiers and garden pots (seeds are used up, so not counted). */
   function purchaseCount(d) {
-    return Object.keys(d.upgrades).reduce(function (n, k) { return n + d.upgrades[k]; }, d.coinGarden.plots.length);
+    return Object.keys(d.upgrades).reduce(function (n, k) { return n + d.upgrades[k]; },
+      Object.keys(d.boughtStages).length + d.coinGarden.plots.length);
   }
 
   function plantedCount(d, crop) {
@@ -517,7 +518,7 @@
     Object.keys(a.stageProgress.cleared).forEach(function (id) { if (a.stageProgress.cleared[id]) m.stageProgress.cleared[id] = true; });
     Object.keys(b.stageProgress.cleared).forEach(function (id) { if (b.stageProgress.cleared[id]) m.stageProgress.cleared[id] = true; });
 
-    // A stage bought on either device stays bought (coins: the max above, never charged again)
+    // A stage bought on either device stays bought (its price is settled by the coin rule above)
     [a.boughtStages, b.boughtStages].forEach(function (list) { for (var s in list) m.boughtStages[s] = true; });
 
     // Min positive clear time per stage

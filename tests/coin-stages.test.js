@@ -71,14 +71,25 @@ test('cloud merge keeps a bought stage bought and does not charge for it again',
     assert.equal(m.boughtStages['s-vault'], true);
     assert.equal(m.coins, 600);
   }
-  // against an older copy the coins follow the save's rule for every purchase: the larger balance
+  // an older copy from before the purchase must not refund it
   for (const m of [BB.Save.merge(bought, stale), BB.Save.merge(stale, bought)]) {
     assert.equal(m.boughtStages['s-vault'], true);
-    assert.equal(m.coins, 1000);
+    assert.equal(m.coins, 600);
   }
   const bad = BB.Save.sanitize({ version: 1, boughtStages: { 's-vault': 1, 's-dusk': true, nope: true } });
   assert.deepEqual(Object.keys(bad.boughtStages), []);
   for (const v of [undefined, null, 5, 'x']) assert.deepEqual(Object.keys(BB.Save.sanitize({ boughtStages: v }).boughtStages), []);
+});
+
+test('cloud merge follows the side with more purchases, even though coins earned on the other side are lost', () => {
+  const richer = copy(fresh(1500));
+  const d = fresh(1000);
+  BB.Meta.buyStage('s-vault');
+  const bought = copy(d);
+  for (const m of [BB.Save.merge(bought, richer), BB.Save.merge(richer, bought)]) {
+    assert.equal(m.boughtStages['s-vault'], true);
+    assert.equal(m.coins, 600);
+  }
 });
 
 test('the three new stages pass the stage checks, and a bad price does not', () => {
