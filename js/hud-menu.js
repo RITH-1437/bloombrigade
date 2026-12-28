@@ -784,6 +784,14 @@
         if (lt.ok) { this._renderTab(); this._focus('[data-act="loadout"][data-id="' + id + '"]'); }
         else this._float(this._rectOf(el), lt.reason === 'full' ? 'Seed bar full. Take one out first' : 'Bring at least one sprout', 'bad');
       }
+      else if (act === 'teamStage') { this.teamPick = id; this._renderTab(); this._focus('[data-act="teamStage"][data-id="' + id + '"]'); sfx('select'); }
+      else if (act === 'team') { // data-id: "<stage>:<sprout>"
+        var tm = id.split(':'), tr = mcall('toggleStageSprout', tm[0], tm[1]) || { ok: false };
+        sfx(tr.ok ? 'select' : 'denied');
+        if (tr.ok) { this._renderTab(); this._focus('[data-act="team"][data-id="' + id + '"]'); }
+        else this._float(this._rectOf(el), tr.reason === 'full' ? 'Seed bar full. Take one out first' : 'Bring at least one sprout', 'bad');
+      }
+      else if (act === 'teamReset') { mcall('resetStageSprouts', id); this._renderTab(); this._focus('[data-act="teamStage"][data-id="' + id + '"]'); sfx('select'); }
       else if (act === 'buy') this._buy(id, el);
       else if (act === 'upgInfo') { this.upgId = id; this._openModal('upgrade'); sfx('select'); }
       else if (act === 'refund') { this.refundConfirm = true; this._renderTab(); this._focus('[data-act="refundNo"]'); }
@@ -1668,6 +1676,30 @@
     }).join('') + '</div>' + this._htmlLoadout();
   };
 
+  /** Team picker above a world's stage cards, for its unlocked picker stages (25-30). */
+  Hud.prototype._htmlStageTeam = function (camp, area) {
+    var open = camp.filter(function (s) { return s.picker && s.unlocked && (s.area || 1) === area; });
+    if (!open.length) return '';
+    var want = this.teamPick;
+    var st = open.filter(function (s) { return s.id === want; })[0] || open.filter(function (s) { return !s.cleared; })[0] || open[open.length - 1];
+    var T = mcall('stageTeam', st.id);
+    if (!T) return '';
+    var full = T.ids.length >= T.max;
+    return '<div class="lo-bar team-bar"><div class="lo-head"><b>Choose your sprouts</b><span class="lo-n' + (full ? ' is-full' : '') + '">' + T.ids.length + ' / ' + T.max + '</span><span>' +
+      (full ? 'Tap one to leave it at home' : 'Tap a sprout to bring it along') + '</span></div>' +
+      '<div class="team-stages" role="group" aria-label="Stage to pick for">' + open.map(function (s) {
+        return '<button class="team-st' + (s.id === st.id ? ' is-on' : '') + '" type="button" data-act="teamStage" data-id="' + esc(s.id) + '" aria-pressed="' + (s.id === st.id) + '">' +
+          s.number + '. ' + esc(s.name) + '</button>';
+      }).join('') + '</div>' +
+      '<div class="lo-list" role="group" aria-label="Sprouts for ' + esc(st.name) + '">' + T.options.map(function (id) {
+        var on = T.ids.indexOf(id) >= 0;
+        return '<button class="lo-it' + (on ? ' is-on' : full ? ' is-out' : '') + '" type="button" data-act="team" data-id="' + esc(st.id) + ':' + id + '" aria-pressed="' + on + '" title="' + esc(defName(id)) + '">' +
+          defIco(id) + '<span>' + esc(defName(id)) + '</span>' + (on ? ico('check') : '') + '</button>';
+      }).join('') + '</div>' +
+      '<div class="team-actions"><button class="btn btn-small" type="button" data-act="teamReset" data-id="' + esc(st.id) + '"' + (T.custom ? '' : ' disabled') + '>Reset to stage default</button>' +
+      '<button class="btn btn-small btn-dew" type="button" data-act="stage" data-id="' + esc(st.id) + '">' + ico('play', 'ico') + 'Play stage ' + st.number + '</button></div></div>';
+  };
+
   Hud.prototype._htmlStages = function () {
     var winter = !!(BB.Stages && BB.Stages.winterOn());
     if (this.stageCat === 'winter') {
@@ -1712,14 +1744,15 @@
         html += secHead(esc(A ? A.name : 'Campaign'),
           area === 1 ? 'Clear stages in order. First clears grow a new sprout. Earn up to 3 stars per stage.' : esc(A && A.desc || ''),
           curArea === null ? replayNote : '');
+        html += this._htmlStageTeam(camp, area);
         html += '<div class="stage-row' + (area > 1 ? ' area-' + area : '') + '">';
         curArea = area;
       }
       var locked = !st.unlocked;
       var isNext = st.id === nid && !st.cleared;
       var cls = 'stage-card' + (st.cleared ? ' is-cleared' : '') + (locked ? ' is-locked' : '') + (isNext ? ' is-next' : '') + (st.boss ? ' is-boss' : '') + (st.milestone ? ' is-milestone' : '');
-      var sprouts = (st.sprouts || []).map(function (id) {
-        var fresh = prevSprouts.length > 0 && prevSprouts.indexOf(id) < 0;
+      var sprouts = (st.team || st.sprouts || []).map(function (id) {
+        var fresh = prevSprouts.length > 0 && prevSprouts.indexOf(id) < 0 && (st.sprouts || []).indexOf(id) >= 0;
         return defIco(id, fresh ? 'is-new' : '', defName(id) + (fresh ? ' (new in this stage)' : ''));
       }).join('');
       prevSprouts = st.sprouts || [];

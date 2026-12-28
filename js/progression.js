@@ -340,9 +340,11 @@
 
       // ---- Area 5: Gloom Citadel, the last and hardest world. Eclipses (rules.eclipse), shadow gates (rules.gates), and the dangers of the worlds
       // before it. Tuned for a garden with second and third tier upgrades.
+      // picker: the player may swap the listed eight (the default) for any unlocked sprouts (save.stageSprouts).
       { id: 'c25', area: 5, name: 'Gatehouse', level: 25, unlocks: null,
         sprouts: ['dewbloom', 'stonecap', 'emberGourd', 'frostThistle', 'twinPod', 'crystalThorn', 'kettlePoppy', 'sunLance'],
-        modifierIds: ['citadel', 'gates-house'],
+        picker: true,
+        modifierIds: ['citadel', 'citadel-ease', 'gates-house'],
         enemies: [G, CAP, BAN, POT, HOP, KNI],
         waves: [
           W(20, 0, 0, 1.8, [G, CAP]),
@@ -353,7 +355,8 @@
         ] },
       { id: 'c26', area: 5, name: 'Blackout Court', level: 26, unlocks: 'rustNettle',
         sprouts: ['dewbloom', 'stonecap', 'frostThistle', 'twinPod', 'lumenBulb', 'prismLily', 'kettlePoppy', 'sunLance'],
-        modifierIds: ['citadel', 'eclipse'],
+        picker: true,
+        modifierIds: ['citadel', 'citadel-ease', 'eclipse'],
         enemies: [G, CAP, BAN, SHD, KNI, HEX],
         waves: [
           W(20, 0, 0, 1.8, [G, HEX]),
@@ -364,7 +367,8 @@
         ] },
       { id: 'c27', area: 5, name: 'Hall of Knights', level: 27, unlocks: null, boss: ELITE,
         sprouts: ['dewbloom', 'stonecap', 'emberGourd', 'frostThistle', 'healingMoss', 'kettlePoppy', 'sunLance', 'rustNettle'],
-        modifierIds: ['citadel', 'gates-hall', 'wells-hall'],
+        picker: true,
+        modifierIds: ['citadel', 'citadel-ease', 'gates-hall', 'wells-hall'],
         enemies: [G, CAP, BAN, POT, MIR, LEE, KNI, HEX, ELITE],
         waves: [
           W(20, 0, 0, 1.8, [KNI, G]),
@@ -375,7 +379,8 @@
         ] },
       { id: 'c28', area: 5, name: 'Broken Observatory', level: 28, unlocks: null,
         sprouts: ['dewbloom', 'stonecap', 'frostThistle', 'lumenBulb', 'healingMoss', 'kettlePoppy', 'sunLance', 'rustNettle'],
-        modifierIds: ['citadel', 'eclipse-long', 'shardfall', 'observatory'],
+        picker: true,
+        modifierIds: ['citadel', 'citadel-ease', 'eclipse-long', 'shardfall', 'observatory'],
         enemies: [G, CAP, BAN, HOP, CRY, KNI, HEX, PHA],
         waves: [
           W(20, 0, 0, 1.8, [PHA, G]),
@@ -386,7 +391,8 @@
         ] },
       { id: 'c29', area: 5, name: 'Ember Crypt', level: 29, unlocks: null, boss: CMON,
         sprouts: ['dewbloom', 'stonecap', 'emberGourd', 'frostThistle', 'kettlePoppy', 'basaltBud', 'sunLance', 'rustNettle'],
-        modifierIds: ['citadel', 'gates-crypt', 'vents-crypt', 'ashfall'],
+        picker: true,
+        modifierIds: ['citadel', 'citadel-ease', 'gates-crypt', 'vents-crypt', 'ashfall'],
         enemies: [G, CAP, BAN, CIN, MAG, KIN, CRY, KNI, PHA, GRA, CMON],
         waves: [
           W(20, 0, 0, 1.8, [GRA, G]),
@@ -397,7 +403,8 @@
         ] },
       { id: 'c30', area: 5, name: 'The Last Throne', level: 30, final: true, boss: EMP, unlocks: 'satelliteDaisy',
         sprouts: ['dewbloom', 'stonecap', 'emberGourd', 'frostThistle', 'kettlePoppy', 'basaltBud', 'sunLance', 'rustNettle'],
-        modifierIds: ['citadel', 'eclipse-throne', 'gates-throne'],
+        picker: true,
+        modifierIds: ['citadel', 'citadel-ease', 'eclipse-throne', 'gates-throne'],
         enemies: [G, CAP, BAN, CIN, KNI, HEX, PHA, GRA, KILN, EMP],
         waves: [
           W(24, 0, 0, 1.8, [G, CAP]),
@@ -521,6 +528,9 @@
       { id: 'ashfall',       campaign: true, rules: { ash: { first: 30, every: 14, count: 2, time: 12 } } },
       // World 5
       { id: 'citadel',       campaign: true, rules: { theme: 'citadel', startDew: 275, skyDewValue: 25, noWeather: true, dusk: true } },
+      // Eases stages 25-30: every foe that is not a boss has 0.8x hp and 0.8x armor (-20% effective hp). Bosses are exempt
+      // (hp, crown and bossMult unchanged), as are speed and the waves themselves.
+      { id: 'citadel-ease',  campaign: true, rules: { foeMods: { hp: 0.8, armor: 0.8 } } },
       { id: 'eclipse',       campaign: true, rules: { eclipse: eclipseOf(45, 30, 18) } },
       { id: 'eclipse-long',  campaign: true, rules: { eclipse: eclipseOf(40, 24, 24) } },
       { id: 'eclipse-throne', campaign: true, rules: { startDew: 425, eclipse: eclipseOf(70, 42, 13) } },

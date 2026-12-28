@@ -119,6 +119,7 @@
       looks: {},                              // sprout id -> { skin, fx } picked by the player; '' = none on purpose, missing = never chosen
       museum: { popped: {}, bosses: {} },     // popped: Gloomling id -> count; bosses: id -> { met, beaten, best (seconds) }
       loadout: [],                            // sprouts picked for special stages, at most CFG.LOADOUT_MAX; [] = the first ones unlocked
+      stageSprouts: {},                       // campaign picker stage id -> sprouts the player chose; missing = the stage's own eight
       loadoutPresets: presets,                // saved loadout presets (PROG.LOADOUT_PRESET_COUNT slots)
       runHistory: []                          // recent completed/ended runs, capped at PROG.RUN_HISTORY_MAX
     };
@@ -358,6 +359,14 @@
     if (Array.isArray(src.loadout)) {
       d.loadout = d.unlockedSprouts.filter(function (id) { return src.loadout.indexOf(id) >= 0; }).slice(0, most8);
     }
+    if (isObj(src.stageSprouts)) {
+      campaign.forEach(function (st) {
+        var raw = src.stageSprouts[st.id];
+        if (!st.picker || !Array.isArray(raw)) return;
+        var team = d.unlockedSprouts.filter(function (id) { return raw.indexOf(id) >= 0; }).slice(0, most8);
+        if (team.length) d.stageSprouts[st.id] = team;
+      });
+    }
     var pCount = presetCount();
     d.loadoutPresets = [];
     for (i = 0; i < pCount; i++) {
@@ -527,6 +536,7 @@
       });
     });
     m.loadout = (a.loadout.length ? a.loadout : b.loadout).slice();
+    [b.stageSprouts, a.stageSprouts].forEach(function (t) { for (var s in t) m.stageSprouts[s] = t[s].slice(); }); // this device's team wins
     var pCount = presetCount();
     m.loadoutPresets = [];
     for (i = 0; i < pCount; i++) {

@@ -6,7 +6,8 @@
  *
  * Loads index.html from disk at desktop, laptop and phone sizes and fails on any page error or console error.
  * At each size it plays Stage 1 with a simple bot until it wins, opens Settings and the Almanac, and checks that
- * the 8-card seed bar, fog, the speed toggle, the Daily Challenge, Endless and every Expedition start, and opens each menu page.
+ * the 8-card seed bar, fog, the speed toggle, the Daily Challenge, Endless and every Expedition start, opens each menu page and
+ * uses the stage 25-30 sprout picker.
  * One more page is served over HTTP, cut off from the network and reloaded, to check that the service worker plays offline. Screenshots go to tests/browser/out/.
  * Not part of `node --test tests/` (that suite stays dependency-free); CI runs it as its own job.
  */
@@ -147,6 +148,45 @@ try {
     }));
     check(goals.length === 5, `${tag}: five Expeditions`);
     for (const o of goals) check(o.kind && o.label && !o.renderErr, `${tag}: ${o.id} ${JSON.stringify(o)}`);
+
+    // Stages 25-30: the sprout picker takes a sprout out, puts another in and resets; the match gets the chosen team.
+    // A portrait phone has the rotate guard over the menu, so clicks there are sent straight to the elements.
+    const press = (sel) => (w > h ? page.click(sel) : page.locator(sel).dispatchEvent('click'));
+    await page.evaluate(() => {
+      for (let i = 1; i <= 29; i++) {
+        BB.Meta.applyReport({ runId: 'pick-' + i, mode: 'campaign', stageId: 'c' + i, level: i, won: true, time: 90,
+          wavesSurvived: 5, sweepersUsed: 0, sproutsLost: 0, bossKills: {} });
+      }
+      BB.app.game.toMenu();
+    });
+    await press('[data-act="tab"][data-id="stages"]');
+    await press('[data-act="cat"][data-id="normal"]');
+    await press('[data-act="world"][data-id="5"]');
+    check((await page.locator('[data-act="teamStage"]').count()) === 6, `${tag}: picker lists stages 25-30`);
+    await press('[data-act="teamStage"][data-id="c25"]');
+    const count = async () => (await page.textContent('.team-bar .lo-n')).trim();
+    const picks = () => page.locator('.team-bar [data-act="team"].is-on').evaluateAll((els) => els.map((e) => e.dataset.id));
+    const authored = await picks();
+    check((await count()) === '8 / 8', `${tag}: picker starts full, got ${await count()}`);
+    await press(`[data-act="team"][data-id="${authored[1]}"]`);
+    check((await count()) === '7 / 8', `${tag}: taking a sprout out gives 7 / 8, got ${await count()}`);
+    const spare = await page.locator('.team-bar [data-act="team"]:not(.is-on)').evaluateAll((els, out) => els.map((e) => e.dataset.id).find((id) => id !== out), authored[1]);
+    await press(`[data-act="team"][data-id="${spare}"]`);
+    check((await count()) === '8 / 8' && (await picks()).includes(spare), `${tag}: adding ${spare} gives 8 / 8`);
+    const fitsWidth = await page.evaluate(() => {
+      const b = document.querySelector('[data-part="tabBody"]'), t = document.querySelector('.team-bar'), r = t.getBoundingClientRect();
+      return document.documentElement.scrollWidth <= window.innerWidth && b.scrollWidth <= b.clientWidth && t.scrollWidth <= t.clientWidth && r.left >= 0 && r.right <= window.innerWidth;
+    });
+    check(fitsWidth, `${tag}: picker overflows sideways`);
+    await page.locator('.team-bar').scrollIntoViewIfNeeded();
+    await page.screenshot({ path: path.join(out, `picker-${tag}.png`) });
+    await press('[data-act="teamReset"]');
+    check((await count()) === '8 / 8' && String(await picks()) === String(authored), `${tag}: Reset restores the stage default`);
+    check(await page.isDisabled('[data-act="teamReset"]'), `${tag}: Reset is disabled on the default team`);
+    await press(`[data-act="team"][data-id="${authored[1]}"]`);
+    await press('.team-bar [data-act="stage"]');
+    const cards = await page.evaluate(() => ({ state: BB.app.game.state, order: BB.app.game.rules.cardOrder.slice() }));
+    check(cards.state === 'PLAYING' && cards.order.length === 7 && !cards.order.includes(authored[1].split(':')[1]), `${tag}: match uses the chosen team ${JSON.stringify(cards)}`);
 
     check(errors.length === 0, `${tag}: ${errors.length} page/console errors:\n  ` + errors.join('\n  '));
     console.log(`${tag}: bot ${bot.state} in ${bot.time}s, marsh cards ${marsh.cards}, errors ${errors.length}`);
