@@ -14,6 +14,7 @@
       CRY = 'crystalling', BUR = 'burrower', MIR = 'mirrorling', LEE = 'leechling',
       CIN = 'cinderling', MAG = 'magmaling', KIN = 'kindler', BEL = 'bellows',
       KNI = 'knight', HEX = 'hexer', PHA = 'phantom', GRA = 'gravecaller', EMP = 'gloomEmperor',
+      AST = 'astro', BLI = 'blinker', SAU = 'saucer', MGP = 'magpie', DEV = 'starDevourer',
       MON = 'monarch', CMON = 'crystalMonarch', KILN = 'kilnKing', ELITE = 'eliteMonarch', QUEEN = 'swampQueen', RIME = 'rimeKing';
   var AREA1 = ['dewbloom', 'pipPod', 'stonecap', 'frostThistle', 'emberGourd', 'twinPod'];
   // World 3 brings more sprouts than the seed bar holds (CFG.LOADOUT_MAX), so each stage names its own eight.
@@ -26,6 +27,11 @@
   function eclipseOf(first, every, time) { return { first: first, every: every, time: time, warn: 4, resist: 0.4, speed: 1.25 }; }
   /** Shadow gates on these tiles; each one lets a Gloomling out every `every` seconds, taking turns through `types`. */
   function gatesAt(tiles, every, types) { return { tiles: tiles, first: 40, every: every, warn: 3, types: types }; }
+
+  /** Falling stars: one every `every` seconds; it hurts the Gloomlings it lands on and can be caught for the Star Tools. */
+  function starsOf(first, every) { return { first: first, every: every, warn: 1.8, damage: 250 }; }
+  /** Wormholes: pairs of tiles. With `every`, the ends change partners that often. */
+  function wormsAt(pairs, every) { return { pairs: pairs, every: every || 0, warn: 3 }; }
 
   // Difficulty pacing for every campaign and special stage: multiplies the times written in the W(...) entries below.
   // Higher = more time to plant. (Endless has its own timings in ENDLESS.)
@@ -388,7 +394,7 @@
           W(24, 12, 0.35, 1.2, [GRA, KIN, MAG, KNI, CIN, PHA, KNI, KNI]),
           W(32, 14, 0.3, 1.1, [BAN, GRA, KNI, CIN, KIN, KNI, PHA, KNI, GRA, MAG, KNI, CMON], { flag: true, final: true, boss: true, bossMult: { hp: 1.8, armor: 1.8 } })
         ] },
-      { id: 'c30', area: 5, name: 'The Last Throne', level: 30, final: true, boss: EMP, unlocks: null,
+      { id: 'c30', area: 5, name: 'The Last Throne', level: 30, final: true, boss: EMP, unlocks: 'satelliteDaisy',
         sprouts: ['dewbloom', 'stonecap', 'emberGourd', 'frostThistle', 'kettlePoppy', 'basaltBud', 'sunLance', 'rustNettle'],
         modifierIds: ['citadel', 'eclipse-throne', 'gates-throne'],
         enemies: [G, CAP, BAN, CIN, KNI, HEX, PHA, GRA, KILN, EMP],
@@ -398,6 +404,74 @@
           W(30, 14, 0.35, 1.5, [BAN, KNI, PHA, CAP, KILN], { flag: true, boss: true, bossMult: { hp: 0.5, armor: 0.5 } }),
           W(32, 14, 0.3, 1.6, [GRA, KNI, HEX, PHA, KNI]),
           W(40, 14, 0.3, 2.0, [BAN, KNI, GRA, HEX, PHA, EMP], { flag: true, final: true, boss: true })
+        ] },
+
+      // ---- Area 6: Starlight Orbit (js/orbit.js). Falling stars charge the Star Tools (rules.stars), wormholes join lanes (rules.wormholes).
+      { id: 'c31', area: 6, name: 'Moon Meadow', level: 31, unlocks: null,
+        sprouts: ['dewbloom', 'stonecap', 'emberGourd', 'frostThistle', 'twinPod', 'kettlePoppy', 'sunLance', 'satelliteDaisy'],
+        modifierIds: ['orbit', 'stars'],
+        enemies: [G, CAP, BAN, HOP, BRU, KNI, HEX, AST],
+        waves: [
+          W(22, 0, 0, 1, [G, AST, CAP]),
+          W(20, 10, 0.8, 0.8, [AST, BRU, KNI, AST]),
+          W(20, 10, 0.77, 0.8, [AST, HEX, BRU, KNI, AST, BRU]),
+          W(20, 10, 0.68, 0.6, [AST, BRU, HEX, KNI, BRU, AST, HEX, BRU, KNI]),
+          W(20, 10, 0.8, 0.3, [BAN, AST, KNI, HEX, AST, HOP, KNI, AST, HEX, KNI, AST, KNI, AST, HEX, BAN, BRU, BRU, KNI, BRU, AST, BRU], { flag: true, final: true })
+        ] },
+      { id: 'c32', area: 6, name: 'Wormhole Way', level: 32, unlocks: 'novaBud',
+        sprouts: ['dewbloom', 'stonecap', 'emberGourd', 'frostThistle', 'twinPod', 'kettlePoppy', 'sunLance', 'satelliteDaisy'],
+        modifierIds: ['orbit', 'stars', 'worms-way'],
+        enemies: [G, CAP, BAN, BRU, KNI, HEX, GRA, AST, BLI],
+        waves: [
+          W(22, 0, 0, 1.2, [G, BLI, CAP]),
+          W(20, 10, 0.8, 0.9, [BLI, BRU, AST, BLI]),
+          W(20, 10, 0.72, 0.8, [BLI, GRA, BRU, AST, BLI, KNI]),
+          W(20, 10, 0.72, 0.7, [BLI, AST, GRA, KNI, HEX, BRU, BLI, AST, BRU, KNI]),
+          W(20, 10, 0.8, 0.4, [BAN, BLI, KNI, AST, GRA, BLI, KNI, HEX, BLI, KNI, BLI, AST, KNI, GRA, KNI, BAN, HEX, BRU, BLI, BRU, KNI, BRU], { flag: true, final: true })
+        ] },
+      { id: 'c33', area: 6, name: 'Crater Field', level: 33, unlocks: null, boss: ELITE,
+        sprouts: ['dewbloom', 'stonecap', 'frostThistle', 'prismLily', 'kettlePoppy', 'sunLance', 'satelliteDaisy', 'novaBud'],
+        modifierIds: ['orbit', 'stars', 'craters'],
+        enemies: [G, CAP, BAN, KNI, AST, BLI, SAU, ELITE],
+        waves: [
+          W(22, 0, 0, 1.8, [G, SAU]),
+          W(22, 10, 0.4, 1.6, [SAU, CAP, AST]),
+          W(22, 10, 0.4, 1.5, [SAU, KNI, BLI, G]),
+          W(24, 12, 0.35, 1.3, [SAU, AST, KNI, SAU, CAP]),
+          W(30, 14, 0.3, 1.2, [BAN, SAU, AST, KNI, BLI, SAU, KNI, ELITE], { flag: true, final: true, boss: true, bossMult: { hp: 2.2, armor: 2.2 } })
+        ] },
+      { id: 'c34', area: 6, name: 'Magpie Station', level: 34, unlocks: null,
+        sprouts: ['dewbloom', 'stonecap', 'emberGourd', 'frostThistle', 'kettlePoppy', 'sunLance', 'rustNettle', 'satelliteDaisy'],
+        modifierIds: ['orbit', 'stars-many', 'worms-station'],
+        enemies: [G, CAP, BAN, POT, KNI, AST, BLI, SAU, MGP],
+        waves: [
+          W(20, 0, 0, 1.7, [MGP, G, CAP]),
+          W(21, 10, 0.45, 1.4, [MGP, AST, KNI, BLI]),
+          W(22, 10, 0.45, 1.3, [MGP, BLI, KNI, SAU, KNI]),
+          W(22, 11, 0.4, 1.0, [MGP, KNI, AST, BLI, KNI, SAU, MGP, KNI]),
+          W(26, 13, 0.4, 0.9, [BAN, MGP, KNI, SAU, AST, BLI, KNI, SAU, KNI, MGP, AST, KNI, BLI, KNI, SAU, KNI], { flag: true, final: true })
+        ] },
+      { id: 'c35', area: 6, name: 'Dark Side Dock', level: 35, unlocks: null, boss: MON,
+        sprouts: ['dewbloom', 'stonecap', 'emberGourd', 'frostThistle', 'lumenBulb', 'sunLance', 'rustNettle', 'satelliteDaisy'],
+        modifierIds: ['orbit', 'stars', 'worms-dock', 'eclipse-dock'],
+        enemies: [G, CAP, BAN, KNI, PHA, AST, BLI, SAU, MGP, MON],
+        waves: [
+          W(22, 0, 0, 1.8, [PHA, G, CAP]),
+          W(22, 10, 0.4, 1.6, [SAU, AST, KNI]),
+          W(23, 10, 0.45, 1.3, [BLI, PHA, KNI, SAU, KNI]),
+          W(24, 11, 0.4, 1.1, [AST, MGP, KNI, BLI, SAU, PHA, KNI]),
+          W(30, 13, 0.35, 1.0, [BAN, KNI, SAU, PHA, AST, BLI, KNI, PHA, KNI, SAU, MON], { flag: true, final: true, boss: true, bossMult: { hp: 1.6, armor: 1.6 } })
+        ] },
+      { id: 'c36', area: 6, name: 'The Last Star', level: 36, final: true, boss: DEV, unlocks: null,
+        sprouts: ['dewbloom', 'stonecap', 'emberGourd', 'frostThistle', 'kettlePoppy', 'sunLance', 'rustNettle', 'satelliteDaisy'],
+        modifierIds: ['orbit', 'stars-many', 'worms-edge'],
+        enemies: [G, CAP, BAN, KNI, AST, BLI, SAU, MGP, ELITE, DEV],
+        waves: [
+          W(24, 0, 0, 1.8, [G, AST]),
+          W(26, 12, 0.35, 1.6, [BLI, KNI, CAP]),
+          W(30, 14, 0.35, 1.5, [BAN, AST, SAU, KNI, KNI, ELITE], { flag: true, boss: true, bossMult: { hp: 2, armor: 2 } }),
+          W(28, 13, 0.35, 1.3, [MGP, KNI, BLI, SAU, AST, KNI, BLI]),
+          W(36, 14, 0.3, 1.4, [BAN, KNI, SAU, AST, MGP, KNI, BLI, KNI, SAU, KNI, DEV], { flag: true, final: true, boss: true, bossMult: { hp: 1.8, armor: 1.8 } })
         ] }
     ],
 
@@ -407,7 +481,8 @@
       { id: 2, name: 'Misty Marsh', desc: 'Fog hides the far side of the lawn. Light it with Lumen Bulbs.' },
       { id: 3, name: 'Crystal Canopy', desc: 'Light wells speed up the sprout on them. The Gloomlings here tunnel, reflect and feed.' },
       { id: 4, name: 'Ember Hollow', desc: 'Vents erupt in turns and burn whatever stands on them. Chill puts fires out, Basalt Buds keep them away.' },
-      { id: 5, name: 'Gloom Citadel', desc: 'The hardest world. Eclipses make Gloomlings tougher outside the light; shadow gates open behind your front line.' }
+      { id: 5, name: 'Gloom Citadel', desc: 'The hardest world. Eclipses make Gloomlings tougher outside the light; shadow gates open behind your front line.' },
+      { id: 6, name: 'Starlight Orbit', desc: 'Stars fall and charge your Star Tools. Wormholes join the lanes, for Gloomlings and seeds alike.' }
     ],
 
     // Rule changes a campaign stage may use, by id (stage.modifierIds, merged in order by BB.Stages.rulesOf).
@@ -454,7 +529,17 @@
       { id: 'gates-throne',    campaign: true, rules: { gates: gatesAt([[1, 6], [3, 6]], 52, [G, CAP, KNI]) } },
       { id: 'wells-hall',      campaign: true, rules: { wells: [[1, 1], [2, 3], [3, 1]] } },
       { id: 'vents-crypt',     campaign: true, rules: { vents: ventsAt([[0, 5], [2, 4], [4, 5]]) } },
-      { id: 'observatory',   campaign: true, rules: { blocked: [[1, 4], [3, 4]] } }
+      { id: 'observatory',   campaign: true, rules: { blocked: [[1, 4], [3, 4]] } },
+      // World 6
+      { id: 'orbit',         campaign: true, rules: { theme: 'orbit', startDew: 325, skyDewValue: 25, noWeather: true, dusk: true } },
+      { id: 'stars',         campaign: true, rules: { stars: starsOf(14, 12) } },
+      { id: 'stars-many',    campaign: true, rules: { stars: starsOf(10, 8) } },
+      { id: 'craters',       campaign: true, rules: { blocked: [[0, 4], [2, 5], [4, 4]] } },
+      { id: 'worms-way',     campaign: true, rules: { wormholes: wormsAt([[[0, 5], [3, 5]]]) } },
+      { id: 'worms-station', campaign: true, rules: { wormholes: wormsAt([[[0, 6], [2, 5]], [[4, 6], [1, 5]]]) } },
+      { id: 'worms-dock',    campaign: true, rules: { wormholes: wormsAt([[[1, 6], [3, 5]]]) } },
+      { id: 'worms-edge',    campaign: true, rules: { startDew: 450, wormholes: wormsAt([[[0, 5], [4, 6]], [[1, 6], [3, 5]]], 45) } },
+      { id: 'eclipse-dock',  campaign: true, rules: { startDew: 400, eclipse: eclipseOf(60, 40, 14) } }
     ],
 
     // Stage categories: one page each in the Stages tab. Campaign stages are 'normal', Endless and the Daily 'sandbox';
@@ -481,6 +566,7 @@
       { id: 'silly',    name: 'Silly Season',  desc: 'Nothing is the size it should be.' },
       { id: 'volcano',  name: 'Volcano Rim',   desc: 'Vents erupt under both sides, and ash settles on your sprouts.' },
       { id: 'mini',     name: 'Mini-games',    desc: 'Short stages with one small twist.' },
+      { id: 'space',    name: 'Deep Space',    desc: 'No air, no weather, plenty of stars. These stages lend you every Star Tool.' },
       { id: 'nightmare', name: 'Nightmares',   desc: 'The hardest stages in the garden. Bring Tier 3 upgrades. They pay double.' },
       { id: 'gauntlet', name: 'Gauntlets', category: 'boss', desc: 'Heavy swarms with bosses in between, the strongest last.' },
       // Challenge types: the id is also the stage's theme (background, music; see js/render-challenge.js and js/audio.js)
@@ -681,6 +767,60 @@
           W(24, 12, 0.35, 1.1, [BAN, MON, CIN, KIN, CMON], { flag: true, boss: true, bossMult: { hp: 0.55, armor: 0.55 } }),
           W(28, 13, 0.35, 1.3, [BEL, MAG, CIN, KIN, CIN]),
           W(34, 14, 0.3, 1.5, [BAN, CIN, MAG, KIN, CIN, KILN], { flag: true, final: true, boss: true, bossMult: { hp: 0.85, armor: 0.85 } })
+        ] },
+      { id: 's-starfall', type: 'space', name: 'Starfall', badge: 'Deep Space', requires: 'c12', level: 7, boss: ELITE, firstCoins: 300,
+        desc: 'It rains stars. Catch them, call comets, and mind the magpies.',
+        rules: { theme: 'orbit', dusk: true, noWeather: true, startDew: 300, stars: starsOf(5, 4.5), tools: ['comet', 'can', 'watch'] },
+        waves: [
+          W(20, 0, 0, 1.6, [MGP, G, CAP, G]),
+          W(20, 10, 0.4, 1.4, [MGP, CAP, HOP, G, POT]),
+          W(22, 11, 0.4, 1.2, [BAN, MGP, POT, CAP, G, CAP, HOP], { flag: true }),
+          W(21, 10, 0.45, 0.9, [MGP, POT, AST, HOP, POT, CAP, MGP, POT, HOP]),
+          W(24, 12, 0.4, 0.7, [BAN, POT, MGP, AST, HOP, POT, CAP, MGP, POT, AST, BAN, POT, CAP, ELITE], { flag: true, final: true, boss: true, bossMult: { hp: 1.7, armor: 1.7 } })
+        ] },
+      { id: 's-worms', type: 'space', name: 'Wormhole Maze', badge: 'Deep Space', requires: 'c18', level: 9, boss: ELITE, firstCoins: 350,
+        desc: 'Three wormholes, and every half a minute they change partners. Watch where your seeds go.',
+        rules: { theme: 'orbit', dusk: true, noWeather: true, startDew: 325, stars: starsOf(15, 14), tools: ['comet', 'can', 'watch'],
+          wormholes: wormsAt([[[0, 5], [2, 5]], [[1, 6], [4, 6]], [[3, 5], [2, 7]]], 30) },
+        waves: [
+          W(22, 0, 0, 1.7, [G, CAP, G]),
+          W(22, 10, 0.4, 1.5, [BLI, CAP, G, HOP]),
+          W(22, 10, 0.4, 1.4, [BAN, BLI, POT, CAP, G], { flag: true }),
+          W(24, 12, 0.35, 1.2, [BLI, AST, POT, CAP, BLI, HOP]),
+          W(28, 13, 0.3, 1.1, [BAN, BLI, POT, AST, CAP, HOP, BLI, POT, ELITE], { flag: true, final: true, boss: true })
+        ] },
+      { id: 's-saucers', type: 'space', name: 'Saucer Invasion', badge: 'Deep Space', requires: 'c24', level: 11, boss: MON, firstCoins: 450,
+        desc: 'They come for your sprouts, one by one. Chill a saucer and it lets go.',
+        rules: { theme: 'orbit', dusk: true, noWeather: true, startDew: 350, stars: starsOf(15, 13), tools: ['comet', 'can', 'watch'], give: ['frostThistle'] },
+        waves: [
+          W(22, 0, 0, 1.7, [SAU, G, CAP]),
+          W(22, 10, 0.4, 1.5, [SAU, POT, G, SAU]),
+          W(22, 10, 0.4, 1.4, [BAN, SAU, AST, SAU, CAP, ELITE], { flag: true, boss: true }),
+          W(24, 12, 0.35, 1.2, [SAU, POT, SAU, AST, SAU, HOP]),
+          W(30, 14, 0.3, 1.1, [BAN, SAU, SAU, POT, AST, SAU, CAP, SAU, MON], { flag: true, final: true, boss: true })
+        ] },
+      { id: 's-shuttle', type: 'space', name: 'Supply Shuttle', badge: 'Deep Space', requires: 'c31', level: 18, boss: ELITE, firstCoins: 450,
+        desc: 'A shuttle drops the sprouts, the stars pay for the rest. Plant what you get.',
+        rules: { theme: 'orbit', dusk: true, noWeather: true, stars: starsOf(10, 9), tools: ['comet', 'can', 'watch'], wormholes: wormsAt([[[1, 6], [3, 6]]]),
+          conveyor: { every: 8, first: 1, max: 8, start: ['satelliteDaisy', 'stonecap', 'twinPod'],
+            mix: { twinPod: 4, satelliteDaisy: 2, stonecap: 3, frostThistle: 2, novaBud: 2, sunLance: 2 } } },
+        waves: [
+          W(22, 0, 0, 1.4, [G, AST, CAP]),
+          W(20, 10, 0.52, 1.2, [BLI, KNI, CAP, G]),
+          W(20, 10, 0.52, 1.1, [BAN, SAU, KNI, AST, CAP, HOP], { flag: true }),
+          W(20, 10, 0.45, 1, [KNI, BLI, SAU, AST, KNI, POT]),
+          W(22, 10, 0.39, 0.8, [BAN, KNI, AST, SAU, BLI, KNI, POT, AST, KNI, ELITE], { flag: true, final: true, boss: true, bossMult: { hp: 2, armor: 2 } })
+        ] },
+      { id: 's-horizon', type: 'space', name: 'Event Horizon', badge: 'Deep Space', requires: 'c36', level: 11, boss: DEV, firstCoins: 1000, replayCoins: 200,
+        desc: 'The Gloom Emperor and the Star Devourer. The wormholes move, and black holes eat your seeds.',
+        rules: { theme: 'orbit', dusk: true, noWeather: true, startDew: 500, stars: starsOf(12, 8), tools: ['comet', 'can', 'watch'],
+          wormholes: wormsAt([[[0, 6], [3, 5]], [[1, 5], [4, 6]]], 35) },
+        waves: [
+          W(24, 0, 0, 1.6, [KNI, AST, CAP]),
+          W(26, 12, 0.4, 1.5, [BLI, KNI, SAU, AST]),
+          W(32, 14, 0.35, 1.5, [BAN, KNI, AST, EMP], { flag: true, boss: true, bossMult: { hp: 0.6, armor: 0.6 } }),
+          W(42, 20, 0.2, 1.6, [KNI, SAU, BLI, MGP, AST]),
+          W(46, 20, 0.2, 1.8, [BAN, KNI, SAU, AST, BLI, DEV], { flag: true, final: true, boss: true })
         ] },
       { id: 's-nightfall', type: 'nightmare', name: 'Endless Night', badge: 'Nightmare', requires: 'c26', level: 14, boss: CMON, firstCoins: 600, replayCoins: 150,
         desc: 'The eclipse never ends. Whatever you do not light, you will barely scratch.',
@@ -1014,7 +1154,8 @@
               { id: PUF, fromWave: 16, weight: 2 }, { id: TRO, fromWave: 18, weight: 2 }, { id: BRU, fromWave: 20, weight: 1 },
               { id: CRY, fromWave: 22, weight: 2 }, { id: LEE, fromWave: 24, weight: 2 }, { id: MIR, fromWave: 26, weight: 1 }, { id: BUR, fromWave: 28, weight: 1 },
               { id: CIN, fromWave: 30, weight: 2 }, { id: MAG, fromWave: 32, weight: 2 }, { id: KIN, fromWave: 34, weight: 1 }, { id: BEL, fromWave: 36, weight: 1 },
-              { id: KNI, fromWave: 38, weight: 2 }, { id: HEX, fromWave: 40, weight: 1 }, { id: PHA, fromWave: 42, weight: 2 }, { id: GRA, fromWave: 44, weight: 1 } ],
+              { id: KNI, fromWave: 38, weight: 2 }, { id: HEX, fromWave: 40, weight: 1 }, { id: PHA, fromWave: 42, weight: 2 }, { id: GRA, fromWave: 44, weight: 1 },
+              { id: AST, fromWave: 46, weight: 2 }, { id: BLI, fromWave: 48, weight: 1 }, { id: SAU, fromWave: 50, weight: 1 } ],
       bestKeep: 5
     },
 
@@ -1037,12 +1178,12 @@
     // Coins
     REWARDS: {
       campaignFirst: [0, 100, 125, 150, 175, 200, 400, 250, 275, 300, 325, 350, 600, 375, 400, 425, 450, 475, 800,
-        500, 525, 550, 575, 600, 1000, 650, 675, 700, 725, 750, 1500], // index = stage level; first clear
+        500, 525, 550, 575, 600, 1000, 650, 675, 700, 725, 750, 1500, 775, 800, 825, 850, 875, 2000], // index = stage level; first clear
       replayFraction: 0.3,                              // later clears pay 30% (rounded down to 5)
       replayDailyCap: 10,                               // paid replays (campaign + special) per local day; later ones pay 0
       starBonus: 20,                                    // coins for each NEW star earned on a stage (max 3 per stage)
       specialFirst: 250, specialReplay: 75,
-      bossKill: { monarch: 100, eliteMonarch: 40, swampQueen: 70, rimeKing: 80, crystalMonarch: 120, kilnKing: 150, gloomEmperor: 250 },     // paid per run on top of clear rewards
+      bossKill: { monarch: 100, eliteMonarch: 40, swampQueen: 70, rimeKing: 80, crystalMonarch: 120, kilnKing: 150, gloomEmperor: 250, starDevourer: 300 },     // paid per run on top of clear rewards
       endlessPerWave: 5, endlessCap: 200
     },
 
@@ -1098,7 +1239,11 @@
       sunLance: { labels: ['Beams deal 68 damage', 'Beams deal 80 damage', 'Fires 17% faster'],
         tiers: [ { lanceDamage: 68 }, { lanceDamage: 80 }, { lanceDamage: 80, lanceEvery: 3 } ] },
       rustNettle: { labels: ['Rust deals 22 damage', 'Armor takes 4x damage', 'Fires 20% faster'],
-        tiers: [ { damage: 22 }, { damage: 22, armorMult: 4 }, { damage: 22, armorMult: 4, fireInterval: 1.12 } ] }
+        tiers: [ { damage: 22 }, { damage: 22, armorMult: 4 }, { damage: 22, armorMult: 4, fireInterval: 1.12 } ] },
+      satelliteDaisy: { labels: ['Starbeams deal 52 damage', 'Starbeams deal 62 damage', 'Fires 17% faster'],
+        tiers: [ { satDamage: 52 }, { satDamage: 62 }, { satDamage: 62, satEvery: 1.75 } ] },
+      novaBud: { labels: ['Bursts for 520', 'Charges in 11.5s', 'Bursts for 700 and 1,000 HP'],
+        tiers: [ { novaDamage: 520 }, { novaDamage: 520, novaEvery: 11.5 }, { novaDamage: 700, novaEvery: 11.5, hp: 1000 } ] }
     },
 
     // Tasks. `stat` names refer to fields of the match report (see docs/META.md). Daily tasks: 3 chosen per local day
@@ -1116,13 +1261,14 @@
       { id: 'm-first',    title: 'First bloom',     desc: 'Clear Stage 1', stat: 'campaignCleared', goal: 1, reward: 50, max: true },
       { id: 'm-tier2',    title: 'Green thumb',     desc: 'Upgrade any sprout to Tier 2', stat: 'maxTier', goal: 2, reward: 100, max: true },
       { id: 'm-monarch',  title: 'Dethroned',       desc: 'Defeat the Mire Monarch', stat: 'monarchKills', goal: 1, reward: 300 },
-      { id: 'm-specials', title: 'Special forces',  desc: 'Clear every Special and Boss Gauntlet stage', stat: 'specialsCleared', goal: 28, reward: 400, max: true },
+      { id: 'm-specials', title: 'Special forces',  desc: 'Clear every Special and Boss Gauntlet stage', stat: 'specialsCleared', goal: 33, reward: 400, max: true },
       { id: 'm-challenges', title: 'World gardener', desc: 'Clear all five Challenge stages', stat: 'challengesCleared', goal: 5, reward: 500, max: true },
       { id: 'm-expeditions', title: 'Pathfinder',   desc: 'Clear all five Expeditions', stat: 'expeditionsCleared', goal: 5, reward: 500, max: true },
       { id: 'm-marsh',    title: 'Mist walker',     desc: 'Clear every Misty Marsh stage', stat: 'campaignCleared', goal: 12, reward: 500, max: true },
       { id: 'm-canopy',   title: 'Canopy climber',  desc: 'Clear every Crystal Canopy stage', stat: 'campaignCleared', goal: 18, reward: 700, max: true },
       { id: 'm-ember',    title: 'Fire walker',     desc: 'Clear every Ember Hollow stage', stat: 'campaignCleared', goal: 24, reward: 900, max: true },
       { id: 'm-citadel',  title: 'Light bringer',   desc: 'Clear every Gloom Citadel stage', stat: 'campaignCleared', goal: 30, reward: 1500, max: true },
+      { id: 'm-orbit',    title: 'One giant leaf',  desc: 'Clear every Starlight Orbit stage', stat: 'campaignCleared', goal: 36, reward: 2000, max: true },
       { id: 'm-garden',   title: 'Coin gardener',   desc: 'Raise and sell 5 crops in the Coin Garden', stat: 'gardenHarvests', goal: 5, reward: 80 },
       { id: 'm-endless',  title: 'Unbending',       desc: 'Survive 20 waves in one Endless run', stat: 'endlessWavesBest', goal: 20, reward: 250, max: true },
       { id: 'm-mutator',  title: 'Daredevil',       desc: 'Win 3 runs with a Mutator active', stat: 'mutatorWins', goal: 3, reward: 200 },
@@ -1153,7 +1299,7 @@
     DAILY_CHALLENGE: {
       requires: 'c2', reward: 150,
       pool: ['c2', 'c3', 'c4', 'c5', 'c6', 'c7', 'c8', 'c9', 'c10', 'c11', 's-dusk', 's-choke',
-        'c13', 'c14', 'c15', 'c16', 'c17', 'c19', 'c20', 'c21', 'c22', 'c23', 'c25', 'c26', 'c27', 'c28'],
+        'c13', 'c14', 'c15', 'c16', 'c17', 'c19', 'c20', 'c21', 'c22', 'c23', 'c25', 'c26', 'c27', 'c28', 'c31', 'c32', 'c33'],
       modifiers: [
         { id: 'tough',  name: 'Tough crowd', desc: 'Gloomlings have 25% more HP.' },
         { id: 'fast',   name: 'Rush hour',   desc: 'Gloomlings walk 15% faster.' },
@@ -1232,7 +1378,9 @@
       { type: 'kilnKing', title: 'Master of the forge', lore: 'He has baked every crown in this garden, and kept the hottest one for himself.',
         abilities: ['Sets a whole column on fire, two below 65%', 'Every new phase makes all the vents erupt', 'Cinder Gloomlings follow him'], tip: 'A Basalt Bud keeps the fire off the tiles around it. Spread the rest over more columns.' },
       { type: 'gloomEmperor', title: 'The last crown', lore: 'Every king in this garden once knelt to him. Now they lend him their thunder.',
-        abilities: ['Uses the powers of the fallen kings in turn: crystal, fire, hex, frost', 'A smaller crown grows back at 65% and 30%, and every shadow gate opens', 'Below 65% he slams planted tiles'], tip: 'Rust Nettles eat his crown, Sun Lances ignore the dark. Keep a Basalt Bud by your best column.' }
+        abilities: ['Uses the powers of the fallen kings in turn: crystal, fire, hex, frost', 'A smaller crown grows back at 65% and 30%, and every shadow gate opens', 'Below 65% he slams planted tiles'], tip: 'Rust Nettles eat his crown, Sun Lances ignore the dark. Keep a Basalt Bud by your best column.' },
+      { type: 'starDevourer', title: 'The hungry dark', lore: 'It ate a star for breakfast, and then the breakfast table. Your garden smells like dessert.',
+        abilities: ['Opens black holes that swallow every seed in the lane', 'Throws falling stars at your sprouts', 'Changes lanes, and grows a smaller crown back at 65% and 30%'], tip: 'Sun Lances, Satellite Daisies and coals ignore black holes. Save a comet for his crown.' }
     ],
 
     // Achievements: granted automatically (no claim) the first time their rule is met; `reward` coins are paid then.
@@ -1246,6 +1394,9 @@
       { id: 'a-marsh',     title: 'Through the mist', desc: 'Clear Heart of the Mire',                        rule: 'marshFinal',    reward: 200 },
       { id: 'a-canopy',    title: 'Heart of glass',  desc: 'Clear Heart of Eternity',                         rule: 'stage:c18',     reward: 300 },
       { id: 'a-ember',     title: 'Heat proof',      desc: 'Clear Throne of Embers',                          rule: 'stage:c24',     reward: 400 },
+      { id: 'a-orbit',     title: 'Beyond the fence', desc: 'Clear The Last Star',                           rule: 'stage:c36',     reward: 800 },
+      { id: 'a-starfall',  title: 'Make a wish',     desc: 'Clear Starfall',                                  rule: 'cleared:s-starfall', reward: 200 },
+      { id: 'a-horizon',   title: 'No way back',     desc: 'Clear Event Horizon',                             rule: 'cleared:s-horizon', reward: 700 },
       { id: 'a-citadel',   title: 'Let there be light', desc: 'Clear The Last Throne',                        rule: 'stage:c30',     reward: 600 },
       { id: 'a-night',     title: 'Wide awake',      desc: 'Clear Endless Night',                             rule: 'cleared:s-nightfall', reward: 300 },
       { id: 'a-cataclysm', title: 'Everything at once', desc: 'Clear Cataclysm',                              rule: 'cleared:s-cataclysm', reward: 400 },
@@ -1276,7 +1427,7 @@
       { id: 'a-mastery',   title: 'Old friends',     desc: 'Raise a sprout to mastery level 3',               rule: 'mastery:3',        reward: 100 },
       { id: 'a-gilded',    title: 'Worth its weight', desc: 'Raise a sprout to mastery level 5',              rule: 'mastery:5',        reward: 250 },
       { id: 'a-relics',    title: 'Curator',         desc: 'Bring home all five Expedition relics',           rule: 'relics:5',         reward: 250 },
-      { id: 'a-codex',     title: 'Crown collector', desc: 'Beat every boss in the Boss Codex',               rule: 'bosses:7',         reward: 250 },
+      { id: 'a-codex',     title: 'Crown collector', desc: 'Beat every boss in the Boss Codex',               rule: 'bosses:8',         reward: 250 },
       { id: 'a-synergy',   title: 'Master botanist', desc: 'Win a stage with 2 or more Garden Synergies active', rule: 'synergy2',      reward: 150 },
       { id: 'a-ascend-5',  title: 'Apex bloom',      desc: 'Clear any stage on Ascension NG+5',               rule: 'ascension5',       reward: 400 },
       { id: 'a-combo-20',  title: 'Chain reaction',  desc: 'Reach a 20x Pop Combo Streak in one match',       rule: 'combo20',          reward: 150 },

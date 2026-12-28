@@ -955,6 +955,7 @@
       ctx.restore();
       return;
     }
+    if (rules && rules.theme === 'orbit') { ctx.restore(); return; } // no grass on the moon
     // swaying blades, one path for all of them (skip water tiles)
     ctx.strokeStyle = dusk ? 'rgba(110,150,130,0.55)' : (marsh ? 'rgba(48,112,84,0.8)' : 'rgba(52,128,42,0.8)');
     ctx.lineWidth = 2; ctx.lineCap = 'round';
@@ -1079,6 +1080,7 @@
       }
       return;
     }
+    if (sel && sel.type === 'tool') { if (this._toolHover) this._toolHover(ctx, h, sel.id, time); return; } // js/render-orbit.js
     if (sel && sel.type === 'super') {
       var okS = h.valid !== false;
       ctx.fillStyle = okS ? 'rgba(255,220,80,' + (0.3 + 0.15 * pulse).toFixed(3) + ')' : 'rgba(' + pal().bad + ',0.2)';

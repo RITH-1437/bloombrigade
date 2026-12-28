@@ -124,7 +124,7 @@
     CARD_ORDER: ['dewbloom', 'pipPod', 'stonecap', 'emberGourd', 'frostThistle', 'twinPod', 'lumenBulb', 'brambleMat',
       'prismLily', 'healingMoss', 'solarVine', 'mirrorFern', 'crystalThorn',
       'kettlePoppy', 'basaltBud', 'gustDandelion', 'phoenixBloom',
-      'sunLance', 'rustNettle'],
+      'sunLance', 'rustNettle', 'satelliteDaisy', 'novaBud'],
     LOADOUT_MAX: 8,
 
     DEFENDERS: {
@@ -247,6 +247,17 @@
         fireInterval: 1.4, damage: 18, projectile: 'rust', armorMult: 3, // armor takes this many times the damage; plate does not soften it
         blurb: 'Spits rust. Armor, shields and crowns take triple damage from it.'
       },
+      // Starlight Orbit sprouts (campaign area 6, js/orbit.js)
+      satelliteDaisy: {
+        name: 'Satellite Daisy', cost: 225, cooldown: 10, initialCooldown: 5, hp: 300,
+        satEvery: 2.1, satDamage: 44,                    // the Gloomling closest to the house, in any lane; no shield, gloom or black hole stops it
+        blurb: 'Calls down a starbeam on whoever is closest to the house, in any lane.'
+      },
+      novaBud: {
+        name: 'Nova Bud', cost: 175, cooldown: 15, initialCooldown: 5, hp: 700,
+        novaEvery: 14, novaDamage: 420,                  // a 3x3 blast when a Gloomling comes close, then it charges again
+        blurb: 'Charges up, then bursts when a Gloomling comes close. Stays, and charges again.'
+      },
       // Aquatic sprouts (water pool stages)
       lilyRaft: {
         name: 'Lily Raft', cost: 25, cooldown: 5, initialCooldown: 0, hp: 300,
@@ -343,6 +354,15 @@
                    fade: { on: 3, off: 2.5, resist: 0.8 } },                        // fades in and out: hits do a fifth while it is faded and in the dark
       gravecaller: { name: 'Gravecaller', hp: 420, speed: 14, biteDamage: 50, biteInterval: 0.5, armor: null, waterForm: 'paddler',
                    raise: { reach: 2.5, every: 4, type: 'gloomling', hp: 0.6 } },   // Gloomlings popped near it get up again, once; not while it is chilled
+      // Starlight Orbit Gloomlings (campaign area 6, js/orbit.js)
+      astro:     { name: 'Astro Gloomling', hp: 300, speed: 15, biteDamage: 50, biteInterval: 0.5, waterForm: 'shellback',
+                   armor: { kind: 'bubble', hp: 1000, metallic: false }, bubble: 12 },   // the bubble takes 12 hits, big or small; rust counts twice, a blast three times
+      blinker:   { name: 'Blinker', hp: 420, speed: 17, biteDamage: 50, biteInterval: 0.5, armor: null, waterForm: 'skimmer',
+                   blink: { first: 3, every: 5.5, step: 0.8 } },                       // jumps to a neighbouring lane, over whatever stands there; chill stops it
+      saucer:    { name: 'Saucer Gloomling', hp: 300, speed: 20, biteDamage: 50, biteInterval: 0.5, waterWalk: true, flyWhileArmored: true, groundSpeed: 18,
+                   armor: { kind: 'dome', hp: 620, metallic: true }, abduct: { first: 1.5, every: 5, reach: 2.2, time: 4 } }, // pulls a sprout up until chilled, grounded or popped
+      magpie:    { name: 'Magpie Gloomling', hp: 260, speed: 32, biteDamage: 40, biteInterval: 0.5, armor: null, waterForm: 'skimmer',
+                   steal: { reach: 2.5 } },                                            // runs off with fallen stars; popping it gets them back
       // Bosses (see docs/META.md "Boss"). Bosses are NOT scaled by stage level (they are tuned directly).
       monarch:   { name: 'Mire Monarch', boss: true, waterWalk: true, hp: 5000, speed: 11, biteDamage: 200, biteInterval: 1.0,
                    armor: { kind: 'crown', hp: 2000, metallic: true }, slowImmuneWhileArmored: true,
@@ -385,8 +405,23 @@
                        hex: { count: 2, time: 6 }, breath: { warn: 1.5, reach: 4 } } },
                    regrow: 1000,                                                                      // a smaller crown at every new phase
                    opensGates: true,                                                                  // and every shadow gate opens
-                   slamEvery: 12, slamWarn: 1.2, enrageSpeedMult: 1.35, sweeperKnockback: 80, scale: 1.75 }
+                   slamEvery: 12, slamWarn: 1.2, enrageSpeedMult: 1.35, sweeperKnockback: 80, scale: 1.75 },
+      starDevourer: { name: 'Star Devourer', boss: true, waterWalk: true, hp: 10000, speed: 9, biteDamage: 260, biteInterval: 1.0,
+                   armor: { kind: 'starcrown', hp: 2800, metallic: true }, slowImmuneWhileArmored: true,
+                   phases: [1.0, 0.65, 0.3], summonEvery: 14, summonCount: 1, summonType: 'blinker',
+                   special: { kind: 'decree', first: 6, every: 10, order: ['hole', 'shards'],       // black holes and falling stars, in turn
+                     powers: { hole: { count: 1, time: 8 }, shards: { count: 2, warn: 1.8, damage: 900 } } },
+                   blink: { first: 11, every: 13, step: 0 },                                        // and he changes lanes
+                   regrow: 1000, slamEvery: 12, slamWarn: 1.2, enrageSpeedMult: 1.35, sweeperKnockback: 80, scale: 1.75 }
     },
+
+    // Star Tools (js/orbit.js): powers the player aims. `after`: the campaign stage whose first clear unlocks it for every stage.
+    TOOLS: {
+      comet: { name: 'Comet Call', key: 'Z', after: 'c30', aim: true, radius: 1, delay: 0.9, damage: 700, blurb: 'Tap a tile: a comet hits everyone in a 3x3 area.' },
+      can:   { name: 'Watering Can', key: 'V', after: 'c31', aim: true, radius: 1, blurb: 'Tap a tile: heals the sprouts in a 3x3 area and frees them from ash, ice, hexes and saucers.' },
+      watch: { name: 'Pocket Watch', key: 'B', after: 'c33', aim: false, time: 5, bossTime: 2, blurb: 'Stops every Gloomling for 5 seconds, bosses for 2.' }
+    },
+    STARS: { start: 1, perCharge: 4, max: 3, life: 10, dew: 25, wormShut: 12 }, // charges at the start, stars per charge, most charges, seconds a star lies around
 
     // Wave director. A wave spawns when EITHER its `delay` (seconds since previous wave spawned) elapses,
     // OR (after `minGap` seconds) the living enemies' total effective HP drops below `hpTrigger` of what

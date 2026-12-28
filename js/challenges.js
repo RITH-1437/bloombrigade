@@ -151,6 +151,7 @@
   function onBlast(game, row, col, rx, ry) {
     var n = 0;
     jamGates(game, row, col, rx, ry);
+    if (BB.Orbit && game.sp) BB.Orbit.onBlast(game, row, col, rx, ry);
     poisonList(game).forEach(function (p) {
       if (Math.abs(p.row - row) > ry || Math.abs(p.col - col) > rx) return;
       delete game.hz.poison[key(p.row, p.col)];
@@ -351,7 +352,7 @@
   /** Sprouts that ash slows down: everything that shoots, grows or blows. Walls, mounts and mats do not mind it. */
   function ashable(d) {
     var s = d.stats || {};
-    return !d.dead && !d.untargetable && !d.guardian && !(d.ash > 0) && !!(s.fireInterval || s.produceInterval || s.healEvery || s.strikeEvery || s.gustEvery || s.lanceEvery);
+    return !d.dead && !d.untargetable && !d.guardian && !(d.ash > 0) && !!(s.fireInterval || s.produceInterval || s.healEvery || s.strikeEvery || s.gustEvery || s.lanceEvery || s.satEvery || s.novaEvery);
   }
   function updateAsh(game, dt) {
     var hz = game.hz, A = game.rules.ash, i;
@@ -536,7 +537,7 @@
   function hexable(game, d) {
     var s = d.stats || {};
     return !d.dead && !d.untargetable && !d.guardian && !d.frozen && !(d.hexT > 0) && !inLight(game, d.row, d.col) &&
-      !!(s.fireInterval || s.produceInterval || s.healEvery || s.strikeEvery || s.gustEvery || s.lanceEvery);
+      !!(s.fireInterval || s.produceInterval || s.healEvery || s.strikeEvery || s.gustEvery || s.lanceEvery || s.satEvery || s.novaEvery);
   }
   function hex(game, e, d, time) {
     d.hexT = d.hexTotal = time;
@@ -769,6 +770,7 @@
     if (kind === 'shards') callShards(game, e, p);
     else if (kind === 'erupt') callPyre(game, e, p);
     else if (kind === 'breath') startBreath(game, e, p);
+    else if (kind === 'hole') { if (BB.Orbit && game.sp) BB.Orbit.openHoles(game, e, p); }
     else {
       var spots = game.defenders.filter(function (d) { return hexable(game, d); }), n = p.count + e.phase - 1;
       while (n-- > 0 && spots.length) hex(game, e, spots.splice(Math.floor(game.hz.rng() * spots.length), 1)[0], p.time);

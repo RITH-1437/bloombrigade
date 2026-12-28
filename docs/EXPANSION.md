@@ -62,7 +62,7 @@ decides whether a Basalt Bud keeps fire off a tile. Special stages in the same w
 
 ## World 5 rules: Gloom Citadel (stages 25-30)
 
-The last and hardest world: light against gloom. Clearing stage 24 now grows the Sun Lance (older saves get it on the next load), stage 26 the Rust Nettle.
+Light against gloom. Clearing stage 24 now grows the Sun Lance (older saves get it on the next load), stage 26 the Rust Nettle.
 
 | Thing | Rule |
 | :--- | :--- |
@@ -83,9 +83,39 @@ Gates, Cataclysm and War of the Kings. `firstCoins` and `replayCoins` on a speci
 Difficulty was set with a simple automatic player over six seeds a stage: without upgrades it wins none of the six stages, with every sprout at
 tier 2 some, with tier 3 most.
 
+## World 6 rules: Starlight Orbit (stages 31-36), and the Star Tools
+
+Everything here lives in `js/orbit.js` (`BB.Orbit`, live state `game.sp`, drawn by `js/render-orbit.js`). It has its own seeded random stream, so it
+never moves lanes, waves or dew: seeded matches of stages 1-30 run step for step as before.
+
+**Star Tools** (`CFG.TOOLS`, `CFG.STARS`) are aimed by the player. A tool belongs to whoever has cleared the campaign stage in `after`; there is no save field
+for it. A match starts with one charge for all tools together; four caught stars make another, three at most. With a full satchel, or without tools, a star is
+worth 25 dew. The Daily Challenge is the same for everybody, so there only lent tools (`rules.tools`) work.
+
+| Tool | Key | From | Does |
+| :--- | :--- | :--- | :--- |
+| Comet Call | Z | Stage 30 | 700 damage in a 3x3 area after a moment; jams gates, shuts wormholes |
+| Watering Can | V | Stage 31 | Heals a 3x3 area and frees it from ash, ice, hexes and saucers |
+| Pocket Watch | B | Stage 33 | Stops everybody for 5 s, bosses for 2 |
+
+| Thing | Rule |
+| :--- | :--- |
+| Falling stars (`rules.stars`) | A marked tile, then a star: it hurts Gloomlings there and lies around for 10 s |
+| Wormholes (`rules.wormholes`) | Pairs of tiles in two lanes. Gloomlings (not bosses) and seeds come out of the other end, and shooters aim through them. With `every` the ends change partners. A blast next to one shuts the pair for 12 s |
+| Satellite Daisy | Hits whoever is closest to the house, in any lane; shields, gloom and black holes do not stop it |
+| Nova Bud | Charges for 14 s, then bursts in a 3x3 area when a Gloomling is next to it |
+| Astro Gloomling | Its bubble counts hits, not damage: twelve, where rust counts twice and a blast three times |
+| Blinker | Jumps to the neighbouring lane with fewer shooters; chill stops it |
+| Saucer | Pulls a sprout up for 4 s and is off with it, unless it is chilled, loses its dome or is popped |
+| Magpie | Runs off with stars, also from the next lane. Popping it brings them back |
+| Star Devourer | Black holes swallow seeds in a lane (beams, coals, thorns and blasts get through), falling stars crush sprouts, and he changes lanes |
+
+The special type `space` ("Deep Space") has five stages of its own: Starfall, Wormhole Maze, Saucer Invasion, Supply Shuttle and Event Horizon. They lend all
+three tools, so they can be played long before Stage 30.
+
 ## Interface
 
-- The Campaign page opens on the world you are in: five world cards, the picked world's stages below.
+- The Campaign page opens on the world you are in: six world cards, the picked world's stages below.
 - Expedition cards say how you win and how you lose; the match opens with the same two lines, then the wave panel shows the goal.
 - A boss arrives on a ribbon with its portrait, name and Codex title; bosses of one wave share it. The match goes on behind it.
 - The victory screen shows what each sprout learned, new looks, relics and first boss wins. Lost runs show what the sprouts still learned.
@@ -116,7 +146,7 @@ at mastery 0 and 5 and compares every step.
   Matches under 45 s teach nothing. Five levels at 60, 180, 400, 750 and 1200: glimmer, dawn colours, petals, midnight colours, gilded.
   A level pays its coins once (320 for a whole sprout). `js/looks.js` paints the looks from the sprites that already exist.
 - **Museum** (`PROG.MUSEUM`): an exhibit for every Gloomling with three portrait tiers by number popped, and one relic for each Expedition.
-- **Codex** (`PROG.BOSS_CODEX`): story, abilities, advice, times beaten and fastest fight for all seven bosses.
+- **Codex** (`PROG.BOSS_CODEX`): story, abilities, advice, times beaten and fastest fight for all eight bosses.
 
 | Save field | Shape | On merge with the cloud |
 | :--- | :--- | :--- |

@@ -424,6 +424,10 @@
       if (game && game.hz && game.hz.dark && !e.boss && BB.Challenges.inGloom(game, e)) moveMult *= game.rules.eclipse.speed;
       if (def.fade) e.fadeT = (e.fadeT || 0) + dt;
       if (def.hex && game && game.hz) BB.Challenges.castHex(game, e, def.hex, dt);
+      if (BB.Orbit && game && game.sp && (def.blink || def.steal || def.abduct || game.sp.worms.length) && BB.Orbit.act(game, e, def, dt)) { // js/orbit.js
+        if (e.beam) { e.state = 'WALKING'; e.actionState = e.hitJitterT > 0 ? 'HIT' : 'ANTICIPATE'; }
+        return;
+      }
       var col = Math.floor((e.x - C.LAWN_X) / C.TILE_W);
       e.inWater = !!(game && typeof game.isWater === 'function' && e.state !== 'LEAPING' && !e.flying && game.isWater(e.row, col));
       if (e.inWater && sinks(e, def)) { sink(e, game); return; }
@@ -536,15 +540,17 @@
       // A front shield (Shield Gloomling) stops seeds, but blasts and thorns go around it and hit the body.
       var aroundShield = !!(e.armor && !e.boss && opts.pierceArmor) || !!(e.armor && e.armor.frontOnly && (opts.bypassShield || opts.source === 'explosion'));
       if (def.soak && e.armor && !aroundShield && !opts.armorMult) amount = Math.max(amount * 0.25, amount - def.soak); // Gloom Knight: plate takes the edge off
+      var bubble = def.bubble && e.armor ? def.bubble : 0; // Astro Gloomling: the bubble counts hits, not damage
+      if (bubble) amount = Math.ceil(e.armor.maxHp / bubble) * (opts.source === 'explosion' ? 3 : opts.armorMult ? 2 : 1);
       e.flash = C.HIT_FLASH;
       e.mendT = 0;
       e.hitJitterT = HIT_JITTER_TIME;
       if (e.state !== 'DYING') e.actionState = 'HIT';
       var rest = amount, dealt = 0;
       if (e.armor && !aroundShield) {
-        var rust = opts.armorMult || 1, absorbed = Math.min(e.armor.hp, rest * rust); // Rust Nettle
+        var rust = bubble ? 1 : opts.armorMult || 1, absorbed = Math.min(e.armor.hp, rest * rust); // Rust Nettle
         e.armor.hp -= absorbed;
-        rest -= absorbed / rust;
+        rest = bubble ? 0 : rest - absorbed / rust;
         dealt += absorbed;
         if (e.armor.hp <= 0) {
           var kind = e.armor.kind;
@@ -639,6 +645,7 @@
       var burst = (statsFor(e.type, game) || {}).cinders;
       if (burst && BB.Challenges && game && game.hz) BB.Challenges.cinders(game, e, burst, source || 'unknown');
       if (BB.Challenges && BB.Challenges.raise && game && game.hz) BB.Challenges.raise(game, e, source || 'unknown'); // Gravecaller
+      if (e.stars && BB.Orbit && game && game.sp) BB.Orbit.onPop(game, e, source); // Magpie
       if (e.boss) emit(game, 'bossDefeated', { enemy: e, type: e.type, source: source || 'unknown' });
     }
   };

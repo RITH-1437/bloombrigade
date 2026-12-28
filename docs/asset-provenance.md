@@ -118,6 +118,20 @@ are about 100x110 with bottom-center as the feet. Enemies face left, and defende
 | `assets/armor-plate.svg` | Knight helmet | Original — authored for Bloom Brigade, CC0 | hand-authored SVG | 76x52 |
 | `assets/armor-gloomcrown.svg` | Gloom crown | Original — authored for Bloom Brigade, CC0 | hand-authored SVG | 80x58 |
 | `assets/proj-rust.svg` | Rust Nettle flake | Original — authored for Bloom Brigade, CC0 | hand-authored SVG | 30x26 |
+| `assets/def-satelliteDaisy.svg` | Satellite Daisy sprout | Original — authored for Bloom Brigade, CC0 | hand-authored SVG | 100x110 |
+| `assets/def-novaBud.svg` | Nova Bud sprout | Original — authored for Bloom Brigade, CC0 | hand-authored SVG | 100x110 |
+| `assets/en-astro.svg` | Astro Gloomling | Original — authored for Bloom Brigade, CC0 | hand-authored SVG | 100x110 |
+| `assets/en-blinker.svg` | Blinker | Original — authored for Bloom Brigade, CC0 | hand-authored SVG | 100x110 |
+| `assets/en-saucer.svg` | Saucer Gloomling | Original — authored for Bloom Brigade, CC0 | hand-authored SVG | 110x110 |
+| `assets/en-magpie.svg` | Magpie Gloomling | Original — authored for Bloom Brigade, CC0 | hand-authored SVG | 100x110 |
+| `assets/en-starDevourer.svg` | Star Devourer boss | Original — authored for Bloom Brigade, CC0 | hand-authored SVG | 150x170 |
+| `assets/armor-bubble.svg` | Bubble helmet | Original — authored for Bloom Brigade, CC0 | hand-authored SVG | 92x84 |
+| `assets/armor-dome.svg` | Saucer dome | Original — authored for Bloom Brigade, CC0 | hand-authored SVG | 84x66 |
+| `assets/armor-starcrown.svg` | Star crown | Original — authored for Bloom Brigade, CC0 | hand-authored SVG | 80x58 |
+| `assets/pickup-star.svg` | Fallen star | Original — authored for Bloom Brigade, CC0 | hand-authored SVG | 44x44 |
+| `assets/tool-comet.svg` | Comet Call | Original — authored for Bloom Brigade, CC0 | hand-authored SVG | 44x44 |
+| `assets/tool-can.svg` | Watering Can | Original — authored for Bloom Brigade, CC0 | hand-authored SVG | 44x44 |
+| `assets/tool-watch.svg` | Pocket Watch | Original — authored for Bloom Brigade, CC0 | hand-authored SVG | 44x44 |
 
 Procedural (no file): lawn checkerboard with mowing stripes, picket fence and sky, flagstone patio and shed, beetle
 leaf mats, overgrown hedge with brambles and toadstools, gloom mist, scorch decal, and the burst, splat, dust, frost and

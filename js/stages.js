@@ -603,12 +603,15 @@
       ash: r.ash || null,
       eclipse: r.eclipse || null,
       gates: r.gates || null,
+      stars: r.stars || null,
+      wormholes: r.wormholes || null,
+      tools: r.tools || null,
       gaps: r.gaps || null,
       links: r.links || null,
       platform: r.platform || null,
       objective: r.objective || null,
       lanesOpen: lanesFrom(r),
-      blocked: blockedFrom(r).concat(r.gates ? r.gates.tiles.map(function (t) { return t.slice(); }) : []), // nothing grows on a gate
+      blocked: blockedFrom(r).concat(r.gates ? r.gates.tiles.map(function (t) { return t.slice(); }) : []).concat(r.wormholes ? r.wormholes.pairs.reduce(function (l, p) { return l.concat([p[0].slice(), p[1].slice()]); }, []) : []), // nothing grows on a gate or a wormhole
       water: water,
       roof: roof,
       current: current,

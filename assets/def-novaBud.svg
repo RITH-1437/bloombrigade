@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="100" height="110" viewBox="0 0 100 110">
+  <!-- Nova Bud, a bud that holds a small star: original. Bloom Brigade, CC0. -->
+  <g stroke="#1e2a1d" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round">
+    <path d="M50 107 C48 98 52 92 50 84" fill="none" stroke-width="11"/><path d="M50 107 C48 98 52 92 50 84" fill="none" stroke="#5a4fb0" stroke-width="5"/>
+    <path d="M50 106 C34 110 14 104 7 90 C24 86 42 92 50 102 Z" fill="#7a6cd0"/><path d="M50 106 C66 110 86 104 93 90 C76 86 58 92 50 102 Z" fill="#5a4fb0"/>
+    <path d="M50 2 L56 14 L69 9 L68 23 L58 30 L42 30 L32 23 L31 9 L44 14 Z" fill="#ffd45a"/><path d="M50 2 L56 14 L69 9 L68 23 L58 30 L50 30 Z" fill="#f2a52e" stroke="none"/><path d="M50 2 L56 14 L69 9 L68 23 L58 30 L42 30 L32 23 L31 9 L44 14 Z" fill="none"/>
+    <path d="M14 62 C10 38 28 22 50 22 C72 22 90 38 86 62 C83 82 68 92 50 92 C32 92 17 82 14 62 Z" fill="#ffe58a"/>
+    <path d="M14 62 C10 44 18 30 32 25 C28 44 32 62 46 91 C28 90 17 80 14 62 Z" fill="#8a5ae0"/><path d="M86 62 C90 44 82 30 68 25 C72 44 68 62 54 91 C72 90 83 80 86 62 Z" fill="#6a3cc0"/>
+    <path d="M30 74 C38 66 62 66 70 74 C68 85 60 92 50 92 C40 92 32 85 30 74 Z" fill="#a77af0"/>
+    <path d="M20 48 C21 41 24 36 28 33" fill="none" stroke="#d3b8ff" stroke-width="3.4"/><path d="M77 40 L79 46 M22 66 L25 73" fill="none" stroke="#f0dcff" stroke-width="3"/>
+    <ellipse cx="43" cy="49" rx="5" ry="7" fill="#fff"/><ellipse cx="44.8" cy="50" rx="2.75" ry="4" fill="#1e2a1d" stroke="none"/><circle cx="46" cy="47.6" r="1.2" fill="#fff" stroke="none"/><ellipse cx="58" cy="48" rx="4.6" ry="6.4399999999999995" fill="#fff"/><ellipse cx="59.8" cy="49" rx="2.53" ry="3.6799999999999997" fill="#1e2a1d" stroke="none"/><circle cx="61" cy="46.6" r="1.2" fill="#fff" stroke="none"/><path d="M35 39 L46 42 M65 38 L55 41" fill="none" stroke-width="3.2"/><path d="M44 61 C48 65 54 65 57 60" fill="none" stroke-width="2.8"/>
+    <path d="M50 74 L53 80 L59 81 L54 85 L50 90 L46 85 L41 81 L47 80 Z" fill="#ffe58a" stroke-width="2"/>
+  </g>
+</svg>

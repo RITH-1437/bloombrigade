@@ -643,6 +643,9 @@
         ctx.beginPath(); ctx.ellipse(x, y - 14, 30, 11, 0, 0, TAU); ctx.stroke();
         ctx.fillStyle = '#c4552e';
         for (i = 0; i < 6; i++) { var a = i / 6 * TAU; ctx.beginPath(); ctx.arc(x + Math.cos(a) * 32, y - 14 + Math.sin(a) * 12, 3.4, 0, TAU); ctx.fill(); }
+      } else if (e.holdKind === 'time') { // Pocket Watch
+        ctx.fillStyle = '#fff6d2'; ctx.strokeStyle = '#7a4a10'; ctx.lineWidth = 3.5; ctx.beginPath(); ctx.arc(x + 24, y - h * 0.9, 12, 0, TAU); ctx.fill(); ctx.stroke();
+        ctx.lineWidth = 2.6; ctx.beginPath(); ctx.moveTo(x + 24, y - h * 0.9 - 7); ctx.lineTo(x + 24, y - h * 0.9); ctx.lineTo(x + 29, y - h * 0.9 + 3); ctx.stroke();
       } else {
         ctx.fillStyle = 'rgba(176,226,255,0.55)'; ctx.strokeStyle = 'rgba(244,252,255,0.95)'; ctx.lineWidth = 3;
         roundRect(ctx, x - 36, y - h * 0.95, 72, h, 12); ctx.fill(); ctx.stroke();

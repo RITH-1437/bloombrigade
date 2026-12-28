@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="150" height="170" viewBox="0 0 150 170">
+  <!-- Star Devourer, a hungry hole in the sky with a face: original. Bloom Brigade, CC0. -->
+  <g stroke="#24132f" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round">
+    <path d="M14 160 C2 146 8 132 20 134 C12 120 22 110 32 116 L118 116 C130 108 140 120 132 134 C144 132 150 148 138 160 C124 172 108 166 100 158 C88 172 64 172 52 158 C42 168 26 170 14 160 Z" fill="#2a1a5c"/>
+    <path d="M138 160 C124 172 108 166 100 158 C96 163 90 166 84 167 C104 150 112 134 112 116 L118 116 C130 108 140 120 132 134 C144 132 150 148 138 160 Z" fill="#1a0f3e" stroke="none"/>
+    <path d="M22 100 C18 68 40 46 75 46 C112 46 132 68 128 102 C125 134 106 150 75 150 C44 150 25 132 22 100 Z" fill="#4a2f96"/>
+    <path d="M128 102 C125 134 106 150 75 150 C70 150 66 150 62 149 C98 138 112 96 96 50 C118 58 131 76 128 102 Z" fill="#2f1c6c" stroke="none"/>
+    <path d="M22 100 C18 68 40 46 75 46 C112 46 132 68 128 102 C125 134 106 150 75 150 C44 150 25 132 22 100 Z" fill="none"/>
+    <ellipse cx="64" cy="120" rx="34" ry="22" fill="#0c0620"/><path d="M36 122 C40 108 62 104 78 110 C90 116 88 130 72 133 C58 135 50 126 58 120 C64 116 72 120 68 124" fill="none" stroke="#b46cff" stroke-width="3.6"/>
+    <path d="M33 112 L40 120 L45 104 L53 114 L59 99 L66 111 L73 99 L79 113 L87 105 L89 117 L96 113" fill="#f3ecff" stroke-width="2.8"/>
+    <ellipse cx="46" cy="80" rx="12" ry="11" fill="#ffd45a"/><ellipse cx="80" cy="78" rx="11.4" ry="10.6" fill="#ffd45a"/><circle cx="42.5" cy="82" r="5" fill="#24132f" stroke="none"/><circle cx="76.5" cy="80" r="4.8" fill="#24132f" stroke="none"/>
+    <path d="M30 65 L57 73 M97 62 L70 71" fill="none" stroke-width="6.4"/><path d="M36 60 C44 53 54 51 64 51" fill="none" stroke="#9a7be8" stroke-width="4.4"/>
+    <path d="M106 80 L109 87 L116 88 L111 93 L112 100 L106 96 L99 99 L101 92 L96 87 L103 86 Z" fill="#fff0b0" stroke-width="2.2"/><circle cx="116" cy="112" r="3" fill="#8ff5ff" stroke="none"/><circle cx="30" cy="96" r="2.6" fill="#8ff5ff" stroke="none"/><circle cx="104" cy="126" r="2.4" fill="#ffd45a" stroke="none"/>
+    <path d="M20 108 C8 102 0 110 -1 120 C6 116 10 118 12 124 C18 118 24 120 30 122 Z" fill="#4a2f96"/>
+  </g>
+</svg>

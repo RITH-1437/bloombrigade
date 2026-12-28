@@ -179,6 +179,7 @@
     var col = num(d.col, 0);
     var x = num(d.x, colX(col)), y = num(d.y, rowY(row));
     if (d.slideT > 0) y += (num(d.slideFrom, row) - row) * c.TILE_H * d.slideT; // riding the floating platform
+    if (d.liftBy) { y -= 74 * num(d.lift, 0); x += (num(d.liftBy.x, x) - x) * num(d.lift, 0) * 0.6; } // pulled up by a saucer
     var animT = d.frozen ? 0 : num(d.animT, time), phase = hash(num(d.id, 0)) * 6.28;
     var calm = d.frozen || setting('reducedMotion', false);
     var reedOnWater = type === 'reedLancer' && isWaterTile(game, row, col);
@@ -1050,6 +1051,7 @@
 
   Renderer.prototype._pickup = function (ctx, p, time) {
     if (p.source === 'seed') { this._seedPacket(ctx, p, time); return; }
+    if (p.source === 'star') { if (this._starPickup) this._starPickup(ctx, p, time); return; }
     var x = num(p.x, 0), y = num(p.y, 0);
     var state = p.state || 'FALLING';
     var age = num(p.age, time), ttl = num(p.ttl, 9);
@@ -1514,6 +1516,9 @@
       case 'breathWarn':
       case 'breath':
         if (this._breathFx) this._breathFx(ctx, f, t, time);
+        break;
+      case 'starburst': case 'warp': case 'starbeam': case 'watering': case 'timestop':
+        if (this._orbitFx) this._orbitFx(ctx, f, t, time);
         break;
       case 'lance': case 'hex':
         if (this._gloomFx) this._gloomFx(ctx, f, t, time);

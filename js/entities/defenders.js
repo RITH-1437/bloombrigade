@@ -236,6 +236,7 @@
       return;
     }
     var target = game.firstEnemyAhead ? game.firstEnemyAhead(d.row, d.x) : null;
+    if (game.sp && game.sp.worms.length && def.projectile !== 'coal') target = BB.Orbit.aim(game, d); // seeds follow wormholes
     if (!target && game.ex) target = BB.Expeditions.aim(game, d); // a sleeping crystal or a rift
 
     // Finish an in-progress burst even if the target just died (feels right, wastes at most 1 seed).
@@ -489,7 +490,7 @@
       for (i = 0; i < BB.CFG.ROWS; i++) if (game.laneOpen(i)) lance(d, i, BB.CFG.LAWN_X, def.lanceDamage * 6, game);
       game.defenders.forEach(function (o) { o.hexT = 0; });
       d.superT = 1.2;
-    } else return false;
+    } else return !!(BB.Orbit && game.sp && BB.Orbit.superBloom(d, def, game));
     return true;
   }
 
@@ -544,9 +545,11 @@
         if (d.type === 'stonecap') d.stage = stageFor(d, def);
         return;
       }
+      if (d.liftBy) { d.state = 'IDLE'; d.pulse = 0; return; } // dangling under a saucer (js/orbit.js)
       if (d.hexT > 0) { d.state = 'IDLE'; d.pulse = 0; return; } // asleep (a Hexer, js/challenges.js)
       if (SHOOTERS[d.type]) updateShooter(d, def, dt, game);
       else if (d.type === 'sunLance') updateLance(d, def, dt, game);
+      else if (BB.Orbit && game && game.sp && BB.Orbit.sprout(d, def, dt, game)) return;
       else if (d.type === 'dewbloom') updateDewbloom(d, def, dt, game);
       else if (d.type === 'stonecap') {
         if (!d.dead && d.state !== 'DYING' && d.hp < d.maxHp && hasSyn(d, 'fortressWall')) {

@@ -357,6 +357,8 @@
       this.hz = null;
       if (BB.Challenges) BB.Challenges.reset(this, seed); // this.hz: live state of the Challenge-stage mechanics
       this.ex = null;
+      this.sp = null;
+      if (BB.Orbit) BB.Orbit.reset(this, seed); // this.sp: Star Tools and the space mechanics
       if (BB.Expeditions) BB.Expeditions.reset(this, seed); // this.ex: live state of an Expedition's goal, null in other stages
       this._sizeRng = U.makeRng((seed ^ 0x1f83d9ab) >>> 0);
       this._bossNo = 0; // bosses sent so far, of _bossTotal in this stage
@@ -642,10 +644,11 @@
     select(sel) {
       if (sel && sel.type === 'card' && !this.cards[sel.id]) sel = null;
       if (sel && sel.type === 'belt' && !this.belt[sel.slot]) sel = null;
-      if (sel && sel.type !== 'card' && sel.type !== 'belt' && sel.type !== 'shovel' && sel.type !== 'super') sel = null;
+      if (sel && sel.type !== 'card' && sel.type !== 'belt' && sel.type !== 'shovel' && sel.type !== 'super' && sel.type !== 'tool') sel = null;
+      if (sel && sel.type === 'tool' && !(this.sp && this.sp.charges > 0 && this.sp.tools.indexOf(sel.id) >= 0)) sel = null;
       if (sel && sel.type === 'super' && !this.superReady()) sel = null;
       this.selected = !sel ? null : sel.type === 'card' ? { type: 'card', id: sel.id }
-        : sel.type === 'belt' ? { type: 'belt', slot: sel.slot } : { type: sel.type };
+        : sel.type === 'belt' ? { type: 'belt', slot: sel.slot } : sel.type === 'tool' ? { type: 'tool', id: sel.id } : { type: sel.type };
       this.emit('select', { selected: this.selected });
     }
 
@@ -967,6 +970,13 @@
       return (this.combo && this.combo.feverT > 0) ? ((BB.CFG.COMBO && BB.CFG.COMBO.FEVER_FIRE_MULT) || 1.15) : 1;
     }
 
+    /* ---- Star Tools (js/orbit.js) */
+    canTool(id, row, col) {
+      if (this.state !== STATES.PLAYING) return { ok: false, reason: 'state' };
+      return BB.Orbit && this.sp ? BB.Orbit.canTool(this, id, row, col) : { ok: false, reason: 'notool' };
+    }
+    tryTool(id, row, col) { return this.state === STATES.PLAYING && !!this.sp && BB.Orbit.useTool(this, id, row, col); }
+
     /* ---- Super Bloom (CFG.SUPER) */
 
     superReady() { return this.superCharge >= this.superNeed; }
@@ -1190,6 +1200,7 @@
       var C = BB.CFG, T = C.DEW_COUNTER_POS;
       p.state = 'COLLECTING';
       p.fromX = p.x; p.fromY = p.y; p.t = 0; p.alpha = 1;
+      if (p.source === 'star') { p._dur = 0.5; BB.Orbit.catchStar(this, p); return; }
       if (p.source === 'seed') { // already counted in stats.seeds
         p._dur = 0.45;
         var def = C.DEFENDERS[p.seedId];
@@ -1233,6 +1244,7 @@
         } else if (p.state === 'COLLECTING') {
           p.t = Math.min(1, p.t + dt / (p._dur || 0.2));
           var k = U.easeOutCubic(p.t);
+          if (p.source === 'star') T = { x: 24, y: 180 }; else T = C.DEW_COUNTER_POS; // stars fly to the tool buttons
           var isSeed = p.source === 'seed'; // packets float up and away; dew flies to its counter
           p.x = U.lerp(p.fromX, isSeed ? p.fromX : T.x, k);
           p.y = U.lerp(p.fromY, isSeed ? p.fromY - 90 : T.y, k);
@@ -1902,6 +1914,7 @@
 
       this._updateWeather(dt);
       if (BB.Challenges) BB.Challenges.update(this, dt);
+      if (BB.Orbit && this.sp) BB.Orbit.update(this, dt);
       if (this.ex) BB.Expeditions.update(this, dt);
 
       // 8. sweepers, 9. pickups, 10. fx

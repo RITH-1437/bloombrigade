@@ -38,6 +38,9 @@
     'def-kettlePoppy', 'def-basaltBud', 'def-gustDandelion', 'def-phoenixBloom', 'en-cinderling', 'en-magmaling', 'en-kindler', 'en-bellows',
     'en-kilnKing', 'armor-magma', 'armor-kilncrown', 'proj-coal', 'proj-flame',
     // Gloom Citadel (campaign area 5)
+    // Starlight Orbit (campaign area 6) and the Star Tools
+    'def-satelliteDaisy', 'def-novaBud', 'en-astro', 'en-blinker', 'en-saucer', 'en-magpie', 'en-starDevourer', 'armor-bubble', 'armor-dome', 'armor-starcrown',
+    'pickup-star', 'tool-comet', 'tool-can', 'tool-watch',
     'def-sunLance', 'def-rustNettle', 'en-knight', 'en-hexer', 'en-phantom', 'en-gravecaller', 'en-gloomEmperor', 'armor-plate', 'armor-gloomcrown', 'proj-rust',
     // Expeditions
     'xp-crystal', 'xp-guardian', 'xp-guardian-open', 'xp-crop', 'xp-crop-ripe',

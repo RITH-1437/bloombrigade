@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="44" height="44" viewBox="0 0 44 44">
+  <!-- Comet Call: original. Bloom Brigade, CC0. -->
+  <g stroke="#24132f" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round">
+    <path d="M42 3 L22 14 L26 5 L13 17 C4 20 2 32 9 38 C17 44 28 40 30 31 L41 18 L32 21 Z" fill="#ff9a3c" stroke-width="2.8"/><path d="M38 7 L24 17 L28 11 L18 20 L30 27 L37 19 L29 23 Z" fill="#ffe27a" stroke="none"/><circle cx="17" cy="28" r="10" fill="#8f86b8" stroke-width="2.8"/><circle cx="14" cy="25" r="2.6" fill="#5c5488" stroke="none"/><circle cx="21" cy="31" r="2" fill="#5c5488" stroke="none"/>
+  </g>
+</svg>

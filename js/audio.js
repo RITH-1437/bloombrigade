@@ -33,6 +33,7 @@
     mutatorOn: 0.08, blessingOffer: 0.5, blessingPick: 0.3, splash: 0.08, clop: 0.1,
     contractComplete: 0.3, laneDanger: 1.2, poisonWarn: 1.5, freeze: 0.12, thaw: 0.15, laneShift: 0.4, surprise: 0.2, fall: 0.2,
     prismFork: 0.12, reflect: 0.1, bounce: 0.1, heal: 0.6, vineGrow: 0.2, spike: 0.12, surface: 0.2, leech: 0.2, shardWarn: 0.4, shardLand: 0.08, bossRegrow: 0.6,
+    toolUse: 0.1, toolLand: 0.1, starWarn: 0.4, starLand: 0.1, starCatch: 0.05, starStolen: 0.2, toolCharge: 0.2, wormhole: 0.15, wormShift: 0.5, wormShut: 0.3, blink: 0.12, abductWarn: 0.3, abduct: 0.3, abductEnd: 0.3, holeOpen: 0.4, nova: 0.15, satellite: 0.09,
     eclipseWarn: 1, eclipse: 0.5, gateWarn: 0.4, gateOpen: 0.25, gateJam: 0.2, hex: 0.2, hexEnd: 0.2, raise: 0.2, lance: 0.09, bossDecree: 0.5,
     ventWarn: 0.5, ventBurst: 0.3, ashFall: 0.4, ashBrush: 0.08, cinderBurst: 0.12, cinderDoused: 0.15, mend: 0.5, torchOut: 0.2, puffWarn: 0.3, puff: 0.15, gust: 0.3, coalLand: 0.08, phoenixFall: 0.2, phoenixRise: 0.2,
     crystalLit: 0.2, crystalDim: 0.4, crystalAwake: 1, guardianBurst: 0.5, guardianHurt: 2, riftOpen: 0.4, riftGreat: 1, riftClose: 0.2, riftSpawn: 0.4, riftStrain: 2, warp: 0.2,
@@ -261,6 +262,7 @@
     moon:  { bpm: 70,  chords: [[57, 60, 64], [57, 60, 65], [55, 59, 62], [52, 56, 59]], arp: [0, 2, 1, 2], pad: 0.06, pluck: 0.03, bass: 0.07, wave: 'sine', lp: 2400 },
     rush:  { bpm: 142, chords: [[52, 55, 59], [52, 55, 59], [48, 52, 55], [50, 54, 57]], arp: [0, 0, 2, 0, 1, 0, 2, 1], pad: 0.04, pluck: 0.036, bass: 0.11, wave: 'square', lp: 1500 },
     canopy: { bpm: 96, chords: [[57, 61, 64], [59, 62, 66], [54, 57, 61], [56, 59, 64]], arp: [0, 2, 1, 2, 0, 1], pad: 0.05, pluck: 0.036, bass: 0.06, wave: 'sine', lp: 4600, up: 12 },
+    orbit: { bpm: 88, chords: [[48, 55, 64], [45, 52, 60], [41, 48, 57], [43, 50, 59]], arp: [0, 1, 2, 1, 2, 1, 0, 2], pad: 0.06, pluck: 0.036, bass: 0.085, wave: 'sine', lp: 2400 },
     citadel: { bpm: 96, chords: [[45, 48, 52], [41, 45, 48], [50, 53, 57], [40, 44, 47]], arp: [0, 2, 1, 2, 0, 2, 1, 0], pad: 0.055, pluck: 0.034, bass: 0.1, wave: 'triangle', lp: 1500 },
     ember:  { bpm: 108, chords: [[50, 53, 57], [48, 52, 55], [46, 50, 53], [45, 49, 52]], arp: [0, 1, 2, 0, 1, 2, 1, 2], pad: 0.05, pluck: 0.036, bass: 0.095, wave: 'triangle', lp: 1800 },
     crystal:  { bpm: 88,  chords: [[62, 66, 69], [59, 62, 69], [55, 62, 66], [57, 61, 64]], arp: [0, 1, 2, 1], pad: 0.055, pluck: 0.036, bass: 0.055, wave: 'sine', lp: 5200, up: 12 },
@@ -796,6 +798,28 @@
     bossShardWarn: function () { [0, 0.13, 0.26].forEach(function (dl) { tone({ type: 'triangle', f0: 1175, f1: 880, dur: 0.12, vol: 0.09, delay: dl, glideT: 0.1 }); }); },
     bossShards: function () { noise({ ftype: 'bandpass', f0: 2400, f1: 700, dur: 0.4, vol: 0.2, q: 0.8 }); tone({ type: 'sine', f0: 150, f1: 50, dur: 0.36, vol: 0.24, glideT: 0.28 }); },
     bossRegrow: function () { [440, 587, 880].forEach(function (f, i) { tone({ type: 'sine', f0: f, dur: 0.3, vol: 0.07, delay: i * 0.08, attack: 0.02 }); }); },
+    // ---- Star Tools and Starlight Orbit
+    toolUse: function (d) {
+      if (d && d.id === 'can') { noise({ ftype: 'highpass', f0: 2400, f1: 3600, dur: 0.7, vol: 0.08, attack: 0.05 }); [784, 988, 1175].forEach(function (f, i) { tone({ type: 'sine', f0: f, dur: 0.22, vol: 0.07, delay: i * 0.08, attack: 0.01 }); }); }
+      else if (d && d.id === 'watch') [0, 0.16, 0.32, 0.48].forEach(function (dl, i) { tone({ type: 'square', f0: i % 2 ? 660 : 880, dur: 0.05, vol: 0.06, delay: dl, lp: 2600, attack: 0.002 }); });
+      else tone({ type: 'sawtooth', f0: 1400, f1: 180, dur: 0.85, vol: 0.07, glideT: 0.8, lp: 2200, attack: 0.02 });
+    },
+    toolLand: function () { noise({ ftype: 'lowpass', f0: 1400, f1: 90, dur: 0.7, vol: 0.3, attack: 0.003 }); tone({ type: 'sine', f0: 130, f1: 42, dur: 0.55, vol: 0.26, glideT: 0.5, attack: 0.003 }); },
+    starWarn: function () { tone({ type: 'sine', f0: 1568, f1: 988, dur: 0.5, vol: 0.04, glideT: 0.45, attack: 0.03 }); },
+    starLand: function () { noise({ ftype: 'lowpass', f0: 900, f1: 240, dur: 0.18, vol: 0.12 }); [1047, 1319].forEach(function (f, i) { tone({ type: 'triangle', f0: f, dur: 0.18, vol: 0.06, delay: i * 0.06, attack: 0.003 }); }); },
+    starCatch: function () { [1319, 1568, 2093].forEach(function (f, i) { tone({ type: 'sine', f0: f, dur: 0.16, vol: 0.075, delay: i * 0.055, attack: 0.003 }); }); },
+    starStolen: function () { [880, 740, 622].forEach(function (f, i) { tone({ type: 'square', f0: f, f1: f * 0.9, dur: 0.1, vol: 0.05, delay: i * 0.09, lp: 1800, attack: 0.004 }); }); },
+    toolCharge: function () { [659, 784, 988, 1319].forEach(function (f, i) { tone({ type: 'triangle', f0: f, dur: 0.24, vol: 0.09, delay: i * 0.07, attack: 0.004 }); }); },
+    wormhole: function () { tone({ type: 'sine', f0: 240, f1: 960, dur: 0.24, vol: 0.09, glideT: 0.2, attack: 0.01 }); tone({ type: 'sine', f0: 960, f1: 300, dur: 0.24, vol: 0.07, delay: 0.2, glideT: 0.2, attack: 0.01 }); },
+    wormShift: function (d) { (d && d.warn ? [392, 370] : [523, 659, 523, 784]).forEach(function (f, i) { tone({ type: 'triangle', f0: f, dur: 0.2, vol: 0.07, delay: i * 0.12, attack: 0.01 }); }); },
+    wormShut: function () { tone({ type: 'sine', f0: 700, f1: 90, dur: 0.4, vol: 0.13, glideT: 0.35, attack: 0.005 }); },
+    blink: function () { tone({ type: 'square', f0: 500, f1: 1900, dur: 0.1, vol: 0.045, glideT: 0.08, lp: 3000, attack: 0.003 }); },
+    abductWarn: function () { [0, 0.18, 0.36].forEach(function (dl) { tone({ type: 'sine', f0: 520, f1: 780, dur: 0.18, vol: 0.085, delay: dl, glideT: 0.16, attack: 0.02 }); }); },
+    abduct: function () { tone({ type: 'sine', f0: 400, f1: 1700, dur: 0.5, vol: 0.1, glideT: 0.45, attack: 0.02 }); },
+    abductEnd: function () { tone({ type: 'triangle', f0: 880, f1: 392, dur: 0.22, vol: 0.09, glideT: 0.18, attack: 0.005 }); },
+    holeOpen: function () { tone({ type: 'sine', f0: 120, f1: 40, dur: 1.2, vol: 0.2, glideT: 1, attack: 0.15 }); noise({ ftype: 'bandpass', f0: 900, f1: 140, dur: 1, vol: 0.09, q: 2, attack: 0.1 }); },
+    nova: function () { noise({ ftype: 'lowpass', f0: 1800, f1: 160, dur: 0.4, vol: 0.2 }); [523, 784, 1047].forEach(function (f) { tone({ type: 'triangle', f0: f, f1: f * 0.7, dur: 0.35, vol: 0.06, glideT: 0.3, attack: 0.004 }); }); },
+    satellite: function () { tone({ type: 'sine', f0: 1976, f1: 1175, dur: 0.13, vol: 0.045, glideT: 0.1, attack: 0.003 }); },
     // ---- Gloom Citadel
     eclipseWarn: function () { tone({ type: 'sine', f0: 220, f1: 110, dur: 1.4, vol: 0.12, glideT: 1.2, attack: 0.2 }); noise({ ftype: 'lowpass', f0: 700, f1: 160, dur: 1.4, vol: 0.09, attack: 0.3 }); },
     eclipse: function (d) { (d && d.on ? [330, 262, 196, 131] : [262, 330, 392, 523]).forEach(function (f, i) { tone({ type: 'triangle', f0: f, dur: 0.4, vol: 0.075, delay: i * 0.11, attack: 0.02 }); }); },
@@ -951,6 +975,7 @@
     'poisonWarn', 'poisonBurn', 'coldSnap', 'freeze', 'thaw', 'moonbeam', 'surpriseWarn', 'surprise', 'dawn', 'laneShift', 'fall',
     'platformWarn', 'platformMove', 'bossSpit', 'bossBreathWarn', 'bossBreath', 'rushRest',
     'prismFork', 'reflect', 'bounce', 'heal', 'vineGrow', 'spike', 'surface', 'leech', 'shardWarn', 'shardLand', 'bossShardWarn', 'bossShards', 'bossRegrow',
+    'toolUse', 'toolLand', 'starWarn', 'starLand', 'starCatch', 'starStolen', 'toolCharge', 'wormhole', 'wormShift', 'wormShut', 'blink', 'abductWarn', 'abduct', 'abductEnd', 'holeOpen', 'nova', 'satellite',
     'eclipseWarn', 'eclipse', 'gateWarn', 'gateOpen', 'gateJam', 'hex', 'hexEnd', 'raise', 'lance', 'bossDecree',
     'ventWarn', 'ventBurst', 'ashFall', 'ashBrush', 'cinderBurst', 'cinderDoused', 'mend', 'torchOut', 'puffWarn', 'puff', 'gust', 'coalLand', 'phoenixFall', 'phoenixRise', 'bossFireWarn', 'bossFire',
     'crystalLit', 'crystalDim', 'crystalAwake', 'guardianBurst', 'guardianHurt', 'riftOpen', 'riftGreat', 'riftClose', 'riftSpawn', 'riftStrain', 'warp',

@@ -314,7 +314,7 @@
 
   /* ------------------------------------------------------------------ Time Garden */
 
-  var SHOOTS = { pipPod: 1, twinPod: 1, frostThistle: 1, reedLancer: 1, prismLily: 1, crystalThorn: 1, emberGourd: 1, kettlePoppy: 1, phoenixBloom: 1, gustDandelion: 1, sunLance: 1, rustNettle: 1 };
+  var SHOOTS = { pipPod: 1, twinPod: 1, frostThistle: 1, reedLancer: 1, prismLily: 1, crystalThorn: 1, emberGourd: 1, kettlePoppy: 1, phoenixBloom: 1, gustDandelion: 1, sunLance: 1, rustNettle: 1, satelliteDaisy: 1, novaBud: 1 };
   var DEWY = { dewbloom: 1, solarVine: 1 };
 
   K.time = {

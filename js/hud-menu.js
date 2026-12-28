@@ -153,6 +153,10 @@
       case 'copyDamage': return 'Copies hit for ' + Math.round(a * 100) + '% \u2192 ' + Math.round(b * 100) + '%';
       case 'strikeDamage': return 'Spikes hit for ' + a + ' \u2192 ' + b;
       case 'strikeEvery': return 'Spikes every ' + s(a) + ' \u2192 ' + s(b);
+      case 'satDamage': return 'Starbeam ' + a + ' \u2192 ' + b;
+      case 'satEvery': return 'Fires every ' + s(a) + ' \u2192 ' + s(b);
+      case 'novaDamage': return 'Burst ' + a + ' \u2192 ' + b;
+      case 'novaEvery': return 'Charges in ' + s(a) + ' \u2192 ' + s(b);
       case 'lanceDamage': return 'Beam ' + a + ' \u2192 ' + b;
       case 'lanceEvery': return 'Fires every ' + s(a) + ' \u2192 ' + s(b);
       case 'armorMult': return 'Damage to armor \u00d7' + a + ' \u2192 \u00d7' + b;
@@ -190,6 +194,14 @@
     if (s.healAmount) add('Healing per second', s.healAmount / s.healEvery, r1(s.healAmount / s.healEvery) + ' HP');
     if (s.copyDamage) add('Copied seeds hit for', s.copyDamage, Math.round(s.copyDamage * 100) + '%');
     if (s.armorMult) add('Damage to armor', s.armorMult, '\u00d7' + s.armorMult);
+    if (s.satEvery) {
+      add('Starbeam damage', s.satDamage, String(s.satDamage));
+      add('Fires every', s.satEvery, r1(s.satEvery) + 's', true);
+    }
+    if (s.novaEvery) {
+      add('Burst damage', s.novaDamage, String(s.novaDamage));
+      add('Charges in', s.novaEvery, r1(s.novaEvery) + 's', true);
+    }
     if (s.lanceEvery) {
       add('Beam damage', s.lanceDamage, String(s.lanceDamage));
       add('Fires every', s.lanceEvery, r1(s.lanceEvery) + 's', true);
@@ -381,6 +393,7 @@
                     '<div><kbd>X</kbd> speed 1x / 2x / 3x</div>' +
                     '<div><kbd>S</kbd> shovel (refund)</div>' +
                     '<div><kbd>Q</kbd> Super Bloom (when full)</div>' +
+                    '<div><kbd>Z</kbd> <kbd>V</kbd> <kbd>B</kbd> Star Tools (from Stage 30 on)</div>' +
                     '<div><kbd>P</kbd> / <kbd>Esc</kbd> pause</div>' +
                     '<div>Click a tile to plant</div>' +
                     '<div>Right-click / <kbd>Esc</kbd> cancel</div>' +
@@ -1443,11 +1456,12 @@
     if (b.indexOf('silly') >= 0) return 'b-silly';
     if (b.indexOf('vents') >= 0) return 'b-vents';
     if (b.indexOf('nightmare') >= 0) return 'b-night';
+    if (b.indexOf('space') >= 0) return 'b-space';
     return 'b-plain';
   }
   /** Small map of a stage's lawn, drawn from its rules, so what you see is what you will play on. */
   var mapCache = {};
-  var MAP_LOOK = { swamp: ['#6f8a34', '#617a2c'], frost: ['#d7ebf8', '#c3dff2'], moon: ['#46568f', '#3d4b80'], sky: ['#7cc653', '#6cb846'], rush: ['#d9ae70', '#cd9f5f'], canopy: ['#7cc4b0', '#6db5a4'], ember: ['#b98a68', '#ab7d5d'], citadel: ['#7a76a8', '#6b6798'],
+  var MAP_LOOK = { swamp: ['#6f8a34', '#617a2c'], frost: ['#d7ebf8', '#c3dff2'], moon: ['#46568f', '#3d4b80'], sky: ['#7cc653', '#6cb846'], rush: ['#d9ae70', '#cd9f5f'], canopy: ['#7cc4b0', '#6db5a4'], ember: ['#b98a68', '#ab7d5d'], citadel: ['#7a76a8', '#6b6798'], orbit: ['#a3a8cc', '#8f94bd'],
     crystal: ['#8f96d8', '#8088cc'], guardian: ['#a8d98a', '#9bce7c'], rift: ['#7a62bc', '#6d55b0'], harvest: ['#d9cc6e', '#cdbf60'], time: ['#a8c49a', '#9ab88e'],
     roof: ['#c9683f', '#b85a34'], dusk: ['#5a7a86', '#4f6d79'], lawn: ['#8fd05c', '#7fc24e'] };
   function stageMap(id) {
@@ -1465,7 +1479,10 @@
     if (r.platform) out += '<rect x="' + (r.platform.cols[0] * 10 + 1) + '" y="' + (r.platform.rows[0] * 10 + 1.5) + '" width="' + (r.platform.cols.length * 10 - 2) + '" height="7" rx="3.4" fill="#5fae3c" stroke="#7a4d2a" stroke-width="1.2"/>';
     (r.links || []).forEach(function (L) { L.to.forEach(function (to) { if (to !== L.row) out += '<path d="M' + (L.col * 10 + 5) + ' ' + (L.row * 10 + 5) + 'V' + (to * 10 + 5) + '" stroke="#7a4d2a" stroke-width="3.4" stroke-dasharray="1.4 0.8"/>'; }); });
     each(r.gates && r.gates.tiles, function (a, b) { var x = b * 10 + 5, y = a * 10 + 9; out += '<path d="M' + (x - 3.4) + ' ' + y + 'v-4a3.4 3.4 0 0 1 6.8 0v4z" fill="#7a3fe0" stroke="#1c1232" stroke-width="1.4"/><circle cx="' + x + '" cy="' + (y - 3.4) + '" r="1.3" fill="#f0c8ff"/>'; });
-    each((r.blocked || []).filter(function (t) { return !(r.gates && r.gates.tiles.some(function (g) { return g[0] === t[0] && g[1] === t[1]; })); }), function (a, b) { out += '<circle cx="' + (b * 10 + 5) + '" cy="' + (a * 10 + 5) + '" r="3.6" fill="#8d8f98" stroke="#5b5d66" stroke-width="1"/>'; });
+    ((r.wormholes && r.wormholes.pairs) || []).forEach(function (p, i) { var c = ['#4fe0ff', '#ffb84a', '#ff7ad0'][i % 3]; out += '<path d="M' + (p[0][1] * 10 + 5) + ' ' + (p[0][0] * 10 + 5) + 'L' + (p[1][1] * 10 + 5) + ' ' + (p[1][0] * 10 + 5) + '" stroke="' + c + '" stroke-width="1.4" stroke-dasharray="2 2"/>'; each(p, function (a, b) { out += '<ellipse cx="' + (b * 10 + 5) + '" cy="' + (a * 10 + 5) + '" rx="3.4" ry="4.4" fill="#100a30" stroke="' + c + '" stroke-width="1.8"/>'; }); });
+    if (r.stars) [[0, 2], [2, 7], [4, 3], [3, 8], [1, 3]].slice(0, r.stars.every < 9 ? 5 : 3).forEach(function (t) { out += '<path transform="translate(' + (t[1] * 10 + 5) + ' ' + (t[0] * 10 + 5) + ')" d="M0-4L1.2-1.4 4-1 2 1 2.5 4 0 2.6-2.5 4-2 1-4-1-1.2-1.4z" fill="#ffe27a" stroke="#7a4a10" stroke-width=".7"/>'; });
+    var live = ((r.gates && r.gates.tiles) || []).concat(r.wormholes ? r.wormholes.pairs[0].concat.apply([], r.wormholes.pairs) : []);
+    each((r.blocked || []).filter(function (t) { return !live.some(function (g) { return g[0] === t[0] && g[1] === t[1]; }); }), function (a, b) { out += '<circle cx="' + (b * 10 + 5) + '" cy="' + (a * 10 + 5) + '" r="3.6" fill="#8d8f98" stroke="#5b5d66" stroke-width="1"/>'; });
     each(r.poison && r.poison.tiles, function (a, b) { out += '<ellipse cx="' + (b * 10 + 5) + '" cy="' + (a * 10 + 5) + '" rx="5" ry="4.2" fill="#c3e63c" stroke="#4b5f14" stroke-width="1"/>'; });
     if (r.cold) [[1, 2], [3, 6], [0, 7], [4, 3], [2, 4]].forEach(function (t) { var x = t[1] * 10 + 5, y = t[0] * 10 + 5; out += '<path d="M' + (x - 3) + ' ' + y + 'h6M' + (x - 1.5) + ' ' + (y - 2.6) + 'l3 5.2M' + (x + 1.5) + ' ' + (y - 2.6) + 'l-3 5.2" stroke="#4b93c9" stroke-width="1"/>'; });
     each(r.wells, function (a, b) { out += '<ellipse cx="' + (b * 10 + 5) + '" cy="' + (a * 10 + 5) + '" rx="4.4" ry="3.4" fill="#e2fbff" stroke="#4a7fc0" stroke-width="1"/>'; });
@@ -1511,7 +1528,11 @@
       '<path d="M0 88Q80 76 160 88T300 82V120H0z" fill="#7a4a3a"/><g stroke="#2c1a28" stroke-width="1.6"><path d="M22 104V72h11v32zM33 104V62h12v42zM45 104V78h11v26z" fill="#6b6278"/><path d="M112 108V88h9v20zM121 108V82h10v26z" fill="#5a5268"/></g><path d="M0 106Q90 96 180 104T300 98V120H0z" fill="#4a2c30"/><g fill="#ffc04a"><circle cx="78" cy="58" r="2.2"/><circle cx="100" cy="40" r="1.7"/><circle cx="150" cy="62" r="2"/><circle cx="60" cy="34" r="1.6"/><circle cx="262" cy="60" r="2"/></g>',
     5: '<rect width="300" height="120" fill="#1d1440"/><rect y="46" width="300" height="50" fill="#5a3a94" opacity=".55"/><g fill="#fff"><circle cx="112" cy="14" r="1.4"/><circle cx="146" cy="34" r="1.1"/><circle cx="160" cy="10" r="1.3"/><circle cx="284" cy="52" r="1.2"/><circle cx="90" cy="38" r="1"/></g><circle cx="256" cy="28" r="24" fill="#ffd45a" opacity=".22"/><circle cx="256" cy="28" r="17" fill="#ffd45a"/><circle cx="259" cy="25" r="14.5" fill="#160c30"/>' +
       '<g stroke="#120a26" stroke-width="2" stroke-linejoin="round"><path d="M150 100V56h12v8h10V44l12-16 12 16v14h14V30l14-20 14 20v28h10V46l10-12 10 12v18h12v36z" fill="#3a2a66"/><path d="M224 10l14 20v70h-16V30z" fill="#2a1c4e"/></g><path d="M208 100V84a10 10 0 0 1 20 0v16z" fill="#b46cff" stroke="#120a26" stroke-width="2"/><g fill="#ffe07a"><rect x="181" y="50" width="6" height="9" rx="3"/><rect x="221" y="38" width="6" height="10" rx="3"/><rect x="255" y="52" width="5" height="8" rx="2.5"/></g>' +
-      '<path d="M0 94Q80 84 160 96T300 90V120H0z" fill="#4b4478"/><path d="M0 108Q90 98 180 106T300 102V120H0z" fill="#2f2856"/>'
+      '<path d="M0 94Q80 84 160 96T300 90V120H0z" fill="#4b4478"/><path d="M0 108Q90 98 180 106T300 102V120H0z" fill="#2f2856"/>',
+    6: '<rect width="300" height="120" fill="#0d0b30"/><ellipse cx="190" cy="40" rx="130" ry="40" fill="#5a2fa0" opacity=".45"/><ellipse cx="80" cy="60" rx="90" ry="26" fill="#1f6fb0" opacity=".35"/><g fill="#fff"><circle cx="24" cy="20" r="1.5"/><circle cx="70" cy="34" r="1.2"/><circle cx="112" cy="12" r="1.6"/><circle cx="148" cy="44" r="1.1"/><circle cx="178" cy="16" r="1.4"/><circle cx="286" cy="62" r="1.5"/><circle cx="276" cy="14" r="1.2"/><circle cx="96" cy="58" r="1"/></g>' +
+      '<circle cx="232" cy="40" r="27" fill="#4aa6e8"/><path d="M212 26q14-10 24 0t-6 14-18-14zM236 52q12-8 20 0-8 14-20 14z" fill="#6fce5c"/><path d="M232 13a27 27 0 0 1 0 54 34 34 0 0 0 0-54z" fill="#0d0b30" opacity=".35"/>' +
+      '<g stroke-linecap="round"><path d="M176 10L138 52" stroke="#ff9a3c" stroke-width="7" opacity=".6"/><path d="M170 18L138 52" stroke="#ffe27a" stroke-width="4"/></g><path d="M134 42l4 9 9 1-7 7 2 10-8-5-9 5 2-10-7-7 9-1z" fill="#ffe27a" stroke="#24132f" stroke-width="2"/>' +
+      '<path d="M0 86Q70 66 160 82T300 74V120H0z" fill="#a3a8cc"/><path d="M0 104Q90 90 180 100T300 94V120H0z" fill="#7d82ae"/><g fill="#6b6f9c"><ellipse cx="196" cy="88" rx="15" ry="4.4"/><ellipse cx="262" cy="104" rx="19" ry="5"/><ellipse cx="116" cy="98" rx="10" ry="3"/></g>'
   };
   /** The campaign worlds as big cards; the picked one shows its stages below. */
   function worldCards(camp, AREAS, pick) {
@@ -1665,7 +1686,9 @@
         ? '<span class="sc-new sc-boss">' + ico('crown') + '<span class="nm">' + (st.bosses > 1 ? st.bosses + ' bosses' : 'Boss: ' + esc(enemyName(st.boss))) + '</span></span>'
         : (foes.length ? '<span class="sc-new"><span class="k">New:</span>' + foes.map(function (id) { return foeIco(id); }).join('') +
           '<span class="nm">' + esc(enemyName(foes[0])) + '</span></span>' : '<span class="sc-new"><span class="k">Foes:</span><span class="nm">Gloomlings</span></span>');
-      var reward = st.unlocks && !st.cleared
+      var tId = !st.cleared && !st.unlocks && Object.keys(cfg().TOOLS || {}).filter(function (k) { return cfg().TOOLS[k].after === st.id; })[0];
+      var reward = tId ? '<span class="sc-reward" title="First clear unlocks the ' + esc(cfg().TOOLS[tId].name) + '">' + ico('gift') + '<span>Unlocks</span><span class="def-ico sm">' + imgTag('tool-' + tId, '', 'hide', '') + '</span><span class="nm">' + esc(cfg().TOOLS[tId].name) + '</span></span>'
+        : st.unlocks && !st.cleared
         ? '<span class="sc-reward" title="First clear unlocks ' + esc(defName(st.unlocks)) + '">' + ico('gift') + '<span>Unlocks</span>' + defIco(st.unlocks, 'sm') +
           '<span class="nm">' + esc(defName(st.unlocks)) + '</span></span>'
         : '<span class="sc-reward is-empty"></span>';
@@ -2232,6 +2255,9 @@
         '<div class="ns-blurb">' + esc(d.blurb || '') + '</div>' +
         '<div class="ns-hint">Joins your seed bar from the next stage. Upgrade it in the menu.</div></div></div>';
     }
+    var tool = lr.newTool && (cfg().TOOLS || {})[lr.newTool];
+    if (tool) right += '<div class="new-sprout new-relic"><div class="ns-burst">' + imgTag('tool-' + lr.newTool, 'ns-relic', 'hide', tool.name) + '</div><div class="ns-text"><div class="ns-k">' + ico('star') + 'New Star Tool!</div>' +
+      '<div class="ns-name">' + esc(tool.name) + '</div><div class="ns-blurb">' + esc(tool.blurb) + '</div><div class="ns-hint">One charge in every stage but the Daily. Button on the left, or press ' + tool.key + '.</div></div></div>';
     (lr.newForms || []).forEach(function (nf) {
       var f = (mcall('forms') || []).filter(function (x) { return x.id === nf.id; })[0];
       if (!f) return;
@@ -2251,7 +2277,7 @@
       right += '<div class="boss-first">' + foeIco(id) + '<span><b>' + esc(enemyName(id)) + ' beaten for the first time</b>New page in the Boss Codex</span></div>';
     });
     right += contractsWonBox(lr);
-    var boxes = (lr.newSprout ? 1 : 0) + (lr.newForms || []).length + (nu.length ? 1 : 0) + (lr.relic ? 1 : 0) + (lr.bossesBeaten || []).length, left = '';
+    var boxes = (lr.newSprout ? 1 : 0) + (lr.newForms || []).length + (nu.length ? 1 : 0) + (lr.relic ? 1 : 0) + (tool ? 1 : 0) + (lr.bossesBeaten || []).length, left = '';
     if (boxes > 1) left = masteryBox(lr, 3); // a big night: keep both columns about as tall
     else right += masteryBox(lr, boxes ? 3 : 5);
     if (!right) {
@@ -2273,7 +2299,7 @@
     if (wonSeed) btns.push(wonSeed);
     if (hasMenu) btns.push('<button class="btn btn-wood" data-act="menu">' + ico('home', 'ico') + 'Menu</button>');
     this._fillButtons(scr, btns);
-    if (lr.newSprout || nu.length || (lr.newForms || []).length) {
+    if (lr.newSprout || tool || nu.length || (lr.newForms || []).length) {
       var self = this, runId = lr.runId;
       setTimeout(function () { var cur = self._result(); if (self.shownScreen === 'WON' && cur && cur.runId === runId) sfx('unlock'); }, 1100);
     }
