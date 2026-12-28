@@ -380,7 +380,7 @@
       { id: 'c28', area: 5, name: 'Broken Observatory', level: 28, unlocks: null,
         sprouts: ['dewbloom', 'stonecap', 'frostThistle', 'lumenBulb', 'healingMoss', 'kettlePoppy', 'sunLance', 'rustNettle'],
         picker: true,
-        modifierIds: ['citadel', 'citadel-ease', 'eclipse-long', 'shardfall', 'observatory'],
+        modifierIds: ['citadel', 'citadel-ease', 'eclipse-long', 'shardfall', 'observatory', 'citadel-ease-late'],
         enemies: [G, CAP, BAN, HOP, CRY, KNI, HEX, PHA],
         waves: [
           W(20, 0, 0, 1.8, [PHA, G]),
@@ -392,7 +392,7 @@
       { id: 'c29', area: 5, name: 'Ember Crypt', level: 29, unlocks: null, boss: CMON,
         sprouts: ['dewbloom', 'stonecap', 'emberGourd', 'frostThistle', 'kettlePoppy', 'basaltBud', 'sunLance', 'rustNettle'],
         picker: true,
-        modifierIds: ['citadel', 'citadel-ease', 'gates-crypt', 'vents-crypt', 'ashfall'],
+        modifierIds: ['citadel', 'citadel-ease', 'gates-crypt', 'vents-crypt', 'ashfall', 'citadel-ease-late'],
         enemies: [G, CAP, BAN, CIN, MAG, KIN, CRY, KNI, PHA, GRA, CMON],
         waves: [
           W(20, 0, 0, 1.8, [GRA, G]),
@@ -404,14 +404,14 @@
       { id: 'c30', area: 5, name: 'The Last Throne', level: 30, final: true, boss: EMP, unlocks: 'satelliteDaisy',
         sprouts: ['dewbloom', 'stonecap', 'emberGourd', 'frostThistle', 'kettlePoppy', 'basaltBud', 'sunLance', 'rustNettle'],
         picker: true,
-        modifierIds: ['citadel', 'citadel-ease', 'eclipse-throne', 'gates-throne'],
+        modifierIds: ['citadel', 'citadel-ease', 'eclipse-throne', 'gates-throne', 'citadel-ease-late', 'citadel-ease-throne'],
         enemies: [G, CAP, BAN, CIN, KNI, HEX, PHA, GRA, KILN, EMP],
         waves: [
           W(24, 0, 0, 1.8, [G, CAP]),
-          W(26, 13, 0.35, 1.6, [HEX, KNI, G]),
-          W(30, 14, 0.35, 1.5, [BAN, KNI, PHA, CAP, KILN], { flag: true, boss: true, bossMult: { hp: 0.5, armor: 0.5 } }),
-          W(32, 14, 0.3, 1.6, [GRA, KNI, HEX, PHA, KNI]),
-          W(40, 14, 0.3, 2.0, [BAN, KNI, GRA, HEX, PHA, EMP], { flag: true, final: true, boss: true })
+          W(30, 15, 0.35, 1.6, [HEX, KNI, G]),
+          W(34, 16, 0.35, 1.5, [BAN, KNI, PHA, CAP, KILN], { flag: true, boss: true, bossMult: { hp: 0.5, armor: 0.5 } }),
+          W(36, 16, 0.3, 1.6, [GRA, KNI, HEX, PHA, KNI]),
+          W(44, 16, 0.3, 2.0, [BAN, KNI, GRA, HEX, PHA, EMP], { flag: true, final: true, boss: true, bossMult: { hp: 0.5, armor: 0.5 } })
         ] },
 
       // ---- Area 6: Starlight Orbit (js/orbit.js). Falling stars charge the Star Tools (rules.stars), wormholes join lanes (rules.wormholes).
@@ -531,6 +531,8 @@
       // Eases stages 25-30: every foe that is not a boss has 0.8x hp and 0.8x armor (-20% effective hp). Bosses are exempt
       // (hp, crown and bossMult unchanged), as are speed and the waves themselves.
       { id: 'citadel-ease',  campaign: true, rules: { foeMods: { hp: 0.8, armor: 0.8 } } },
+      // Stages 28-30 only, listed after 'citadel-ease' so it replaces the 0.8 (the two do not multiply). Bosses are still exempt.
+      { id: 'citadel-ease-late', campaign: true, rules: { foeMods: { hp: 0.45, armor: 0.45 } } },
       { id: 'eclipse',       campaign: true, rules: { eclipse: eclipseOf(45, 30, 18) } },
       { id: 'eclipse-long',  campaign: true, rules: { eclipse: eclipseOf(40, 24, 24) } },
       { id: 'eclipse-throne', campaign: true, rules: { startDew: 425, eclipse: eclipseOf(70, 42, 13) } },
@@ -538,6 +540,8 @@
       { id: 'gates-hall',      campaign: true, rules: { gates: gatesAt([[0, 5], [2, 6], [4, 5]], 38, [CAP, KNI, G]) } },
       { id: 'gates-crypt',     campaign: true, rules: { gates: gatesAt([[1, 5], [2, 6], [3, 5]], 31, [CIN, KNI, CAP]) } },
       { id: 'gates-throne',    campaign: true, rules: { gates: gatesAt([[1, 6], [3, 6]], 52, [G, CAP, KNI]) } },
+      // Stage 30, after 'gates-throne': one shadow gate instead of two (same timing and Gloomlings).
+      { id: 'citadel-ease-throne', campaign: true, rules: { gates: gatesAt([[1, 6]], 52, [G, CAP, KNI]) } },
       { id: 'wells-hall',      campaign: true, rules: { wells: [[1, 1], [2, 3], [3, 1]] } },
       { id: 'vents-crypt',     campaign: true, rules: { vents: ventsAt([[0, 5], [2, 4], [4, 5]]) } },
       { id: 'observatory',   campaign: true, rules: { blocked: [[1, 4], [3, 4]] } },
