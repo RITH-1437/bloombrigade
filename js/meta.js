@@ -303,7 +303,7 @@
     var ids = BB.Stages.stageSprouts(st, d);
     return {
       ids: ids, max: CFG().LOADOUT_MAX || 8, custom: !!d.stageSprouts[stageId],
-      options: (CFG().CARD_ORDER || []).filter(function (x) { return d.unlockedSprouts.indexOf(x) >= 0 || ids.indexOf(x) >= 0; })
+      options: (CFG().CARD_ORDER || []).filter(function (x) { return d.unlockedSprouts.indexOf(x) >= 0 || ids.indexOf(x) >= 0 || st.sprouts.indexOf(x) >= 0; })
     };
   }
   /** Put a sprout in a picker stage's team or take it out. reasons: 'stage' | 'locked' | 'full' | 'last' */
@@ -311,12 +311,12 @@
     var d = S(), T = stageTeam(stageId);
     if (!T) return { ok: false, reason: 'stage' };
     var ids = T.ids.slice(), at = ids.indexOf(id);
-    if (at < 0 && d.unlockedSprouts.indexOf(id) < 0) return { ok: false, reason: 'locked' };
+    var own = pickerStage(stageId).sprouts; // the stage lends its own eight, unlocked or not
+    if (at < 0 && d.unlockedSprouts.indexOf(id) < 0 && own.indexOf(id) < 0) return { ok: false, reason: 'locked' };
     if (at < 0 && ids.length >= T.max) return { ok: false, reason: 'full' };
     if (at >= 0 && ids.length < 2) return { ok: false, reason: 'last' };
     if (at < 0) ids.push(id); else ids.splice(at, 1);
-    var team = d.unlockedSprouts.filter(function (x) { return ids.indexOf(x) >= 0; });
-    var own = pickerStage(stageId).sprouts;
+    var team = CFG().CARD_ORDER.filter(function (x) { return ids.indexOf(x) >= 0; });
     if (team.length === own.length && own.every(function (x) { return team.indexOf(x) >= 0; })) delete d.stageSprouts[stageId];
     else d.stageSprouts[stageId] = team;
     commit('loadout');

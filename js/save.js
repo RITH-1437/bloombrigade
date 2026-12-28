@@ -363,7 +363,7 @@
       campaign.forEach(function (st) {
         var raw = src.stageSprouts[st.id];
         if (!st.picker || !Array.isArray(raw)) return;
-        var team = d.unlockedSprouts.filter(function (id) { return raw.indexOf(id) >= 0; }).slice(0, most8);
+        var team = sproutIds().filter(function (id) { return raw.indexOf(id) >= 0 && (have[id] || (st.sprouts || []).indexOf(id) >= 0); }).slice(0, most8);
         if (team.length) d.stageSprouts[st.id] = team;
       });
     }
@@ -474,6 +474,15 @@
     return score + (maxAt > 0 ? Math.min(99, maxAt / 1e12) : 0);
   }
 
+  /** Lasting things coins paid for: upgrade tiers and garden pots (seeds are used up, so not counted). */
+  function purchaseCount(d) {
+    return Object.keys(d.upgrades).reduce(function (n, k) { return n + d.upgrades[k]; }, d.coinGarden.plots.length);
+  }
+
+  function plantedCount(d, crop) {
+    return d.coinGarden.plots.filter(function (p) { return p.plantedAt != null && p.crop === crop; }).length;
+  }
+
   /**
    * True union/max merge of two save objects (local + cloud) so cross-device play never loses progress.
    * Keeps local settings and returns a sanitized save object.
@@ -484,7 +493,10 @@
     var m = defaults();
     var k, i;
 
-    m.coins = Math.max(a.coins, b.coins);
+    // The side that bought more sets the balance, so a purchase is not refunded (coins earned on the other side can be lost: accepted).
+    // Known limit: on equal counts the larger balance wins, so different purchases on each side can still leave one unpaid.
+    var pa = purchaseCount(a), pb = purchaseCount(b);
+    m.coins = pa > pb ? a.coins : pb > pa ? b.coins : Math.max(a.coins, b.coins);
 
     sproutIds().forEach(function (id) {
       m.upgrades[id] = Math.max(a.upgrades[id] || 0, b.upgrades[id] || 0);
@@ -586,12 +598,23 @@
       m.counters[cn] = Math.max(a.counters[cn] || 0, b.counters[cn] || 0);
     });
 
-    // Coin Garden: pick plots from whichever garden has more progress, and max seeds per crop
+    // Coin Garden: the whole garden (all plots) comes from the side with the higher progress score.
+    // Known limitation: when both devices progressed, plants on the losing device are not kept. Mixing plots per side
+    // would let a stale ready plot return after it was harvested and sold. This rule does not close every case:
+    // a harvest lowers the score, so a stale garden that scores higher still wins with the plot planted.
     var cgWinner = gardenProgressScore(b.coinGarden) > gardenProgressScore(a.coinGarden) ? b.coinGarden : a.coinGarden;
     m.coinGarden.plots = cgWinner.plots.map(function (p) {
       return { plantedAt: p.plantedAt, crop: p.crop, stage: p.stage };
     });
-    mergeMaxMap(m.coinGarden.seeds, a.coinGarden.seeds, b.coinGarden.seeds);
+
+    // Seeds: take the side with more (held + planted), then subtract what the merged garden has planted, so a planted seed
+    // is not handed back by the other side's older bag. Seeds already harvested can't be told apart.
+    ((P().GARDEN && P().GARDEN.CROPS) || []).forEach(function (c) {
+      if (c.free) return;
+      var worth = Math.max((a.coinGarden.seeds[c.id] || 0) + plantedCount(a, c.id), (b.coinGarden.seeds[c.id] || 0) + plantedCount(b, c.id));
+      var left = Math.min(999, worth - plantedCount(m, c.id));
+      if (left > 0) m.coinGarden.seeds[c.id] = left;
+    });
 
     // Endless best: merged deduplicated top-5 sorted by waves desc, time desc
     var seenRuns = {};

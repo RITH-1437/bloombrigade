@@ -52,7 +52,7 @@ test('a chosen team is used, survives a reload and resets to the default', () =>
 
 test('normalization drops unknown, locked and repeated sprouts, extra ones and other stages; old saves load', () => {
   const d = BB.Save.sanitize({ version: 1, unlockedSprouts: ['stonecap'], stageSprouts: {
-    c25: ['hacked', 'sunLance', 'stonecap', 'stonecap'], c26: ['hacked'], c24: ['stonecap'], nope: ['stonecap'] } });
+    c25: ['hacked', 'lumenBulb', 'stonecap', 'stonecap'], c26: ['hacked'], c24: ['stonecap'], nope: ['stonecap'] } });
   assert.deepEqual(Object.keys(d.stageSprouts), ['c25']);
   assert.deepEqual([...d.stageSprouts.c25], ['stonecap']);
   assert.equal(BB.Save.sanitize({ version: 1, unlockedSprouts: [...C.CARD_ORDER], stageSprouts: { c30: [...C.CARD_ORDER] } }).stageSprouts.c30.length, 8);

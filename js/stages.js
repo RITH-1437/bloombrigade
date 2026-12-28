@@ -262,7 +262,7 @@
     var saved = def && def.picker && save && save.stageSprouts && save.stageSprouts[def.id];
     if (!Array.isArray(saved)) return own;
     var have = save.unlockedSprouts || [];
-    var pick = orderedSprouts(saved.filter(function (id) { return have.indexOf(id) >= 0; })).slice(0, CF.LOADOUT_MAX);
+    var pick = orderedSprouts(saved.filter(function (id) { return have.indexOf(id) >= 0 || own.indexOf(id) >= 0; })).slice(0, CF.LOADOUT_MAX);
     return pick.length ? pick : own;
   }
 
