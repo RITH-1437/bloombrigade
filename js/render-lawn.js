@@ -69,6 +69,7 @@
   Renderer.prototype._getBackground = function (ctx, rules) {
     var sig = 'classic';
     try { sig = backgroundSig(rules); } catch (e) { sig = 'classic'; rules = null; }
+    if (BB.Winter && BB.Winter.on()) sig += '|snow';
     var k = 1;
     try {
       if (ctx.getTransform) { var m = ctx.getTransform(); k = Math.sqrt(m.a * m.a + m.b * m.b); }
@@ -390,6 +391,7 @@
       }
       g.fillStyle = '#f2b632'; g.beginPath(); g.arc(x, y, 1.4, 0, Math.PI * 2); g.fill();
     }
+    if (BB.Winter) BB.Winter.snowGround(g, rules);
     // stage rules: closed lanes (overgrown strips) and blocked tiles
     try { this._paintRuleTiles(g, rules); } catch (err) { this.lastError = err; }
     // fence shadow on the top of the lawn

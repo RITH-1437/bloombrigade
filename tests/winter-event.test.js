@@ -172,3 +172,14 @@ test('winter: snow is capped, and stays still with reduced motion', () => {
   assert.ok(BB.Winter.FLAKES <= 80);
   assert.equal(BB.Winter.snow(pen(), 3, true), 0);
 });
+
+test('winter: the lawn lies under snow only while the event is on, never on roofs or the volcano', () => {
+  const ctx = pen();
+  assert.equal(BB.Winter.snowGround(ctx, null), C.ROWS * C.COLS);
+  assert.ok(ctx.calls.includes('fillRect'));
+  const none = pen();
+  off(() => assert.equal(BB.Winter.snowGround(none, null), 0));
+  assert.equal(BB.Winter.snowGround(none, { roof: true }), 0);
+  assert.equal(BB.Winter.snowGround(none, { vents: {} }), 0);
+  assert.deepEqual(none.calls, []);
+});

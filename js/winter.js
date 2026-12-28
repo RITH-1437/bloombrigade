@@ -125,6 +125,34 @@
     return drawn;
   }
 
+  /** Snow lying on the lawn tiles, with faint drift lines. Still picture: painted once into the cached backdrop,
+   *  under the rule tiles. The two tile tones and the lane lines keep the grid readable. Returns tiles covered. */
+  function snowGround(ctx, rules) {
+    if (!on() || (rules && (rules.roof || rules.vents))) return 0; // roofs have no lawn; the volcano stays warm
+    var C = BB.CFG, LX = C.LAWN_X, LY = C.LAWN_Y, TW = C.TILE_W, TH = C.TILE_H, W = C.COLS * TW, r, c, i;
+    ctx.save();
+    for (r = 0; r < C.ROWS; r++) {
+      for (c = 0; c < C.COLS; c++) {
+        ctx.fillStyle = (r + c) % 2 === 0 ? 'rgba(232,242,252,0.86)' : 'rgba(204,224,245,0.86)';
+        ctx.fillRect(LX + c * TW, LY + r * TH, TW, TH);
+      }
+    }
+    ctx.lineWidth = 2; ctx.lineCap = 'round';
+    ctx.strokeStyle = 'rgba(128,166,208,0.35)';
+    ctx.beginPath();
+    for (i = 0; i < C.ROWS * C.COLS; i++) { // one short drift per tile
+      var x = LX + (i % C.COLS) * TW + 8 + rnd(i + 0.1) * (TW - 56);
+      var y = LY + Math.floor(i / C.COLS) * TH + 18 + rnd(i + 0.5) * (TH - 34);
+      ctx.moveTo(x, y);
+      ctx.quadraticCurveTo(x + 20, y - 7, x + 44, y - 1);
+    }
+    ctx.stroke();
+    ctx.fillStyle = 'rgba(74,112,164,0.34)'; // lane lines
+    for (r = 1; r < C.ROWS; r++) ctx.fillRect(LX, LY + r * TH - 1.5, W, 3);
+    ctx.restore();
+    return C.ROWS * C.COLS;
+  }
+
   /** Snow settled on the top edge of the seed-bar plank (x, y, w). */
   function hudTrim(ctx, x, y, w) {
     if (!on()) return false;
@@ -141,5 +169,5 @@
     return true;
   }
 
-  BB.Winter = { FLAKES: FLAKES, on: on, dress: dress, carry: carry, snow: snow, hudTrim: hudTrim };
+  BB.Winter = { FLAKES: FLAKES, on: on, dress: dress, carry: carry, snow: snow, snowGround: snowGround, hudTrim: hudTrim };
 })();
