@@ -773,6 +773,10 @@
         sfx(wr.ok ? 'purchase' : 'denied');
         this._renderTab();
       }
+      else if (act === 'pickSprouts') { // the picker sits at the top of this page
+        var bar = this.overlay.querySelector('.ov-screen.is-active .lo-bar');
+        if (bar) { bar.scrollIntoView({ block: 'nearest' }); this._focus('.lo-it'); sfx('select'); }
+      }
       else if (act === 'loadout') {
         var lt = mcall('toggleLoadout', id) || { ok: false };
         sfx(lt.ok ? 'select' : 'denied');
@@ -1737,7 +1741,10 @@
     }
     if (cat !== 'sandbox') return html + (spec.length ? '</div>' : '') + '</div>';
     html += this._htmlDaily();
-    // Endless card: the button plus the best runs beside it
+    // Endless card: the sprouts it takes, then the button plus the best runs beside it
+    var lo = mcall('loadout');
+    var team = lo ? '<span class="end-team"><span class="k">You bring</span>' + lo.ids.map(function (id) { return defIco(id, '', defName(id)); }).join('') +
+      (lo.choice ? '<button class="btn btn-wood btn-small" type="button" data-act="pickSprouts">Change sprouts</button>' : '') + '</span>' : '';
     var best = mcall('endlessBest') || [];
     var bl = best.length ? '<ol class="best-list">' + best.slice(0, 3).map(function (b, k) {
       return '<li' + (k === 0 ? ' class="top"' : '') + '><span class="rk">' + (k + 1) + '</span><b>' + fmtInt(b.waves) + '</b>&nbsp;waves<span class="tm">' + esc(fmtTime(b.time)) + '</span></li>';
@@ -1745,6 +1752,7 @@
     html += '<div class="sp-card endless">' +
       '<span class="sp-top"><span class="sp-badge b-endless">' + ico('infinity') + 'Survival</span><span class="sp-lv">Always open</span></span>' +
       '<span class="sp-name">' + esc((endless && endless.name) || 'Endless Survival') + '</span>' +
+      team +
       '<span class="end-row"><span class="end-best"><span class="k">Best runs</span>' + bl + '</span>' +
       '<span class="end-go"><span class="sp-desc">Beat your best run!</span>' +
       '<span class="end-btns">' +

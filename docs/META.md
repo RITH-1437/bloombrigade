@@ -98,6 +98,7 @@ Level scaling (`PROG.SCALING`), with n = stage level: hp × (1 + 0.12(n−1)), a
 Endless wave w multiplies on top, using its own per-wave factors (`PROG.ENDLESS`). Endless waves are built from the pool entries
 with `fromWave <= w`, using a seeded RNG. Every `flagEvery`-th wave is a flag wave led by a banner; every `eliteEvery`-th wave also adds an
 `eliteMonarch` (with Endless hp scaling).
+Past wave `lateFrom` (20) the count, hp, armor, speed and spawn-gap ramps continue on gentler slopes (`late*` factors).
 
 ## `BB.Game` changes (Lane A)
 - `start(opts)`, where `opts = {stageId, seed?, daily?}`. Each match is seeded (`opts.seed`, else a hash of the stage id, varied per run when
